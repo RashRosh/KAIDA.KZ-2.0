@@ -58,7 +58,7 @@ CREATE TABLE "visit_outcomes" (
   CONSTRAINT "visit_outcomes_visitor_hash" CHECK ("visitor_key_hash" ~ '^[a-f0-9]{64}$'),
   CONSTRAINT "visit_outcomes_kind_reason" CHECK (
     ("outcome" = 'matched' AND "reason" IS NULL AND "report_id" IS NULL)
-    OR ("outcome" = 'problem' AND "reason" IN ('out_of_stock', 'price_mismatch', 'photo_mismatch', 'point_closed', 'other'))
+    OR ("outcome" = 'problem' AND "reason" IS NOT NULL AND "reason" IN ('out_of_stock', 'price_mismatch', 'photo_mismatch', 'point_closed', 'other'))
   ),
   CONSTRAINT "visit_outcomes_verified_actor" CHECK ("is_verified" = ("reporter_user_id" IS NOT NULL)),
   UNIQUE ("visitor_key_hash", "card_id", "card_version")

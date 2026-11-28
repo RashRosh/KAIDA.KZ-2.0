@@ -107,6 +107,14 @@ describe('visit outcomes (CJM 24.11 #2) on PostgreSQL 18', () => {
       [offer.offerId, offer.version, guestHash],
     )).rejects.toThrow(/visit_outcomes_kind_reason/);
 
+    for (const reason of [null, 'description_wrong']) {
+      await expect(conn.pool.query(
+        `INSERT INTO visit_outcomes(offer_id,card_id,location_id,seller_id,card_version,outcome,reason,visitor_key_hash,is_verified)
+         SELECT id,card_id,location_id,seller_id,$2,'problem',$4,$3,false FROM offers WHERE id=$1`,
+        [offer.offerId, offer.version, guestHash, reason],
+      )).rejects.toThrow(/visit_outcomes_kind_reason/);
+    }
+
     // Guest problem report is immutable (cannot tamper with anonymous_key_hash)
     const created = await submitVisitOutcome(
       { kind: 'guest', anonymousKeyHash: guestHash },
