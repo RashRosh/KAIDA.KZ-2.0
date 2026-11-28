@@ -18,8 +18,9 @@ const users = ['b9010000-0000-4000-8000-000000000001', 'b9010000-0000-4000-8000-
 const [sellerId, buyerId] = users as [string, string];
 const phones = ['+77000994101', '+77000994102'];
 const buyerSessionToken = randomUUID();
-const T0 = new Date('2026-11-27T10:00:00Z');
-const clock = () => T0;
+// The HTTP handler uses the system clock for session expiry and offer freshness.
+const testStartedAt = new Date();
+const clock = () => testStartedAt;
 const deps = () => ({ database: conn.db, clock });
 let locationId: string;
 const oldEnv = { url: process.env.DATABASE_URL, flag: process.env.BUYER_REPORTS_LOCAL_TESTING, secret: process.env.IDENTITY_OTP_HMAC_SECRET_HEX };
@@ -61,11 +62,11 @@ beforeAll(async () => {
 beforeEach(async () => {
   await clean();
   for (let i = 0; i < users.length; i++) {
-    await conn.pool.query('INSERT INTO users(id,phone_e164,created_at) VALUES($1,$2,$3)', [users[i], phones[i], T0]);
+    await conn.pool.query('INSERT INTO users(id,phone_e164,created_at) VALUES($1,$2,$3)', [users[i], phones[i], testStartedAt]);
   }
   await conn.pool.query(
     'INSERT INTO auth_sessions(id,user_id,token_digest,created_at,expires_at) VALUES($1,$2,$3,$4,$5)',
-    [randomUUID(), buyerId, digestSessionToken(buyerSessionToken), T0, new Date(T0.getTime() + 86_400_000)],
+    [randomUUID(), buyerId, digestSessionToken(buyerSessionToken), testStartedAt, new Date(testStartedAt.getTime() + 86_400_000)],
   );
   const setup = await setupSeller(sellerId, {
     seller: { displayName: 'Продавец исходов' },
