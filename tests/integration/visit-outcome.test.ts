@@ -164,6 +164,39 @@ describe('visit outcomes (CJM 24.11 #2) on PostgreSQL 18', () => {
     expect(queue.rows.find((r) => r.id === problem.reportId)?.isVerified).toBe(false);
   });
 
+  it('serializes guest retries and enforces both quotas across concurrent submissions', async () => {
+    const offers = [];
+    for (let i = 0; i < 21; i++) {
+      offers.push(await publishOffer(`Тест квоты исходов ${i}`));
+    }
+    const first = offers[0]!;
+    const remaining = offers.slice(1);
+    const matchActor = { kind: 'guest' as const, anonymousKeyHash: visitorKeyHashForGuest(randomUUID(), '1'.repeat(64)) };
+    const match = (offer: typeof first) => submitVisitOutcomeSchema.parse({
+      submissionId: randomUUID(), version: offer.version, locale: 'ru', outcome: 'matched',
+    });
+    const firstRequest = match(first);
+    const retries = await Promise.all(Array.from({ length: 4 }, () =>
+      submitVisitOutcome(matchActor, first.offerId, firstRequest, deps())));
+    expect(new Set(retries.map((result) => result.id)).size).toBe(1);
+    expect(retries.filter((result) => !result.duplicate)).toHaveLength(1);
+
+    const matches = await Promise.allSettled(remaining.map((offer) =>
+      submitVisitOutcome(matchActor, offer.offerId, match(offer), deps())));
+    expect(matches.filter((result) => result.status === 'fulfilled')).toHaveLength(19);
+    expect(matches.filter((result) => result.status === 'rejected'))
+      .toMatchObject([{ reason: { code: 'OUTCOME_QUOTA' } }]);
+
+    const problemActor = { kind: 'guest' as const, anonymousKeyHash: visitorKeyHashForGuest(randomUUID(), '1'.repeat(64)) };
+    const problems = await Promise.allSettled(offers.slice(0, 6).map((offer) =>
+      submitVisitOutcome(problemActor, offer.offerId, submitVisitOutcomeSchema.parse({
+        submissionId: randomUUID(), version: offer.version, locale: 'ru', outcome: 'problem', reason: 'out_of_stock',
+      }), deps())));
+    expect(problems.filter((result) => result.status === 'fulfilled')).toHaveLength(5);
+    expect(problems.filter((result) => result.status === 'rejected'))
+      .toMatchObject([{ reason: { code: 'REPORT_QUOTA' } }]);
+  });
+
   it('HTTP route mints HttpOnly visitor cookie for guests, verifies authenticated users, enforces same-origin and default-off gate', async () => {
     const offer = await publishOffer('Персики API тест');
     const payload = { submissionId: randomUUID(), version: offer.version, locale: 'ru', outcome: 'matched', hasVisitSignal: true };
