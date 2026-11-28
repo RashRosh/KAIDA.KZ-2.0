@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { REMOVAL_REASONS } from './moderation.contract';
+import { PROBLEM_REASONS } from './visit-outcome.contract';
 
-const LEGACY_REPORT_REASONS = ['price_mismatch', 'photo_mismatch', 'description_wrong', 'other'] as const;
-export const REPORT_REASONS = ['out_of_stock', 'price_mismatch', 'photo_mismatch', 'point_closed', 'description_wrong', 'other'] as const;
-export type ReportReason = typeof REPORT_REASONS[number];
+export const REPORT_REASONS = ['price_mismatch', 'photo_mismatch', 'description_wrong', 'other'] as const;
+export const OPERATOR_REPORT_REASONS = [...PROBLEM_REASONS, 'description_wrong'] as const;
+export type ReportReason = typeof OPERATOR_REPORT_REASONS[number];
 export const submitReportSchema = z.object({
   submissionId: z.uuid(), offerId: z.uuid(), version: z.string().regex(/^[a-f0-9]{64}$/),
-  locale: z.enum(['ru', 'kk']), reason: z.enum(LEGACY_REPORT_REASONS),
+  locale: z.enum(['ru', 'kk']), reason: z.enum(REPORT_REASONS),
   text: z.string().trim().max(300).default(''), photoId: z.uuid().nullable().default(null),
 }).strict().refine(v => v.reason === 'photo_mismatch' || v.photoId === null);
 export type SubmitReport = z.infer<typeof submitReportSchema>;

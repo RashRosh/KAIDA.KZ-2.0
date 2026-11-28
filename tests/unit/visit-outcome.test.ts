@@ -1,16 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { PROBLEM_REASONS, submitVisitOutcomeSchema } from '../../src/modules/moderation/contracts/visit-outcome.contract';
-import { REPORT_REASONS } from '../../src/modules/moderation/contracts/report.contract';
+import { OPERATOR_REPORT_REASONS } from '../../src/modules/moderation/contracts/report.contract';
 
 const VERSION = 'a'.repeat(64);
 const base = { submissionId: randomUUID(), version: VERSION, locale: 'ru' as const };
 
 describe('visit-outcome contract (CJM 24.11 #2)', () => {
-  it('exposes the exact 5 PO 24.11 problem reasons and keeps legacy description_wrong in REPORT_REASONS', () => {
+  it('exposes the exact 5 PO 24.11 problem reasons and keeps legacy description_wrong in OPERATOR_REPORT_REASONS', () => {
     expect(PROBLEM_REASONS).toEqual(['out_of_stock', 'price_mismatch', 'photo_mismatch', 'point_closed', 'other']);
-    expect(REPORT_REASONS).toContain('description_wrong');
-    for (const reason of PROBLEM_REASONS) expect(REPORT_REASONS).toContain(reason);
+    expect(OPERATOR_REPORT_REASONS).toContain('description_wrong');
+    for (const reason of PROBLEM_REASONS) expect(OPERATOR_REPORT_REASONS).toContain(reason);
   });
 
   it('accepts matched outcome cleanly and rejects reason/text/photoId on matched', () => {
