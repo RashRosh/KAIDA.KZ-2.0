@@ -110,8 +110,7 @@ export async function submitReport(userId: string, input: SubmitReport, deps: De
     if(!reportId) {
       const context=await contextOf(tx,input.offerId,input.locale,now);
       if(!context.available || context.evidence.version!==input.version) throw new ReportError('STALE_CONTEXT',409);
-      if(input.reason==='photo_mismatch' && input.photoId !== null && !context.evidence.photoIds.includes(input.photoId)) throw new ReportError('INVALID_PHOTO',400);
-      if(input.reason==='photo_mismatch' && input.photoId === null && context.evidence.photoIds.length > 0) throw new ReportError('INVALID_PHOTO',400);
+      if(input.reason==='photo_mismatch' && (!input.photoId || !context.evidence.photoIds.includes(input.photoId))) throw new ReportError('INVALID_PHOTO',400);
       const quota=await tx.execute<{ n:number }>(sql`select count(*)::int as n from offer_reports where reporter_user_id=${userId} and created_at > ${new Date(now.getTime()-86400000)}`);
       if(quota.rows[0]!.n>=5) throw new ReportError('REPORT_QUOTA',429);
       const inserted=await tx.execute<{ id:string }>(sql`insert into offer_reports(reporter_user_id,offer_id,card_id,card_version,reason,buyer_text,selected_photo_id,evidence,created_at)

@@ -151,7 +151,7 @@ export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOffer
 
   if (fav.unavailable) return <OfferUnavailable failed={false} />;
   if (reportOpen) return <BuyerReportFlow offerId={offer.id} onClose={() => { setReportOpen(false); requestAnimationFrame(() => document.getElementById('outcome-problem')?.focus()); }} />;
-  const showReport = reporting && previewReturn === null;
+  const showReport = reporting && !preview;
   return (
     <BuyerScreen section="search" className={styles.screen} nav={false} top={<OfferTop returnTo={returnTo} />} overlay={<>{interest.modal}{fav.modal}</>}>
       <main className={`body np ${styles.body}`}>

@@ -9,7 +9,7 @@ import { confirmSellerChangeSet } from '../../src/modules/seller-input/applicati
 import { cardCreateBodySchema } from '../../src/modules/seller-input/contracts/seller-card.contract';
 
 test.describe('CJM 24.11 #2 visit outcome (matched / problem)', () => {
-  test('guest 1-tap matched, guest 5-reason problem (including no-photo mismatch) with operator unverified badge, verified visit signal, and 320px/200% layout', async ({ browser }) => {
+  test('guest 1-tap matched, guest 5-reason problem (including no-photo mismatch) with operator unverified badge, verified visit signal, and 320px/200% layout', async ({ browser }, testInfo) => {
     const connection = createDatabase(testDatabaseUrl());
     const { pool, db } = connection;
     const sellerId = randomUUID();
@@ -65,6 +65,8 @@ test.describe('CJM 24.11 #2 visit outcome (matched / problem)', () => {
 
       // 1. Guest opens B08 at 360px: sees "Были здесь?" with 2 side-by-side buttons >= 44px, taps "Всё совпало" in 1 tap.
       const guestPage = await guestCtx.newPage();
+      await guestPage.goto(`/offers/${matchedOffer.offerId}?preview=1`);
+      await expect(guestPage.getByTestId('visit-outcome-section')).toHaveCount(0);
       await guestPage.goto(`/offers/${matchedOffer.offerId}`);
       const section = guestPage.getByTestId('visit-outcome-section');
       await expect(section).toBeVisible();
@@ -76,6 +78,7 @@ test.describe('CJM 24.11 #2 visit outcome (matched / problem)', () => {
       expect(Math.round(pBox!.height)).toBeGreaterThanOrEqual(44);
       expect(Math.abs(mBox!.y - pBox!.y)).toBeLessThanOrEqual(2);
 
+      await testInfo.attach('visit-outcome-360', { body: await section.screenshot(), contentType: 'image/png' });
       await matchedBtn.click();
       await expect(guestPage.getByTestId('outcome-matched-done')).toContainText('Спасибо, отметили.');
       await expect(guestPage.getByTestId('outcome-guest-note')).toContainText('Анонимный ответ сохранён для проверки.');
@@ -177,6 +180,11 @@ test.describe('CJM 24.11 #2 visit outcome (matched / problem)', () => {
           pClipped: false,
           stackedVertically: true,
           sameLeftEdge: true,
+        });
+
+        await testInfo.attach('visit-outcome-320-font-200', {
+          body: await stressPage.getByTestId('visit-outcome-section').screenshot(),
+          contentType: 'image/png',
         });
 
         // KK locale labels check
