@@ -10,6 +10,7 @@ import { actualityText } from '../../_components/actuality-text';
 import { pluralForm } from '../../../i18n/format';
 import type { MessageKey } from '../../../i18n/messages';
 import { formatDistance, markBuyerOfferOpened } from './buyer-ui';
+import { contactChannel, reportBuyerAction } from './buyer-action-events';
 import { formatAmount } from '../../_components/format-amount';
 import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
 import { SearchIcon } from './SearchIcon';
@@ -59,12 +60,12 @@ export function SearchResultCard({ offer, heart }: { offer: SearchOffer; heart: 
       </div>
     </div>
     <div className={styles.cardFooter}>
-      {contacts.map(action => <a key={action.label} className={styles.contact} href={action.href}
+      {contacts.map(action => <a key={action.label} className={styles.contact} href={action.href} onClick={() => reportBuyerAction(offer.id, 'search', contactChannel(action.label))}
         aria-label={action.label === 'Позвонить' ? t('offer.callSeller') : action.label === 'WhatsApp' ? t('offer.writeWhatsApp') : t('offer.writeTelegram')}
         {...(action.label === 'Позвонить' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
         <SearchIcon name={action.label === 'Позвонить' ? 'phone' : action.label === 'WhatsApp' ? 'whatsapp' : 'telegram'} />
       </a>)}
-      {offer.routeAvailable && <a className={styles.route} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" aria-label={t('offer.routeTo', { place: offer.location.name })} aria-describedby={offer.distanceMeters === undefined ? undefined : `route-distance-${offer.id}`}>
+      {offer.routeAvailable && <a className={styles.route} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" onClick={() => reportBuyerAction(offer.id, 'search')} aria-label={t('offer.routeTo', { place: offer.location.name })} aria-describedby={offer.distanceMeters === undefined ? undefined : `route-distance-${offer.id}`}>
         <SearchIcon name="route" />{offer.distanceMeters === undefined ? t('offer.route') : <span id={`route-distance-${offer.id}`}>{formatDistance(offer.distanceMeters, t)}</span>}
       </a>}
     </div>

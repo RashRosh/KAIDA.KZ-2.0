@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { photoUrl } from '@/modules/media/contracts/photo.contract';
 import type { BuyerOfferPage } from '@/modules/search/application/get-buyer-offer';
 import { buildContactActions } from '@/modules/sellers/contact/build-contact-actions';
+import { contactChannel, reportBuyerAction } from './buyer-action-events';
 import { priceBasisText } from '@/modules/offers/price-unit/price-basis';
 import { WholesaleLine } from './WholesaleLine';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -159,7 +160,8 @@ export function readVisitSignal(offerId: string): boolean {
 }
 
 // Only the point's verified contacts; none at all → no section.
-function Contacts({ offer }: { offer: BuyerOfferPage }) {
+// `track` (buyer-action-events): only the buyer's own page reports taps; the Seller's previews never do.
+function Contacts({ offer, track = false }: { offer: BuyerOfferPage; track?: boolean }) {
   const { t } = useI18n();
   const actions = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
   if (actions.length === 0) return null;
@@ -173,7 +175,7 @@ function Contacts({ offer }: { offer: BuyerOfferPage }) {
             className={styles.lineButton}
             href={action.href}
             aria-label={contactName(action.label, t)}
-            onClick={() => markVisitSignal(offer.id)}
+            onClick={() => { markVisitSignal(offer.id); if (track) reportBuyerAction(offer.id, 'offer', contactChannel(action.label)); }}
             {...(action.label !== 'Позвонить' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           >
             <SearchIcon name={action.label === 'Позвонить' ? 'phone' : action.label === 'WhatsApp' ? 'whatsapp' : 'telegram'} />
@@ -185,11 +187,11 @@ function Contacts({ offer }: { offer: BuyerOfferPage }) {
 }
 
 // stage 5A: the route action is honest — shown only when the route capability is available.
-export function OfferRoute({ offer, className }: { offer: BuyerOfferPage; className?: string }) {
+export function OfferRoute({ offer, className, track = false }: { offer: BuyerOfferPage; className?: string; track?: boolean }) {
   const { t } = useI18n();
   if (!offer.routeAvailable) return null;
   return (
-    <a className={`${styles.primary} ${className ?? ''}`} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" onClick={() => markVisitSignal(offer.id)} aria-label={t('offer.routeTo', { place: offer.location.name })}>
+    <a className={`${styles.primary} ${className ?? ''}`} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" onClick={() => { markVisitSignal(offer.id); if (track) reportBuyerAction(offer.id, 'offer'); }} aria-label={t('offer.routeTo', { place: offer.location.name })}>
       <SearchIcon name="route" />{t('offer.buildRoute')}
     </a>
   );
@@ -197,9 +199,10 @@ export function OfferRoute({ offer, className }: { offer: BuyerOfferPage; classN
 
 // `scheduleLabel` (seller preview only, seller-ai-text-real-parser §20): the week sits behind an explicit disclosure under
 // the status line; the buyer page itself keeps the whole week visible (card-opening-hours §3.3).
-export function OfferDetails({ offer, inert = false, titleAction, afterTitle, footer, scheduleLabel }: {
+export function OfferDetails({ offer, inert = false, trackActions = false, titleAction, afterTitle, footer, scheduleLabel }: {
   offer: BuyerOfferPage;
   inert?: boolean;
+  trackActions?: boolean;
   titleAction?: ReactNode;
   afterTitle?: ReactNode;
   footer?: ReactNode;
@@ -270,7 +273,7 @@ export function OfferDetails({ offer, inert = false, titleAction, afterTitle, fo
             <Contacts offer={offer} />
             <OfferRoute offer={offer} className={styles.inertRoute} />
           </div>
-        ) : <Contacts offer={offer} />}
+        ) : <Contacts offer={offer} track={trackActions} />}
       </div>
       <SellerComment
         key={`${offer.sellerCommentTranslation?.status ?? 'original'}:${offer.sellerCommentTranslation?.status === 'translated' ? offer.sellerCommentTranslation.locale : ''}`}

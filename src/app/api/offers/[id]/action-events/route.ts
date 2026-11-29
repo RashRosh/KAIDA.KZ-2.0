@@ -1,0 +1,33 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+import { recordBuyerActionEvent } from '@/modules/buyer-action-events/application/record-buyer-action-event';
+import { buyerActionEventSchema } from '@/modules/buyer-action-events/contracts/buyer-action-event.contract';
+import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
+import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
+import { privateHeaders, sameOrigin } from '../../../reports/_http';
+
+export const runtime = 'nodejs';
+
+const uuidSchema = z.uuid();
+const error = (code: string, status: number) => NextResponse.json({ error: { code } }, { status, headers: privateHeaders });
+
+// buyer-action-events §3.3: one buyer tap on «Маршрут» or a contact button, sent by the page with sendBeacon. Accepted taps get
+// 204 whether or not the event was finally written: the answer never tells the caller what was recorded.
+export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  if (!sameOrigin(request)) return error('FORBIDDEN', 403);
+  const parsedId = uuidSchema.safeParse((await context.params).id);
+  if (!parsedId.success) return error('NOT_FOUND', 404);
+  // sendBeacon may send the JSON as text/plain, so the body is read as text.
+  const text = await request.text().catch(() => '');
+  let body: unknown = null;
+  try { body = JSON.parse(text); } catch { body = null; }
+  const parsedBody = buyerActionEventSchema.safeParse(body);
+  if (!parsedBody.success) return error('INVALID_ACTION_EVENT', 400);
+
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const status = await recordBuyerActionEvent(parsedId.data, parsedBody.data, {
+    resolveUserId: async () => (await resolveCurrentUser(sessionToken))?.id ?? null,
+  });
+  if (status === 'not_found') return error('NOT_FOUND', 404);
+  return new NextResponse(null, { status: 204, headers: privateHeaders });
+}
