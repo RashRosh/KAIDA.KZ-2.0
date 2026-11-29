@@ -158,6 +158,7 @@ export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOffer
         {previewReturn !== null && <PreviewNote returnTo={previewReturn} />}
         <OfferDetails
           offer={offer}
+          trackActions={!preview}
           titleAction={!preview && <button data-testid="favourite-heart" type="button" className={styles.heart} data-error={fav.error || undefined} aria-label={fav.active ? t('fav.saved') : t('fav.save')} aria-pressed={fav.active} aria-busy={fav.pendingId !== null} disabled={!fav.available || fav.pendingId !== null} onClick={fav.toggle}><SearchIcon name="heart" filled={fav.active} /></button>}
           afterTitle={!preview && fav.active && <p className={styles.savedNote}>{t('offer.savedNote')}</p>}
           footer={(
@@ -218,7 +219,7 @@ export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOffer
           )}
         />
       </main>
-      {!preview && offer.routeAvailable && <div className={`${styles.tokens} ${styles.sticky}`}><OfferRoute offer={offer} /></div>}
+      {!preview && offer.routeAvailable && <div className={`${styles.tokens} ${styles.sticky}`}><OfferRoute offer={offer} track /></div>}
     </BuyerScreen>
   );
 }

@@ -36,6 +36,7 @@
     { "idx": 31, "version": "7", "when": 1792022400000, "tag": "0031_point_telegram", "breakpoints": true },
     { "idx": 32, "version": "7", "when": 1795478400000, "tag": "0032_wholesale_price", "breakpoints": true },
     { "idx": 33, "version": "7", "when": 1795737600000, "tag": "0033_wholesale_only", "breakpoints": true },
-    { "idx": 34, "version": "7", "when": 1795824000000, "tag": "0034_visit_outcomes", "breakpoints": true }
+    { "idx": 34, "version": "7", "when": 1795824000000, "tag": "0034_visit_outcomes", "breakpoints": true },
+    { "idx": 35, "version": "7", "when": 1795910400000, "tag": "0035_buyer_action_events", "breakpoints": true }
   ]
 }
