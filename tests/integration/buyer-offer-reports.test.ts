@@ -102,6 +102,12 @@ describe('atomic buyer report and operator handling',()=>{
     expect((await connection.pool.query('SELECT count(*)::int n FROM offer_card_removals WHERE card_id=$1',[c.cardId])).rows[0].n).toBe(1);
     await connection.pool.query('DELETE FROM offer_reports WHERE id=$1',[second.receipt]);
   });
+  it('keeps requiring a photo on the legacy report path even when the offer has none', async () => {
+    const card = await publish();
+    expect(card.context.evidence.photoIds).toEqual([]);
+    await expect(submitReport(buyer, input(card, { reason: 'photo_mismatch', photoId: null }), deps()))
+      .rejects.toMatchObject({ code: 'INVALID_PHOTO' });
+  });
   it('concurrent retries/duplicates preserve the first immutable evidence and receipt even after removal',async()=>{
     const c=await publish();const request=input(c);
     const results=await Promise.all(Array.from({length:12},()=>submitReport(buyer,request,deps())));
