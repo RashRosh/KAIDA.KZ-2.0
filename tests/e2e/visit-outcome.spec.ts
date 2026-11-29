@@ -100,7 +100,7 @@ test.describe('CJM 24.11 #2 visit outcome (matched / problem)', () => {
       // 2. Guest opens second card, taps "Есть проблема": sees exact 5 reasons, picks "Не как на фото" even with 0 photos, sends without login.
       await guestPage.goto(`/offers/${problemOffer.offerId}`);
       await guestPage.getByTestId('outcome-problem').click();
-      const reasonButtons = guestPage.locator('.report-reason');
+      const reasonButtons = guestPage.locator('button[data-reason]');
       await expect(reasonButtons).toHaveCount(5);
       await expect(reasonButtons.nth(0)).toContainText('Товара не было');
       await expect(reasonButtons.nth(1)).toContainText('Цена другая');
