@@ -309,7 +309,7 @@ export function CardRow({ card, onOpen, onAddPhoto }: { card: SellerCard; onOpen
       {card.removal ? (
         <div className={frame.removal} role="status">
           <SellerIcon name="shield" />
-          <p><b>{t('removal.status')}.</b> {t('removal.rowHint', { reason: t(`removal.short.${card.removal.reason}`) })}</p>
+          <p><b>{t('removal.status')}</b>. {t('removal.rowHint', { reason: t(`removal.short.${card.removal.reason}`) })}</p>
         </div>
       ) : (
         <div className={frame.foot}>
