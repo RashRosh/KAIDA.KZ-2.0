@@ -21,6 +21,10 @@ import { valuesFromChangeSet, type CardValues } from './card-editor-state';
 import { findCard, groupCards, isOneTapCard, missingDraftFields, pluralKey, showcaseEntries, type SellerCard } from './card-model';
 import { WholesaleLine } from '../../(buyer)/_ui/WholesaleLine';
 import { BulkToast, useBulkConfirm } from './useBulkConfirm';
+import { ConfirmationBadge } from '../../(buyer)/_ui/SearchResultCard';
+import type { SearchOffer } from '../../../modules/search/contracts/search.contract';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
 
 type Data =
   | { kind: 'loading' }
@@ -125,7 +129,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
 
   const cta = (
     <button type="button" className="btn btn-p lg w" onClick={() => setSourceOpen(true)} aria-haspopup="dialog">
-      <Ic name="plus" />{t('showcase.cta')}
+      <SellerIcon name="plus" size={20} />{t('showcase.cta')}
     </button>
   );
   const screen = (content: React.ReactNode, extra?: React.ReactNode) => (
@@ -146,8 +150,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   );
 
   if (data.kind === 'anonymous') return screen(<LoginRequired />);
-  if (data.kind === 'loading') return screen(<main className="body" style={{ gap: 12 }} aria-busy="true">{cta}<SkeletonRows /></main>);
-  if (data.kind === 'error') return screen(<main className="body" style={{ gap: 12 }}>{cta}<LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
+  if (data.kind === 'loading') return screen(<main className={`body ${frame.list}`} aria-busy="true">{cta}<SkeletonRows /></main>);
+  if (data.kind === 'error') return screen(<main className={`body ${frame.list}`}>{cta}<LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
 
   const cards = groupCards(data.offers);
   // offer-actuality: archived cards live only in «Архив»; due ones (oldest first) feed the task and «Актуальность».
@@ -203,9 +207,12 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
 
   if (empty) {
     return screen(
-      <main className="body" style={{ justifyContent: 'center', gap: 20, padding: '24px 20px' }}>
-        <h2 className="h1" style={{ textAlign: 'center' }}>{t('showcase.emptyTitle')}</h2>
-        <p className="t c2" style={{ textAlign: 'center' }}>{t('showcase.emptyText')}</p>
+      <main className={`body ${frame.list}`} style={{ gap: 24 }}>
+        <div className={frame.empty}>
+          <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="#e29dff" /><circle cx="120" cy="78" r="22" fill="#fdfbff" /><rect x="60" y="152" width="120" height="10" rx="5" fill="#d8c3e4" /></svg>
+          <h2>{t('showcase.emptyTitle')}</h2>
+          <p>{t('showcase.emptyText')}</p>
+        </div>
         {cta}
         <TextReviews reviews={textReviews} />
       </main>,
@@ -214,15 +221,15 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   }
 
   return screen(
-    <main className="body" style={{ gap: 12 }}>
+    <main className={`body ${frame.list}`}>
       {cta}
       <ActualityTask due={dueCards} oneTap={oneTapCards} busy={bulk.busy} error={bulk.error} onCheck={() => go('actuality=1')} onConfirmAll={() => void bulk.confirmAll(oneTapCards.map((card) => card.cardId))} />
       <TextReviews reviews={textReviews} />
       {data.drafts.length > 0 || archivedCards.length > 0 ? (
-        <nav className="chips" aria-label={t('showcase.tabs')}>
-          <Link href="/seller" scroll={false} className={`chip${tab === 'all' ? ' on' : ''}`} aria-current={tab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
-          {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} className={`chip${tab === 'drafts' ? ' on' : ''}`} aria-current={tab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
-          {archivedCards.length > 0 && <Link href="/seller?tab=archive" scroll={false} className="chip">{t('archive.chip', { count: archivedCards.length })}</Link>}
+        <nav className={frame.seg} aria-label={t('showcase.tabs')}>
+          <Link href="/seller" scroll={false} aria-current={tab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
+          {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} aria-current={tab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
+          {archivedCards.length > 0 && <Link href="/seller?tab=archive" scroll={false}>{t('archive.chip', { count: archivedCards.length })}</Link>}
         </nav>
       ) : (
         <h2 className="h3">{t('showcase.cardsCount', { count: liveCards.length })}</h2>
@@ -244,26 +251,26 @@ function isOverlayOpen(params: URLSearchParams, cards: SellerCard[], drafts: Off
 }
 
 function priceLine(card: SellerCard, t: ReturnType<typeof useI18n>['t']) {
-  const points = card.offers.length;
   const amount = card.commonPrice ?? card.lowestPrice;
   if (amount) {
     const unit = card.lead.price?.unit;
     const text = `${formatAmount(amount)} ₸`;
-    return (
-      <div className="c c2">
-        <b className="num" style={{ color: 'var(--ink)' }}>{card.commonPrice ? text : t('showcase.priceFrom', { price: text })}</b>
-        {unit ? ` / ${unit}` : ''} · {t(pluralKey('showcase.points', points), { count: points })}
-      </div>
-    );
+    return <div className={frame.price}>{card.commonPrice ? text : t('showcase.priceFrom', { price: text })}{unit ? <small> / {unit}</small> : null}</div>;
   }
   const wholesale = card.lead.wholesale;
   if (!wholesale) return null;
-  return (
-    <div className="c c2">
-      <b className="num" style={{ color: 'var(--ink)' }}>{formatAmount(wholesale.amount)} ₸</b>
-      {wholesale.unit ? ` / ${wholesale.unit}` : ''} · {t('offer.wholesaleTag')} · {t(pluralKey('showcase.points', points), { count: points })}
-    </div>
-  );
+  return <div className={frame.price}>{formatAmount(wholesale.amount)} ₸<small>{wholesale.unit ? ` / ${wholesale.unit}` : ''} · {t('offer.wholesaleTag')}</small></div>;
+}
+
+// S01: the same freshness pill the buyer sees (D2 scale); the badge reads only these two fields.
+function badgeOffer(actuality: NonNullable<SellerCard['actuality']>): SearchOffer {
+  return { actuality: { days: actuality.days, ageing: actuality.days >= 2 }, lastConfirmedAt: actuality.lastConfirmedAt } as SearchOffer;
+}
+
+// S01: «3 точки · Павильон 12, Лоток 4» — the count and the names of the card's points.
+function pointsLine(card: SellerCard, t: ReturnType<typeof useI18n>['t']) {
+  const points = card.offers.length;
+  return `${t(pluralKey('showcase.points', points), { count: points })} · ${card.offers.map((offer) => offer.location.name).join(', ')}`;
 }
 
 // seller-ai-text-real-parser §19: a card's look follows its current state only — every card on the showcase now has the
@@ -279,41 +286,49 @@ export function CardRow({ card, onOpen, onAddPhoto }: { card: SellerCard; onOpen
   const missing: MessageKey[] = [];
   if (!cover) missing.push('showcase.noPhoto');
   if (!lead.sellerComment) missing.push('showcase.noComment');
+  const hidden = card.actuality?.stage === 'hidden';
+  const muted = !card.removal && (hidden || !card.live);
   return (
-    <article className={`card${isOnShowcase(card) ? ' pub' : ''}`} aria-labelledby={`card-${card.cardId}`} data-testid={`seller-card-${card.cardId}`}
-      data-state={isOnShowcase(card) ? 'published' : 'other'}
-      style={{ position: 'relative', ...(card.removal ? { border: '1.5px solid var(--danger)' } : {}) }}>
-      <button type="button" className="rowbtn" onClick={onOpen} aria-labelledby={`card-${card.cardId}`}>
-        <Thumb photoUrl={cover ? photoUrl(cover.id, 'thumb') : null} />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div className="ts" id={`card-${card.cardId}`}>{lead.product.name}{lead.packLabel ? ` · ${lead.packLabel}` : ''}</div>
+    <article className={`${frame.card}${isOnShowcase(card) ? ` ${frame.pub} pub` : ''}${muted ? ` ${frame.cardMuted}` : ''}${card.removal ? ` ${frame.cardRemoved}` : ''}`}
+      aria-labelledby={`card-${card.cardId}`} data-testid={`seller-card-${card.cardId}`}
+      data-state={isOnShowcase(card) ? 'published' : 'other'}>
+      <button type="button" className={`${frame.row} rowbtn`} onClick={onOpen} aria-labelledby={`card-${card.cardId}`}>
+        <Thumb photoUrl={cover ? photoUrl(cover.id, 'thumb') : null} size={72} radius={14} />
+        <div className={frame.info}>
+          <div className={frame.title} id={`card-${card.cardId}`}>{lead.product.name}{lead.packLabel ? ` · ${lead.packLabel}` : ''}</div>
           {priceLine(card, t)}
-          {card.removal ? (
-            <>
-              <span className="bd bd-err"><Ic name="eyeoff" />{t('removal.status')}</span>
-              <p className="c">{t('removal.rowHint', { reason: t(`removal.short.${card.removal.reason}`) })}</p>
-            </>
-          ) : card.actuality?.stage === 'hidden' ? (
-            <>
-              <span className="bd bd-warn"><Ic name="eyeoff" />{t('actuality.needConfirm')}</span>
-              <p className="c">{t('actuality.hiddenFor', { days: daysLabel(card.actuality.days, t) })}</p>
-            </>
-          ) : card.live ? (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <span className="bd bd-p" data-testid="status-published"><Ic name="check" />{t('showcase.statusPublished')}</span>
-              {card.actuality?.due && <span className="bd bd-warn"><Ic name="clock" />{t('actuality.confirmDue')}</span>}
-            </div>
-          ) : <span className="bd bd-n"><Ic name="power" />{t('showcase.statusOff')}</span>}
+          <p className={frame.cap}>{pointsLine(card, t)}</p>
         </div>
-        <Ic name="right" className="c2" />
+        <span className={`${frame.chev} i-right`}><SellerIcon name="right" /></span>
       </button>
       {!cover && (
         <button type="button" className="photo-shortcut" onClick={onAddPhoto} aria-label={`${t('source.photos')}: ${lead.product.name}`}>
-          <Ic name="plus" />
+          <SellerIcon name="plus" />
         </button>
       )}
+      {card.removal ? (
+        <div className={frame.removal} role="status">
+          <SellerIcon name="shield" />
+          <p><b>{t('removal.status')}.</b> {t('removal.rowHint', { reason: t(`removal.short.${card.removal.reason}`) })}</p>
+        </div>
+      ) : (
+        <div className={frame.foot}>
+          <div className={frame.states}>
+            {hidden ? (
+              <span className={`${frame.state} ${frame.stateWarn}`}><SellerIcon name="eyeOff" />{t('actuality.needConfirm')}</span>
+            ) : card.live ? (
+              <>
+                <span className={`${frame.state} ${frame.stateOk}`} data-testid="status-published"><SellerIcon name="checkCircle" />{t('showcase.statusPublished')}</span>
+                {card.actuality?.due && <span className={`${frame.state} ${frame.stateWarn}`}><SellerIcon name="clock" />{t('actuality.confirmDue')}</span>}
+              </>
+            ) : <span className={frame.state}><SellerIcon name="pause" />{t('showcase.statusOff')}</span>}
+          </div>
+          {card.actuality && <ConfirmationBadge offer={badgeOffer(card.actuality)} className={frame.badge} />}
+        </div>
+      )}
+      {hidden && !card.removal && <p className={frame.cap}>{t('actuality.hiddenFor', { days: daysLabel(card.actuality!.days, t) })}</p>}
       {missing.length > 0 && (
-        <p className="c" style={{ paddingLeft: 68 }}>{missing.map((key) => t(key)).join(' · ')}. {t('showcase.incomplete')}</p>
+        <p className={frame.cap}>{missing.map((key) => t(key)).join(' · ')}. {t('showcase.incomplete')}</p>
       )}
     </article>
   );
@@ -324,16 +339,21 @@ export function DraftRow({ draft, onOpen }: { draft: OfferDraftView; onOpen: () 
   const missing = missingDraftFields(draft.payload);
   const cover = draft.payload.photoIds[0];
   return (
-    <article className="card" aria-labelledby={`draft-${draft.id}`} data-testid={`seller-draft-${draft.id}`}>
-      <button type="button" className="rowbtn" onClick={onOpen} aria-labelledby={`draft-${draft.id}`}>
-        <Thumb photoUrl={cover ? photoUrl(cover, 'thumb') : null} />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div className="ts" id={`draft-${draft.id}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
-          <span className="bd bd-n"><Ic name="pencil" />{t('showcase.statusDraft')}</span>
-          <p className="c">{missing.length > 0 ? t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') }) : t('showcase.draftReady')}</p>
+    <article className={frame.card} aria-labelledby={`draft-${draft.id}`} data-testid={`seller-draft-${draft.id}`}>
+      <button type="button" className={`${frame.row} rowbtn`} onClick={onOpen} aria-labelledby={`draft-${draft.id}`}>
+        <Thumb photoUrl={cover ? photoUrl(cover, 'thumb') : null} size={72} radius={14} />
+        <div className={frame.info}>
+          <div className={frame.title} id={`draft-${draft.id}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
+          <p className={frame.cap}>{t('showcase.statusDraft')}</p>
         </div>
-        <Ic name="right" className="c2" />
+        <span className={`${frame.chev} i-right`}><SellerIcon name="right" /></span>
       </button>
+      <div className={frame.foot}>
+        <span className={`${frame.state}${missing.length > 0 ? '' : ` ${frame.stateOk}`}`}>
+          <SellerIcon name={missing.length > 0 ? 'alert' : 'checkCircle'} />
+          {missing.length > 0 ? t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') }) : t('showcase.draftReady')}
+        </span>
+      </div>
     </article>
   );
 }
