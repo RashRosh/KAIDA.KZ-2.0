@@ -5,10 +5,12 @@ import { useI18n } from '../../../i18n/I18nProvider';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
 import { actualityText } from '../../_components/actuality-text';
 import { formatAmount } from '../../_components/format-amount';
-import { Bar, Ic, Phone, Thumb, Toast, TOAST_MS } from '../_kaida/ui';
+import { Bar, Phone, Thumb, Toast, TOAST_MS } from '../_kaida/ui';
 import { WholesaleLine } from '../../(buyer)/_ui/WholesaleLine';
 import { pluralKey, type SellerCard } from './card-model';
 import { PushToggle } from './PushToggle';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
 
 // offer-actuality (S01 task block, S15 plaque, S16 «Актуальность», S17 «Архив»): the Seller confirms that cards are
 // still true; one request confirms one or many cards and applies at once (no review page).
@@ -64,11 +66,11 @@ export function ActualityTask({ due, oneTap, busy, error, onCheck, onConfirmAll 
   if (due.length === 0) return null;
   const hidden = due.filter((card) => card.actuality?.stage === 'hidden').length;
   return (
-    <div className="banner warn" style={{ gap: 10, padding: '12px 14px', borderRadius: 14 }} data-testid="actuality-task">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Ic name="clock" style={{ color: 'var(--warning)' }} />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div className="ts">{t('actuality.taskTitle')}</div>
+    <div className={`${frame.notice} ${frame.task}`} data-testid="actuality-task">
+      <div>
+        <SellerIcon name="clock" />
+        <div className={frame.taskText}>
+          <b>{t('actuality.taskTitle')}</b>
           <p className="c c2" data-testid="actuality-count">
             {t(pluralKey('actuality.taskCount', due.length), { count: due.length })}
             {hidden > 0 ? ` · ${t(pluralKey('actuality.taskHidden', hidden), { count: hidden })}` : ''}
@@ -78,7 +80,7 @@ export function ActualityTask({ due, oneTap, busy, error, onCheck, onConfirmAll 
       </div>
       {oneTap.length > 0 && (
         <button type="button" className="btn btn-p lg w" disabled={busy} onClick={onConfirmAll} data-testid="actuality-all">
-          <Ic name="check" className="sm" />{t('actuality.allGoodCount', { count: oneTap.length })}
+          <SellerIcon name="checkCircle" size={20} />{t('actuality.allGoodCount', { count: oneTap.length })}
         </button>
       )}
       {error && (
@@ -131,8 +133,19 @@ export function ActualityScreen({ due, oneTap, bulk, onClose, onConfirmAll, onRe
   return (
     <Phone>
       <Bar title={t('actuality.listTitle', { count: due.length })} onBack={onClose} />
-      <main className="body" style={{ gap: 0, paddingTop: 8 }}>
-        {due.length === 0 ? <p className="t c2">{t('actuality.empty')}</p> : <p className="c" style={{ paddingBottom: 8 }}>{t('actuality.listHint')}</p>}
+      <main className={`body ${frame.list}`}>
+        {due.length === 0 ? (
+          <div className={frame.empty}>
+            <span style={{ color: 'var(--success)' }}><SellerIcon name="checkCircle" size={48} /></span>
+            <h2>{t('actuality.allGood')}</h2>
+            <p>{t('actuality.empty')}</p>
+          </div>
+        ) : (
+          <div className={frame.notice} role="status"><SellerIcon name="clock" /><p>{t('actuality.listHint')}</p></div>
+        )}
+        {due.some((card) => card.actuality?.stage === 'hidden') && (
+          <div className={`${frame.notice} ${frame.noticeWarn}`}><SellerIcon name="eyeOff" /><p>{t('actuality.hiddenNotice')}</p></div>
+        )}
         {due.map((card) => {
           const actuality = card.actuality!;
           const hidden = actuality.stage === 'hidden';
@@ -140,26 +153,32 @@ export function ActualityScreen({ due, oneTap, bulk, onClose, onConfirmAll, onRe
           const name = `${card.lead.product.name}${card.lead.packLabel ? ` · ${card.lead.packLabel}` : ''}`;
           const bothPrices = card.lead.price !== null && card.lead.wholesale !== null;
           return (
-            <div key={card.cardId} className="li" data-testid={`actuality-row-${card.cardId}`}>
-              <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={44} radius={8} />
-              <div className="mid">
-                <div className="ts">{name}</div>
-                <p className="c num" style={hidden ? { color: 'var(--warning)' } : undefined}>{priceText(card, t)} · {age}</p>
-                {card.lead.wholesale && card.lead.price && (
-                  <WholesaleLine offer={{ wholesale: { amount: card.lead.wholesale.amount, currency: 'KZT', batch: card.lead.wholesale.batch }, price: card.lead.price, ...(card.lead.packLabel ? { pack: card.lead.packLabel } : {}) }} />
-                )}
+            <div key={card.cardId} className={`${frame.card}${hidden ? ` ${frame.cardMuted}` : ''}`} data-testid={`actuality-row-${card.cardId}`}>
+              <div className={frame.row} style={{ cursor: 'default' }}>
+                <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={64} radius={14} />
+                <div className={frame.info}>
+                  <div className={frame.title}>{name}</div>
+                  <div className={frame.price}>{priceText(card, t)}</div>
+                  <p className={frame.cap}>{card.offers.map((offer) => offer.location.name).join(', ')}</p>
+                  {card.lead.wholesale && card.lead.price && (
+                    <WholesaleLine offer={{ wholesale: { amount: card.lead.wholesale.amount, currency: 'KZT', batch: card.lead.wholesale.batch }, price: card.lead.price, ...(card.lead.packLabel ? { pack: card.lead.packLabel } : {}) }} />
+                  )}
+                </div>
               </div>
-              <button type="button" className="ib" disabled={busy} aria-label={t(bothPrices ? 'actuality.confirmItemBoth' : 'actuality.confirmItem', { name })} data-testid={`actuality-confirm-${card.cardId}`}
-                onClick={async () => { if (await confirm([card.cardId])) { setRowDone(true); onRefresh(); } }}>
-                <Ic name="check" className="sm" style={{ color: 'var(--primary-text)' }} />
-              </button>
-              <button type="button" className="ib" aria-label={t('actuality.editItem', { name })} onClick={() => go(`edit=${card.cardId}`)}>
-                <Ic name="pencil" className="sm" />
-              </button>
+              <span className={`${frame.state}${hidden ? ` ${frame.stateWarn}` : ''}`}><SellerIcon name={hidden ? 'eyeOff' : 'clock'} />{age}</span>
+              <div className={frame.acts}>
+                <button type="button" className="btn btn-p sm" disabled={busy} aria-label={t(bothPrices ? 'actuality.confirmItemBoth' : 'actuality.confirmItem', { name })} data-testid={`actuality-confirm-${card.cardId}`}
+                  onClick={async () => { if (await confirm([card.cardId])) { setRowDone(true); onRefresh(); } }}>
+                  <SellerIcon name="check" size={20} />{t(bothPrices ? 'actuality.confirmBoth' : 'actuality.confirm')}
+                </button>
+                <button type="button" className="btn btn-o sm" aria-label={t('actuality.editItem', { name })} onClick={() => go(`edit=${card.cardId}`)}>
+                  {t('offerManage.edit')}
+                </button>
+              </div>
             </div>
           );
         })}
-        <div className="card p16" style={{ gap: 10, marginTop: 16 }}>
+        <div className="card p16" style={{ gap: 10, marginTop: 4 }}>
           <h2 className="ov">{t('actuality.how')}</h2>
           {steps.map(([n, background, color, key]) => (
             <div key={n} className="step">
@@ -170,15 +189,13 @@ export function ActualityScreen({ due, oneTap, bulk, onClose, onConfirmAll, onRe
           ))}
         </div>
         {error && (
-          <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12, marginTop: 12 }}>
-            <p className="c" style={{ color: 'var(--ink)' }}>{t('actuality.confirmError')}</p>
-          </div>
+          <div className={`${frame.notice} ${frame.noticeErr}`} role="alert"><SellerIcon name="alert" /><p>{t('actuality.confirmError')}</p></div>
         )}
       </main>
       {oneTap.length > 0 && (
         <div className="foot">
           <button type="button" className="btn btn-p lg w" disabled={busy} onClick={() => void onConfirmAll()} data-testid="actuality-all">
-            <Ic name="check" className="sm" />{t('actuality.allGoodCount', { count: oneTap.length })}
+            <SellerIcon name="checkCircle" size={20} />{t('actuality.allGoodCount', { count: oneTap.length })}
           </button>
         </div>
       )}
@@ -195,17 +212,20 @@ export function ArchiveScreen({ cards, onClose, go }: { cards: SellerCard[]; onC
   return (
     <Phone>
       <Bar title={t('archive.title', { count: cards.length })} onBack={onClose} />
-      <main className="body" style={{ gap: 10 }}>
-        <p className="c">{cards.length === 0 ? t('archive.empty') : t('archive.hint')}</p>
+      <main className={`body ${frame.list}`}>
+        {cards.length === 0 ? (
+          <div className={frame.empty}><h2>{t('archive.empty')}</h2></div>
+        ) : (
+          <div className={frame.notice} role="status"><SellerIcon name="clock" /><p>{t('archive.hint')}</p></div>
+        )}
         {cards.map((card) => (
-          <button key={card.cardId} type="button" className="card" onClick={() => go(`card=${card.cardId}`)}
-            style={{ flexDirection: 'row', gap: 12 }} data-testid={`archive-row-${card.cardId}`}>
-            <div style={{ opacity: 0.7 }}><Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} /></div>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div className="ts">{card.lead.product.name}{card.lead.packLabel ? ` · ${card.lead.packLabel}` : ''}</div>
-              <p className="c">{t('archive.since', { date: format.format(new Date(card.actuality!.lastConfirmedAt)) })}</p>
+          <button key={card.cardId} type="button" className={frame.archiveRow} onClick={() => go(`card=${card.cardId}`)} data-testid={`archive-row-${card.cardId}`}>
+            <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={56} radius={14} />
+            <div className={frame.info}>
+              <div className={frame.label}>{card.lead.product.name}{card.lead.packLabel ? ` · ${card.lead.packLabel}` : ''}</div>
+              <p className={frame.cap}>{t('archive.since', { date: format.format(new Date(card.actuality!.lastConfirmedAt)) })}</p>
             </div>
-            <Ic name="right" className="c2" />
+            <SellerIcon name="right" />
           </button>
         ))}
       </main>

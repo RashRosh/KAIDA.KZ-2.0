@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
+import { SellerIcon, type SellerIconName } from './SellerIcon';
 
 // Legacy shared runtime building blocks. Visual authority: docs/product/DESIGN_BASELINE.md.
 // Individual surfaces migrate through scoped slices; existing defaults preserve unmigrated screens.
@@ -74,16 +75,16 @@ export type NavSection = 'showcase' | 'points' | 'more';
 
 export function Nav({ active }: { active: NavSection }) {
   const { t } = useI18n();
-  const items: { key: NavSection; href: string; icon: string; label: string }[] = [
-    { key: 'showcase', href: '/seller', icon: 'store', label: t('cabinet.showcase') },
+  const items: { key: NavSection; href: string; icon: SellerIconName; label: string }[] = [
+    { key: 'showcase', href: '/seller', icon: 'grid', label: t('cabinet.showcase') },
     { key: 'points', href: '/seller/points', icon: 'pin', label: t('cabinet.points') },
-    { key: 'more', href: '/seller/more', icon: 'menu', label: t('cabinet.more') },
+    { key: 'more', href: '/seller/more', icon: 'more', label: t('cabinet.more') },
   ];
   return (
     <nav className="nav" aria-label={t('cabinet.nav')}>
       {items.map((item) => (
         <Link key={item.key} href={item.href} className={active === item.key ? 'on' : undefined} aria-current={active === item.key ? 'page' : undefined}>
-          <Ic name={item.icon} />{item.label}
+          <span data-part="nav-pill"><SellerIcon name={item.icon} /></span>{item.label}
         </Link>
       ))}
     </nav>
