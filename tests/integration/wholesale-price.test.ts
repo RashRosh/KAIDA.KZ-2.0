@@ -152,6 +152,10 @@ describe('wholesale price of a card', () => {
     }), { database: db })).rejects.toBeInstanceOf(WholesaleReviewRequiredError);
 
     const reviewed = await edit({ unit: { code: 'piece' }, wholesale: { amount: '60', batchCount: 1, container: 'box', perContainer: '80' } });
+    // Controller note: the old wholesale line keeps its own basis (кг), not the proposed one (шт).
+    expect(plain(reviewed.items[0]!.previousWholesale?.unit ?? undefined)).toBe('кг');
+    expect(reviewed.items[0]!.previousWholesale?.packLabel).toBeNull();
+    expect(reviewed.items[0]!.price?.unit).toBe('шт');
     await confirmSellerChangeSet(OWNER.id, reviewed.id, { database: db, clock });
     const [after] = await offers();
     expect(after!.price?.unitChoice).toEqual({ code: 'piece' });

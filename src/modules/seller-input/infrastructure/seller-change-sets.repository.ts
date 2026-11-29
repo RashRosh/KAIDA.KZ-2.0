@@ -206,6 +206,8 @@ export async function findChangeSetViewByIdAndSeller(database: SellerInputDb, ch
       priceAmount: offers.priceAmount,
       priceUnitCode: offers.priceUnitCode,
       priceUnitValue: offers.priceUnitValue,
+      packAmount: offers.packAmount,
+      packUnit: offers.packUnit,
       wholesalePriceAmount: offers.wholesalePriceAmount,
       wholesaleBatchCount: offers.wholesaleBatchCount,
       wholesaleContainer: offers.wholesaleContainer,
@@ -221,7 +223,9 @@ export async function findChangeSetViewByIdAndSeller(database: SellerInputDb, ch
     return [row.id, value === null ? null : {
       ...value,
       batch: formatWholesaleBatch(value, unit, locale),
-      ...(row.priceAmount === null ? { unit } : {}),
+      // The old line keeps its own basis (unit, pack) even when this change switches them.
+      unit,
+      packLabel: formatPack(packFromColumns(row.packAmount, row.packUnit), locale),
     }] as const;
   }));
 

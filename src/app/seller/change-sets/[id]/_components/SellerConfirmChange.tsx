@@ -46,6 +46,13 @@ function priceText(price: SellerChangeSetItemView['price']) {
   return formatted ? `${formatted.amount}${formatted.unit ? ` / ${formatted.unit}` : ''}` : null;
 }
 
+// The «было» wholesale line keeps the basis (unit, pack) it was saved with, not the one this change proposes.
+function previousWholesaleText(previous: SellerChangeSetItemView['previousWholesale']) {
+  if (!previous) return null;
+  const basis = priceBasisText(previous.unit, previous.packLabel);
+  return `${formatAmount(previous.amount)} ₸${basis ? ` ${basis}` : ''} · ${previous.batch}`;
+}
+
 // wholesale-price §3.1 / wholesale-only §2.1: «650 ₸ / кг · от 1 ящика (≈ 10 кг)» or «450 ₸ / кг · от 1 мешка».
 function wholesaleText(wholesale: SellerChangeSetItemView['wholesale'] | SellerChangeSetItemView['previousWholesale'] | undefined, item: Pick<SellerChangeSetItemView, 'price' | 'packLabel'>) {
   if (!wholesale) return null;
@@ -295,7 +302,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
         )}
         {editsCard && (item.wholesale || item.previousWholesale) && (
           <Kv label={t('wholesale.title')} value={wholesaleText(item.wholesale, item) ?? t('wholesale.none')}
-            old={item.previousWholesale !== undefined ? wholesaleText(item.previousWholesale, item) ?? t('wholesale.none') : null} />
+            old={item.previousWholesale !== undefined ? previousWholesaleText(item.previousWholesale) ?? t('wholesale.none') : null} />
         )}
         {editsCard && <Kv label={t('confirm.comment')} value={item.sellerComment ?? t('confirm.noComment')} old={old ? old.sellerComment ?? t('confirm.noComment') : null} />}
       </div>
@@ -395,7 +402,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
               })}
               {(first.wholesale || first.previousWholesale) && (
                 <Kv label={t('wholesale.title')} value={wholesaleText(first.wholesale, first) ?? t('wholesale.none')}
-                  old={first.previousWholesale !== undefined ? wholesaleText(first.previousWholesale, first) ?? t('wholesale.none') : null} />
+                  old={first.previousWholesale !== undefined ? previousWholesaleText(first.previousWholesale) ?? t('wholesale.none') : null} />
               )}
               {cardPhotoIds !== undefined && first.sellerComment && <Kv label={t('confirm.comment')} value={first.sellerComment} />}
             </>
