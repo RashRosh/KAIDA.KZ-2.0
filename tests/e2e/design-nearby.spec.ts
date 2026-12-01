@@ -119,7 +119,7 @@ test('B07.ST03: a two-column grid with photo, name, heart, price, freshness and 
   await expect(distanceNote).toBeVisible();
   await expect(first.getByText('400 м', { exact: true })).toBeVisible();
   await expect(first.getByRole('link', { name: 'Помидоры розовые' })).toHaveAttribute('href', `/offers/${id(1)}`);
-  await expect(first.getByRole('button', { name: 'В избранное' })).toBeVisible();
+  await expect(first.getByRole('button', { name: 'Сохранить предложение' })).toBeVisible();
   // the fourth tile has no photo: the KAIDA mark is the fallback
   const fourth = page.getByTestId('nearby-tile').nth(2);
   await expect(fourth.getByText('Картофель молодой, мешок 5 кг')).toBeVisible();
@@ -136,7 +136,7 @@ test('B07.ST03: a two-column grid with photo, name, heart, price, freshness and 
     };
   });
   expect(sizes).toEqual({ thumbRatio: 1, priceFont: '20px', badgeBg: 'rgb(0, 121, 80)', capColor: 'rgb(91, 64, 106)' });
-  const heart = await first.getByRole('button', { name: 'В избранное' }).evaluate((el) => {
+  const heart = await first.getByRole('button', { name: 'Сохранить предложение' }).evaluate((el) => {
     const box = el.getBoundingClientRect();
     const css = getComputedStyle(el);
     return { width: box.width, height: box.height, cssWidth: css.width, cssHeight: css.height };
