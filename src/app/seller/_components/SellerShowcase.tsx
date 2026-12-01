@@ -363,7 +363,7 @@ export function DraftRow({ draft, onOpen }: { draft: OfferDraftView; onOpen: () 
   );
 }
 
-// AI-S02 · Source · AI outage: the AI ways are visible but off with the reason; the manual way is active.
+// AI-S02 / E4 · Source · AI outage: the AI ways are visible but off with the reason; the manual way is active.
 function SourceSheet({ onClose, onManual, onText, textInputEnabled }: {
   onClose: () => void;
   onManual: () => void;
@@ -378,30 +378,39 @@ function SourceSheet({ onClose, onManual, onText, textInputEnabled }: {
   ];
   return (
     <Sheet title={t('source.title')} onClose={onClose}>
-      <div className="banner gray" role="status" style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 14 }}>
-        <Ic name="info" className="c2" /><p className="c c2" style={{ flex: 1 }}>{t(textInputEnabled ? 'source.partialOutage' : 'source.outage')}</p>
+      <div className={frame.sourceNotice} role="status">
+        <SellerIcon name="alert" size={18} />
+        <p>{t(textInputEnabled ? 'source.partialOutage' : 'source.outage')}</p>
       </div>
-      <div className="ov">{t('source.ai')}</div>
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div className={frame.sourceSectionLabel}>{t('source.ai')}</div>
+      <div className={frame.sourceList}>
         {textInputEnabled && (
-          <button type="button" className="li card hl" onClick={onText} data-testid="source-text-input" style={{ padding: '8px 12px', flexDirection: 'row' }}>
-            <div className="lic ai"><Ic name="pencil" /></div>
-            <div className="mid"><div className="ts">{t('source.text')}</div><p className="c c2">{t('source.textHint')}</p></div>
-            <Ic name="right" className="pt" />
+          <button type="button" className={frame.sourceCard} onClick={onText} data-testid="source-text-input">
+            <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="list" size={20} /></div>
+            <div className={frame.sourceBody}>
+              <div className={frame.sourceTitle}>{t('source.text')}</div>
+              <p className={frame.sourceHint}>{t('source.textHint')}</p>
+            </div>
+            <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
           </button>
         )}
         {ai.map((item) => (
-          <button key={item.key} type="button" className="li" disabled style={{ color: 'var(--ink3)', background: 'transparent', border: 0, cursor: 'default' }}>
-            <div className="lic ai" title={t('source.ai')}><Ic name={item.icon} /></div>
-            <div className="mid"><div className="ts">{t(item.key)}</div><p className="c">{t('source.unavailable')}</p></div>
+          <button key={item.key} type="button" className={frame.sourceCardDisabled} disabled>
+            <div className={frame.sourceIconAi} title={t('source.ai')} aria-hidden="true"><Ic name={item.icon} /></div>
+            <div className={frame.sourceBody}>
+              <div className={frame.sourceTitle}>{t(item.key)}</div>
+              <p className={frame.sourceHint}>{t('source.unavailable')}</p>
+            </div>
           </button>
         ))}
       </div>
-      <div className="hr" role="separator" style={{ margin: '4px 0' }} />
-      <button type="button" className="li card hl" onClick={onManual} data-autofocus style={{ padding: '8px 12px', flexDirection: 'row' }}>
-        <div className="lic p"><Ic name="pencil" /></div>
-        <div className="mid"><div className="ts">{t('source.manual')}</div></div>
-        <Ic name="right" className="pt" />
+      <div className={frame.sourceDivider} role="separator" />
+      <button type="button" className={frame.sourceCard} onClick={onManual} data-autofocus>
+        <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="pencil" size={20} /></div>
+        <div className={frame.sourceBody}>
+          <div className={frame.sourceTitle}>{t('source.manual')}</div>
+        </div>
+        <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
       </button>
     </Sheet>
   );

@@ -161,6 +161,51 @@
 .pointEmptyBox > svg { color:var(--primary-text); opacity:.7; flex:none; }
 .pointEmptyBox p { margin:0; font:400 0.875rem/1.25rem var(--sans); overflow-wrap:anywhere; }
 
+/* E4 (docs/slices/design-seller-new-card): S02 source picker sheets and S03/S30 CardEditor form */
+.screen :global(.sheet) { background:var(--surface); border-radius:24px 24px 0 0; box-shadow:var(--shadow-lg); padding:16px 16px calc(20px + env(safe-area-inset-bottom)); gap:12px; }
+.screen :global(.sheet-h h2) { font:400 1.125rem/1.5rem var(--display); letter-spacing:-.01em; color:var(--ink); overflow-wrap:anywhere; }
+.screen :global(.fld label), .screen :global(.fld .fl) { font:500 0.875rem/1.25rem var(--sans); color:var(--ink); overflow-wrap:anywhere; }
+.screen :global(.fld .hint) { font:400 0.8125rem/1.125rem var(--sans); color:var(--ink3); overflow-wrap:anywhere; }
+.screen :global(.inp) { min-height:48px; border-radius:14px; border:1px solid var(--line-control); background:var(--surface); color:var(--ink); }
+.screen :global(.inp.er) { border-color:var(--danger); border-width:1.5px; }
+.screen :global(.inp.dis) { background:var(--sunken); border-color:var(--line); color:var(--ink2); }
+.screen :global(.foot) { background:var(--surface); border-top:1px solid var(--line); padding:12px 16px calc(14px + env(safe-area-inset-bottom)); gap:8px; }
+.screen :global(.btn-o.w), .screen :global(.btn-g.w), .screen :global(.btn-do.w) { min-height:44px; height:auto; padding:8px 16px; white-space:normal; text-align:center; }
+.screen :global(.btn) > svg { flex:none; }
+
+.sourceNotice { display:flex; align-items:flex-start; gap:10px; padding:12px; border-radius:14px; background:var(--sunken); color:var(--ink2); font:400 0.8125rem/1.125rem var(--sans); }
+.sourceNotice > svg { flex:none; color:var(--ink2); margin-top:1px; }
+.sourceNotice p { margin:0; flex:1; min-width:0; overflow-wrap:anywhere; }
+.sourceSectionLabel { font:500 0.75rem/1rem var(--sans); letter-spacing:.04em; text-transform:uppercase; color:var(--ink3); }
+.sourceList { display:flex; flex-direction:column; gap:8px; }
+.sourceCard { appearance:none; position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:12px; width:100%; min-height:56px; padding:12px 36px 12px 12px; border:1px solid #dcb0f0; border-radius:14px; background:#fcf6ff; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.sourceCard:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.sourceCardDisabled { appearance:none; display:flex; flex-wrap:wrap; align-items:center; gap:12px; width:100%; min-height:52px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--sunken); color:var(--ink3); font:inherit; text-align:left; cursor:default; }
+.sourceIcon { width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:12px; background:var(--primary-soft); color:var(--primary-text); }
+.sourceIconAi { width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:12px; background:var(--surface); color:var(--ink3); border:1px solid var(--line); }
+.sourceBody { flex:1 1 8rem; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.sourceTitle { font:500 0.9375rem/1.375rem var(--sans); overflow-wrap:anywhere; }
+.sourceHint { margin:0; font:400 0.8125rem/1.125rem var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
+.sourceCardDisabled .sourceHint { color:var(--ink3); }
+.sourceDivider { height:1px; background:var(--line); margin:2px 0; }
+.sourcePointCard { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--sunken); }
+
+.formBody { container-type:inline-size; gap:18px !important; padding-top:8px !important; padding-bottom:24px !important; }
+.priceGrid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-items:start; }
+.priceGridSingle { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; align-items:start; }
+.inlinePair { display:flex; flex-wrap:wrap; gap:8px; }
+.inlinePair > :first-child { flex:1 1 6rem; min-width:0; }
+.inlinePair > :last-child { flex:0 1 7.5rem; min-width:0; }
+.editorCard { display:flex; flex-wrap:wrap; align-items:center; gap:12px; width:100%; min-height:52px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.editorCard:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.editorCardHighlight { background:#fcf6ff; border-color:#dcb0f0; }
+.editorCardError { border:1.5px solid var(--danger); }
+.wholesaleCard { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 10px 10px 14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.dictateRow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+@container (max-width: 17.5rem) {
+  .priceGrid { grid-template-columns:minmax(0, 1fr); }
+}
+
 @media (prefers-reduced-motion:no-preference) {
   .screen :global(.nav a:active) [data-part='nav-pill'] { transform:scale(.94); }
 }
