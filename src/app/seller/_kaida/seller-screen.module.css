@@ -28,6 +28,7 @@
 
 /* Z1 controls and messages */
 .screen :global(.btn-o) { border-width:1px; }
+.screen :global(.btn.lg.w) { min-height:52px; }
 .screen :global(.banner.err) { border-radius:20px; flex-wrap:wrap; padding:12px !important; }
 .screen :global(.banner.err > div) { flex:1 1 200px !important; min-width:0; }
 .screen :global(.banner.err > .btn) { margin-left:36px; }
@@ -133,6 +134,32 @@
   .feedbackGrid, .feedbackSkelGrid { grid-template-columns:minmax(0, 1fr); }
   .feedbackHead, .feedbackPointRow { flex-direction:column; align-items:flex-start; }
 }
+
+/* E2 (docs/slices/design-seller-points): S17 «Мои точки» and S22 «Товары точки» */
+.pointCard { container-type:inline-size; display:flex; flex-direction:column; gap:10px; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.pointRow { appearance:none; position:relative; display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; width:100%; padding:0 32px 0 0; margin:0; border:0; background:transparent; font:inherit; color:inherit; text-align:left; cursor:pointer; border-radius:10px; }
+.pointRow:focus-visible { outline:2px solid var(--focus); outline-offset:4px; }
+.pointPin { width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:12px; background:var(--primary-soft); color:var(--primary-text); }
+.pointInfo { flex:1 1 8.5rem; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.pointName { margin:0; font:500 1rem/1.375rem var(--sans); color:var(--ink); overflow-wrap:anywhere; }
+.pointMeta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; min-width:0; }
+.pointBadge { display:inline-flex; align-items:center; gap:4px; align-self:flex-start; padding:2px 8px; border-radius:999px; font:500 0.75rem/1rem var(--sans); overflow-wrap:anywhere; }
+.pointBadge > svg { width:14px; height:14px; flex:none; }
+.pointBadgeInfo { background:var(--primary-soft); color:var(--primary-text); }
+.pointBadgeWarn { background:var(--warning-soft); color:var(--warning); }
+.pointActs { display:flex; flex-direction:column; align-items:stretch; gap:6px; padding-top:10px; border-top:1px solid var(--line); }
+.pointActBtn { width:100%; min-height:44px !important; height:auto !important; padding:8px 12px !important; gap:8px; white-space:normal !important; text-align:center; font-size:0.875rem !important; line-height:1.25rem !important; }
+.pointActBtn > svg, .pointAddBtn > svg { flex:none; }
+.pointAddBtn { min-height:52px !important; height:auto !important; padding:10px 16px !important; gap:8px; white-space:normal !important; text-align:center; font-size:0.9375rem !important; line-height:1.375rem !important; }
+.pointCreated { display:flex; flex-direction:column; gap:10px; padding:14px; border:1px solid #dcb0f0; border-radius:14px; background:#fcf6ff; }
+.pointCreatedTitle { margin:0; font:500 1rem/1.375rem var(--sans); color:var(--ink); overflow-wrap:anywhere; }
+.pointCreatedText { margin:0; font:400 0.875rem/1.25rem var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
+.pointSummary { container-type:inline-size; display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.pointSummaryBody { flex:1 1 8.5rem; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.pointSummaryTitle { margin:0; font:500 0.875rem/1.25rem var(--sans); color:var(--ink); overflow-wrap:anywhere; }
+.pointEmptyBox { display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; padding:24px 16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink2); }
+.pointEmptyBox > svg { color:var(--primary-text); opacity:.7; flex:none; }
+.pointEmptyBox p { margin:0; font:400 0.875rem/1.25rem var(--sans); overflow-wrap:anywhere; }
 
 @media (prefers-reduced-motion:no-preference) {
   .screen :global(.nav a:active) [data-part='nav-pill'] { transform:scale(.94); }
