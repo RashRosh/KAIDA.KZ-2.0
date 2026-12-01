@@ -684,8 +684,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
   );
 }
 
-// seller-ai-text-real-parser §16: products go to one named point; the existing manual editor and text list open with it
-// selected. «Готово» ends here without adding anything.
+// seller-ai-text-real-parser §16 / E4: products go to one named point; the existing manual editor and text list open
+// with it selected. «Позже» ends here without adding anything.
 export function AddProductsSheet({ location, textInputEnabled, onManual, onText, onClose }: {
   location: Pick<LocationView, 'id' | 'name' | 'addressText'>;
   textInputEnabled: boolean;
@@ -696,20 +696,30 @@ export function AddProductsSheet({ location, textInputEnabled, onManual, onText,
   const { t } = useI18n();
   return (
     <Sheet title={t('points.addProductsTitle', { name: location.name })} onClose={onClose}>
-      <div data-testid="add-products-sheet" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <p className="t c2">{t('points.addProductsHint', { name: location.name })}</p>
-        <p className="c">{location.addressText}</p>
+      <div data-testid="add-products-sheet" className={frame.sourceList}>
+        <div className={frame.sourcePointCard}>
+          <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+          <div className={frame.sourceBody}>
+            <p className={frame.sourceHint} style={{ color: 'var(--ink)' }}>{t('points.addProductsHint', { name: location.name })}</p>
+            <p className={frame.sourceHint}>{location.addressText}</p>
+          </div>
+        </div>
         {textInputEnabled && (
-          <button type="button" className="li card hl" onClick={onText} data-testid="add-products-text" style={{ padding: '8px 12px', flexDirection: 'row' }}>
-            <div className="lic ai"><Ic name="pencil" /></div>
-            <div className="mid"><div className="ts">{t('source.text')}</div><p className="c c2">{t('source.textHint')}</p></div>
-            <Ic name="right" className="pt" />
+          <button type="button" className={frame.sourceCard} onClick={onText} data-testid="add-products-text">
+            <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="list" size={20} /></div>
+            <div className={frame.sourceBody}>
+              <div className={frame.sourceTitle}>{t('source.text')}</div>
+              <p className={frame.sourceHint}>{t('source.textHint')}</p>
+            </div>
+            <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
           </button>
         )}
-        <button type="button" className="li card hl" onClick={onManual} data-testid="add-products-manual" data-autofocus style={{ padding: '8px 12px', flexDirection: 'row' }}>
-          <div className="lic p"><Ic name="pencil" /></div>
-          <div className="mid"><div className="ts">{t('source.manual')}</div></div>
-          <Ic name="right" className="pt" />
+        <button type="button" className={frame.sourceCard} onClick={onManual} data-testid="add-products-manual" data-autofocus>
+          <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="pencil" size={20} /></div>
+          <div className={frame.sourceBody}>
+            <div className={frame.sourceTitle}>{t('source.manual')}</div>
+          </div>
+          <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
         </button>
         <button type="button" className="btn btn-g w" onClick={onClose}>{t('points.addLater')}</button>
       </div>

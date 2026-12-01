@@ -26,6 +26,8 @@ import { useI18n } from '../../../i18n/I18nProvider';
 import type { MessageKey } from '../../../i18n/messages';
 import { formatAmount } from '../../_components/format-amount';
 import { Bar, Check, ErrorLine, focusPointEditLabel, Ic, Phone, PointEditLabel, Radio, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
 import { CommentTranslationAssist } from './CommentTranslationAssist';
 import { PhotoField, readyPhotoIds, readyTiles, type PhotoTile } from './PhotoField';
 import { CardPreviewScreen, type PreviewState } from './CardPreviewScreen';
@@ -771,7 +773,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
   return (
     <Phone>
       <Bar title={title} onBack={requestClose} backDisabled={busy === 'send'} backLabel={busy === 'send' ? 'Назад недоступно во время отправки' : 'Назад'} />
-      <main className="body" style={{ gap: pointOffer ? 16 : 20, opacity: busy === 'send' ? 0.55 : 1 }} aria-busy={busy === 'send'}>
+      <main className={`body ${frame.formBody}`} style={{ opacity: busy === 'send' ? 0.55 : 1 }} aria-busy={busy === 'send'}>
         {failure && failure !== 'noChanges' && (
           <div className="banner err" role="alert" style={{ padding: '12px 14px', borderRadius: 14, gap: 8 }}>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -877,20 +879,19 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
               type="button"
               role="switch"
               aria-checked={values.wholesaleOnly}
-              className="card"
+              className={frame.editorCard}
               data-testid="wholesale-only-switch"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, padding: '10px 14px', textAlign: 'left', cursor: 'pointer' }}
               onClick={toggleWholesaleOnly}
               disabled={disabled}
             >
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="ts">{t('wholesale.only')}</div>
-                <p className="c">{t('wholesale.onlyHint')}</p>
+              <div style={{ flex: '1 1 8rem', minWidth: 0 }}>
+                <div className={frame.sourceTitle}>{t('wholesale.only')}</div>
+                <p className={frame.sourceHint}>{t('wholesale.onlyHint')}</p>
               </div>
               <span className={`sw${values.wholesaleOnly ? ' on' : ''}`} aria-hidden="true" />
             </button>
 
-            <div style={{ display: 'grid', gridTemplateColumns: values.wholesaleOnly ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: 12, alignItems: 'start' }}>
+            <div className={values.wholesaleOnly ? frame.priceGridSingle : frame.priceGrid}>
               {!values.wholesaleOnly && (
                 <div className="fld">
                   <label htmlFor={`${ids}-price`}>{t('card.price')}</label>
@@ -909,7 +910,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
                 <button id={`${ids}-unit`} type="button" className={`inp${errors.unit && values.unit.code === '' ? ' er' : ''}${overlay === 'unit' ? ' foc' : ''}`}
                   aria-haspopup="dialog" aria-invalid={errors.unit && values.unit.code === '' ? true : undefined}
                   aria-describedby={errors.unit && values.unit.code === '' ? err('unit') : undefined} onClick={() => setOverlay('unit')} disabled={disabled}>
-                  <span style={{ flex: 1, textAlign: 'left' }} className={unitText ? undefined : 'c2'}>{unitText || t('card.unitChoose')}</span><Ic name="down" className="c2" />
+                  <span style={{ flex: 1, textAlign: 'left', minWidth: 0, overflowWrap: 'anywhere' }} className={unitText ? undefined : 'c2'}>{unitText || t('card.unitChoose')}</span><Ic name="down" className="c2" />
                 </button>
                 {errors.unit && values.unit.code === '' && <ErrorLine id={err('unit')}>{t(errors.unit)}</ErrorLine>}
               </div>
@@ -929,10 +930,10 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
             {packAllowed(values.unit.code) && (packShown ? (
               <div className="fld">
                 <label htmlFor={`${ids}-pack`}>{t('card.pack')} <span className="req">· необязательно</span></label>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input id={`${ids}-pack`} className={`inp num${errors.pack ? ' er' : ''}`} style={{ flex: 1 }} value={values.packAmount} onChange={(event) => update({ packAmount: event.target.value })}
+                <div className={frame.inlinePair}>
+                  <input id={`${ids}-pack`} className={`inp num${errors.pack ? ' er' : ''}`} value={values.packAmount} onChange={(event) => update({ packAmount: event.target.value })}
                     inputMode="decimal" autoComplete="off" aria-label={t('card.packAmount')} aria-invalid={errors.pack ? true : undefined} aria-describedby={err('pack')} disabled={disabled} />
-                  <select className="inp" style={{ width: 112 }} aria-label={t('card.packUnit')} value={values.packUnit} onChange={(event) => update({ packUnit: event.target.value as PackUnit })} disabled={disabled}>
+                  <select className="inp" aria-label={t('card.packUnit')} value={values.packUnit} onChange={(event) => update({ packUnit: event.target.value as PackUnit })} disabled={disabled}>
                     {PACK_UNITS.map((unit) => <option key={unit} value={unit}>{PACK_UNIT_LABELS[locale][unit]}</option>)}
                   </select>
                 </div>
@@ -942,16 +943,16 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
                 {errors.pack && <ErrorLine id={err('pack')}>{t(errors.pack)}</ErrorLine>}
               </div>
             ) : (
-              <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => update({ packOpen: true })} disabled={disabled}>
-                <Ic name="plus" className="sm" />{t('card.packAdd')}
+              <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0, minHeight: 44 }} onClick={() => update({ packOpen: true })} disabled={disabled}>
+                <SellerIcon name="plus" size={18} />{t('card.packAdd')}
               </button>
             ))}
 
             {values.wholesale ? (
               <div className="fld" data-testid="wholesale-row">
                 <div className="fl" id={`${ids}-wholesale-label`}>{t('wholesale.title')}</div>
-                <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '10px 8px 10px 14px', border: values.wholesale.needsReview || errors.wholesale ? '2px solid var(--danger)' : undefined }}>
-                  <div style={{ flex: 1, minWidth: 0 }}><WholesaleLine offer={wholesaleShown(values.wholesale)} size="md" /></div>
+                <div className={`${frame.wholesaleCard}${values.wholesale.needsReview || errors.wholesale ? ` ${frame.editorCardError}` : ''}`}>
+                  <div style={{ flex: '1 1 8rem', minWidth: 0 }}><WholesaleLine offer={wholesaleShown(values.wholesale)} size="md" /></div>
                   <button id={`${ids}-wholesale`} type="button" className="btn btn-g sm" style={{ minHeight: 44 }} onClick={openWholesale} disabled={disabled}
                     aria-haspopup="dialog" aria-describedby={[`${ids}-wholesale-label`, values.wholesale.needsReview || errors.wholesale ? err('wholesale') ?? `${ids}-wholesale-error` : ''].filter(Boolean).join(' ')}>
                     {values.wholesale.needsReview ? t('wholesale.review') : t('wholesale.change')}
@@ -964,16 +965,16 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
             ) : values.wholesaleOnly ? (
               <div className="fld" data-testid="wholesale-row">
                 <div className="fl" id={`${ids}-wholesale-label`}>{t('wholesale.title')}</div>
-                <button id={`${ids}-wholesale`} type="button" className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, border: errors.wholesale ? '2px solid var(--danger)' : undefined }}
+                <button id={`${ids}-wholesale`} type="button" className={`${frame.editorCard}${errors.wholesale ? ` ${frame.editorCardError}` : ''}`}
                   onClick={openWholesale} disabled={disabled} aria-haspopup="dialog" aria-describedby={err('wholesale')}>
-                  <Ic name="plus" className="pt" />
-                  <div style={{ flex: 1, textAlign: 'left' }}><div className="ts pt">{t('wholesale.set')}</div></div>
+                  <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="plus" size={20} /></div>
+                  <div className={frame.sourceBody}><div className={frame.sourceTitle} style={{ color: 'var(--primary-text)' }}>{t('wholesale.set')}</div></div>
                 </button>
                 {errors.wholesale && <ErrorLine id={err('wholesale')}>{t(errors.wholesale)}</ErrorLine>}
               </div>
             ) : values.unit.code !== '' && (
               <button id={`${ids}-wholesale-add`} type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0, minHeight: 44 }} onClick={openWholesale} disabled={disabled} aria-haspopup="dialog">
-                <Ic name="plus" className="sm" />{t('wholesale.add')}
+                <SellerIcon name="plus" size={18} />{t('wholesale.add')}
               </button>
             )}
 
@@ -982,7 +983,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
               <div className="inp ta" style={{ flexDirection: 'column', gap: 8 }}>
                 <textarea id={`${ids}-comment`} value={values.comment} onChange={(event) => update({ comment: event.target.value })} maxLength={500} rows={2}
                   placeholder={t('card.commentPlaceholder')} disabled={disabled} style={{ width: '100%', resize: 'none' }} />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className={frame.dictateRow}>
                   <button type="button" className="btn sm dis" disabled aria-describedby={`${ids}-dictate`}><Ic name="mic" className="sm" />{t('card.dictate')}</button>
                   <span className="c" id={`${ids}-dictate`}>{t('source.unavailable')}</span>
                 </div>
@@ -994,37 +995,37 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
               <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} id={`${ids}-points`} tabIndex={-1}>
                 <span className="lbl">{t('card.points')}</span>
                 {selectedPoints.length === 0 ? (
-                  <button type="button" className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, border: errors.points ? '2px solid var(--danger)' : undefined }}
+                  <button type="button" className={`${frame.editorCard}${errors.points ? ` ${frame.editorCardError}` : ''}`}
                     onClick={() => (locations.length === 0 ? setView('newPoint') : setOverlay('points'))} disabled={disabled} aria-describedby={err('points')}>
-                    <Ic name="plus" className="pt" />
-                    <div style={{ flex: 1 }}>
-                      <div className="ts pt">{locations.length === 0 ? t('card.pointAdd') : 'Выбрать торговые точки'}</div>
-                      <p className="c">{locations.length === 0 ? t('card.pointsNone') : t('card.pointsChoose')}</p>
+                    <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="plus" size={20} /></div>
+                    <div className={frame.sourceBody}>
+                      <div className={frame.sourceTitle} style={{ color: 'var(--primary-text)' }}>{locations.length === 0 ? t('card.pointAdd') : 'Выбрать торговые точки'}</div>
+                      <p className={frame.sourceHint}>{locations.length === 0 ? t('card.pointsNone') : t('card.pointsChoose')}</p>
                     </div>
                   </button>
                 ) : (
                   <div style={{ position: 'relative' }}>
-                  <button type="button" className={`card${pointAdded ? ' hl' : ''}`} style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 }} onClick={() => setOverlay('points')} disabled={disabled}>
-                    <Ic name="pin" className="pt" />
-                    <div style={{ flex: 1, paddingRight: selectedPoints.length === 1 ? 36 : 0 }}>
-                      <div className="ts">{selectedPoints.length === 1
-                        ? locations.find((location) => location.id === selectedPoints[0]![0])?.name
-                        : `${selectedPoints.length} из ${locations.length} точек`}</div>
-                      <p className="c">{selectedPoints.length === 1
-                        ? (pointAdded ? 'Новая точка · выбрана' : locations.length === 1 ? 'Выбрана автоматически' : locations.find((location) => location.id === selectedPoints[0]![0])?.addressText)
-                        : selectedPoints.map(([id]) => locations.find((location) => location.id === id)?.name).filter(Boolean).join(' · ')}</p>
-                    </div>
-                    <Ic name="right" className="c2" />
-                  </button>
-                  {selectedPoints.length === 1 && <PointEditLabel label={editLabel(selectedPoints[0]![0], '')} focusKey={`selected:${selectedPoints[0]![0]}`} onClick={() => editPoint(selectedPoints[0]![0], `selected:${selectedPoints[0]![0]}`)} disabled={disabled} style={{ position: 'absolute', right: 44, top: '50%', transform: 'translateY(-50%)', margin: 0 }} />}
+                    <button type="button" className={`${frame.editorCard}${pointAdded ? ` ${frame.editorCardHighlight}` : ''}`} style={{ paddingRight: selectedPoints.length === 1 ? 84 : 36 }} onClick={() => setOverlay('points')} disabled={disabled}>
+                      <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+                      <div className={frame.sourceBody}>
+                        <div className={frame.sourceTitle}>{selectedPoints.length === 1
+                          ? locations.find((location) => location.id === selectedPoints[0]![0])?.name
+                          : `${selectedPoints.length} из ${locations.length} точек`}</div>
+                        <p className={frame.sourceHint}>{selectedPoints.length === 1
+                          ? (pointAdded ? 'Новая точка · выбрана' : locations.length === 1 ? 'Выбрана автоматически' : locations.find((location) => location.id === selectedPoints[0]![0])?.addressText)
+                          : selectedPoints.map(([id]) => locations.find((location) => location.id === id)?.name).filter(Boolean).join(' · ')}</p>
+                      </div>
+                      <span className={frame.chev} style={{ right: 12 }} aria-hidden="true"><SellerIcon name="right" /></span>
+                    </button>
+                    {selectedPoints.length === 1 && <PointEditLabel label={editLabel(selectedPoints[0]![0], '')} focusKey={`selected:${selectedPoints[0]![0]}`} onClick={() => editPoint(selectedPoints[0]![0], `selected:${selectedPoints[0]![0]}`)} disabled={disabled} style={{ position: 'absolute', right: 40, top: '50%', transform: 'translateY(-50%)', margin: 0 }} />}
                   </div>
                 )}
                 {errors.points && <div className="fld"><ErrorLine id={err('points')}>{t(errors.points)}</ErrorLine></div>}
                 {selectedPoints.length > 0 && (
-                  <p className="c c2"><Ic name="layers" className="xs" style={{ verticalAlign: -3 }} /> {t(pluralKey('card.willCreate', selectedPoints.length), { count: selectedPoints.length })}</p>
+                  <p className={frame.cap}><Ic name="layers" className="xs" style={{ verticalAlign: -3 }} /> {t(pluralKey('card.willCreate', selectedPoints.length), { count: selectedPoints.length })}</p>
                 )}
                 {selectedPoints.length > 1 && !values.wholesaleOnly && (
-                  <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setView('prices')} disabled={disabled}>
+                  <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0, minHeight: 44 }} onClick={() => setView('prices')} disabled={disabled}>
                     {hasOwnPrice ? 'Цены по точкам · есть своя цена' : t('card.setPrices')}
                   </button>
                 )}
@@ -1148,11 +1149,11 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
           </div>
           <div className="fld">
             <div className="fl" id={`${ids}-ws-batch-label`}>{t('wholesale.batch')}</div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input id={`${ids}-ws-batch`} className={`inp num${wholesaleErrors.batch ? ' er' : ''}`} style={{ width: 96 }} value={wholesaleForm.batchCount} inputMode="numeric" autoComplete="off" maxLength={4}
+            <div className={frame.inlinePair}>
+              <input id={`${ids}-ws-batch`} className={`inp num${wholesaleErrors.batch ? ' er' : ''}`} value={wholesaleForm.batchCount} inputMode="numeric" autoComplete="off" maxLength={4}
                 onChange={(event) => setWholesaleField({ batchCount: event.target.value.replace(/\D/g, '') })}
                 aria-label={t('wholesale.batchCount')} aria-invalid={wholesaleErrors.batch ? true : undefined} aria-describedby={wsErr('batch')} />
-              <select className={`inp${wholesaleErrors.batch && wholesaleForm.container === '' ? ' er' : ''}`} style={{ flex: 1, minWidth: 0 }} aria-label={t('wholesale.container')} value={wholesaleForm.container}
+              <select className={`inp${wholesaleErrors.batch && wholesaleForm.container === '' ? ' er' : ''}`} aria-label={t('wholesale.container')} value={wholesaleForm.container}
                 onChange={(event) => setWholesaleField({ container: event.target.value as WholesaleContainer | '' })} aria-describedby={wsErr('batch')}>
                 {wholesaleForm.container === '' && <option value="">—</option>}
                 {WHOLESALE_LISTED_CONTAINERS.map((container) => <option key={container} value={container}>{containerLabel(container)}</option>)}
