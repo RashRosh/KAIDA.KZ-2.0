@@ -1,12 +1,13 @@
-# Current state — post seller-feedback-summary (P2-18) closure (2026-12-01)
+# Current state — post saved-list-and-tracking-consent (#227) closure (2026-12-01)
 
 This file is a concise handoff, not the canonical queue. Queue and decisions: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Check GitHub SHA and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest verified checkpoint:** annotated tag `v0.0.101-seller-feedback-summary` at `ab28c457d9c2205e6313e17dac24630978489157` (`Merge pull request #249 from RashRosh/slice/seller-feedback-summary`).
-- **Merged-main CI on `ab28c45`:** `KAIDA verify` `46677038280` PASS, `CodeQL` `46677038234` PASS.
+- **Latest verified checkpoint:** annotated tag `v0.0.102-saved-list-and-tracking-consent` at `240d0860d5ee5d7dba1b6b8b3eb0084fc648e098` (`Merge pull request #251 from RashRosh/slice/saved-list-and-tracking-consent`).
+- **Merged-main CI on `240d086`:** `KAIDA verify` `46708575474` PASS, `CodeQL` `46708575366` PASS.
 - **Recently closed work:**
+  - CJM 24.11 #3 + Issue #227 («Сохранённое» и подтверждение перед отслеживанием, item 22) — CLOSED at `v0.0.102-saved-list-and-tracking-consent` (PR #251, final head `60a7a25`, merge `240d086`, Issue #227 closed; unified «Сохранённое» at `/favourites` combining B09/B10 saved offers and `GET /api/interests` tracked products, explicit `TrackConfirmDialog` before `PUT /api/interests/{productId}` including after guest OTP with honest no-auto-notifications note, `320 px + 200%` header wrap fix, no DB migration, `kaida.css` unchanged).
   - P2-18 Seller feedback summary («Интерес покупателей · 7 дней», item 21) — CLOSED at `v0.0.101-seller-feedback-summary` (PR #249, final head `3f55296`, merge `ab28c45`; per-point 7-day summary on S01 via private `GET /api/seller/feedback-summary`, strict `origin='organic'` filter on `buyer_action_events`, `visit_outcomes` counts without buyer PII, honest inactive-tracking vs zero states, `@container` 320 px + 200% stack, no DB migration, `kaida.css` unchanged).
   - Seller design migration E1 (item 20) — CLOSED at `v0.0.100-design-seller-showcase` (PR #247, final head `e882f32`; cabinet frame for `/seller/**` with scoped tokens in `src/app/seller/_kaida/seller-screen.module.css` on the seller layout, new bottom nav, S01 «Моя витрина», S15 «Актуальность», S16 «Архив», KAIDA-mark no-photo placeholder; `kaida.css` unchanged; buyer-readability seller probe now expects the cabinet `--ink3` #745784).
   - Buyer action events (item 19) — CLOSED at `v0.0.99-buyer-action-events` (PR #243; taps on «Маршрут» and phone/WhatsApp/Telegram in results and B08 recorded without buyer identity via `POST /api/offers/[id]/action-events`, owner/previews excluded, `BUYER_ACTION_EVENTS_ORIGIN=dev` by default, 90-day purge `pnpm buyer-action-events:purge`, migration `0035_buyer_action_events.sql`; `organic` gated on purge schedule + PO anti-abuse decision).
@@ -24,10 +25,10 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
   2. ~~CJM 24.11 #2 «Исход визита» slice 1~~ — **CLOSED (`v0.0.98-visit-outcome`)**. Follow-ups outside it: rating (P1-18), reminder, buyer photo upload (separate slice, PO 29.11); before real users a separate PO decision on abuse protection and retention (cookie-only quota can be reset).
   3. ~~Buyer action events (route/contact taps)~~ — **CLOSED (`v0.0.99-buyer-action-events`)**.
   4. ~~CJM 24.11 #4 — «Минимальный сигнал отдачи продавцу» (P2-18)~~ — **CLOSED (`v0.0.101-seller-feedback-summary`)**.
-  5. **Next:** CJM 24.11 #3 + Issue #227 — **Единый список «Сохранённое»** (Favourites + Product tracking with explicit confirmation & consent; closes the last CJM 24.11 core buyer item before continuing seller design migration).
-  6. Seller design migration (8 slices, PO order 2026-11-29): ~~E1 frame + S01 + S15/S16~~ — **CLOSED (`v0.0.100-design-seller-showcase`)**; then E2 «Мои точки» + товары точки (S17, S22), E4 new card/draft (S02/S03/S30), E5 edit (S04–S09), E6 preview/confirm/manage (S10–S14), E7 point form (S18–S21), E8 «Ещё», batch, text (S23–S29). Unstyled favourites error rows in `SearchScreen.tsx` lines 553–555 stay a buyer item outside this migration.
+  5. ~~CJM 24.11 #3 + Issue #227 — Единый список «Сохранённое»~~ — **CLOSED (`v0.0.102-saved-list-and-tracking-consent`)**.
+  6. **Next:** Seller design migration (PO order 2026-11-29): ~~E1 frame + S01 + S15/S16~~ — **CLOSED (`v0.0.100-design-seller-showcase`)**; **E2 «Мои точки» + «Товары точки» (S17, S22)** → E4 new card/draft (S02/S03/S30) → E5 edit (S04–S09) → E6 preview/confirm/manage (S10–S14) → E7 point form (S18–S21) → E8 «Ещё», batch, text (S23–S29). Unstyled favourites error rows in `SearchScreen.tsx` lines 553–555 stay a buyer item outside this migration.
   7. Later separately: OSRM road distance pilot (draft PR #230).
-- **Next action:** author the Slice Contract for CJM 24.11 #3 + Issue #227 («Сохранённое» with explicit §4 closed-contract revisions for `offer-favourites`, `S13-interests`, `design-offer`, `design-favourites`) and get PO approval before implementation.
+- **Next action:** get PO approval on the E2 Slice Contract (`docs/slices/design-seller-points/SLICE_CONTRACT.md`) and implement E2 in `slice/design-seller-points`.
 
 ## Local constraints
 
