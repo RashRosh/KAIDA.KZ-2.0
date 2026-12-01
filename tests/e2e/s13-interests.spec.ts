@@ -67,7 +67,7 @@ test('a guest can track a product after signing in from Favourites and opening a
     );
 
     await page.goto('/favourites');
-    await expect(page.getByText('Войдите, чтобы открыть избранное')).toBeVisible();
+    await expect(page.getByText('Войдите, чтобы открыть сохранённое')).toBeVisible();
     let otpRequests = 0;
     page.on('request', (request) => {
       if (request.url().endsWith('/api/auth/otp/request') && request.method() === 'POST') otpRequests++;
@@ -91,9 +91,11 @@ test('a guest can track a product after signing in from Favourites and opening a
     await entry.getByRole('link', { name: 'Баранина', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/offers/${seedIds.lambOffer}[?]return=%2Ffavourites$`));
 
-    const tracking = page.getByRole('button', { name: 'Отслеживать товар', exact: true });
+    const tracking = page.getByTestId('offer-track-button');
     await tracking.click();
     await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('track-confirm-dialog')).toBeVisible();
+    await page.getByTestId('track-confirm-accept').click();
     await expect(tracking).toHaveAttribute('aria-pressed', 'true');
     expect(otpRequests).toBe(1);
     const session = await (await page.request.get('/api/auth/me')).json();
@@ -129,9 +131,11 @@ test('signing in through an Offer favourite also authorizes tracking without ano
     await expect(favourite).toHaveAttribute('aria-pressed', 'true');
     expect(otpRequests).toBe(1);
 
-    const tracking = page.getByRole('button', { name: 'Отслеживать товар', exact: true });
+    const tracking = page.getByTestId('offer-track-button');
     await tracking.click();
     await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('track-confirm-dialog')).toBeVisible();
+    await page.getByTestId('track-confirm-accept').click();
     await expect(tracking).toHaveAttribute('aria-pressed', 'true');
     expect(otpRequests).toBe(1);
   } finally {
@@ -153,7 +157,7 @@ test('interest-first login stays shared with favourites and logout clears an ope
     });
 
     const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
-    const tracking = page.getByRole('button', { name: 'Отслеживать товар', exact: true });
+    const tracking = page.getByTestId('offer-track-button');
     await tracking.click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(formattedPhone(phone));
@@ -164,6 +168,8 @@ test('interest-first login stays shared with favourites and logout clears an ope
     await dialog.getByRole('button', { name: 'Войти', exact: true }).click();
 
     await expect(dialog).toBeHidden();
+    await expect(page.getByTestId('track-confirm-dialog')).toBeVisible();
+    await page.getByTestId('track-confirm-accept').click();
     await expect(tracking).toHaveAttribute('aria-pressed', 'true');
     expect(otpRequests).toBe(1);
 
@@ -234,11 +240,13 @@ test('buyer interest survives reload and a later login, then can be removed', as
     await login(page, phone);
 
     await openSeedOffer(page);
-    await page.getByRole('button', { name: 'Отслеживать товар', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Отслеживать товар', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('offer-track-button').click();
+    await expect(page.getByTestId('track-confirm-dialog')).toBeVisible();
+    await page.getByTestId('track-confirm-accept').click();
+    await expect(page.getByTestId('offer-track-button')).toHaveAttribute('aria-pressed', 'true');
 
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Отслеживать товар', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('offer-track-button')).toHaveAttribute('aria-pressed', 'true');
 
     await signOutInMore(page);
     // The original regression relogged immediately. Make its isolated challenge history eligible under the approved cooldown.
@@ -248,26 +256,26 @@ test('buyer interest survives reload and a later login, then can be removed', as
     await login(page, phone);
 
     await openSeedOffer(page);
-    await expect(page.getByRole('button', { name: 'Отслеживать товар', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Отслеживать товар', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Отслеживать товар', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('offer-track-button')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('offer-track-button').click();
+    await expect(page.getByTestId('offer-track-button')).toHaveAttribute('aria-pressed', 'false');
   } finally {
     await cleanup(phone);
   }
 });
 
-test('anonymous buyer sees the interest control, cancelling auth makes no API call, and completing auth auto-applies the original click', async ({ page }, testInfo) => {
+test('anonymous buyer sees the interest control, cancelling auth makes no API call, and completing auth returns to explicit confirmation without auto-PUT', async ({ page }, testInfo) => {
   const phone = anonymousFlowPhoneFor(testInfo.project.name);
   await cleanup(phone);
   try {
     await openSeedOffer(page);
-    const productSelection = page.getByRole('button', { name: 'Отслеживать товар', exact: true });
+    const productSelection = page.getByTestId('offer-track-button');
     await expect(productSelection).toBeVisible();
     await expect(productSelection).toHaveAttribute('aria-pressed', 'false');
 
-    const interestRequests: string[] = [];
+    const interestPutRequests: string[] = [];
     page.on('request', (request) => {
-      if (request.url().includes('/api/interests')) interestRequests.push(request.url());
+      if (request.url().includes('/api/interests/') && request.method() === 'PUT') interestPutRequests.push(request.url());
     });
 
     const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
@@ -279,7 +287,7 @@ test('anonymous buyer sees the interest control, cancelling auth makes no API ca
     await dialog.getByRole('button', { name: 'Закрыть' }).click();
     await expect(dialog).toBeHidden();
     await expect(productSelection).toHaveAttribute('aria-pressed', 'false');
-    expect(interestRequests).toHaveLength(0);
+    expect(interestPutRequests).toHaveLength(0);
 
     await productSelection.click();
     await expect(dialog).toBeVisible();
@@ -291,8 +299,14 @@ test('anonymous buyer sees the interest control, cancelling auth makes no API ca
     await dialog.getByRole('button', { name: 'Войти', exact: true }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Отслеживать товар', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    expect(interestRequests.some((url) => /\/api\/interests\/[^/]+$/.test(url))).toBe(true);
+    // Issue #227 (§4 revision): after OTP, confirmation dialog opens and NO auto-PUT is sent until user confirms.
+    const confirmDialog = page.getByTestId('track-confirm-dialog');
+    await expect(confirmDialog).toBeVisible();
+    expect(interestPutRequests).toHaveLength(0);
+    await page.getByTestId('track-confirm-accept').click();
+    await expect(confirmDialog).toBeHidden();
+    await expect(productSelection).toHaveAttribute('aria-pressed', 'true');
+    expect(interestPutRequests).toHaveLength(1);
   } finally {
     await cleanup(phone);
   }

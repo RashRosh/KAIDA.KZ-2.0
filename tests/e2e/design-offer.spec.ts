@@ -136,7 +136,7 @@ test('B15: heart saved with the note, busy, and a write error', async ({ page },
   await page.goto(`/offers/${ids.photos}`);
   const heart = page.getByTestId('favourite-heart');
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Сохранено в Избранном: это предложение и эта точка')).toBeVisible();
+  await expect(page.getByText('Сохранено: это предложение и эта точка')).toBeVisible();
   await shot(page, info, 'B15-saved-360', false);
   saved = false;
   await page.reload();

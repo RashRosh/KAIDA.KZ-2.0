@@ -57,11 +57,11 @@ test('B09.ST04/ST07: top bar with count, 4-item nav, available and unavailable c
   await page.route('**/api/favourites', (route) => route.fulfill({ status: 503, json: {} }));
   await page.goto('/favourites');
   await expect(page.getByTestId('favourite-entry')).toHaveCount(3);
-  await expect(page.getByRole('heading', { level: 1, name: 'Избранное' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Сохранённое' })).toBeVisible();
   await expect(page.getByText('3 записи')).toBeVisible();
   const nav = page.getByRole('navigation');
   await expect(nav.getByRole('link')).toHaveCount(4);
-  await expect(nav.getByRole('link', { name: 'Избранное' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'Сохранённое' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('link', { name: 'Назад' })).toHaveCount(0);
   const first = page.getByTestId('favourite-entry').first();
   await expect(first.getByRole('link', { name: 'Помидоры розовые тепличные' })).toHaveAttribute('href', `/offers/${id(1)}?return=%2Ffavourites`);
@@ -74,15 +74,15 @@ test('B09.ST04/ST07: top bar with count, 4-item nav, available and unavailable c
     const card = el.querySelector('article')!;
     const style = (s: string) => getComputedStyle(card.querySelector(s)!);
     const thumb = card.querySelector('img')!.parentElement!.getBoundingClientRect();
-    const remove = [...card.querySelectorAll('button')].find((b) => b.textContent === 'Убрать из избранного')!.getBoundingClientRect();
+    const remove = [...card.querySelectorAll('button')].find((b) => b.textContent === 'Убрать из сохранённого')!.getBoundingClientRect();
     return { thumb: [Math.round(thumb.width), Math.round(thumb.height)], title: style('h3').fontSize, price: style('b').fontSize, radius: getComputedStyle(card).borderRadius, remove: remove.height >= 44 };
   });
   expect(m).toEqual({ thumb: [88, 88], title: '17px', price: '18px', radius: '14px', remove: true });
-  expect(await first.getByRole('button', { name: 'Убрать из избранного' }).evaluate((b) => getComputedStyle(b).color)).toBe('rgb(153, 0, 204)');
+  expect(await first.getByRole('button', { name: 'Убрать из сохранённого' }).evaluate((b) => getComputedStyle(b).color)).toBe('rgb(153, 0, 204)');
   await shot(page, info, 'B09-ST04-list-360');
   await noOverflow(page);
-  await unavailable.getByRole('button', { name: 'Убрать из избранного' }).click();
-  await expect(unavailable.getByText('Не удалось убрать из избранного. Запись осталась в списке.')).toBeVisible();
+  await unavailable.getByRole('button', { name: 'Убрать из сохранённого' }).click();
+  await expect(unavailable.getByText('Не удалось убрать из сохранённого. Запись осталась в списке.')).toBeVisible();
   await expect(unavailable.getByRole('button', { name: 'Убрать ещё раз' })).toBeVisible();
   await shot(page, info, 'B09-ST05-remove-error-360');
 });
@@ -90,7 +90,7 @@ test('B09.ST04/ST07: top bar with count, 4-item nav, available and unavailable c
 test('B09.ST01: a guest is asked to sign in, with a way to search', async ({ page }, info) => {
   await page.route('**/api/favourites?*', (route) => route.fulfill({ status: 401, json: {} }));
   await page.goto('/favourites');
-  await expect(page.getByRole('heading', { name: 'Войдите, чтобы открыть избранное' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Войдите, чтобы открыть сохранённое' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Войти' })).toBeVisible();
   expect(await page.getByRole('button', { name: 'Войти' }).evaluate((b) => getComputedStyle(b).color)).toBe('rgb(255, 255, 255)');
   await expect(page.getByRole('link', { name: 'Найти товар' })).toHaveAttribute('href', '/');
@@ -101,7 +101,7 @@ test('B09.ST01: a guest is asked to sign in, with a way to search', async ({ pag
 test('B09.ST03: an empty list explains how to save', async ({ page }, info) => {
   await page.route('**/api/favourites?*', (route) => route.fulfill({ json: { userId: id(80), count: 0, favourites: [] } }));
   await page.goto('/favourites');
-  await expect(page.getByRole('heading', { name: 'В избранном пока пусто' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'В сохранённом пока пусто' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Найти товар' })).toBeVisible();
   await shot(page, info, 'B09-ST03-empty-360');
 });
@@ -116,7 +116,7 @@ test('B09.ST02/ST05: loading skeletons, then a list error with Retry', async ({ 
   await expect(page.getByTestId('favourite-skeleton')).toHaveCount(3);
   await shot(page, info, 'B09-ST02-loading-360');
   release!();
-  await expect(page.getByRole('alert').filter({ hasText: 'Не удалось загрузить избранное.' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Не удалось загрузить сохранённое.' })).toBeVisible();
   await shot(page, info, 'B09-ST05-list-error-360');
   fail = false;
   await photos(page);

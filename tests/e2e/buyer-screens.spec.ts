@@ -63,7 +63,7 @@ test('a result card opens the offer page with seller, comment and interest; navi
   await expect(card.getByRole('link', { name: 'Позвонить продавцу' })).toHaveAttribute('href', /^tel:\+7/);
   // B01: seller, comment and interest are not on the result card.
   await expect(card).toContainText('Асыл Ет');
-  await expect(card.getByRole('button', { name: /избранн/ })).toHaveCount(1);
+  await expect(card.getByRole('button', { name: /сохран/i })).toHaveCount(1);
 
   await card.getByRole('link', { name: 'Баранина' }).click();
   await expect(page).toHaveURL(/\/offers\//);
@@ -71,7 +71,7 @@ test('a result card opens the offer page with seller, comment and interest; navi
   await expect(page.getByText('Асыл Ет, тестовый продавец')).toBeVisible();
   await expect(page.getByTestId('offer-comment')).toBeVisible();
   // Signed out, «Добавить в избранное» asks to sign in first; closing keeps the page.
-  await page.getByRole('button', { name: 'Добавить в избранное' }).click();
+  await page.getByRole('button', { name: 'Сохранить предложение' }).click();
   await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
   await page.getByRole('button', { name: 'Закрыть' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -34,7 +34,7 @@ test('buyer routes share the mockup phone column and bottom navigation without h
     await page.goto(path);
     // design-search-home (D6) and design-nearby (D5) are migrated: four-item navigation, 720 px column.
     const migrated = path === '/' || path === '/nearby';
-    await expectBuyerShell(page, migrated ? ['Поиск', 'Рядом', 'Избранное', 'Ещё'] : undefined, migrated ? 720 : undefined);
+    await expectBuyerShell(page, migrated ? ['Поиск', 'Рядом', 'Сохранённое', 'Ещё'] : undefined, migrated ? 720 : undefined);
     if (path === '/login') await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
   }
 

@@ -27,7 +27,7 @@ test('real Search results use the B03 card without invented media', async ({ pag
 
   await expect(card.getByTestId('card-place')).toContainText('Асыл Ет, тестовый продавец');
   await expect(card.getByText('Свежий привоз.', { exact: true })).toHaveCount(0);
-  await expect(card.getByRole('button', { name: /избранн/ })).toHaveCount(1);
+  await expect(card.getByRole('button', { name: /сохран/i })).toHaveCount(1);
   await expect(card.getByTestId('opening-hours')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
