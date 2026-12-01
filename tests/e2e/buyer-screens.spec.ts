@@ -71,7 +71,7 @@ test('a result card opens the offer page with seller, comment and interest; navi
   await expect(page.getByText('Асыл Ет, тестовый продавец')).toBeVisible();
   await expect(page.getByTestId('offer-comment')).toBeVisible();
   // Signed out, «Добавить в избранное» asks to sign in first; closing keeps the page.
-  await page.getByRole('button', { name: 'Добавить в избранное' }).click();
+  await page.getByRole('button', { name: 'Сохранить предложение' }).click();
   await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
   await page.getByRole('button', { name: 'Закрыть' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

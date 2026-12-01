@@ -1,15 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { pluralForm } from '../../../i18n/format';
 import type { MessageKey } from '../../../i18n/messages';
 import type { Favourite } from '../../../modules/favourites/contracts/favourites.contract';
+import { interestsResponseSchema, type BuyerInterest } from '../../../modules/interests/contracts/interests.contract';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
 import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
 import { WholesaleLine } from '../_ui/WholesaleLine';
 import { formatAmount } from '../../_components/format-amount';
+import { watchSessionChanges } from '../../_components/session-change';
 import { BuyerScreen, markBuyerOfferOpened } from '../_ui/buyer-ui';
 import { KaidaMark } from '../_ui/offer-details';
 import { ConfirmationBadge } from '../_ui/SearchResultCard';
@@ -18,11 +20,86 @@ import design from '../_ui/search-results.module.css';
 import { useFavourites } from '../_ui/use-favourites';
 import styles from './favourites.module.css';
 
-// D4 · B09/B10: the buyer's private list. Data, order, removal, privacy and the return from an Offer are unchanged
-// (offer-favourites); only the presentation follows the source. No price history, unavailability reasons or distance:
-// the product has none of them (docs/slices/design-favourites).
+// CJM 24.11 #3 + D4 (docs/slices/saved-list-and-tracking-consent): unified «Сохранённое» screen at /favourites.
+// Combines saved offers (B09/B10 from GET /api/favourites) and tracked canonical products (GET /api/interests).
 
 const SCROLL_KEY = 'kaida-favourites-scroll';
+
+type TrackedProductsState =
+  | { kind: 'loading' }
+  | { kind: 'anonymous' }
+  | { kind: 'error' }
+  | { kind: 'ready'; items: BuyerInterest[] };
+
+function useTrackedProducts() {
+  const { locale } = useI18n();
+  const [state, setState] = useState<TrackedProductsState>({ kind: 'loading' });
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const epoch = useRef(0);
+
+  const load = useCallback(async () => {
+    const ticket = ++epoch.current;
+    let next: TrackedProductsState;
+    try {
+      const response = await fetch(`/api/interests?locale=${locale}`, { cache: 'no-store' });
+      if (response.status === 401) next = { kind: 'anonymous' };
+      else if (!response.ok) next = { kind: 'error' };
+      else {
+        const parsed = interestsResponseSchema.parse(await response.json());
+        next = { kind: 'ready', items: parsed.interests };
+      }
+    } catch {
+      next = { kind: 'error' };
+    }
+    if (ticket === epoch.current) setState(next);
+  }, [locale]);
+
+  useEffect(() => {
+    const lifetime = epoch;
+    let active = true;
+    const off = watchSessionChanges((revalidate) => {
+      epoch.current++;
+      setState({ kind: 'loading' });
+      setPendingId(null);
+      setFailedId(null);
+      if (active && revalidate) void load();
+    });
+    void load();
+    return () => {
+      active = false;
+      lifetime.current++;
+      off();
+    };
+  }, [load]);
+
+  const remove = useCallback(async (productId: string) => {
+    if (pendingId !== null) return;
+    const ticket = ++epoch.current;
+    setPendingId(productId);
+    setFailedId(null);
+    try {
+      const response = await fetch(`/api/interests/${productId}`, { method: 'DELETE', cache: 'no-store' });
+      if (ticket !== epoch.current) return;
+      if (response.status === 401) {
+        setState({ kind: 'anonymous' });
+        return;
+      }
+      if (!response.ok) throw new Error('Interest delete failed');
+      setState((current) =>
+        current.kind === 'ready'
+          ? { kind: 'ready', items: current.items.filter((item) => item.product.id !== productId) }
+          : current,
+      );
+    } catch {
+      if (ticket === epoch.current) setFailedId(productId);
+    } finally {
+      if (ticket === epoch.current) setPendingId(null);
+    }
+  }, [pendingId]);
+
+  return { state, pendingId, failedId, reload: load, remove };
+}
 
 function Thumb({ photoId, unavailable = false }: { photoId?: string; unavailable?: boolean }) {
   const [failed, setFailed] = useState(false);
@@ -45,12 +122,12 @@ function RemoveLink({ entry, fav, failed, onRemove }: { entry: Favourite; fav: R
   );
 }
 
-function RemoveError() {
-  const { t } = useI18n();
-  return <p className={styles.errmsg} role="alert"><SearchIcon name="alert" />{t('fav.removeError')}</p>;
+function RemoveError({ text }: { text: string }) {
+  return <p className={styles.errmsg} role="alert"><SearchIcon name="alert" />{text}</p>;
 }
 
 function AvailableCard({ entry, onOpen, remove, failed }: { entry: Extract<Favourite, { state: 'available' }>; onOpen: () => void; remove: React.ReactNode; failed: boolean }) {
+  const { t } = useI18n();
   const offer = entry.offer;
   const basis = offer.price ? priceBasisText(offer.price.unit, offer.pack) : null;
   return (
@@ -67,7 +144,7 @@ function AvailableCard({ entry, onOpen, remove, failed }: { entry: Extract<Favou
           <p className={styles.caption} data-testid="card-seller">{offer.seller.displayName}</p>
         </div>
       </div>
-      {failed && <RemoveError />}
+      {failed && <RemoveError text={t('fav.removeError')} />}
       <div className={styles.footer}>
         <ConfirmationBadge offer={offer} className={styles.fresh} />
         {remove}
@@ -88,8 +165,39 @@ function UnavailableCard({ entry, remove, failed }: { entry: Extract<Favourite, 
           <p className={styles.caption} data-testid="unavailable-line">{entry.sellerName} · {entry.pointName}</p>
         </div>
       </div>
-      {failed && <RemoveError />}
+      {failed && <RemoveError text={t('fav.removeError')} />}
       <div className={styles.footer} data-end="true">{remove}</div>
+    </article>
+  );
+}
+
+function TrackedProductCard({
+  item,
+  pending,
+  disabled,
+  failed,
+  onRemove,
+}: {
+  item: BuyerInterest;
+  pending: boolean;
+  disabled: boolean;
+  failed: boolean;
+  onRemove: () => void;
+}) {
+  const { t } = useI18n();
+  const searchHref = `/?q=${encodeURIComponent(item.product.name)}&productId=${encodeURIComponent(item.product.id)}`;
+  return (
+    <article className={styles.productCard} data-testid={`saved-product-${item.product.id}`} aria-labelledby={`saved-product-${item.product.id}`}>
+      <div className={styles.productHead}>
+        <h3 className={styles.title} id={`saved-product-${item.product.id}`}>{item.product.name}</h3>
+      </div>
+      {failed && <RemoveError text={t('saved.productRemoveError')} />}
+      <div className={styles.productFooter}>
+        <Link href={searchHref} className={styles.link}>{t('saved.productFind')}</Link>
+        <button type="button" className={styles.link} disabled={disabled} aria-busy={pending || undefined} onClick={onRemove}>
+          {pending ? t('saved.productRemoving') : failed ? t('fav.removeAgain') : t('saved.productRemove')}
+        </button>
+      </div>
     </article>
   );
 }
@@ -117,6 +225,7 @@ function Skeletons() {
 export function FavouritesView() {
   const { t } = useI18n();
   const fav = useFavourites();
+  const tracked = useTrackedProducts();
   const list = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   useEffect(() => {
@@ -128,18 +237,28 @@ export function FavouritesView() {
     } catch { /* Scroll restoration is optional. */ }
   }, [fav.state.kind]);
   const rememberScroll = () => { try { sessionStorage.setItem(SCROLL_KEY, String(list.current?.scrollTop ?? 0)); } catch { /* Scroll persistence is optional. */ } };
-  const count = fav.state.kind === 'ready' ? fav.state.favourites.length : 0;
+
+  const offers = fav.state.kind === 'ready' ? fav.state.favourites : [];
+  const products = tracked.state.kind === 'ready' ? tracked.state.items : [];
+  const totalCount = offers.length + products.length;
+  const bothLoading = fav.state.kind === 'loading' && tracked.state.kind === 'loading';
+  const guest = fav.state.kind === 'anonymous' && (tracked.state.kind === 'anonymous' || tracked.state.kind === 'loading');
+  const offersReadyOrSettled = fav.state.kind === 'ready';
+  const productsSettledEmpty = tracked.state.kind === 'anonymous' || (tracked.state.kind === 'ready' && products.length === 0);
+  const showEmpty = offersReadyOrSettled && offers.length === 0 && productsSettledEmpty;
+  const showSections = offers.length > 0 && products.length > 0;
+
   const top = (
     <header className={styles.top}>
       <h1>{t('fav.title')}</h1>
-      {count > 0 && <span className={styles.count}>{t(`fav.count.${pluralForm(count)}` as MessageKey, { count })}</span>}
+      {totalCount > 0 && <span className={styles.count}>{t(`fav.count.${pluralForm(totalCount)}` as MessageKey, { count: totalCount })}</span>}
     </header>
   );
   return (
     <BuyerScreen section="favourites" className={design.screen} top={top} overlay={fav.modal}>
-      <main ref={list} className={`body ${styles.body}`} aria-busy={fav.state.kind === 'loading' || undefined}>
-        {fav.state.kind === 'loading' && <Skeletons />}
-        {fav.state.kind === 'anonymous' && <>
+      <main ref={list} className={`body ${styles.body}`} aria-busy={bothLoading || undefined}>
+        {(bothLoading || (fav.state.kind === 'loading' && tracked.state.kind !== 'error' && products.length === 0)) && <Skeletons />}
+        {guest && <>
           <div className={styles.empty}><Illustration guest /><h2>{t('fav.signInTitle')}</h2><p>{t('fav.guestText')}</p></div>
           <div className={styles.actions}>
             <button type="button" className={styles.primary} onClick={fav.signIn}>{t('auth.signIn')}</button>
@@ -152,22 +271,47 @@ export function FavouritesView() {
             <button type="button" className={styles.secondary} onClick={() => void fav.reload()}><SearchIcon name="refresh" />{t('cabinet.retry')}</button>
           </div>
         )}
-        {fav.state.kind === 'ready' && count === 0 && <>
+        {tracked.state.kind === 'error' && !guest && (
+          <div className={styles.notice} role="alert" data-testid="saved-products-error">
+            <div><SearchIcon name="alert" /><p><strong>{t('saved.productsLoadErrorTitle')}</strong> {t('fav.listErrorText')}</p></div>
+            <button type="button" className={styles.secondary} onClick={() => void tracked.reload()}><SearchIcon name="refresh" />{t('cabinet.retry')}</button>
+          </div>
+        )}
+        {showEmpty && <>
           <div className={styles.empty}><Illustration guest={false} /><h2>{t('fav.emptyTitle')}</h2><p>{t('fav.emptyText')}</p></div>
           <div className={styles.actions}><Link href="/" className={styles.primary}>{t('fav.find')}</Link></div>
         </>}
-        {fav.state.kind === 'ready' && fav.state.favourites.map((entry) => {
-          const failed = fav.error && removing === entry.id;
-          const remove = <RemoveLink entry={entry} fav={fav} failed={failed} onRemove={() => { setRemoving(entry.id); void fav.remove(entry.id); }} />;
-          return (
-            <div key={entry.id} data-testid="favourite-entry">
-              {entry.state === 'available'
-                ? <AvailableCard entry={entry} onOpen={rememberScroll} remove={remove} failed={failed} />
-                : <UnavailableCard key={`${entry.id}:${entry.coverPhotoId ?? ''}`} entry={entry} remove={remove} failed={failed} />}
-            </div>
-          );
-        })}
-        {fav.error && removing === null && <p className={styles.errmsg} role="alert"><SearchIcon name="alert" />{t('fav.writeError')}</p>}
+        {offers.length > 0 && (
+          <section className={styles.section} data-testid="saved-offers-section" aria-label={t('saved.section.offers', { count: offers.length })}>
+            {showSections && <h2 className={styles.sectionTitle}>{t('saved.section.offers', { count: offers.length })}</h2>}
+            {offers.map((entry) => {
+              const failed = fav.error && removing === entry.id;
+              const remove = <RemoveLink entry={entry} fav={fav} failed={failed} onRemove={() => { setRemoving(entry.id); void fav.remove(entry.id); }} />;
+              return (
+                <div key={entry.id} data-testid="favourite-entry">
+                  {entry.state === 'available'
+                    ? <AvailableCard entry={entry} onOpen={rememberScroll} remove={remove} failed={failed} />
+                    : <UnavailableCard entry={entry} remove={remove} failed={failed} />}
+                </div>
+              );
+            })}
+          </section>
+        )}
+        {products.length > 0 && (
+          <section className={styles.section} data-testid="saved-products-section" aria-label={t('saved.section.products', { count: products.length })}>
+            <h2 className={styles.sectionTitle}>{t('saved.section.products', { count: products.length })}</h2>
+            {products.map((item) => (
+              <TrackedProductCard
+                key={item.product.id}
+                item={item}
+                pending={tracked.pendingId === item.product.id}
+                disabled={tracked.pendingId !== null}
+                failed={tracked.failedId === item.product.id}
+                onRemove={() => void tracked.remove(item.product.id)}
+              />
+            ))}
+          </section>
+        )}
       </main>
     </BuyerScreen>
   );

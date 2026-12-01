@@ -101,7 +101,7 @@ export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOffer
   const returnTo = previewReturn ?? (params.get('preview') === '1' ? null : favouritesReturn(params.get('return')));
   // in the Seller's preview there is no interest action and no request for it
   const preview = params.get('preview') === '1';
-  const interest = useInterest(previewReturn === null ? offer.product.id : null);
+  const interest = useInterest(previewReturn === null ? offer.product.id : null, offer.product.name);
   const fav = useFavourites({ offerId: offer.id, locationId: offer.location.id }, !preview);
 
   async function submitMatched() {
@@ -207,9 +207,9 @@ export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOffer
                 </section>
               )}
               {interest.available && <div className={styles.links} data-testid="offer-links">
-                <button type="button" className={styles.link} aria-pressed={interest.active} aria-busy={interest.pending} disabled={interest.pending} onClick={(event) => void interest.toggle(event)}>
+                <button type="button" className={styles.link} data-testid="offer-track-button" aria-pressed={interest.active} aria-busy={interest.pending} disabled={interest.pending} onClick={(event) => void interest.toggle(event)}>
                   <Ic name={interest.active ? 'starf' : 'star'} className="sm" />
-                  <span>{t('offer.trackProduct')}</span>
+                  <span>{t(interest.active ? 'track.activeLabel' : 'offer.trackProduct')}</span>
                 </button>
               </div>}
               {fav.error && <p className={styles.alert} role="alert">{t('fav.writeError')}</p>}
