@@ -190,7 +190,10 @@ test('S30 draft (?draft=...): renders populated draft with wholesale row, points
 
   await expect(page.getByTestId('wholesale-row')).toBeVisible();
   await expect(page.getByText('2 из 2 точек')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Удалить черновик' })).toBeVisible();
+  const deleteDraftBtn = page.getByRole('button', { name: 'Удалить черновик' });
+  await expect(deleteDraftBtn).toBeVisible();
+  const deleteHeight = await deleteDraftBtn.evaluate((el) => el.getBoundingClientRect().height);
+  expect(deleteHeight).toBeGreaterThanOrEqual(44);
 
   await assertNoClipping(page);
   await capture(page, info, 'e4-draft-360');

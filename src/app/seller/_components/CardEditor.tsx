@@ -1079,7 +1079,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
             )}
 
             {draftId && (
-              <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0, color: 'var(--danger)' }} onClick={() => setOverlay('deleteDraft')} disabled={disabled}>
+              <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0, minHeight: 44, color: 'var(--danger)' }} onClick={() => setOverlay('deleteDraft')} disabled={disabled}>
                 <Ic name="trash" className="sm" />{t('card.deleteDraft')}
               </button>
             )}
