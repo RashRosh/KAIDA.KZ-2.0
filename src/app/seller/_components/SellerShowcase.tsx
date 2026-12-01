@@ -25,6 +25,7 @@ import { ConfirmationBadge } from '../../(buyer)/_ui/SearchResultCard';
 import type { SearchOffer } from '../../../modules/search/contracts/search.contract';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
+import { SellerFeedbackSummaryBlock } from './SellerFeedbackSummary';
 
 type Data =
   | { kind: 'loading' }
@@ -205,6 +206,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     ? <BulkToast toast={bulk.toast} onUndo={() => void bulk.undo()} onView={() => { bulk.dismiss(); go('actuality=1'); }} />
     : notice && <Toast action={previewAction(notice.offerId)}>{t(notice.text)}</Toast>;
 
+  const hasLocations = Boolean(data.seller && data.seller.locations.length > 0);
+
   if (empty) {
     return screen(
       <main className={`body ${frame.list}`} style={{ gap: 24 }}>
@@ -214,6 +217,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
           <p>{t('showcase.emptyText')}</p>
         </div>
         {cta}
+        {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
         <TextReviews reviews={textReviews} />
       </main>,
       toast,
@@ -224,6 +228,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     <main className={`body ${frame.list}`}>
       {cta}
       <ActualityTask due={dueCards} oneTap={oneTapCards} busy={bulk.busy} error={bulk.error} onCheck={() => go('actuality=1')} onConfirmAll={() => void bulk.confirmAll(oneTapCards.map((card) => card.cardId))} />
+      {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
       <TextReviews reviews={textReviews} />
       {data.drafts.length > 0 || archivedCards.length > 0 ? (
         <nav className={frame.seg} aria-label={t('showcase.tabs')}>

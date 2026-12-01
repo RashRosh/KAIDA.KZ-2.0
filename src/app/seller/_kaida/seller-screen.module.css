@@ -105,6 +105,35 @@
 .archiveRow:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .label { font:500 0.875rem/1.25rem var(--sans); overflow-wrap:anywhere; }
 
+/* P2-18 (docs/slices/seller-feedback-summary): compact per-point 7-day interest summary on S01 */
+.feedbackCard { container-type:inline-size; display:flex; flex-direction:column; gap:10px; padding:12px; border:1px solid var(--line); border-radius:20px; background:var(--surface); }
+.feedbackHead { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; }
+.feedbackTitle { margin:0; font:400 1rem/1.375rem var(--display); color:var(--ink); overflow-wrap:anywhere; }
+.feedbackMeta { margin:0; font:400 0.8125rem/1.125rem var(--sans); color:var(--ink3); font-variant-numeric:tabular-nums; }
+.feedbackPoints { display:flex; flex-wrap:wrap; gap:6px; }
+.feedbackPointBtn { appearance:none; min-height:44px; padding:6px 12px; border:1px solid var(--line-control); border-radius:14px; background:var(--sunken); color:var(--ink); font:500 0.875rem/1.25rem var(--sans); text-align:left; cursor:pointer; overflow-wrap:anywhere; }
+.feedbackPointBtn[aria-pressed='true'] { background:var(--primary); border-color:var(--primary); color:#fff; }
+.feedbackPointBtn:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.feedbackPointRow { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; }
+.feedbackPointName { margin:0; font:500 0.875rem/1.25rem var(--sans); color:var(--ink); overflow-wrap:anywhere; }
+.feedbackLink { display:inline-flex; align-items:center; gap:4px; min-height:44px; font:500 0.875rem/1.25rem var(--sans); color:var(--primary-text); text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+.feedbackLink:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.feedbackGrid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+.feedbackTile { display:flex; flex-direction:column; gap:2px; min-width:0; padding:10px 12px; border-radius:14px; background:var(--sunken); }
+.feedbackNum { font:700 1.375rem/1.75rem var(--display); font-variant-numeric:tabular-nums; color:var(--ink); }
+.feedbackLabel { font:500 0.8125rem/1.125rem var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
+.feedbackChannels { margin:2px 0 0; font:400 0.75rem/1rem var(--sans); color:var(--ink3); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.feedbackNote { margin:0; font:400 0.8125rem/1.125rem var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
+.feedbackFoot { margin:0; font:400 0.75rem/1rem var(--sans); color:var(--ink3); overflow-wrap:anywhere; }
+.feedbackSkel { display:flex; flex-direction:column; gap:8px; }
+.feedbackSkelBar { height:16px; width:55%; border-radius:8px; background:var(--sunken); }
+.feedbackSkelGrid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.feedbackSkelCell { height:56px; border-radius:14px; background:var(--sunken); }
+@container (max-width: 17.5rem) {
+  .feedbackGrid, .feedbackSkelGrid { grid-template-columns:minmax(0, 1fr); }
+  .feedbackHead, .feedbackPointRow { flex-direction:column; align-items:flex-start; }
+}
+
 @media (prefers-reduced-motion:no-preference) {
   .screen :global(.nav a:active) [data-part='nav-pill'] { transform:scale(.94); }
 }
