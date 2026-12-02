@@ -1,12 +1,13 @@
-# Current state — post E5 design-seller-card-edit closure (2026-12-02)
+# Current state — post E6 design-seller-preview-confirm closure (2026-12-02)
 
 This file is a concise handoff, not the canonical queue. Queue and decisions: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Check GitHub SHA and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest verified checkpoint:** annotated tag `v0.0.105-design-seller-card-edit` at `0804ef3` (`Merge pull request #257 from RashRosh/slice/design-seller-card-edit`).
-- **Merged-main CI on `0804ef3`:** `KAIDA verify` `46855241851` PASS, `CodeQL` `46855241786` PASS.
+- **Latest verified checkpoint:** annotated tag `v0.0.106-design-seller-preview-confirm` at `45a19b0` (`Merge pull request #259 from RashRosh/slice/design-seller-preview-confirm`).
+- **Merged-main CI on `45a19b0`:** `KAIDA verify` `46878225168` PASS, `CodeQL` `46878224918` PASS.
 - **Recently closed work:**
+  - Seller design migration E6 (предпросмотр, подтверждение изменений и управление карточкой S10–S14, item 26) — CLOSED at `v0.0.106-design-seller-preview-confirm` (PR #259, final head `73cddc4`, merge `45a19b0`; `CardPreviewScreen` status/point picker/retry, `SellerConfirmChange` confirm card + narrow `Kv` stack + no-photo banner + responsibility note, `CardScreen` & `RemovedCardScreen` on `seller-screen.module.css`; legacy `.card`/`.li`/`.ts`/`.kv` hooks kept; `kaida.css` unchanged).
   - Seller design migration E5 (правка карточки и цены по точкам S04–S09, item 25) — CLOSED at `v0.0.105-design-seller-card-edit` (PR #257, final head `b95f6d2`, merge `0804ef3`; `?edit=` points card & error notices, `?point=` notice + adaptive `@container` price/unit grid + 44 px reset, `prices` & `pricePoint` screens on `seller-screen.module.css`; `kaida.css` unchanged).
   - Seller design migration E4 (выбор способа ввода S02 и новая карточка / черновик S03, S30, item 24) — CLOSED at `v0.0.104-design-seller-new-card` (PR #255, final head `0a91836`, merge `7538362`; S02 `SourceSheet` & `AddProductsSheet` on `seller-screen.module.css` cards/tokens, S03/S30 `CardEditor` form controls, sticky footer, `@container` 320 px + 200% price+unit stack, wholesale-only switch card, wrapping pairs, 44 px delete-draft target, 52 px primary CTA; `kaida.css` unchanged).
   - Seller design migration E2 («Мои точки» S17 и «Товары точки» S22, item 23) — CLOSED at `v0.0.103-design-seller-points` (PR #253, final head `c072847`, merge `6172920`; S17 empty state with vector pin illustration, point cards on `seller-screen.module.css` tokens, badges, full-width 44 px actions, 52 px add CTA, styled `point-created-panel`; S22 summary card, 52 px primary CTA, styled empty/missing states; `kaida.css`, E7 add/edit form, and E4 `AddProductsSheet` untouched).
@@ -29,9 +30,9 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
   3. ~~Buyer action events (route/contact taps)~~ — **CLOSED (`v0.0.99-buyer-action-events`)**.
   4. ~~CJM 24.11 #4 — «Минимальный сигнал отдачи продавцу» (P2-18)~~ — **CLOSED (`v0.0.101-seller-feedback-summary`)**.
   5. ~~CJM 24.11 #3 + Issue #227 — Единый список «Сохранённое»~~ — **CLOSED (`v0.0.102-saved-list-and-tracking-consent`)**.
-  6. **Next:** Seller design migration (PO order 2026-11-29): ~~E1~~ (`v0.0.100`) → ~~E2~~ (`v0.0.103`) → ~~E4~~ (`v0.0.104`) → ~~E5~~ (`v0.0.105`) → **E6 предпросмотр, подтверждение и управление карточкой (S10–S14)** → E7 форма торговой точки (S18–S21) → E8 «Ещё», пакет, текст (S23–S29). Unstyled favourites error rows in `SearchScreen.tsx` lines 553–555 stay a buyer item outside this migration.
+  6. **Next:** Seller design migration (PO order 2026-11-29): ~~E1~~ (`v0.0.100`) → ~~E2~~ (`v0.0.103`) → ~~E4~~ (`v0.0.104`) → ~~E5~~ (`v0.0.105`) → ~~E6~~ (`v0.0.106`) → **E7 форма торговой точки (S18–S21)** → E8 «Ещё», пакет, текст (S23–S29). Unstyled favourites error rows in `SearchScreen.tsx` lines 553–555 stay a buyer item outside this migration.
   7. Later separately: OSRM road distance pilot (draft PR #230).
-- **Next action:** get PO approval on the E6 Slice Contract (`docs/slices/design-seller-preview-confirm/SLICE_CONTRACT.md`) and implement E6.
+- **Next action:** draft the E7 Slice Contract (`docs/slices/design-seller-point-form/SLICE_CONTRACT.md`) and get PO approval before implementing.
 
 ## Local constraints
 
