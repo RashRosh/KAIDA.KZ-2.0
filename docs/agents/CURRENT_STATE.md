@@ -1,12 +1,13 @@
-# Current state — post E8 design-seller-more-batch-text closure (2026-12-02)
+# Current state — post S-ROAD-DISTANCE closure (2026-12-02)
 
 This file is a concise handoff, not the canonical queue. Queue and decisions: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Check GitHub SHA and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest verified checkpoint:** annotated tag `v0.0.108-design-seller-more-batch-text` at `80d49e4` (`Merge pull request #263 from RashRosh/slice/design-seller-more-batch-text`).
-- **Merged-main CI on `80d49e4`:** `KAIDA verify` `46932782785` PASS, `CodeQL` `46932782801` PASS.
+- **Latest verified checkpoint:** annotated tag `v0.0.109-road-distance-osrm` at `3703901` (`Merge pull request #230 from RashRosh/slice/road-distance-osrm`).
+- **Merged-main CI on `3703901`:** `KAIDA verify` `46936553807` PASS, `CodeQL` `46936553873` PASS.
 - **Recently closed work:**
+  - `S-ROAD-DISTANCE` (opt-in OSRM road distance pilot, item 29) — CLOSED at `v0.0.109-road-distance-osrm` (PR #230, final head `7daa323`, merge `3703901`; `ROAD_DISTANCE_ENABLED=0` by default, server-side OSRM Table matrix for Search & Nearby, full-list fallback to straight-line with `ru`/`kk` caption, in-tab distance handoff to Offer page, clickable Nearby distance link opening `/api/offers/[id]/route` in new tab, no DB migration, `kaida.css` unchanged).
   - Seller design migration E8 («Ещё», пакетное обновление и текстовый ввод S23–S29, item 28) — CLOSED at `v0.0.108-design-seller-more-batch-text` (PR #263, final head `4016006`, merge `80d49e4`; `SellerMore`, `PushToggle`, `SellerBatchChangeSetCreate`, `SellerTextInput`, `SellerTextInputReview`, `SellerTextAvailability`, `SellerTextHeld` on `seller-screen.module.css`; `.i-right` hook kept; `kaida.css` unchanged). **Completes the entire seller cabinet design migration (E1–E8).**
   - Seller design migration E7 (форма создания и правки торговой точки S18–S21, item 27) — CLOSED at `v0.0.107-design-seller-point-form` (PR #261, final head `5497bac`, merge `94967f5`; `SellerTradingPoints` form & geo sheets, `AddressSuggestionInput`, `PointContactsFields`, `PointContactStatus`, `OpeningHoursFields` on `seller-screen.module.css`; legacy `.banner.err`/`.banner.info p`/`p.c.c2` hooks kept; `kaida.css` unchanged).
   - Seller design migration E6 (предпросмотр, подтверждение изменений и управление карточкой S10–S14, item 26) — CLOSED at `v0.0.106-design-seller-preview-confirm` (PR #259, final head `73cddc4`, merge `45a19b0`; `CardPreviewScreen` status/point picker/retry, `SellerConfirmChange` confirm card + narrow `Kv` stack + no-photo banner + responsibility note, `CardScreen` & `RemovedCardScreen` on `seller-screen.module.css`; legacy `.card`/`.li`/`.ts`/`.kv` hooks kept; `kaida.css` unchanged).
@@ -26,15 +27,15 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
 
 ## Current task & next action
 
-- **Current task:** PO-delegated priority queue (2026-11-27 / 2026-12-02):
+- **Current task:** PO-delegated priority queue (2026-11-27 / 2026-12-02) — **ALL 7 ITEMS CLOSED**:
   1. ~~B08 Opening Hours Sub-Block (Issue #226)~~ — **CLOSED (`v0.0.97-b08-opening-hours`)**.
   2. ~~CJM 24.11 #2 «Исход визита» slice 1~~ — **CLOSED (`v0.0.98-visit-outcome`)**. Follow-ups outside it: rating (P1-18), reminder, buyer photo upload (separate slice, PO 29.11); before real users a separate PO decision on abuse protection and retention (cookie-only quota can be reset).
   3. ~~Buyer action events (route/contact taps)~~ — **CLOSED (`v0.0.99-buyer-action-events`)**.
   4. ~~CJM 24.11 #4 — «Минимальный сигнал отдачи продавцу» (P2-18)~~ — **CLOSED (`v0.0.101-seller-feedback-summary`)**.
   5. ~~CJM 24.11 #3 + Issue #227 — Единый список «Сохранённое»~~ — **CLOSED (`v0.0.102-saved-list-and-tracking-consent`)**.
   6. ~~Seller design migration (PO order 2026-11-29): E1 (`v0.0.100`) → E2 (`v0.0.103`) → E4 (`v0.0.104`) → E5 (`v0.0.105`) → E6 (`v0.0.106`) → E7 (`v0.0.107`) → E8 (`v0.0.108`)~~ — **CLOSED (complete)**. Unstyled favourites error rows in `SearchScreen.tsx` lines 553–555 stay a buyer item outside this migration.
-  7. Later separately: OSRM road distance pilot (draft PR #230).
-- **Next action:** await PO selection of the next priority item from `docs/product/EXECUTION_PLAN.md` (buyer & seller design migrations D2–D6 and E1–E8 are both complete).
+  7. ~~OSRM road distance pilot (PR #230)~~ — **CLOSED (`v0.0.109-road-distance-osrm`)**.
+- **Next action:** await PO selection of the next priority item from `docs/product/EXECUTION_PLAN.md`.
 
 ## Local constraints
 
