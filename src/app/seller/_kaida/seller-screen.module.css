@@ -242,6 +242,7 @@
 .detailPointActs { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding-top:4px; border-top:1px solid var(--line); }
 @container (max-width: 17.5rem) {
   .confirmKv { flex-direction:column; align-items:flex-start; }
+  .confirmKv > span:first-child { max-width:100% !important; }
   .confirmKv > span:last-child { text-align:left !important; }
 }
 

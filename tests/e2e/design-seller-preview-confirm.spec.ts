@@ -169,6 +169,48 @@ async function mockSeller(page: Page) {
   await page.route(`**/api/seller/change-sets/${changeSetId}*`, (route) =>
     route.fulfill({ json: { changeSet: sampleChangeSet } }),
   );
+  await page.route('**/api/seller/card-preview*', (route) =>
+    route.fulfill({
+      json: {
+        previews: [
+          {
+            locationId: point1.id,
+            offer: {
+              id: 'preview:1',
+              product: { id: null, name: 'Яблоки Апорт отборные' },
+              price: { amount: '1200.00', currency: 'KZT', unit: 'кг' },
+              pack: null,
+              wholesale: null,
+              location: { id: point1.id, name: point1.name, addressText: point1.addressText, geo: point1.geo },
+              seller: { id: id(900), displayName: 'Айгерим К.' },
+              actuality: { label: 'Сегодня', stage: 'fresh' },
+              photos: [],
+              sellerComment: 'Горные, сладкие',
+              contacts: null,
+              schedule: null,
+            },
+          },
+          {
+            locationId: point2.id,
+            offer: {
+              id: 'preview:2',
+              product: { id: null, name: 'Яблоки Апорт отборные' },
+              price: { amount: '1350.00', currency: 'KZT', unit: 'кг' },
+              pack: null,
+              wholesale: null,
+              location: { id: point2.id, name: point2.name, addressText: point2.addressText, geo: null },
+              seller: { id: id(900), displayName: 'Айгерим К.' },
+              actuality: { label: 'Сегодня', stage: 'fresh' },
+              photos: [],
+              sellerComment: 'Горные, сладкие',
+              contacts: null,
+              schedule: null,
+            },
+          },
+        ],
+      },
+    }),
+  );
 }
 
 async function assertNoClipping(page: Page) {
@@ -241,6 +283,31 @@ test('E6 CardScreen (single, multi, removed): renders E6 surfaces, actions >= 44
   await expect(page.getByText('Уточните цену за литр')).toBeVisible();
   await assertNoClipping(page);
   await capture(page, info, 'e6-card-removed-360');
+});
+
+test('E6 CardPreviewScreen (multi-point picker): renders status, point cards >= 44 px, 52 px CTA, and passes 360 px + 320 px 200%', async ({ page }, info) => {
+  await mockSeller(page);
+  await page.goto(`/seller?edit=${multiCardId}`);
+  await page.getByRole('button', { name: 'Как увидят покупатели' }).click();
+
+  await expect(page.getByTestId('preview-status')).toBeVisible();
+  const pointCards = page.getByTestId('preview-point');
+  await expect(pointCards).toHaveCount(2);
+  const pointH = await pointCards.first().evaluate((el) => el.getBoundingClientRect().height);
+  expect(Math.round(pointH)).toBeGreaterThanOrEqual(44);
+
+  const publishBtn = page.getByTestId('preview-publish');
+  await expect(publishBtn).toBeVisible();
+  const publishH = await publishBtn.evaluate((el) => el.getBoundingClientRect().height);
+  expect(Math.round(publishH)).toBeGreaterThanOrEqual(52);
+
+  await assertNoClipping(page);
+  await capture(page, info, 'e6-preview-picker-360');
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addStyleTag({ content: 'html{font-size:32px!important}' });
+  await assertNoClipping(page);
+  await capture(page, info, 'e6-preview-picker-320-200pct');
 });
 
 test('E6 SellerConfirmChange (/seller/change-sets/[id]): renders E6 confirm card, responsibility note, 52 px CTA, and passes 360 px + 320 px 200%', async ({ page }, info) => {

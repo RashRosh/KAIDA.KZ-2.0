@@ -45,7 +45,7 @@ export function CardPreviewScreen({ state, onClose, onRetry, onPublish, onComple
                   <SellerIcon name="alert" size={20} />
                   <p>{t('preview.loadError')}</p>
                 </div>
-                <button type="button" className="btn btn-o sm" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={onRetry}>
+                <button type="button" className="btn btn-o sm" style={{ alignSelf: 'flex-start', minHeight: 44, height: 'auto' }} onClick={onRetry}>
                   <SellerIcon name="refresh" size={18} />{t('cabinet.retry')}
                 </button>
               </div>

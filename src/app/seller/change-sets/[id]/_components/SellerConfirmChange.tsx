@@ -266,7 +266,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
     <div className={frame.confirmNoPhoto}>
       <Ic name="image" className="c2" />
       <div className={frame.sourceBody}><div className={frame.sourceTitle}>{t('confirm.noPhotoTitle')}</div><p className={frame.sourceHint}>{t('confirm.noPhotoText')}</p></div>
-      <Link className="btn btn-o sm" style={{ minHeight: 44 }} href={editHref}>{t('confirm.addPhoto')}</Link>
+      <Link className="btn btn-o sm" style={{ minHeight: 44, height: 'auto' }} href={editHref}>{t('confirm.addPhoto')}</Link>
     </div>
   );
   const backButton = (label: string) => busy
