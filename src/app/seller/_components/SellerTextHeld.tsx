@@ -9,6 +9,7 @@ import { useI18n } from '../../../i18n/I18nProvider';
 import type { MessageKey } from '../../../i18n/messages';
 import { formatAmount } from '../../_components/format-amount';
 import { Ic, Radio, Thumb } from '../_kaida/ui';
+import frame from '../_kaida/seller-screen.module.css';
 
 const UNIT: Record<string, string> = { kg: 'кг', liter: 'л', piece: 'шт.', package: 'упак.' };
 const HEADLINE: Record<HeldLineView['outcome'], MessageKey> = {
@@ -156,7 +157,7 @@ export function SellerTextHeld({ inputId, held, pendingChangeSetIds, stickyActio
     const select = () => setChosen((current) => { const next = new Map(current); if (next.get(line.index) === candidate.offerId) next.delete(line.index); else next.set(line.index, candidate.offerId); return next; });
     return (
       <div key={candidate.offerId} style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid={`held-candidate-${candidate.offerId}`}>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', minHeight: 56 }}>
+        <div className={frame.textCandidateRow}>
           {offerable
             ? (
               <button type="button" role="radio" aria-checked={selected} aria-label={name} onClick={select}
@@ -166,28 +167,28 @@ export function SellerTextHeld({ inputId, held, pendingChangeSetIds, stickyActio
             )
             : <span style={{ width: 24, flex: 'none' }} />}
           <Thumb photoUrl={null} size={48} />
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <div className="ts">{name}</div>
+          <div className={frame.sourceBody} style={{ gap: 4 }}>
+            <div className={`ts ${frame.sourceTitle}`}>{name}</div>
             {candidate.price && (offerable || pending) && value
               ? <p className="c num" style={{ color: 'var(--ink)' }} data-testid="price-change">{amountOf(candidate.price.amount) !== amountOf(pending ? proposal!.price : value) && <>{price(candidate.price.amount)} → </>}<b>{price(pending ? proposal!.price : value)}</b>{unit}{returning && line.linePrice === null && !line.priceChoices && <> · {t('switchOn.cardPrice')}</>}</p>
-              : candidate.price && <p className="c c2 num">{price(candidate.price.amount)}{unit}</p>}
+              : candidate.price && <p className={`${frame.cap} num`}>{price(candidate.price.amount)}{unit}</p>}
             {pending
-              ? <span className="bd bd-warn"><Ic name="clock" />{t('price.pending')}</span>
+              ? <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`} style={{ alignSelf: 'flex-start' }}><Ic name="clock" />{t('price.pending')}</span>
               : candidate.status === 'live'
-                ? <span className="bd bd-ok"><Ic name="check" />{t('showcase.statusLive')}</span>
-                : <span className="bd bd-n"><Ic name="power" />{t('showcase.statusOff')}</span>}
+                ? <span className={`${frame.pointBadge} ${frame.detailBadgeOk}`} style={{ alignSelf: 'flex-start' }}><Ic name="check" />{t('showcase.statusLive')}</span>
+                : <span className={`${frame.pointBadge} ${frame.detailBadgeMuted}`} style={{ alignSelf: 'flex-start' }}><Ic name="power" />{t('showcase.statusOff')}</span>}
           </div>
-          <Link className="btn btn-g sm" style={{ padding: '0 4px' }} href={`/seller?card=${candidate.cardId}`}>{t('duplicates.open')}</Link>
+          <Link className={`btn btn-g sm ${frame.hoursRowBtn}`} href={`/seller?card=${candidate.cardId}`}>{t('duplicates.open')}</Link>
         </div>
         {candidate.blocked && !pending && warn(t(candidate.blocked.kind === 'contradiction' ? 'switchOn.contradiction' : 'switchOn.blocked'))}
-        {candidate.blocked?.kind === 'pending' && !pending && <Link className="btn btn-o sm" href={confirmHref(candidate.blocked.changeSetId)}>{t('availability.openConfirm')}</Link>}
+        {candidate.blocked?.kind === 'pending' && !pending && <Link className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href={confirmHref(candidate.blocked.changeSetId)}>{t('availability.openConfirm')}</Link>}
         {candidate.differences.length > 0 && !(offerable && candidate.differences.every((item) => item.kind === 'price')) && (
           <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 2 }} data-testid="held-differences">
             {candidate.differences.map((item, k) => <li key={k} className="c" style={{ color: 'var(--ink)' }}>{difference(item)}</li>)}
           </ul>
         )}
         {!candidate.priceEligible && priceDiffers && candidate.status === 'live' && line.candidates.length === 1 && (
-          <Link className="btn btn-o sm" style={{ alignSelf: 'flex-start' }} href={`/seller?edit=${candidate.cardId}&back=${encodeURIComponent(reviewUrl)}`}>{t('duplicates.editPrice')}</Link>
+          <Link className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href={`/seller?edit=${candidate.cardId}&back=${encodeURIComponent(reviewUrl)}`}>{t('duplicates.editPrice')}</Link>
         )}
       </div>
     );
@@ -196,7 +197,7 @@ export function SellerTextHeld({ inputId, held, pendingChangeSetIds, stickyActio
   const anyOfferable = held.some((line) => line.priceProposal?.state !== 'pending' && line.candidates.some((candidate) => !candidate.blocked && (candidate.returnEligible || candidate.priceEligible)
     && (candidate.returnEligible || (line.priceChoices?.length ?? 0) > 1 || (line.linePrice !== null && candidate.price !== null && amountOf(candidate.price.amount) !== amountOf(line.linePrice)))));
   const action = anyOfferable && (
-    <div className={stickyAction ? 'foot' : 'card p16'} style={stickyAction ? { position: 'sticky', bottom: -16, margin: '0 -16px -16px', zIndex: 1 } : { gap: 8 }} data-testid="price-action">
+    <div className={stickyAction ? 'foot' : `card ${frame.confirmCard}`} style={stickyAction ? { position: 'sticky', bottom: -16, margin: '0 -16px -16px', zIndex: 1 } : undefined} data-testid="price-action">
       <p className="c c2">{t('price.rule')}</p>
       {rejected?.code === 'failed' && <p className="c" role="alert" style={{ color: 'var(--danger)' }}>{t('price.error')}</p>}
       <button type="button" className={`btn btn-p lg w${proposals.length === 0 || clashes.size > 0 ? ' dis' : ''}`}
@@ -210,21 +211,21 @@ export function SellerTextHeld({ inputId, held, pendingChangeSetIds, stickyActio
   return (
     <>
       {pendingChangeSetIds.length > 0 && (
-        <div className="banner warn" role="status" style={{ padding: '12px 14px', borderRadius: 14, gap: 8 }} data-testid="price-pending">
+        <div className={`banner warn ${frame.notice} ${frame.noticeWarn}`} role="status" data-testid="price-pending">
           <p className="c" style={{ color: 'var(--ink)' }}><b>{t('switchOn.pendingBanner')}</b></p>
-          <Link className="btn btn-o sm" style={{ alignSelf: 'flex-start' }} href={confirmHref(pendingChangeSetIds[0]!)}>{t('availability.openConfirm')}</Link>
+          <Link className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href={confirmHref(pendingChangeSetIds[0]!)}>{t('availability.openConfirm')}</Link>
         </div>
       )}
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="held-block">
-        <div className="ov">{t('duplicates.title', { count: held.length })}</div>
+        <div className={frame.sourceSectionLabel}>{t('duplicates.title', { count: held.length })}</div>
         {held.map((line) => {
           const conflict = Boolean(line.priceChoices && line.priceChoices.length > 1);
           // A line offers a new price only when some eligible card would actually change (or a conflict is to be chosen).
           const offerable = line.priceProposal?.state !== 'pending' && line.candidates.some((candidate) => !candidate.blocked && (candidate.returnEligible || candidate.priceEligible)
             && (candidate.returnEligible || conflict || (line.linePrice !== null && candidate.price !== null && amountOf(candidate.price.amount) !== amountOf(line.linePrice))));
           return (
-            <article key={line.index} className="card p16" style={{ gap: 10 }} data-testid={`held-${line.index}`}>
-              <div className="ts">«{line.quote}»</div>
+            <article key={line.index} className={`card ${frame.confirmCard}`} data-testid={`held-${line.index}`}>
+              <div className={`ts ${frame.sourceTitle}`}>«{line.quote}»</div>
               {line.possiblyMerged && (
                 <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', color: 'var(--warning)' }} role="status" data-testid="held-merged">
                   <Ic name="alert" className="xs" />
@@ -246,7 +247,7 @@ export function SellerTextHeld({ inputId, held, pendingChangeSetIds, stickyActio
                   <p className="c" style={{ color: 'var(--ink)' }}>{t('duplicates.choosePrice')}</p>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {line.priceChoices!.map((choice) => (
-                      <button key={choice} type="button" className={`chip${pickedPrice.get(line.index) === choice ? ' on' : ''}`}
+                      <button key={choice} type="button" className={`chip ${frame.textChip}${pickedPrice.get(line.index) === choice ? ' on' : ''}`}
                         aria-pressed={pickedPrice.get(line.index) === choice}
                         onClick={() => { setPickedPrice((current) => new Map(current).set(line.index, choice)); setChosen((current) => { const next = new Map(current); next.delete(line.index); return next; }); }}>{price(choice)}</button>
                     ))}
@@ -257,9 +258,9 @@ export function SellerTextHeld({ inputId, held, pendingChangeSetIds, stickyActio
               {line.candidates.map((candidate) => candidateRow(line, candidate))}
               {failed === line.index && <p className="c" role="alert" style={{ color: 'var(--danger)' }}>{t('duplicates.error')}</p>}
               {line.draftId
-                ? <Link className="btn btn-o sm" style={{ alignSelf: 'flex-start' }} href={`/seller?draft=${line.draftId}&back=${encodeURIComponent(reviewUrl)}`} data-testid="held-draft-made">{t('duplicates.draftMade')}</Link>
+                ? <Link className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href={`/seller?draft=${line.draftId}&back=${encodeURIComponent(reviewUrl)}`} data-testid="held-draft-made">{t('duplicates.draftMade')}</Link>
                 : (
-                  <button type="button" className="btn btn-g" style={{ alignSelf: 'flex-start', padding: 0 }} disabled={busy !== null}
+                  <button type="button" className={`btn btn-g ${frame.inlineActionBtn}`} disabled={busy !== null}
                     aria-busy={busy === line.index || undefined} onClick={() => void createDraft(line.index)} data-testid="held-create-draft">
                     {busy === line.index ? t('duplicates.creating') : t('duplicates.create')}
                   </button>

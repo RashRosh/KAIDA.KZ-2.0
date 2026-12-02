@@ -11,12 +11,13 @@ import { useI18n } from '../../../i18n/I18nProvider';
 import type { MessageKey } from '../../../i18n/messages';
 import { formatAmount } from '../../_components/format-amount';
 import { Check, Ic, Thumb } from '../_kaida/ui';
+import frame from '../_kaida/seller-screen.module.css';
 
 const STATUS: Record<AvailabilityCandidate['status'], { className: string; icon: string; key: MessageKey }> = {
-  live: { className: 'bd bd-ok', icon: 'check', key: 'showcase.statusLive' },
-  pending: { className: 'bd bd-warn', icon: 'clock', key: 'availability.statusPending' },
-  off_here: { className: 'bd bd-n', icon: 'power', key: 'availability.statusOffHere' },
-  off_before: { className: 'bd bd-n', icon: 'power', key: 'availability.statusOffBefore' },
+  live: { className: `${frame.pointBadge} ${frame.detailBadgeOk}`, icon: 'check', key: 'showcase.statusLive' },
+  pending: { className: `${frame.pointBadge} ${frame.pointBadgeWarn}`, icon: 'clock', key: 'availability.statusPending' },
+  off_here: { className: `${frame.pointBadge} ${frame.detailBadgeMuted}`, icon: 'power', key: 'availability.statusOffHere' },
+  off_before: { className: `${frame.pointBadge} ${frame.detailBadgeMuted}`, icon: 'power', key: 'availability.statusOffBefore' },
 };
 
 // text-availability §4.1 item 3: one clear match — the only card found, and on sale — is pre-ticked; several matches
@@ -115,13 +116,13 @@ export function SellerTextAvailability({ inputId, locationId, availability, pend
   return (
     <>
       {pendingChangeSetIds.length > 0 && (
-        <div className="banner warn" role="status" style={{ padding: '12px 14px', borderRadius: 14, gap: 8 }} data-testid="availability-pending">
+        <div className={`banner warn ${frame.notice} ${frame.noticeWarn}`} role="status" data-testid="availability-pending">
           <p className="c" style={{ color: 'var(--ink)' }}><b>{t('availability.pending', { count: pendingChangeSetIds.length })}</b></p>
-          <Link className="btn btn-o sm" style={{ alignSelf: 'flex-start' }} href={confirmHref(pendingChangeSetIds[0]!)}>{t('availability.openConfirm')}</Link>
+          <Link className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href={confirmHref(pendingChangeSetIds[0]!)}>{t('availability.openConfirm')}</Link>
         </div>
       )}
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="availability-block">
-        <div className="ov">{t('availability.title', { count: views.length })}</div>
+        <div className={frame.sourceSectionLabel}>{t('availability.title', { count: views.length })}</div>
         {views.map((view) => {
           const selectable = view.candidates.filter((candidate) => candidate.selectable);
           const notes = changed.has(view.index)
@@ -132,25 +133,25 @@ export function SellerTextAvailability({ inputId, locationId, availability, pend
                 ? <p className="c c2">{t(view.others.length > 0 ? 'availability.packNotFound' : 'availability.notFound')}</p>
                 : selectable.length > 1 ? <p className="c c2">{t('availability.choose')}</p> : null;
           return (
-            <article key={view.index} className="card p16" style={{ gap: 10 }} data-testid={`availability-${view.index}`}>
-              <div className="ts">«{view.sourceQuote ?? view.label}»</div>
+            <article key={view.index} className={`card ${frame.confirmCard}`} data-testid={`availability-${view.index}`}>
+              <div className={`ts ${frame.sourceTitle}`}>«{view.sourceQuote ?? view.label}»</div>
               {notes}
               {view.candidates.map((candidate) => {
                 const status = STATUS[candidate.status];
                 const name = candidate.packLabel ? `${candidate.title} · ${candidate.packLabel}` : candidate.title;
                 const checked = ticks.get(view.index)?.has(candidate.offerId) ?? false;
                 return (
-                  <div key={candidate.offerId} style={{ display: 'flex', gap: 12, alignItems: 'center', minHeight: 56 }} data-testid={`availability-row-${candidate.offerId}`}>
+                  <div key={candidate.offerId} className={frame.textCandidateRow} data-testid={`availability-row-${candidate.offerId}`}>
                     {candidate.selectable
                       ? <Check checked={checked} onChange={(on) => toggle(view.index, candidate.offerId, on)} label={name} disabled={busy} />
                       : <span style={{ width: 24, flex: 'none' }} />}
                     <Thumb photoUrl={null} size={48} />
-                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <div className="ts">{name}</div>
+                    <div className={frame.sourceBody} style={{ gap: 4 }}>
+                      <div className={`ts ${frame.sourceTitle}`}>{name}</div>
                       {candidate.blocked && <p className="c" role="status">{t(candidate.blocked.kind === 'contradiction' ? 'switchOn.contradiction' : 'switchOn.blocked')}</p>}
-                      {candidate.blocked?.kind === 'pending' && <Link className="btn btn-o sm" href={`/seller/change-sets/${candidate.blocked.changeSetId}?back=${encodeURIComponent('/seller/text-input/review?input=' + inputId)}`}>{t('availability.openConfirm')}</Link>}
-                      {candidate.price && <p className="c c2 num">{formatAmount(candidate.price.amount)} ₸{candidate.price.unit ? ` / ${candidate.price.unit}` : ''}</p>}
-                      <span className={status.className}><Ic name={status.icon} />{t(status.key)}</span>
+                      {candidate.blocked?.kind === 'pending' && <Link className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href={`/seller/change-sets/${candidate.blocked.changeSetId}?back=${encodeURIComponent('/seller/text-input/review?input=' + inputId)}`}>{t('availability.openConfirm')}</Link>}
+                      {candidate.price && <p className={`${frame.cap} num`}>{formatAmount(candidate.price.amount)} ₸{candidate.price.unit ? ` / ${candidate.price.unit}` : ''}</p>}
+                      <span className={status.className} style={{ alignSelf: 'flex-start' }}><Ic name={status.icon} />{t(status.key)}</span>
                     </div>
                   </div>
                 );
@@ -162,7 +163,7 @@ export function SellerTextAvailability({ inputId, locationId, availability, pend
                 </div>
               ))}
               {view.candidates.length === 0 && locationId && (
-                <Link className="btn btn-g" style={{ alignSelf: 'flex-start', padding: 0 }} href={`/seller/points/${locationId}/products`}>{t('pointProducts.titleShort')}</Link>
+                <Link className={`btn btn-g ${frame.inlineActionBtn}`} href={`/seller/points/${locationId}/products`}>{t('pointProducts.titleShort')}</Link>
               )}
             </article>
           );

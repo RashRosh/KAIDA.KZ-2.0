@@ -268,6 +268,15 @@
 .hoursIntervals { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .hoursTimeInput { height:44px; flex:1 1 6.5rem; min-width:0; }
 
+/* E8 (docs/slices/design-seller-more-batch-text): SellerMore, PushToggle, Batch, TextInput & Review */
+.detailActions > :global(div.li) { padding:10px 14px; border-top:1px solid var(--line); flex-wrap:wrap; gap:8px 12px; }
+.detailActions > :global(div.li:first-child) { border-top:0; }
+.moreProfileCard { display:flex !important; flex-direction:row !important; flex-wrap:wrap; align-items:center !important; gap:12px; padding:14px !important; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.textCandidateRow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; min-height:56px; }
+.textSummaryOk { padding:12px 14px !important; border-radius:14px !important; background:var(--success-soft) !important; color:var(--ink); }
+.textSummaryNeutral { padding:12px 14px !important; border-radius:14px !important; background:var(--sunken) !important; color:var(--ink); }
+.textChip { min-height:44px !important; }
+
 @media (prefers-reduced-motion:no-preference) {
   .screen :global(.nav a:active) [data-part='nav-pill'] { transform:scale(.94); }
 }

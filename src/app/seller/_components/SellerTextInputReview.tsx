@@ -9,6 +9,8 @@ import type { SellerView } from '../../../modules/sellers/contracts/seller.contr
 import { useI18n } from '../../../i18n/I18nProvider';
 import { formatAmount } from '../../_components/format-amount';
 import { Bar, Ic, LoadError, LoginRequired, Phone, Thumb } from '../_kaida/ui';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
 import { missingDraftFields } from './card-model';
 import { availabilitySummary, SellerTextAvailability } from './SellerTextAvailability';
 import { SellerTextHeld } from './SellerTextHeld';
@@ -139,7 +141,7 @@ export function SellerTextInputReviewScreen() {
   return (
     <Phone>
       {back}
-      <main className="body" style={{ gap: 12 }} data-testid="text-input-review">
+      <main className={`body ${frame.list}`} data-testid="text-input-review">
         {rawText ? (
           <>
             <p className="c c2" style={{ whiteSpace: 'pre-wrap' }} data-testid="text-review-raw">{rawText}</p>
@@ -158,19 +160,19 @@ export function SellerTextInputReviewScreen() {
           <p className="c" role="status" data-testid="text-review-deleted">{t('textInput.deletedDrafts', { count: submission.deletedDrafts })}</p>
         )}
         {summary && (
-          <div className={`banner ${acted ? 'ok' : 'gray'}`} role="status" style={{ padding: '10px 14px', borderRadius: 14 }} data-testid="text-review-summary">
+          <div className={`banner ${acted ? `ok ${frame.textSummaryOk}` : `gray ${frame.textSummaryNeutral}`}`} role="status" data-testid="text-review-summary">
             <p className="c" style={{ color: 'var(--ink)' }}>{summary}</p>
           </div>
         )}
         {(submission.availability.length > 0 || heldCount > 0) && submission.drafts.length > 0 && (
-          <div className="ov">{t('availability.newTitle', { count: submission.drafts.length })}</div>
+          <div className={frame.sourceSectionLabel}>{t('availability.newTitle', { count: submission.drafts.length })}</div>
         )}
         {nothingAtAll && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', textAlign: 'center' }}>
+          <div className={frame.empty}>
             <Ic name="box" className="lg c2" />
             <h2 className="h3">{t('textInput.emptyTitle')}</h2>
             <p className="c c2">{t('textInput.emptyText')}</p>
-            <Link className="btn btn-o w" href="/seller?new=1">{t('source.manual')}</Link>
+            <Link className={`btn btn-o w ${frame.pointAddBtn}`} href="/seller?new=1">{t('source.manual')}</Link>
           </div>
         )}
         {submission.drafts.map((draft) => {
@@ -180,24 +182,24 @@ export function SellerTextInputReviewScreen() {
           const choices = price ? undefined : choicesByDraft.get(draft.id);
           const otherPacks = notesByDraft.get(draft.id);
           return (
-            <article key={draft.id} className="card p16" style={{ gap: 8 }} data-testid={`text-draft-${draft.id}`}>
+            <article key={draft.id} className={`card ${frame.confirmCard}`} data-testid={`text-draft-${draft.id}`}>
               <button type="button" className="rowbtn" onClick={() => router.push(`/seller?draft=${draft.id}&back=${encodeURIComponent(`/seller/text-input/review?input=${submission.inputId}`)}`)}>
                 <Thumb photoUrl={null} />
-                <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                  <div className="ts">{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
-                  {price && <p className="c c2"><b className="num">{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
-                  {missing.length > 0 && <p className="c">{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
+                <div className={frame.sourceBody} style={{ textAlign: 'left' }}>
+                  <div className={`ts ${frame.sourceTitle}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
+                  {price && <p className={frame.cap}><b className="num">{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
+                  {missing.length > 0 && <p className={frame.cap}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
                 </div>
-                <Ic name="right" className="c2" />
+                <span className="i-right" aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--ink2)' }}><SellerIcon name="right" /></span>
               </button>
-              {choices && <span className="bd bd-warn" style={{ alignSelf: 'flex-start' }} data-testid="text-price-unready"><Ic name="alert" />{t('duplicates.unready')}</span>}
+              {choices && <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`} style={{ alignSelf: 'flex-start' }} data-testid="text-price-unready"><Ic name="alert" />{t('duplicates.unready')}</span>}
               {uncertain && <p className="c" role="status" data-testid="text-uncertain-notice">{uncertain.message}</p>}
               {choices && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="text-price-choices">
                   <p className="c" style={{ color: 'var(--ink)' }}>{t('duplicates.choosePrice')}</p>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {choices.map((choice) => (
-                      <button key={choice} type="button" className="chip" onClick={() => void choosePrice(draft, choice)}>
+                      <button key={choice} type="button" className={`chip ${frame.textChip}`} onClick={() => void choosePrice(draft, choice)}>
                         {formatAmount(choice)} ₸{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}
                       </button>
                     ))}
@@ -222,19 +224,19 @@ export function SellerTextInputReviewScreen() {
         )}
         {submission.skipped.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="text-skipped-block">
-            <div className="ov">{t('textInput.skippedTitle')}</div>
+            <div className={frame.sourceSectionLabel}>{t('textInput.skippedTitle')}</div>
             {submission.skipped.map((item, index) => (
-              <div key={`${item.label}-${index}`} className="card p16" style={{ gap: 4 }}>
-                <div className="ts">{item.label}</div>
-                <p className="c c2">{item.reason}</p>
-                {item.sourceQuote && <p className="c c2" style={{ fontStyle: 'italic' }}>{item.sourceQuote}</p>}
+              <div key={`${item.label}-${index}`} className={`card ${frame.confirmCard}`}>
+                <div className={`ts ${frame.sourceTitle}`}>{item.label}</div>
+                <p className={frame.cap}>{item.reason}</p>
+                {item.sourceQuote && <p className={frame.cap} style={{ fontStyle: 'italic' }}>{item.sourceQuote}</p>}
               </div>
             ))}
           </section>
         )}
         {submission.notices.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="text-notices-block">
-            <div className="ov">{t('textInput.noticesTitle')}</div>
+            <div className={frame.sourceSectionLabel}>{t('textInput.noticesTitle')}</div>
             {submission.notices.map((notice, index) => <p key={`${notice}-${index}`} className="c c2">{notice}</p>)}
           </section>
         )}
