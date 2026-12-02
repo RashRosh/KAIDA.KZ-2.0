@@ -1,0 +1,281 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type { BuyerPointStorefront } from '@/modules/search/application/get-buyer-point-storefront';
+import { photoUrl } from '@/modules/media/contracts/photo.contract';
+import { buildContactActions } from '@/modules/sellers/contact/build-contact-actions';
+import { hasAnyKnownDay } from '@/modules/locations/hours/opening-hours';
+import { priceBasisText } from '@/modules/offers/price-unit/price-basis';
+import { useI18n } from '@/i18n/I18nProvider';
+import { formatAmount } from '../../../_components/format-amount';
+import { OpeningSchedule, OpeningStatusLine } from '../../../_components/OpeningHoursLine';
+import { BuyerScreen, cameFromList, markBuyerOfferOpened } from '../../_ui/buyer-ui';
+import { ConfirmationBadge } from '../../_ui/SearchResultCard';
+import { SearchIcon } from '../../_ui/SearchIcon';
+import { WholesaleLine } from '../../_ui/WholesaleLine';
+import { useFavourites } from '../../_ui/use-favourites';
+import offerStyles from '../../_ui/offer.module.css';
+import styles from './point-storefront.module.css';
+
+function PointTop() {
+  const { t } = useI18n();
+  const router = useRouter();
+  return (
+    <header className={`${offerStyles.tokens} ${offerStyles.top}`}>
+      <Link
+        href="/"
+        className={offerStyles.iconButton}
+        aria-label={t('offer.back')}
+        data-testid="point-storefront-back"
+        onClick={(event) => {
+          if (window.history.length > 1 && (cameFromList() || document.referrer.startsWith(window.location.origin))) {
+            event.preventDefault();
+            router.back();
+          }
+        }}
+      >
+        <SearchIcon name="left" />
+      </Link>
+      <h1>{t('pointStorefront.title')}</h1>
+    </header>
+  );
+}
+
+function UnavailablePointArt() {
+  return (
+    <svg viewBox="0 0 160 120" aria-hidden="true">
+      <rect x="28" y="22" width="104" height="80" rx="14" fill="#f4e9fb" stroke="#e9d9f2" strokeWidth="2" />
+      <path d="M80 42c-9 0-16 7-16 16 0 11 16 26 16 26s16-15 16-26c0-9-7-16-16-16z" fill="#fdfbff" stroke="#9073a0" strokeWidth="2" />
+      <circle cx="80" cy="58" r="5" fill="#e9d9f2" />
+      <circle cx="118" cy="88" r="16" fill="#fdfbff" stroke="#9073a0" strokeWidth="2" />
+      <path d="M111 88h14" stroke="#9073a0" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPointStorefront }) {
+  const { t } = useI18n();
+  const favourites = useFavourites(null);
+  const [favouriteTargetId, setFavouriteTargetId] = useState<string | null>(null);
+  const contacts = storefront.location.contacts ? buildContactActions(storefront.location.contacts) : [];
+  const hasHours = Boolean(storefront.location.openingHours?.days && hasAnyKnownDay(storefront.location.openingHours));
+
+  return (
+    <BuyerScreen
+      section="search"
+      className={offerStyles.screen}
+      nav={false}
+      top={<PointTop />}
+      overlay={favourites.modal}
+    >
+      <main className={`body np ${offerStyles.body}`}>
+        <div className={`${offerStyles.tokens} ${styles.wrap}`}>
+          <section className={offerStyles.card} aria-labelledby="point-storefront-name" data-testid="point-storefront-card">
+            <div className={offerStyles.kv}>
+              <SearchIcon name="pin" />
+              <div>
+                <h2 id="point-storefront-name" className={styles.pointTitle} data-testid="point-storefront-name">
+                  {storefront.location.name}
+                </h2>
+                <p className={offerStyles.caption} data-testid="point-storefront-address">
+                  {storefront.location.addressText}
+                </p>
+              </div>
+            </div>
+            <div className={offerStyles.kv}>
+              <SearchIcon name="user" />
+              <div>
+                <p className={offerStyles.label} data-testid="point-storefront-seller">
+                  {storefront.seller.displayName}
+                </p>
+                <p className={offerStyles.caption}>{t('offer.sellerRole')}</p>
+              </div>
+            </div>
+            <div className={offerStyles.hoursGroup} data-testid="point-storefront-hours">
+              <div className={offerStyles.kv}>
+                <SearchIcon name="clock" />
+                <div>
+                  <OpeningStatusLine hours={storefront.location.openingHours} variant="offer" />
+                </div>
+              </div>
+              {hasHours && (
+                <div className={offerStyles.kv}>
+                  <SearchIcon name="calendar" />
+                  <div>
+                    <OpeningSchedule hours={storefront.location.openingHours} variant="offer" />
+                  </div>
+                </div>
+              )}
+            </div>
+            {contacts.length > 0 && (
+              <div className={offerStyles.section} data-testid="point-storefront-contacts">
+                <span className={offerStyles.overline}>{t('offer.contactTitle')}</span>
+                <div className={offerStyles.contacts}>
+                  {contacts.map((action) => (
+                    <a
+                      key={action.label}
+                      className={offerStyles.lineButton}
+                      href={action.href}
+                      aria-label={
+                        action.label === 'Позвонить'
+                          ? t('offer.callSeller')
+                          : action.label === 'WhatsApp'
+                            ? t('offer.writeWhatsApp')
+                            : t('offer.writeTelegram')
+                      }
+                      {...(action.label === 'Позвонить' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                    >
+                      <SearchIcon
+                        name={
+                          action.label === 'Позвонить'
+                            ? 'phone'
+                            : action.label === 'WhatsApp'
+                              ? 'whatsapp'
+                              : 'telegram'
+                        }
+                      />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className={offerStyles.section} aria-labelledby="point-offers-title">
+            <h3 id="point-offers-title" className={styles.sectionHeading} data-testid="point-storefront-count">
+              {t('pointStorefront.offersTitle', { count: storefront.offers.length })}
+            </h3>
+            <ul className={styles.list} data-testid="point-storefront-offers">
+              {storefront.offers.map((offer) => {
+                const basis = offer.price ? priceBasisText(offer.price.unit, offer.pack) : null;
+                const active = favourites.state.kind === 'ready'
+                  && favourites.state.favourites.some((f) => f.offerId === offer.id && f.locationId === offer.location.id);
+                return (
+                  <li key={offer.id}>
+                    <article
+                      className={`linkcard ${styles.offerCard}`}
+                      aria-labelledby={`point-offer-${offer.id}`}
+                      data-testid="point-storefront-offer"
+                    >
+                      <div className={styles.photo}>
+                        <svg viewBox="0 0 112 180" className={styles.photoLogo} aria-hidden="true">
+                          <path d="M24 58c0-20 14-34 34-34s34 12 34 29c0 13-7 21-19 28-11 7-15 12-15 23v8H42v-10c0-17 7-26 20-34 9-5 13-10 13-17 0-9-7-15-17-15-11 0-18 7-18 20H24zm26 78c6.6 0 12 5.4 12 12s-5.4 12-12 12-12-5.4-12-12 5.4-12 12-12z" />
+                        </svg>
+                        {offer.coverPhotoId && (
+                          /* eslint-disable-next-line @next/next/no-img-element -- existing immutable public photo route */
+                          <img
+                            src={photoUrl(offer.coverPhotoId, 'thumb')}
+                            alt=""
+                            loading="lazy"
+                            onError={(event) => { event.currentTarget.hidden = true; }}
+                          />
+                        )}
+                        <ConfirmationBadge offer={offer} className={styles.confirmation} />
+                      </div>
+                      <div className={styles.cardText}>
+                        <div className={styles.cardHeader}>
+                          <h4 id={`point-offer-${offer.id}`} lang={offer.product.nameLocale}>
+                            <Link
+                              href={`/offers/${offer.id}`}
+                              className="stretch"
+                              onNavigate={() => markBuyerOfferOpened()}
+                            >
+                              {offer.product.name}
+                            </Link>
+                          </h4>
+                          <button
+                            type="button"
+                            className={styles.cardHeart}
+                            data-testid="favourite-heart"
+                            aria-label={active ? t('fav.remove') : t('fav.save')}
+                            aria-pressed={active}
+                            aria-busy={favourites.pendingId === offer.id || undefined}
+                            data-error={(favourites.error && favouriteTargetId === offer.id) || undefined}
+                            disabled={!favourites.available || favourites.pendingId !== null}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setFavouriteTargetId(offer.id);
+                              favourites.toggleOffer(event, { offerId: offer.id, locationId: offer.location.id });
+                            }}
+                          >
+                            <SearchIcon name="heart" filled={active} />
+                          </button>
+                        </div>
+                        {offer.price && (
+                          <div className={styles.price}>
+                            <b className="pr">{formatAmount(offer.price.amount)} ₸</b>
+                            {basis && <> <span>{basis}</span></>}
+                          </div>
+                        )}
+                        <WholesaleLine offer={offer} />
+                      </div>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+      </main>
+      {storefront.routeAvailable && storefront.routeOfferId && (
+        <div className={`${offerStyles.tokens} ${offerStyles.sticky}`}>
+          <a
+            className={offerStyles.primary}
+            href={`/api/offers/${storefront.routeOfferId}/route`}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="point-storefront-route"
+          >
+            <SearchIcon name="route" />
+            {t('offer.buildRoute')}
+          </a>
+        </div>
+      )}
+    </BuyerScreen>
+  );
+}
+
+export function PointStorefrontUnavailable({ failed }: { failed: boolean }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  return (
+    <BuyerScreen section="search" className={offerStyles.screen} nav={false} top={<PointTop />}>
+      <main className={`body np ${offerStyles.body}`}>
+        {failed ? (
+          <div className={`${offerStyles.tokens} ${offerStyles.state}`}>
+            <div className={offerStyles.errorNotice} role="alert" data-testid="point-storefront-error">
+              <div>
+                <SearchIcon name="alert" />
+                <p><strong>{t('pointStorefront.loadFailedTitle')}</strong> {t('pointStorefront.loadFailedText')}</p>
+              </div>
+              <button type="button" className={offerStyles.secondary} onClick={() => router.refresh()}>
+                <SearchIcon name="refresh" />
+                {t('cabinet.retry')}
+              </button>
+            </div>
+            <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <span className={offerStyles.skeleton} style={{ height: 140 }} />
+              <span className={offerStyles.skeleton} style={{ height: 96 }} />
+              <span className={offerStyles.skeleton} style={{ height: 96 }} />
+            </div>
+          </div>
+        ) : (
+          <div
+            className={`${offerStyles.tokens} ${offerStyles.state}`}
+            aria-labelledby="point-unavailable-title"
+            data-testid="point-storefront-unavailable"
+          >
+            <div className={offerStyles.empty}>
+              <UnavailablePointArt />
+              <h2 id="point-unavailable-title">{t('pointStorefront.unavailableTitle')}</h2>
+              <p>{t('pointStorefront.unavailableText')}</p>
+            </div>
+            <Link href="/" className={offerStyles.primary}>{t('pointStorefront.toSearch')}</Link>
+          </div>
+        )}
+      </main>
+    </BuyerScreen>
+  );
+}
