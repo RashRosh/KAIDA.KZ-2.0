@@ -1,12 +1,13 @@
-# Current state — post E7 design-seller-point-form closure (2026-12-02)
+# Current state — post E8 design-seller-more-batch-text closure (2026-12-02)
 
 This file is a concise handoff, not the canonical queue. Queue and decisions: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Check GitHub SHA and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest verified checkpoint:** annotated tag `v0.0.107-design-seller-point-form` at `94967f5` (`Merge pull request #261 from RashRosh/slice/design-seller-point-form`).
-- **Merged-main CI on `94967f5`:** `KAIDA verify` `46907468749` PASS, `CodeQL` `46907468901` PASS.
+- **Latest verified checkpoint:** annotated tag `v0.0.108-design-seller-more-batch-text` at `80d49e4` (`Merge pull request #263 from RashRosh/slice/design-seller-more-batch-text`).
+- **Merged-main CI on `80d49e4`:** `KAIDA verify` `46932782785` PASS, `CodeQL` `46932782801` PASS.
 - **Recently closed work:**
+  - Seller design migration E8 («Ещё», пакетное обновление и текстовый ввод S23–S29, item 28) — CLOSED at `v0.0.108-design-seller-more-batch-text` (PR #263, final head `4016006`, merge `80d49e4`; `SellerMore`, `PushToggle`, `SellerBatchChangeSetCreate`, `SellerTextInput`, `SellerTextInputReview`, `SellerTextAvailability`, `SellerTextHeld` on `seller-screen.module.css`; `.i-right` hook kept; `kaida.css` unchanged). **Completes the entire seller cabinet design migration (E1–E8).**
   - Seller design migration E7 (форма создания и правки торговой точки S18–S21, item 27) — CLOSED at `v0.0.107-design-seller-point-form` (PR #261, final head `5497bac`, merge `94967f5`; `SellerTradingPoints` form & geo sheets, `AddressSuggestionInput`, `PointContactsFields`, `PointContactStatus`, `OpeningHoursFields` on `seller-screen.module.css`; legacy `.banner.err`/`.banner.info p`/`p.c.c2` hooks kept; `kaida.css` unchanged).
   - Seller design migration E6 (предпросмотр, подтверждение изменений и управление карточкой S10–S14, item 26) — CLOSED at `v0.0.106-design-seller-preview-confirm` (PR #259, final head `73cddc4`, merge `45a19b0`; `CardPreviewScreen` status/point picker/retry, `SellerConfirmChange` confirm card + narrow `Kv` stack + no-photo banner + responsibility note, `CardScreen` & `RemovedCardScreen` on `seller-screen.module.css`; legacy `.card`/`.li`/`.ts`/`.kv` hooks kept; `kaida.css` unchanged).
   - Seller design migration E5 (правка карточки и цены по точкам S04–S09, item 25) — CLOSED at `v0.0.105-design-seller-card-edit` (PR #257, final head `b95f6d2`, merge `0804ef3`; `?edit=` points card & error notices, `?point=` notice + adaptive `@container` price/unit grid + 44 px reset, `prices` & `pricePoint` screens on `seller-screen.module.css`; `kaida.css` unchanged).
@@ -31,9 +32,9 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
   3. ~~Buyer action events (route/contact taps)~~ — **CLOSED (`v0.0.99-buyer-action-events`)**.
   4. ~~CJM 24.11 #4 — «Минимальный сигнал отдачи продавцу» (P2-18)~~ — **CLOSED (`v0.0.101-seller-feedback-summary`)**.
   5. ~~CJM 24.11 #3 + Issue #227 — Единый список «Сохранённое»~~ — **CLOSED (`v0.0.102-saved-list-and-tracking-consent`)**.
-  6. **Next:** Seller design migration (PO order 2026-11-29): ~~E1~~ (`v0.0.100`) → ~~E2~~ (`v0.0.103`) → ~~E4~~ (`v0.0.104`) → ~~E5~~ (`v0.0.105`) → ~~E6~~ (`v0.0.106`) → ~~E7~~ (`v0.0.107`) → **E8 «Ещё», пакет, текст (S23–S29)**. Unstyled favourites error rows in `SearchScreen.tsx` lines 553–555 stay a buyer item outside this migration.
+  6. ~~Seller design migration (PO order 2026-11-29): E1 (`v0.0.100`) → E2 (`v0.0.103`) → E4 (`v0.0.104`) → E5 (`v0.0.105`) → E6 (`v0.0.106`) → E7 (`v0.0.107`) → E8 (`v0.0.108`)~~ — **CLOSED (complete)**. Unstyled favourites error rows in `SearchScreen.tsx` lines 553–555 stay a buyer item outside this migration.
   7. Later separately: OSRM road distance pilot (draft PR #230).
-- **Next action:** get PO approval on the E8 Slice Contract (`docs/slices/design-seller-more-batch-text/SLICE_CONTRACT.md`) and implement E8.
+- **Next action:** await PO selection of the next priority item from `docs/product/EXECUTION_PLAN.md` (buyer & seller design migrations D2–D6 and E1–E8 are both complete).
 
 ## Local constraints
 
