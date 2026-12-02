@@ -8,6 +8,8 @@ import type { SellerChangeSetView } from '@/modules/seller-input/contracts/selle
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Ic, shakeErrors } from '../_kaida/ui';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
 import { PriceUnitField, emptyPriceUnitDraft, priceUnitDraftFrom, priceUnitFromDraft, type PriceUnitDraft } from './PriceUnitField';
 import { acceptAmountInput } from './card-editor-state';
 
@@ -169,10 +171,10 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
 
   if (seller.locations.length === 0) {
     return (
-      <div className="card p16" style={{ gap: 10 }}>
+      <div className={`card ${frame.confirmCard}`}>
         <h2 className="h3">{t('batch.changeSeveral')}</h2>
         <p className="c c2">{t('batch.addPointFirst')}</p>
-        <Link className="btn btn-o sm" style={{ alignSelf: 'flex-start' }} href="/seller/points">{t('batch.openPoints')}</Link>
+        <Link className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href="/seller/points">{t('batch.openPoints')}</Link>
       </div>
     );
   }
@@ -182,8 +184,8 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
       <h2 id="seller-batch-heading" className="h3">{t('batch.changeSeveral')}</h2>
       <p className="c c2">{t('batch.description')}</p>
       {items.map((item, index) => (
-        <article key={item.key} className="card p16" style={{ gap: 12 }} data-testid={`batch-item-${index}`}>
-          <h3 className="ts">{t('batch.changeNumber', { number: index + 1 })}</h3>
+        <article key={item.key} className={`card ${frame.confirmCard}`} data-testid={`batch-item-${index}`}>
+          <h3 className={`ts ${frame.sourceTitle}`}>{t('batch.changeNumber', { number: index + 1 })}</h3>
           <div className="fld">
             <label htmlFor={`batch-action-${item.key}`}>{t('batch.action')}</label>
             <select
@@ -241,14 +243,14 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
             </>
           )}
 
-          {items.length > 2 && <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0, color: 'var(--danger)' }} onClick={() => setItems((current) => current.filter((candidate) => candidate.key !== item.key))} disabled={submitting}>{t('batch.remove')}</button>}
+          {items.length > 2 && <button type="button" className={`btn btn-g sm ${frame.inlineActionBtn}`} style={{ color: 'var(--danger)' }} onClick={() => setItems((current) => current.filter((candidate) => candidate.key !== item.key))} disabled={submitting}>{t('batch.remove')}</button>}
         </article>
       ))}
 
-      <button type="button" className="btn btn-o w" onClick={() => setItems((current) => [...current, newDraft(automaticLocationId)])} disabled={submitting}><Ic name="plus" className="sm" />{t('batch.addChange')}</button>
+      <button type="button" className={`btn btn-o w ${frame.pointAddBtn}`} onClick={() => setItems((current) => [...current, newDraft(automaticLocationId)])} disabled={submitting}><Ic name="plus" className="sm" />{t('batch.addChange')}</button>
       {error && (
-        <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12, flexDirection: 'row', gap: 10 }}>
-          <Ic name="alert" className="dn" /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{error}</p>
+        <div className={`banner err ${frame.notice} ${frame.noticeErr} ${frame.pointNoticeBanner}`} role="alert">
+          <SellerIcon name="alert" size={20} /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{error}</p>
         </div>
       )}
       <button type="submit" className="btn btn-p lg w" disabled={submitting} aria-busy={submitting}>{submitting && <span className="spin" />}{submitting ? t('batch.creating') : t('batch.review')}</button>

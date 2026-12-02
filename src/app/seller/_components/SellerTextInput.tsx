@@ -8,6 +8,7 @@ import type { MessageKey } from '../../../i18n/messages';
 import type { SellerTextInputResponse } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
 import { Bar, Ic, LoginRequired, Phone } from '../_kaida/ui';
+import frame from '../_kaida/seller-screen.module.css';
 import { clientRequestId } from '../../_components/client-request-id';
 
 const REVIEW_STORAGE_PREFIX = 'kaida:text-input-review:';
@@ -164,18 +165,18 @@ export function SellerTextInputScreen() {
   return (
     <Phone>
       <Bar title={t('textInput.title')} onBack={() => router.push('/seller')} />
-      <main className="body" style={{ gap: 12 }}>
+      <main className={`body ${frame.list}`}>
         <p className="c c2">{t('textInput.hint')}</p>
         {missingPoint ? (
-          <div className="banner soft" role="status" data-testid="text-input-point-required" style={{ gap: 8 }}>
-            <p className="ts">{t('textInput.pointRequiredTitle')}</p>
-            <p className="c">{t('textInput.pointRequiredText')}</p>
-            <Link className="btn btn-p sm" href="/seller/points?return=text-input" data-testid="text-input-create-point">
+          <div className={`banner soft ${frame.confirmCard}`} role="status" data-testid="text-input-point-required">
+            <p className={`ts ${frame.sourceTitle}`}>{t('textInput.pointRequiredTitle')}</p>
+            <p className={frame.cap}>{t('textInput.pointRequiredText')}</p>
+            <Link className={`btn btn-p sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href="/seller/points?return=text-input" data-testid="text-input-create-point">
               <Ic name="plus" className="sm" />{t('textInput.createPoint')}
             </Link>
           </div>
         ) : seller.kind === 'ready' && (
-          <div className="card p16" style={{ gap: 6 }} data-testid="text-input-target">
+          <div className={`card ${frame.confirmCard}`} data-testid="text-input-target">
             {locations.length > 1 ? (
               <div className="fld">
                 <label htmlFor="seller-text-input-point">{t('textInput.target')}</label>
@@ -184,7 +185,7 @@ export function SellerTextInputScreen() {
                   {locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
                 </select>
               </div>
-            ) : <div className="ov">{t('textInput.target')}</div>}
+            ) : <div className={frame.sourceSectionLabel}>{t('textInput.target')}</div>}
             {target && (
               <p className="t" data-testid="text-input-target-name"><b>{target.name}</b> · {target.addressText}</p>
             )}
@@ -204,14 +205,14 @@ export function SellerTextInputScreen() {
           />
         </div>
         {error && (
-          <div className="banner soft" role="alert" data-testid="text-input-error">
-            <p className="c">{t(ERROR_KEYS[error])}</p>
+          <div className={`banner soft ${frame.notice} ${frame.noticeErr}`} role="alert" data-testid="text-input-error">
+            <p className="c" style={{ color: 'var(--ink)' }}>{t(ERROR_KEYS[error])}</p>
             {error !== 'pointNotFound' && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-o sm" onClick={() => void submit()} disabled={busy}>
+                <button type="button" className={`btn btn-o sm ${frame.hoursBtnSm}`} onClick={() => void submit()} disabled={busy}>
                   {t('textInput.retry')}
                 </button>
-                <Link className="btn btn-g sm" href={target ? `/seller?new=1&at=${target.id}` : '/seller?new=1'}>{t('source.manual')}</Link>
+                <Link className={`btn btn-g sm ${frame.hoursBtnSm}`} href={target ? `/seller?new=1&at=${target.id}` : '/seller?new=1'}>{t('source.manual')}</Link>
               </div>
             )}
           </div>
