@@ -246,6 +246,28 @@
   .confirmKv > span:last-child { text-align:left !important; }
 }
 
+/* E7 (docs/slices/design-seller-point-form): SellerTradingPoints form, AddressSuggestionInput, PointDetailsFields */
+.pointFormFieldset { border:0; margin:0; padding:0; min-width:0; display:flex; flex-direction:column; gap:12px; }
+.pointSectionHead { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px; }
+.pointChannelHead { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+.contactStatusHead { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.pointNoticeBanner { display:flex !important; flex-direction:row !important; align-items:flex-start !important; gap:10px !important; padding:12px 14px !important; border-radius:14px !important; }
+.addrDropdown { position:absolute; z-index:20; top:100%; left:0; right:0; margin-top:4px; padding:0 !important; border:1px solid var(--line); border-radius:14px; background:var(--surface); overflow:hidden; box-shadow:0 12px 32px rgba(25,20,35,.16); }
+.addrOption { width:100%; min-height:48px; padding:10px 14px !important; text-align:left; border-top:1px solid var(--line) !important; background:transparent; }
+.addrOption:first-child { border-top:0 !important; }
+.addrOptionActive { background:var(--accent-soft); }
+.addrOsmLink { display:flex; align-items:center; min-height:44px; padding:6px 14px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.addrSelected { display:flex; flex-direction:column; gap:4px; padding:12px 14px !important; border:1px solid var(--line) !important; border-radius:14px !important; background:var(--sunken) !important; color:var(--ink); }
+.hoursList { list-style:none; margin:0; padding:0 !important; border:1px solid var(--line); border-radius:14px; background:var(--surface); overflow:hidden; }
+.hoursRow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:6px 12px !important; border-top:1px solid var(--line) !important; }
+.hoursRow:first-child { border-top:0 !important; }
+.hoursRowDays { min-width:3.5rem; font:600 0.875rem/1.25rem var(--sans); color:var(--ink); }
+.hoursRowVal { flex:1 1 5rem; min-width:0; font:400 0.875rem/1.25rem var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
+.hoursRowBtn { min-height:44px !important; height:auto !important; white-space:normal !important; padding:8px 6px !important; }
+.hoursBtnSm { min-height:44px !important; height:auto !important; white-space:normal !important; padding:8px 12px !important; }
+.hoursIntervals { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.hoursTimeInput { height:44px; flex:1 1 6.5rem; min-width:0; }
+
 @media (prefers-reduced-motion:no-preference) {
   .screen :global(.nav a:active) [data-part='nav-pill'] { transform:scale(.94); }
 }

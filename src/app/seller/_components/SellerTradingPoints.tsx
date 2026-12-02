@@ -460,8 +460,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     />
   );
   const errorBanner = error && (
-    <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12, flexDirection: 'row', gap: 10 }}>
-      <Ic name="alert" className="dn" /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{error}</p>
+    <div className={`banner err ${frame.notice} ${frame.noticeErr} ${frame.pointNoticeBanner}`} role="alert">
+      <SellerIcon name="alert" size={20} /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{error}</p>
     </div>
   );
 
@@ -472,7 +472,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     return (
       <Phone>
         <Bar title={editing?.name ?? t('points.new')} onBack={goBack} backDisabled={submitting} backLabel={embedded ? t('points.backToCard') : undefined} />
-        <form id={`${ids}-form`} className="body" style={{ gap: 18, overflowY: 'auto' }} onSubmit={submit} noValidate aria-label={mode === 'edit' ? t('points.edit') : t('points.new')}>
+        <form id={`${ids}-form`} className={`body ${frame.formBody}`} onSubmit={submit} noValidate aria-label={mode === 'edit' ? t('points.edit') : t('points.new')}>
           {errorBanner}
           {embedded && <p className="c c2">{t('points.sharedHint')}</p>}
           {!seller && (
@@ -513,22 +513,22 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               autoComplete="street-address"
             />
             {editing && (
-              <div className="card" style={{ gap: 0, padding: '0 12px', marginTop: 6 }}>
-                <button type="button" className="li" disabled={geoBusyId === editing.id || submitting} onClick={() => requestGeo(editing.id)}>
-                  <div className="lic p">{geoBusyId === editing.id ? <span className="spin" /> : <Ic name="locate" />}</div>
-                  <div className="mid">
-                    <div className="ts">{geoBusyId === editing.id ? t('points.locating') : editing.geo ? t('points.geoUpdate') : t('points.geoUseMine')}</div>
-                    <p className="c">{editing.geo ? t('points.geoSet') : t('points.geoOnce')}</p>
+              <div className={`card ${frame.detailActions}`} style={{ marginTop: 6 }}>
+                <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusyId === editing.id || submitting} onClick={() => requestGeo(editing.id)}>
+                  <div className={frame.pointPin} aria-hidden="true">{geoBusyId === editing.id ? <span className="spin" /> : <Ic name="locate" />}</div>
+                  <div className={frame.sourceBody}>
+                    <div className={`ts ${frame.sourceTitle}`}>{geoBusyId === editing.id ? t('points.locating') : editing.geo ? t('points.geoUpdate') : t('points.geoUseMine')}</div>
+                    <p className={frame.sourceHint}>{editing.geo ? t('points.geoSet') : t('points.geoOnce')}</p>
                   </div>
-                  <Ic name="right" className="c2" />
+                  <SellerIcon name="right" />
                 </button>
-                <button type="button" className="li" disabled={geoBusyId === editing.id || submitting} onClick={() => openManualGeo(editing.id)}>
-                  <div className="lic p"><Ic name="link" /></div>
-                  <div className="mid">
-                    <div className="ts">{t('source.manual')}</div>
-                    <p className="c">2GIS · Google Maps · Яндекс Карты</p>
+                <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusyId === editing.id || submitting} onClick={() => openManualGeo(editing.id)}>
+                  <div className={frame.pointPin} aria-hidden="true"><Ic name="link" /></div>
+                  <div className={frame.sourceBody}>
+                    <div className={`ts ${frame.sourceTitle}`}>{t('source.manual')}</div>
+                    <p className={frame.sourceHint}>2GIS · Google Maps · Яндекс Карты</p>
                   </div>
-                  <Ic name="right" className="c2" />
+                  <SellerIcon name="right" />
                 </button>
               </div>
             )}
@@ -569,12 +569,15 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               <span className="hint" id={`${ids}-manual-geo-hint`}>2GIS · Google Maps · Яндекс Карты · 43.238949, 76.889709</span>
               {manualGeoInvalid && <div className="emsg" id={`${ids}-manual-geo-error`}><Ic name="alert" />{t('points.geoGeneric')}</div>}
             </div>
-            {error && <div className="banner err" role="alert"><Ic name="alert" /><span>{error}</span></div>}
+            {error && <div className={`banner err ${frame.notice} ${frame.noticeErr}`} role="alert"><SellerIcon name="alert" size={20} /><span>{error}</span></div>}
             {manualGeoPreview && (
-              <div className="card p16" style={{ gap: 8 }} role="status" data-testid="manual-geo-preview">
-                <div className="ts">{t('point.geoYes')}</div>
-                <div className="kv"><span>{t('points.where')}</span><span className="num">{manualGeoPreview.latitude.toFixed(6)}, {manualGeoPreview.longitude.toFixed(6)}</span></div>
-                <p className="c">{t('points.geoSet')}</p>
+              <div className={`card ${frame.confirmCard}`} role="status" data-testid="manual-geo-preview">
+                <div className={`ts ${frame.sourceTitle}`}>{t('point.geoYes')}</div>
+                <div className={`kv ${frame.confirmKv}`} style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                  <span>{t('points.where')}</span>
+                  <span className="num" style={{ textAlign: 'left' }}>{manualGeoPreview.latitude.toFixed(6)}, {manualGeoPreview.longitude.toFixed(6)}</span>
+                </div>
+                <p className={frame.cap}>{t('points.geoSet')}</p>
               </div>
             )}
             <button type="button" className="btn btn-p lg w" onClick={() => void confirmManualGeo()}
