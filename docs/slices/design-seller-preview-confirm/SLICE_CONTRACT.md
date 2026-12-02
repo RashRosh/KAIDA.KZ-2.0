@@ -1,6 +1,6 @@
 # E6 — Предпросмотр, подтверждение изменений и управление карточкой (S10–S14) в новом дизайне — Slice Contract
 
-**Статус: APPROVED PO 2026-12-02.** Реализация в ветке `slice/design-seller-preview-confirm`.
+**Статус: CLOSED — checkpoint `v0.0.106-design-seller-preview-confirm` (§10).** Утверждён PO 2026-12-02 («продолжай»); визуально принят PO 2026-12-02 («всё ок», финальный head — «продолжай»).
 **Base:** `main` `0804ef3` (checkpoint `v0.0.105-design-seller-card-edit`).
 **Основание:** разбивка переноса кабинета продавца на новый дизайн (PO 2026-11-29, зафиксирована в [E1 SLICE_CONTRACT.md](../design-seller-showcase/SLICE_CONTRACT.md)): E1 (`v0.0.100`) → P2-18 (`v0.0.101`) → CJM #3 + #227 (`v0.0.102`) → E2 (`v0.0.103`) → E4 (`v0.0.104`) → E5 (`v0.0.105`) → **E6 предпросмотр, подтверждение, управление** → E7 форма точки → E8 «Ещё», пакет, текст.
 **Визуальный стандарт:** [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) и токены каркаса E1–E5 (`src/app/seller/_kaida/seller-screen.module.css`).
@@ -74,3 +74,11 @@
 |---|---|---|---|
 | [P2-03](../../product/CUSTOMER_JOURNEY_MAP.md#p2-03) Первая карточка товара | Предпросмотр и экран подтверждения публикации работают в старом стиле. | Переносит `CardPreviewScreen` и `SellerConfirmChange` на новый дизайн без изменения текста ответственности и шагов. | **Согласен.** |
 | [P2-06](../../product/CUSTOMER_JOURNEY_MAP.md#p2-06) / [P2-07](../../product/CUSTOMER_JOURNEY_MAP.md#p2-07) Управление и актуальность | Экран карточки (`?card=`) и снятия оператором работают в старом стиле. | Переносит `CardScreen` и `RemovedCardScreen` на новый дизайн E1; все действия и возвраты прежние. | **Согласен.** |
+
+## 10. Закрытие
+
+- **Приёмка PO (2026-12-02):** визуальная приёмка 8 2x-скриншотов (`360 px` и `320 px + 200%`: `CardScreen` одна/несколько точек/снята, `CardPreviewScreen` выбор точки, `SellerConfirmChange`) пройдена («всё ок»; финальный head подтверждён «продолжай»).
+- **KAIDA Controller:** первый аудит на `d79230f` — FAIL (нет E2E `CardPreviewScreen` по §8, две CSS-заметки на `320 px + 200%`); исправлено в `73cddc4`; повторный аудит — **PASS** на `73cddc4`.
+- **Реализация и merge:** PR #259 (`slice/design-seller-preview-confirm`, final head `73cddc4`) слит в `main` (`45a19b0`).
+- **Merged-main CI (`45a19b0`):** `KAIDA verify` `46878225168` PASS, `CodeQL` `46878224918` PASS.
+- **Checkpoint:** аннотированный тег `v0.0.106-design-seller-preview-confirm` на `45a19b0`.
