@@ -217,6 +217,34 @@
 .fieldHead { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; }
 .inlineActionBtn { align-self:flex-start; padding:0 !important; min-height:44px !important; height:auto !important; white-space:normal !important; text-align:left; }
 
+/* E6 (docs/slices/design-seller-preview-confirm): CardPreviewScreen, SellerConfirmChange, CardScreen */
+.previewStatus { margin:0; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--surface); display:flex; align-items:center; gap:8px; font:400 0.8125rem/1.125rem var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
+.previewStatus > svg { flex:none; color:var(--ink2); }
+.confirmCard { container-type:inline-size; display:flex; flex-direction:column; gap:10px; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.confirmHead { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; }
+.confirmHeadBody { flex:1 1 8rem; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.confirmKv { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 12px; font:400 0.875rem/1.25rem var(--sans); }
+.confirmKv > span { overflow-wrap:anywhere; }
+.confirmKv > span:first-child { color:var(--ink2); }
+.confirmKv > span:last-child { color:var(--ink); font-weight:500; text-align:right; }
+.confirmNoPhoto { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; padding:12px 14px; border-radius:14px; background:var(--sunken); color:var(--ink); }
+.confirmNoPhoto > svg { flex:none; color:var(--ink2); }
+.detailBadgeOk { background:var(--success-soft); color:var(--success); }
+.detailBadgeMuted { background:var(--sunken); color:var(--ink2); }
+.detailBadgeErr { background:var(--danger-soft); color:var(--danger); }
+.detailActions { display:flex; flex-direction:column; padding:0 !important; border:1px solid var(--line); border-radius:14px; background:var(--surface); overflow:hidden; }
+.detailActionRow { appearance:none; display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:12px 14px !important; border:0 !important; border-top:1px solid var(--line) !important; background:transparent; color:var(--ink) !important; font:inherit; text-align:left; text-decoration:none; cursor:pointer; }
+.detailActionRow:first-child { border-top:0 !important; }
+.detailActionRow:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
+.detailActionRow > svg { flex:none; color:var(--ink2); }
+.detailPointCard { container-type:inline-size; display:flex; flex-direction:column; gap:8px; padding:14px !important; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.detailPointHead { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.detailPointActs { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding-top:4px; border-top:1px solid var(--line); }
+@container (max-width: 17.5rem) {
+  .confirmKv { flex-direction:column; align-items:flex-start; }
+  .confirmKv > span:last-child { text-align:left !important; }
+}
+
 @media (prefers-reduced-motion:no-preference) {
   .screen :global(.nav a:active) [data-part='nav-pill'] { transform:scale(.94); }
 }

@@ -6,7 +6,9 @@ import { PriceLine } from '../../(buyer)/_ui/buyer-ui';
 import { useI18n } from '../../../i18n/I18nProvider';
 import type { MessageKey } from '../../../i18n/messages';
 import type { CardPreviewPage } from '../../../modules/seller-input/application/card-preview';
-import { Bar, Ic, Phone } from '../_kaida/ui';
+import { Bar, Phone } from '../_kaida/ui';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
 
 // pre-publication-buyer-preview (contract rev 1) as revised by seller-ai-text-real-parser §20 (PO 2026-10-21): the
 // Seller's PRIVATE preview of a card that is not published, a screen of the editor (the form stays mounted, nothing typed
@@ -34,13 +36,18 @@ export function CardPreviewScreen({ state, onClose, onRetry, onPublish, onComple
     return (
       <Phone>
         <Bar title={title} onBack={onClose} backLabel={t('preview.backEdit')} />
-        <main className="body" style={{ gap: 12 }} aria-busy={state.status === 'loading' || undefined}>
+        <main className={`body ${frame.list}`} aria-busy={state.status === 'loading' || undefined}>
           {state.status === 'loading'
             ? <div className="sk" style={{ height: 160, borderRadius: 16 }} aria-hidden="true" />
             : (
-              <div className="banner err" role="alert" style={{ padding: '12px 14px', borderRadius: 14, gap: 8 }}>
-                <p className="c" style={{ color: 'var(--ink)' }}>{t('preview.loadError')}</p>
-                <button type="button" className="btn btn-o sm" style={{ alignSelf: 'flex-start' }} onClick={onRetry}><Ic name="refresh" className="sm" />{t('cabinet.retry')}</button>
+              <div className={`${frame.notice} ${frame.noticeErr} ${frame.task}`} role="alert">
+                <div>
+                  <SellerIcon name="alert" size={20} />
+                  <p>{t('preview.loadError')}</p>
+                </div>
+                <button type="button" className="btn btn-o sm" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={onRetry}>
+                  <SellerIcon name="refresh" size={18} />{t('cabinet.retry')}
+                </button>
               </div>
             )}
         </main>
@@ -50,16 +57,16 @@ export function CardPreviewScreen({ state, onClose, onRetry, onPublish, onComple
   const { pages, change, problems } = state;
   const current = pages.length === 1 ? 0 : index;
   const status = (
-    <p role="note" className="c" data-testid="preview-status" style={{ margin: 0, padding: '8px 16px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 6 }}>
-      <Ic name="eyeoff" className="sm c2" /><span>{change ? t('preview.statusChange') : t('preview.statusDraft')}</span>
+    <p role="note" className={frame.previewStatus} data-testid="preview-status">
+      <SellerIcon name="eyeOff" size={18} /><span>{change ? t('preview.statusChange') : t('preview.statusDraft')}</span>
     </p>
   );
   const foot = (
     <div className="foot" data-testid="preview-actions">
-      <p className="c c2" style={{ margin: 0 }}>{t('preview.inertNote')}</p>
+      <p className={frame.cap}>{t('preview.inertNote')}</p>
       {problems.length > 0 ? (
         <>
-          <p className="c" role="status" data-testid="preview-problems" style={{ margin: 0 }}>{t('preview.problems', { fields: problems.map((key) => t(key)).join(', ') })}</p>
+          <p className={frame.cap} role="status" data-testid="preview-problems" style={{ color: 'var(--ink)' }}>{t('preview.problems', { fields: problems.map((key) => t(key)).join(', ') })}</p>
           <button type="button" className="btn btn-p lg w" onClick={onComplete}>{t('preview.complete')}</button>
         </>
       ) : (
@@ -75,16 +82,17 @@ export function CardPreviewScreen({ state, onClose, onRetry, onPublish, onComple
       <Phone>
         <Bar title={title} onBack={onClose} backLabel={t('preview.backEdit')} />
         {status}
-        <main className="body" style={{ gap: 12 }}>
-          <h2 className="ov">{t('cardScreen.inPoints', { count: pages.length })}</h2>
-          <p className="c c2" style={{ margin: 0 }}>{t('preview.choosePoint')}</p>
+        <main className={`body ${frame.list}`}>
+          <h2 className={frame.sourceSectionLabel} style={{ margin: 0 }}>{t('cardScreen.inPoints', { count: pages.length })}</h2>
+          <p className={frame.cap}>{t('preview.choosePoint')}</p>
           {pages.map((page, position) => (
-            <button key={page.offer.id} type="button" className="li card" style={{ padding: '8px 12px', flexDirection: 'row', textAlign: 'left' }} onClick={() => setIndex(position)} data-testid="preview-point">
-              <div className="mid" style={{ minWidth: 0 }}>
-                <div className="ts" style={{ overflowWrap: 'anywhere' }}>{page.offer.location.name}</div>
-                <div className="c"><PriceLine offer={page.offer} /></div>
+            <button key={page.offer.id} type="button" className={frame.editorCard} style={{ position: 'relative', paddingRight: 36 }} onClick={() => setIndex(position)} data-testid="preview-point">
+              <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+              <div className={frame.sourceBody}>
+                <div className={frame.sourceTitle}>{page.offer.location.name}</div>
+                <div className={frame.cap}><PriceLine offer={page.offer} /></div>
               </div>
-              <Ic name="right" className="pt" />
+              <span className={frame.chev} style={{ right: 12 }} aria-hidden="true"><SellerIcon name="right" /></span>
             </button>
           ))}
         </main>
