@@ -190,7 +190,7 @@ export function SellerTextInputReviewScreen() {
                   {price && <p className={frame.cap}><b className="num">{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
                   {missing.length > 0 && <p className={frame.cap}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
                 </div>
-                <SellerIcon name="right" />
+                <span className="i-right" aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--ink2)' }}><SellerIcon name="right" /></span>
               </button>
               {choices && <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`} style={{ alignSelf: 'flex-start' }} data-testid="text-price-unready"><Ic name="alert" />{t('duplicates.unready')}</span>}
               {uncertain && <p className="c" role="status" data-testid="text-uncertain-notice">{uncertain.message}</p>}
