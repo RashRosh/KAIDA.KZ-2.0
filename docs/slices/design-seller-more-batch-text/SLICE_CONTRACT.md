@@ -1,6 +1,6 @@
 # E8 — «Ещё», пакетное обновление и текстовый ввод (S23–S29) в новом дизайне — Slice Contract
 
-**Статус: APPROVED PO 2026-12-02.** Реализация в ветке `slice/design-seller-more-batch-text`.
+**Статус: CLOSED — checkpoint `v0.0.108-design-seller-more-batch-text` (§10).** Утверждён PO 2026-12-02 («ок»); визуально принят PO 2026-12-02 («ок»). Завершает перенос кабинета продавца на новый дизайн (E1–E8).
 **Base:** `main` `94967f5` (checkpoint `v0.0.107-design-seller-point-form`).
 **Основание:** финальный этап переноса кабинета продавца на новый дизайн (PO 2026-11-29, зафиксирована в [E1 SLICE_CONTRACT.md](../design-seller-showcase/SLICE_CONTRACT.md)): E1 (`v0.0.100`) → E2 (`v0.0.103`) → E4 (`v0.0.104`) → E5 (`v0.0.105`) → E6 (`v0.0.106`) → E7 (`v0.0.107`) → **E8 «Ещё», пакет, текст**.
 **Визуальный стандарт:** [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) и токены каркаса E1–E7 (`src/app/seller/_kaida/seller-screen.module.css`).
@@ -74,3 +74,11 @@
 |---|---|---|---|
 | [P2-07](../../product/CUSTOMER_JOURNEY_MAP.md#p2-07) Написать список и разобрать черновики | Экраны текстового ввода и разбора черновиков работают в старом стиле. | Переносит `/seller/text-input` и `/seller/text-input/review` на новый дизайн без изменения логики и текстов. | **Согласен.** |
 | [P2-08](../../product/CUSTOMER_JOURNEY_MAP.md#p2-08) Список меняет существующие карточки | Пакетное обновление, обновление цен, наличие/выключение и «Ещё» — в старом стиле. | Переносит `/seller/batch`, `SellerTextAvailability`, `SellerTextHeld` и `/seller/more` на новый дизайн; поведение прежнее. | **Согласен.** |
+
+## 10. Закрытие
+
+- **Приёмка PO (2026-12-02):** визуальная приёмка 8 2x-скриншотов (`360 px` и `320 px + 200%`: `/seller/more`, `/seller/batch`, `/seller/text-input`, `/seller/text-input/review`) пройдена («ок»).
+- **KAIDA Controller:** первый аудит на `a799822` — FAIL (добавить `320 px + 200%` для `/seller/text-input` и `banner err` на ошибке); исправлено в `40432ff` + сохранён `.i-right` для `seller-journey-corrections.spec.ts` в `4016006`; повторный аудит — **PASS (`IMPLEMENTATION APPROVED FOR MANUAL ACCEPTANCE`)** на `4016006`.
+- **Реализация и merge:** PR #263 (`slice/design-seller-more-batch-text`, final head `4016006`) слит в `main` (`80d49e4`).
+- **Merged-main CI (`80d49e4`):** `KAIDA verify` `46932782785` PASS, `CodeQL` `46932782801` PASS.
+- **Checkpoint:** аннотированный тег `v0.0.108-design-seller-more-batch-text` на `80d49e4`. Перенос кабинета продавца E1–E8 полностью завершён.
