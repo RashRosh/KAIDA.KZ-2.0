@@ -205,7 +205,7 @@ export function SellerTextInputScreen() {
           />
         </div>
         {error && (
-          <div className={`banner soft ${frame.notice} ${frame.noticeErr}`} role="alert" data-testid="text-input-error">
+          <div className={`banner err ${frame.notice} ${frame.noticeErr}`} role="alert" data-testid="text-input-error">
             <p className="c" style={{ color: 'var(--ink)' }}>{t(ERROR_KEYS[error])}</p>
             {error !== 'pointNotFound' && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

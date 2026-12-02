@@ -196,6 +196,12 @@ test('E8 SellerTextInput (/seller/text-input) and Review (/seller/text-input/rev
   await assertNoClipping(page);
   await capture(page, info, 'e8-text-input-360');
 
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addStyleTag({ content: 'html{font-size:32px!important}' });
+  await assertNoClipping(page);
+  await capture(page, info, 'e8-text-input-320-200pct');
+
+  await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(`/seller/text-input/review?input=${inputId}`);
   await expect(page.getByTestId('text-input-review')).toBeVisible();
   await expect(page.getByTestId('held-block')).toBeVisible();
