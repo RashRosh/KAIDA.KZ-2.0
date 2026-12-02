@@ -151,7 +151,7 @@ test('E7 Edit point form + hours editor + manual geo sheet: tap targets >= 44/52
   const manualGeoBtn = page.getByRole('button', { name: /Заполнить вручную/ });
   await expect(manualGeoBtn).toBeVisible();
   const geoRowH = await manualGeoBtn.evaluate((el) => el.getBoundingClientRect().height);
-  expect(Math.round(geoRowH)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(geoRowH)).toBeGreaterThanOrEqual(52);
 
   const verifyBtn = page.getByRole('button', { name: 'Подтвердить' });
   await expect(verifyBtn).toBeVisible();
