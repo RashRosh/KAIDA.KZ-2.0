@@ -12,9 +12,11 @@ import type { MessageKey } from '../../../i18n/messages';
 import { formatDistance, markBuyerOfferOpened } from './buyer-ui';
 import type { DistanceBasis } from '@/modules/geo/distance-basis';
 import { displayedDistance, rememberOfferDistance } from './offer-distance';
+import { contactChannel, reportBuyerAction } from './buyer-action-events';
 import { formatAmount } from '../../_components/format-amount';
 import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
 import { SearchIcon } from './SearchIcon';
+import { WholesaleLine } from './WholesaleLine';
 import styles from './search-results.module.css';
 
 // Shared with the Offer page (D3), which draws the same scale as a pill under the price.
@@ -42,7 +44,7 @@ export function SearchResultCard({ offer, heart, distanceBasis }: { offer: Searc
   const { t } = useI18n();
   const distance = displayedDistance(offer, distanceBasis);
   const contacts = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
-  const basis = priceBasisText(offer.price.unit, offer.pack);
+  const basis = offer.price ? priceBasisText(offer.price.unit, offer.pack) : null;
   return <article className={`linkcard ${styles.resultCard}`} aria-labelledby={`offer-${offer.id}`}>
     <div className={styles.cardMain}>
       <div className={styles.photo}>
@@ -54,18 +56,19 @@ export function SearchResultCard({ offer, heart, distanceBasis }: { offer: Searc
       </div>
       <div className={styles.cardText}>
         <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}><Link href={`/offers/${offer.id}`} className="stretch" onNavigate={() => { markBuyerOfferOpened(); rememberOfferDistance(offer, distanceBasis); }}>{offer.product.name}</Link></h3>
-        <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>
+        {offer.price && <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>}
+        <WholesaleLine offer={offer} />
         <p className={styles.point} data-testid="card-point">{offer.location.name}</p>
         <p className={styles.address} data-testid="card-place" title={[offer.location.addressText, offer.seller.displayName].filter(Boolean).join(' · ')}>{offer.location.addressText}<span>{offer.location.addressText && offer.seller.displayName ? ' · ' : ''}{offer.seller.displayName}</span></p>
       </div>
     </div>
     <div className={styles.cardFooter}>
-      {contacts.map(action => <a key={action.label} className={styles.contact} href={action.href}
+      {contacts.map(action => <a key={action.label} className={styles.contact} href={action.href} onClick={() => reportBuyerAction(offer.id, 'search', contactChannel(action.label))}
         aria-label={action.label === 'Позвонить' ? t('offer.callSeller') : action.label === 'WhatsApp' ? t('offer.writeWhatsApp') : t('offer.writeTelegram')}
         {...(action.label === 'Позвонить' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
         <SearchIcon name={action.label === 'Позвонить' ? 'phone' : action.label === 'WhatsApp' ? 'whatsapp' : 'telegram'} />
       </a>)}
-      {offer.routeAvailable && <a className={styles.route} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" aria-label={t('offer.routeTo', { place: offer.location.name })} aria-describedby={distance === undefined ? undefined : `route-distance-${offer.id}`}>
+      {offer.routeAvailable && <a className={styles.route} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" onClick={() => reportBuyerAction(offer.id, 'search')} aria-label={t('offer.routeTo', { place: offer.location.name })} aria-describedby={distance === undefined ? undefined : `route-distance-${offer.id}`}>
         <SearchIcon name="route" />{distance === undefined ? t('offer.route') : <span id={`route-distance-${offer.id}`}>{formatDistance(distance, t)}</span>}
       </a>}
     </div>

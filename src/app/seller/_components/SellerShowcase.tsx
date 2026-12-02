@@ -19,7 +19,13 @@ import { CardEditor, type CardEditorInitial, type CardEditorMode } from './CardE
 import { SellerTradingPoints } from './SellerTradingPoints';
 import { valuesFromChangeSet, type CardValues } from './card-editor-state';
 import { findCard, groupCards, isOneTapCard, missingDraftFields, pluralKey, showcaseEntries, type SellerCard } from './card-model';
+import { WholesaleLine } from '../../(buyer)/_ui/WholesaleLine';
 import { BulkToast, useBulkConfirm } from './useBulkConfirm';
+import { ConfirmationBadge } from '../../(buyer)/_ui/SearchResultCard';
+import type { SearchOffer } from '../../../modules/search/contracts/search.contract';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
+import { SellerFeedbackSummaryBlock } from './SellerFeedbackSummary';
 
 type Data =
   | { kind: 'loading' }
@@ -124,7 +130,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
 
   const cta = (
     <button type="button" className="btn btn-p lg w" onClick={() => setSourceOpen(true)} aria-haspopup="dialog">
-      <Ic name="plus" />{t('showcase.cta')}
+      <SellerIcon name="plus" size={20} />{t('showcase.cta')}
     </button>
   );
   const screen = (content: React.ReactNode, extra?: React.ReactNode) => (
@@ -145,8 +151,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   );
 
   if (data.kind === 'anonymous') return screen(<LoginRequired />);
-  if (data.kind === 'loading') return screen(<main className="body" style={{ gap: 12 }} aria-busy="true">{cta}<SkeletonRows /></main>);
-  if (data.kind === 'error') return screen(<main className="body" style={{ gap: 12 }}>{cta}<LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
+  if (data.kind === 'loading') return screen(<main className={`body ${frame.list}`} aria-busy="true">{cta}<SkeletonRows /></main>);
+  if (data.kind === 'error') return screen(<main className={`body ${frame.list}`}>{cta}<LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
 
   const cards = groupCards(data.offers);
   // offer-actuality: archived cards live only in «Архив»; due ones (oldest first) feed the task and «Актуальность».
@@ -200,12 +206,18 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     ? <BulkToast toast={bulk.toast} onUndo={() => void bulk.undo()} onView={() => { bulk.dismiss(); go('actuality=1'); }} />
     : notice && <Toast action={previewAction(notice.offerId)}>{t(notice.text)}</Toast>;
 
+  const hasLocations = Boolean(data.seller && data.seller.locations.length > 0);
+
   if (empty) {
     return screen(
-      <main className="body" style={{ justifyContent: 'center', gap: 20, padding: '24px 20px' }}>
-        <h2 className="h1" style={{ textAlign: 'center' }}>{t('showcase.emptyTitle')}</h2>
-        <p className="t c2" style={{ textAlign: 'center' }}>{t('showcase.emptyText')}</p>
+      <main className={`body ${frame.list}`} style={{ gap: 24 }}>
+        <div className={frame.empty}>
+          <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="#e29dff" /><circle cx="120" cy="78" r="22" fill="#fdfbff" /><rect x="60" y="152" width="120" height="10" rx="5" fill="#d8c3e4" /></svg>
+          <h2>{t('showcase.emptyTitle')}</h2>
+          <p>{t('showcase.emptyText')}</p>
+        </div>
         {cta}
+        {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
         <TextReviews reviews={textReviews} />
       </main>,
       toast,
@@ -213,15 +225,16 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   }
 
   return screen(
-    <main className="body" style={{ gap: 12 }}>
+    <main className={`body ${frame.list}`}>
       {cta}
       <ActualityTask due={dueCards} oneTap={oneTapCards} busy={bulk.busy} error={bulk.error} onCheck={() => go('actuality=1')} onConfirmAll={() => void bulk.confirmAll(oneTapCards.map((card) => card.cardId))} />
+      {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
       <TextReviews reviews={textReviews} />
       {data.drafts.length > 0 || archivedCards.length > 0 ? (
-        <nav className="chips" aria-label={t('showcase.tabs')}>
-          <Link href="/seller" scroll={false} className={`chip${tab === 'all' ? ' on' : ''}`} aria-current={tab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
-          {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} className={`chip${tab === 'drafts' ? ' on' : ''}`} aria-current={tab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
-          {archivedCards.length > 0 && <Link href="/seller?tab=archive" scroll={false} className="chip">{t('archive.chip', { count: archivedCards.length })}</Link>}
+        <nav className={frame.seg} aria-label={t('showcase.tabs')}>
+          <Link href="/seller" scroll={false} aria-current={tab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
+          {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} aria-current={tab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
+          {archivedCards.length > 0 && <Link href="/seller?tab=archive" scroll={false}>{t('archive.chip', { count: archivedCards.length })}</Link>}
         </nav>
       ) : (
         <h2 className="h3">{t('showcase.cardsCount', { count: liveCards.length })}</h2>
@@ -243,17 +256,26 @@ function isOverlayOpen(params: URLSearchParams, cards: SellerCard[], drafts: Off
 }
 
 function priceLine(card: SellerCard, t: ReturnType<typeof useI18n>['t']) {
-  const unit = card.lead.price?.unit;
   const amount = card.commonPrice ?? card.lowestPrice;
-  if (!amount) return null;
-  const text = `${formatAmount(amount)} ₸`;
+  if (amount) {
+    const unit = card.lead.price?.unit;
+    const text = `${formatAmount(amount)} ₸`;
+    return <div className={frame.price}>{card.commonPrice ? text : t('showcase.priceFrom', { price: text })}{unit ? <small> / {unit}</small> : null}</div>;
+  }
+  const wholesale = card.lead.wholesale;
+  if (!wholesale) return null;
+  return <div className={frame.price}>{formatAmount(wholesale.amount)} ₸<small>{wholesale.unit ? ` / ${wholesale.unit}` : ''} · {t('offer.wholesaleTag')}</small></div>;
+}
+
+// S01: the same freshness pill the buyer sees (D2 scale); the badge reads only these two fields.
+function badgeOffer(actuality: NonNullable<SellerCard['actuality']>): SearchOffer {
+  return { actuality: { days: actuality.days, ageing: actuality.days >= 2 }, lastConfirmedAt: actuality.lastConfirmedAt } as SearchOffer;
+}
+
+// S01: «3 точки · Павильон 12, Лоток 4» — the count and the names of the card's points.
+function pointsLine(card: SellerCard, t: ReturnType<typeof useI18n>['t']) {
   const points = card.offers.length;
-  return (
-    <div className="c c2">
-      <b className="num" style={{ color: 'var(--ink)' }}>{card.commonPrice ? text : t('showcase.priceFrom', { price: text })}</b>
-      {unit ? ` / ${unit}` : ''} · {t(pluralKey('showcase.points', points), { count: points })}
-    </div>
-  );
+  return `${t(pluralKey('showcase.points', points), { count: points })} · ${card.offers.map((offer) => offer.location.name).join(', ')}`;
 }
 
 // seller-ai-text-real-parser §19: a card's look follows its current state only — every card on the showcase now has the
@@ -269,41 +291,49 @@ export function CardRow({ card, onOpen, onAddPhoto }: { card: SellerCard; onOpen
   const missing: MessageKey[] = [];
   if (!cover) missing.push('showcase.noPhoto');
   if (!lead.sellerComment) missing.push('showcase.noComment');
+  const hidden = card.actuality?.stage === 'hidden';
+  const muted = !card.removal && (hidden || !card.live);
   return (
-    <article className={`card${isOnShowcase(card) ? ' pub' : ''}`} aria-labelledby={`card-${card.cardId}`} data-testid={`seller-card-${card.cardId}`}
-      data-state={isOnShowcase(card) ? 'published' : 'other'}
-      style={{ position: 'relative', ...(card.removal ? { border: '1.5px solid var(--danger)' } : {}) }}>
-      <button type="button" className="rowbtn" onClick={onOpen} aria-labelledby={`card-${card.cardId}`}>
-        <Thumb photoUrl={cover ? photoUrl(cover.id, 'thumb') : null} />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div className="ts" id={`card-${card.cardId}`}>{lead.product.name}{lead.packLabel ? ` · ${lead.packLabel}` : ''}</div>
+    <article className={`${frame.card}${isOnShowcase(card) ? ` ${frame.pub} pub` : ''}${muted ? ` ${frame.cardMuted}` : ''}${card.removal ? ` ${frame.cardRemoved}` : ''}`}
+      aria-labelledby={`card-${card.cardId}`} data-testid={`seller-card-${card.cardId}`}
+      data-state={isOnShowcase(card) ? 'published' : 'other'}>
+      <button type="button" className={`${frame.row} rowbtn`} onClick={onOpen} aria-labelledby={`card-${card.cardId}`}>
+        <Thumb photoUrl={cover ? photoUrl(cover.id, 'thumb') : null} size={72} radius={14} />
+        <div className={frame.info}>
+          <div className={frame.title} id={`card-${card.cardId}`}>{lead.product.name}{lead.packLabel ? ` · ${lead.packLabel}` : ''}</div>
           {priceLine(card, t)}
-          {card.removal ? (
-            <>
-              <span className="bd bd-err"><Ic name="eyeoff" />{t('removal.status')}</span>
-              <p className="c">{t('removal.rowHint', { reason: t(`removal.short.${card.removal.reason}`) })}</p>
-            </>
-          ) : card.actuality?.stage === 'hidden' ? (
-            <>
-              <span className="bd bd-warn"><Ic name="eyeoff" />{t('actuality.needConfirm')}</span>
-              <p className="c">{t('actuality.hiddenFor', { days: daysLabel(card.actuality.days, t) })}</p>
-            </>
-          ) : card.live ? (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <span className="bd bd-p" data-testid="status-published"><Ic name="check" />{t('showcase.statusPublished')}</span>
-              {card.actuality?.due && <span className="bd bd-warn"><Ic name="clock" />{t('actuality.confirmDue')}</span>}
-            </div>
-          ) : <span className="bd bd-n"><Ic name="power" />{t('showcase.statusOff')}</span>}
+          <p className={frame.cap}>{pointsLine(card, t)}</p>
         </div>
-        <Ic name="right" className="c2" />
+        <span className={`${frame.chev} i-right`}><SellerIcon name="right" /></span>
       </button>
       {!cover && (
         <button type="button" className="photo-shortcut" onClick={onAddPhoto} aria-label={`${t('source.photos')}: ${lead.product.name}`}>
-          <Ic name="plus" />
+          <SellerIcon name="plus" />
         </button>
       )}
+      {card.removal ? (
+        <div className={frame.removal} role="status">
+          <SellerIcon name="shield" />
+          <p><b>{t('removal.status')}</b>. {t('removal.rowHint', { reason: t(`removal.short.${card.removal.reason}`) })}</p>
+        </div>
+      ) : (
+        <div className={frame.foot}>
+          <div className={frame.states}>
+            {hidden ? (
+              <span className={`${frame.state} ${frame.stateWarn}`}><SellerIcon name="eyeOff" />{t('actuality.needConfirm')}</span>
+            ) : card.live ? (
+              <>
+                <span className={`${frame.state} ${frame.stateOk}`} data-testid="status-published"><SellerIcon name="checkCircle" />{t('showcase.statusPublished')}</span>
+                {card.actuality?.due && <span className={`${frame.state} ${frame.stateWarn}`}><SellerIcon name="clock" />{t('actuality.confirmDue')}</span>}
+              </>
+            ) : <span className={frame.state}><SellerIcon name="pause" />{t('showcase.statusOff')}</span>}
+          </div>
+          {card.actuality && <ConfirmationBadge offer={badgeOffer(card.actuality)} className={frame.badge} />}
+        </div>
+      )}
+      {hidden && !card.removal && <p className={frame.cap}>{t('actuality.hiddenFor', { days: daysLabel(card.actuality!.days, t) })}</p>}
       {missing.length > 0 && (
-        <p className="c" style={{ paddingLeft: 68 }}>{missing.map((key) => t(key)).join(' · ')}. {t('showcase.incomplete')}</p>
+        <p className={frame.cap}>{missing.map((key) => t(key)).join(' · ')}. {t('showcase.incomplete')}</p>
       )}
     </article>
   );
@@ -314,21 +344,26 @@ export function DraftRow({ draft, onOpen }: { draft: OfferDraftView; onOpen: () 
   const missing = missingDraftFields(draft.payload);
   const cover = draft.payload.photoIds[0];
   return (
-    <article className="card" aria-labelledby={`draft-${draft.id}`} data-testid={`seller-draft-${draft.id}`}>
-      <button type="button" className="rowbtn" onClick={onOpen} aria-labelledby={`draft-${draft.id}`}>
-        <Thumb photoUrl={cover ? photoUrl(cover, 'thumb') : null} />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div className="ts" id={`draft-${draft.id}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
-          <span className="bd bd-n"><Ic name="pencil" />{t('showcase.statusDraft')}</span>
-          <p className="c">{missing.length > 0 ? t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') }) : t('showcase.draftReady')}</p>
+    <article className={frame.card} aria-labelledby={`draft-${draft.id}`} data-testid={`seller-draft-${draft.id}`}>
+      <button type="button" className={`${frame.row} rowbtn`} onClick={onOpen} aria-labelledby={`draft-${draft.id}`}>
+        <Thumb photoUrl={cover ? photoUrl(cover, 'thumb') : null} size={72} radius={14} />
+        <div className={frame.info}>
+          <div className={frame.title} id={`draft-${draft.id}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
+          <p className={frame.cap}>{t('showcase.statusDraft')}</p>
         </div>
-        <Ic name="right" className="c2" />
+        <span className={`${frame.chev} i-right`}><SellerIcon name="right" /></span>
       </button>
+      <div className={frame.foot}>
+        <span className={`${frame.state}${missing.length > 0 ? '' : ` ${frame.stateOk}`}`}>
+          <SellerIcon name={missing.length > 0 ? 'alert' : 'checkCircle'} />
+          {missing.length > 0 ? t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') }) : t('showcase.draftReady')}
+        </span>
+      </div>
     </article>
   );
 }
 
-// AI-S02 · Source · AI outage: the AI ways are visible but off with the reason; the manual way is active.
+// AI-S02 / E4 · Source · AI outage: the AI ways are visible but off with the reason; the manual way is active.
 function SourceSheet({ onClose, onManual, onText, textInputEnabled }: {
   onClose: () => void;
   onManual: () => void;
@@ -343,30 +378,39 @@ function SourceSheet({ onClose, onManual, onText, textInputEnabled }: {
   ];
   return (
     <Sheet title={t('source.title')} onClose={onClose}>
-      <div className="banner gray" role="status" style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 14 }}>
-        <Ic name="info" className="c2" /><p className="c c2" style={{ flex: 1 }}>{t(textInputEnabled ? 'source.partialOutage' : 'source.outage')}</p>
+      <div className={frame.sourceNotice} role="status">
+        <SellerIcon name="alert" size={18} />
+        <p>{t(textInputEnabled ? 'source.partialOutage' : 'source.outage')}</p>
       </div>
-      <div className="ov">{t('source.ai')}</div>
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div className={frame.sourceSectionLabel}>{t('source.ai')}</div>
+      <div className={frame.sourceList}>
         {textInputEnabled && (
-          <button type="button" className="li card hl" onClick={onText} data-testid="source-text-input" style={{ padding: '8px 12px', flexDirection: 'row' }}>
-            <div className="lic ai"><Ic name="pencil" /></div>
-            <div className="mid"><div className="ts">{t('source.text')}</div><p className="c c2">{t('source.textHint')}</p></div>
-            <Ic name="right" className="pt" />
+          <button type="button" className={frame.sourceCard} onClick={onText} data-testid="source-text-input">
+            <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="list" size={20} /></div>
+            <div className={frame.sourceBody}>
+              <div className={frame.sourceTitle}>{t('source.text')}</div>
+              <p className={frame.sourceHint}>{t('source.textHint')}</p>
+            </div>
+            <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
           </button>
         )}
         {ai.map((item) => (
-          <button key={item.key} type="button" className="li" disabled style={{ color: 'var(--ink3)', background: 'transparent', border: 0, cursor: 'default' }}>
-            <div className="lic ai" title={t('source.ai')}><Ic name={item.icon} /></div>
-            <div className="mid"><div className="ts">{t(item.key)}</div><p className="c">{t('source.unavailable')}</p></div>
+          <button key={item.key} type="button" className={frame.sourceCardDisabled} disabled>
+            <div className={frame.sourceIconAi} title={t('source.ai')} aria-hidden="true"><Ic name={item.icon} /></div>
+            <div className={frame.sourceBody}>
+              <div className={frame.sourceTitle}>{t(item.key)}</div>
+              <p className={frame.sourceHint}>{t('source.unavailable')}</p>
+            </div>
           </button>
         ))}
       </div>
-      <div className="hr" role="separator" style={{ margin: '4px 0' }} />
-      <button type="button" className="li card hl" onClick={onManual} data-autofocus style={{ padding: '8px 12px', flexDirection: 'row' }}>
-        <div className="lic p"><Ic name="pencil" /></div>
-        <div className="mid"><div className="ts">{t('source.manual')}</div></div>
-        <Ic name="right" className="pt" />
+      <div className={frame.sourceDivider} role="separator" />
+      <button type="button" className={frame.sourceCard} onClick={onManual} data-autofocus>
+        <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="pencil" size={20} /></div>
+        <div className={frame.sourceBody}>
+          <div className={frame.sourceTitle}>{t('source.manual')}</div>
+        </div>
+        <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
       </button>
     </Sheet>
   );
@@ -468,19 +512,19 @@ function RemovedCardScreen({ card, title, onClose, go }: { card: SellerCard; tit
   return (
     <Phone>
       <Bar title={title} onBack={onClose} />
-      <main className="body" style={{ gap: 14 }}>
+      <main className={`body ${frame.list}`}>
         <div className={`img${cover ? '' : ' fb'}`} style={{ height: 150, borderRadius: 20, opacity: 0.6, flex: 'none' }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- owner-only photo route */}
           {cover ? <img src={photoUrl(cover.id, 'display')} alt="" /> : <Ic name="logo" />}
         </div>
-        <span className="bd bd-err" style={{ alignSelf: 'flex-start' }}><Ic name="eyeoff" />{t('removal.status')}</span>
-        <div className="card p16" style={{ gap: 6 }}>
-          <h2 className="ov">{t('removal.why')}</h2>
-          <p className="t">{t(`removal.text.${removal.reason}`)} {t('removal.hidden')}</p>
-          {removal.comment && <p className="t">{t('removal.comment', { comment: removal.comment })}</p>}
-          <p className="c">{t('removal.removedOn', { date })}</p>
+        <span className={`${frame.pointBadge} ${frame.detailBadgeErr}`}><SellerIcon name="eyeOff" size={14} />{t('removal.status')}</span>
+        <div className={frame.confirmCard}>
+          <h2 className={frame.sourceSectionLabel} style={{ margin: 0 }}>{t('removal.why')}</h2>
+          <p className="t" style={{ margin: 0 }}>{t(`removal.text.${removal.reason}`)} {t('removal.hidden')}</p>
+          {removal.comment && <p className="t" style={{ margin: 0 }}>{t('removal.comment', { comment: removal.comment })}</p>}
+          <p className={frame.cap}>{t('removal.removedOn', { date })}</p>
         </div>
-        <p className="c c2">{t('removal.hint')}</p>
+        <p className={frame.cap}>{t('removal.hint')}</p>
       </main>
       <div className="foot">
         <button type="button" className="btn btn-p lg w" onClick={() => go(`edit=${card.cardId}`)}>{t('removal.fix')}</button>
@@ -489,8 +533,8 @@ function RemovedCardScreen({ card, title, onClose, go }: { card: SellerCard; tit
   );
 }
 
-// AI-S15 · Card: one point — photo, status, price and actions (Published / Off); several points — every point with its
-// price and state (Points); change everywhere, in one point, or switch a point on or off.
+// AI-S15 / E6 · Card: one point — photo, status, price and actions (Published / Off); several points — every point with
+// its price and state (Points); change everywhere, in one point, or switch a point on or off.
 function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard; seller: SellerView | null; onClose: () => void; go: (query: string) => void; onRefresh: () => void }) {
   const { locale, t } = useI18n();
   const router = useRouter();
@@ -542,13 +586,18 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
   const lead = card.lead;
   const cover = lead.photos?.[0];
   const title = `${lead.product.name}${lead.packLabel ? ` · ${lead.packLabel}` : ''}`;
+  const bothPrices = lead.price !== null && lead.wholesale !== null;
   // the amount with «₸» never breaks; the unit follows by words (large text)
-  const priceParts = (offer: SellerOfferView) => offer.price ? <><span style={{ whiteSpace: 'nowrap' }}>{formatAmount(offer.price.amount)} ₸</span>{offer.price.unit ? ` / ${offer.price.unit}` : ''}</> : null;
+  const priceParts = (offer: SellerOfferView) => offer.price
+    ? <><span style={{ whiteSpace: 'nowrap' }}>{formatAmount(offer.price.amount)} ₸</span>{offer.price.unit ? ` / ${offer.price.unit}` : ''}</>
+    : offer.wholesale
+      ? <><span style={{ whiteSpace: 'nowrap' }}>{formatAmount(offer.wholesale.amount)} ₸</span>{offer.wholesale.unit ? ` / ${offer.wholesale.unit}` : ''} · {t('offer.wholesaleTag')}</>
+      : null;
   const badge = (offer: SellerOfferView) => offer.status === 'active'
-    ? <span className="bd bd-ok"><Ic name="check" />{t('showcase.statusLive')}{!offer.buyerVisible ? ` · ${t('offers.hidden')}` : ''}</span>
-    : <span className="bd bd-n"><Ic name="power" />{t('showcase.statusOff')}</span>;
+    ? <span className={`${frame.pointBadge} ${frame.detailBadgeOk}`}><SellerIcon name="check" size={14} />{t('showcase.statusLive')}{!offer.buyerVisible ? ` · ${t('offers.hidden')}` : ''}</span>
+    : <span className={`${frame.pointBadge} ${frame.detailBadgeMuted}`}><SellerIcon name="pause" size={14} />{t('showcase.statusOff')}</span>;
   const errorBanner = error && (
-    <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12 }}><p className="c" style={{ color: 'var(--ink)' }}>{t('offers.actionError')}</p></div>
+    <div className={`${frame.notice} ${frame.noticeErr}`} role="alert"><SellerIcon name="alert" size={20} /><p>{t('offers.actionError')}</p></div>
   );
 
   if (card.removal) return <RemovedCardScreen card={card} title={title} onClose={onClose} go={go} />;
@@ -557,15 +606,15 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
   const actuality = card.actuality;
   const actualityStatus = actuality && (actuality.archived ? (
     <>
-      <span className="bd bd-n"><Ic name="clock" />{t('archive.status')}</span>
-      <p className="c">{t('archive.since', { date: new Intl.DateTimeFormat(locale === 'kk' ? 'kk-KZ' : 'ru-KZ', { day: 'numeric', month: 'long' }).format(new Date(actuality.lastConfirmedAt)) })}</p>
+      <span className={`${frame.pointBadge} ${frame.detailBadgeMuted}`}><SellerIcon name="clock" size={14} />{t('archive.status')}</span>
+      <p className={frame.cap}>{t('archive.since', { date: new Intl.DateTimeFormat(locale === 'kk' ? 'kk-KZ' : 'ru-KZ', { day: 'numeric', month: 'long' }).format(new Date(actuality.lastConfirmedAt)) })}</p>
     </>
   ) : actuality.stage === 'hidden' ? (
     <>
-      <span className="bd bd-warn"><Ic name="eyeoff" />{t('actuality.needConfirm')}</span>
-      <p className="c">{t('actuality.hiddenFor', { days: daysLabel(actuality.days, t) })}</p>
+      <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`}><SellerIcon name="eyeOff" size={14} />{t('actuality.needConfirm')}</span>
+      <p className={frame.cap}>{t('actuality.hiddenFor', { days: daysLabel(actuality.days, t) })}</p>
     </>
-  ) : actuality.due ? <span className="bd bd-warn"><Ic name="clock" />{t('actuality.confirmDue')}</span> : null);
+  ) : actuality.due ? <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`}><SellerIcon name="clock" size={14} />{t('actuality.confirmDue')}</span> : null);
   async function confirmActuality() {
     if (await reconfirm.confirm([card.cardId])) {
       setReconfirmed(true);
@@ -573,7 +622,7 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
     }
   }
   const reconfirmError = reconfirm.error && (
-    <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12 }}><p className="c" style={{ color: 'var(--ink)' }}>{t('actuality.confirmError')}</p></div>
+    <div className={`${frame.notice} ${frame.noticeErr}`} role="alert"><SellerIcon name="alert" size={20} /><p>{t('actuality.confirmError')}</p></div>
   );
   const reconfirmToast = reconfirmed && <Toast>{t('actuality.confirmed')}</Toast>;
 
@@ -583,8 +632,8 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
     return (
       <Phone>
         <Bar title={title} onBack={onClose} />
-        <main className="body" style={{ gap: 12 }}>
-          <div className={`img${cover ? '' : ' fb'}`} style={{ height: 170, borderRadius: 20, opacity: off ? 0.55 : undefined }}>
+        <main className={`body ${frame.list}`}>
+          <div className={`img${cover ? '' : ' fb'}`} style={{ height: 170, borderRadius: 20, opacity: off ? 0.55 : undefined, flex: 'none' }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- owner-only photo route */}
             {cover ? <img src={photoUrl(cover.id, 'display')} alt="" /> : <Ic name="logo" />}
             <FreshPlaque card={card} />
@@ -593,32 +642,36 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
             // Hidden or archived: the actuality state replaces «На витрине» (buyers do not see the card).
             ? actualityStatus
             : <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{badge(offer)}{actuality?.due && actualityStatus}</div>}
-          {offer.price && <div><span className="pr-lg">{formatAmount(offer.price.amount)} ₸</span>{offer.price.unit && <> <span className="c2">/ {offer.price.unit}</span></>}</div>}
-          <p className="c">{offer.location.name}</p>
+          {offer.price ? (
+            <div><span className="pr-lg">{formatAmount(offer.price.amount)} ₸</span>{offer.price.unit && <> <span className="c2">/ {offer.price.unit}</span></>}</div>
+          ) : offer.wholesale ? (
+            <WholesaleLine offer={{ wholesale: { amount: offer.wholesale.amount, currency: 'KZT', unit: offer.wholesale.unit ?? null, batch: offer.wholesale.batch }, price: null, ...(offer.packLabel ? { pack: offer.packLabel } : {}) }} size="lg" />
+          ) : null}
+          <p className={frame.cap}>{offer.location.name}</p>
           {errorBanner}
           {reconfirmError}
           {off ? (
             <>
-              <div className="banner gray" style={{ padding: 12, borderRadius: 14 }}><p className="c c2">{t('cardScreen.offText')}</p></div>
+              <div className={frame.sourceNotice}><SellerIcon name="alert" size={18} /><p>{t('cardScreen.offText')}</p></div>
               <button type="button" className="btn btn-p lg w" onClick={() => void toggle(offer)} disabled={busyId !== null}><Ic name="power" className="sm" />{t('offerManage.enable')}</button>
-              <button type="button" className="btn btn-o w" onClick={() => go(`edit=${card.cardId}`)}><Ic name="pencil" className="sm" />{t('cardScreen.edit')}</button>
+              <button type="button" className="btn btn-o w" onClick={() => go(`edit=${card.cardId}`)}><SellerIcon name="pencil" size={18} />{t('cardScreen.edit')}</button>
             </>
           ) : (
-            <div className="card" style={{ gap: 0, padding: '0 12px' }}>
-              <button type="button" className="li" onClick={() => void confirmActuality()} disabled={reconfirm.busy} style={{ background: 'transparent', border: 0 }}>
-                <Ic name="check" className="pt" /><div className="mid"><div className="ts">{t('actuality.confirm')}</div></div>
+            <div className={`card ${frame.detailActions}`}>
+              <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void confirmActuality()} disabled={reconfirm.busy}>
+                <SellerIcon name="checkCircle" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t(bothPrices ? 'actuality.confirmBoth' : 'actuality.confirm')}</div></div>
               </button>
-              <button type="button" className="li" onClick={() => go(`edit=${card.cardId}`)} style={{ background: 'transparent', border: 0, borderTop: '1px solid var(--line)' }}>
-                <Ic name="pencil" className="c2" /><div className="mid"><div className="ts">{t('cardScreen.edit')}</div></div>
+              <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => go(`edit=${card.cardId}`)}>
+                <SellerIcon name="pencil" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cardScreen.edit')}</div></div>
               </button>
               {/* post-publication-buyer-preview §3.2 (1): the real buyer page, only while buyers can see the Offer */}
               {offer.buyerVisible && (
-                <Link href={previewHref(offer.id, `/seller?card=${card.cardId}`)} className="li" data-testid="preview-action" style={{ background: 'transparent', border: 0, borderTop: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)' }}>
-                  <Ic name="eye" className="c2" /><div className="mid"><div className="ts">{t('preview.action')}</div></div>
+                <Link href={previewHref(offer.id, `/seller?card=${card.cardId}`)} className={`li ${frame.detailActionRow}`} data-testid="preview-action">
+                  <Ic name="eye" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('preview.action')}</div></div>
                 </Link>
               )}
-              <button type="button" className="li" onClick={() => void toggle(offer)} disabled={busyId !== null} style={{ background: 'transparent', border: 0, borderTop: '1px solid var(--line)' }}>
-                <Ic name="power" className="c2" /><div className="mid"><div className="ts">{t('offerManage.disable')}</div><p className="c">{t('cardScreen.disableHint')}</p></div>
+              <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void toggle(offer)} disabled={busyId !== null}>
+                <Ic name="power" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('offerManage.disable')}</div><p className={frame.sourceHint}>{t('cardScreen.disableHint')}</p></div>
               </button>
             </div>
           )}
@@ -645,7 +698,7 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
   return (
     <Phone>
       <Bar title={title} onBack={onClose} />
-      <main className="body" style={{ gap: 12 }}>
+      <main className={`body ${frame.list}`}>
         <div className={`img${cover ? '' : ' fb'}`} style={{ height: 76, borderRadius: 16, flex: 'none' }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- owner-only photo route */}
           {cover ? <img src={photoUrl(cover.id, 'display')} alt="" /> : <Ic name="logo" />}
@@ -653,31 +706,33 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
         </div>
         {actualityStatus}
         {actuality && (
-          <button type="button" className="btn btn-p w" onClick={() => void confirmActuality()} disabled={reconfirm.busy}>
-            <Ic name="check" className="sm" />{t('actuality.confirm')}
+          <button type="button" className="btn btn-p lg w" onClick={() => void confirmActuality()} disabled={reconfirm.busy}>
+            <SellerIcon name="check" size={20} />{t(bothPrices ? 'actuality.confirmBoth' : 'actuality.confirm')}
           </button>
         )}
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn btn-o sm" style={{ flex: 1, whiteSpace: 'normal', height: 'auto', minHeight: 44, paddingBlock: 8, textAlign: 'center' }} onClick={() => go(`edit=${card.cardId}`)}><Ic name="pencil" className="sm" /><span>{t('cardScreen.editAll')}</span></button>
-        </div>
+        <button type="button" className="btn btn-o w" onClick={() => go(`edit=${card.cardId}`)}>
+          <SellerIcon name="pencil" size={18} /><span>{t('cardScreen.editAll')}</span>
+        </button>
         {errorBanner}
         {reconfirmError}
-        <h2 className="ov">{t('cardScreen.inPoints', { count: card.offers.length })}</h2>
+        <h2 className={frame.sourceSectionLabel} style={{ margin: 0 }}>{t('cardScreen.inPoints', { count: card.offers.length })}</h2>
         {card.offers.map((offer) => (
-          <div key={offer.id} className="card" style={{ gap: 4 }}>
+          <div key={offer.id} className={`card ${frame.detailPointCard}`}>
             {/* large text: the header wraps (the badge goes under the name), the name breaks by words, the amount is never broken */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
-              <div style={{ flex: '1 1 11em', minWidth: 0 }}>
-                <div className="ts" style={{ overflowWrap: 'anywhere' }}>{offer.location.name}</div>
-                <p className="c num">{priceParts(offer)}{offer.priceOwn ? ` · ${t('cardScreen.own')}` : ''}</p>
+            <div className={frame.detailPointHead}>
+              <div className={frame.editPointMain}>
+                <div className={frame.sourceTitle}>{offer.location.name}</div>
+                <p className={`${frame.cap} num`}>{priceParts(offer)}{offer.priceOwn ? ` · ${t('cardScreen.own')}` : ''}</p>
               </div>
               <span style={{ flex: 'none' }}>{badge(offer)}</span>
               <PointEditLabel label={t('points.editNamed', { name: offer.location.name })} focusKey={`card:${offer.id}`} onClick={() => editPoint(offer.location.id, `card:${offer.id}`)} />
             </div>
-            {!offer.buyerVisible && <p className="c c2" style={{ margin: 0 }} data-testid="preview-unavailable">{t('preview.notShown')}</p>}
+            {!offer.buyerVisible && <p className={frame.cap} data-testid="preview-unavailable">{t('preview.notShown')}</p>}
             {/* post-publication-buyer-preview §3.2 (2): a compact stack of quiet actions, 44 px targets edge to edge */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0 }}>
-              <button type="button" className="act" onClick={() => go(`point=${offer.id}`)}><Ic name="pencilpart" className="sm" /><span>{t('cardScreen.editPoint')}</span></button>
+            <div className={frame.detailPointActs}>
+              {offer.price !== null && (
+                <button type="button" className="act" onClick={() => go(`point=${offer.id}`)}><Ic name="pencilpart" className="sm" /><span>{t('cardScreen.editPoint')}</span></button>
+              )}
               {offer.buyerVisible && (
                 <Link href={previewHref(offer.id, `/seller?card=${card.cardId}`)} className="act" data-testid="preview-action"><Ic name="eye" className="sm" /><span>{t('preview.action')}</span></Link>
               )}

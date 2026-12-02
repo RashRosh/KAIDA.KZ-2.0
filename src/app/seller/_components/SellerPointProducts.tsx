@@ -5,7 +5,9 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import type { SellerOfferView } from '../../../modules/offers/contracts/seller-offer.contract';
 import type { OfferDraftView } from '../../../modules/offers/drafts/offer-draft.contract';
-import { Bar, Ic, LoadError, LoginRequired, Nav, Phone, SkeletonRows } from '../_kaida/ui';
+import { Bar, LoadError, LoginRequired, Nav, Phone, SkeletonRows } from '../_kaida/ui';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
 import { groupCards } from './card-model';
 import { CardRow, DraftRow } from './SellerShowcase';
 import { AddProductsSheet } from './SellerTradingPoints';
@@ -18,9 +20,9 @@ type State =
   | { kind: 'error' }
   | { kind: 'ready'; point: Point; offers: SellerOfferView[]; drafts: OfferDraftView[]; total: number };
 
-// seller-ai-text-real-parser §21: «Товары точки» — the cards and drafts of ONE point, published and drafts told apart
-// exactly as on «Моя витрина», with «Добавить товары» for this point. Back leads to the point workspace; a card or draft
-// opened from here comes back here.
+// seller-ai-text-real-parser §21 / E2 S22: «Товары точки» — the cards and drafts of ONE point, published and drafts
+// told apart exactly as on «Моя витрина», with «Добавить товары» for this point. Back leads to the point workspace;
+// a card or draft opened from here comes back here.
 export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: string; textInputEnabled: boolean }) {
   const { locale, t } = useI18n();
   const router = useRouter();
@@ -54,10 +56,15 @@ export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: st
     return (
       <Phone>
         {bar}
-        <main className="body" style={{ gap: 12 }} aria-busy={state.kind === 'loading' || undefined}>
+        <main className={`body ${frame.list}`} aria-busy={state.kind === 'loading' || undefined}>
           {state.kind === 'loading' && <SkeletonRows />}
           {state.kind === 'error' && <LoadError title={t('pointProducts.loadError')} onRetry={() => { setState({ kind: 'loading' }); setAttempt((n) => n + 1); }} />}
-          {state.kind === 'missing' && <p className="t c2" data-testid="point-products-missing">{t('pointProducts.missing')}</p>}
+          {state.kind === 'missing' && (
+            <div className={`${frame.notice} ${frame.noticeWarn}`} role="status" data-testid="point-products-missing">
+              <SellerIcon name="alert" size={20} />
+              <p>{t('pointProducts.missing')}</p>
+            </div>
+          )}
         </main>
         <Nav active="points" />
       </Phone>
@@ -68,15 +75,23 @@ export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: st
   return (
     <Phone>
       {bar}
-      <main className="body" style={{ gap: 12 }} data-testid="point-products">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <p className="ov" style={{ margin: 0 }}>{t('pointProducts.heading', { count: state.total })}</p>
-          <p className="c c2" style={{ margin: 0 }}>{state.point.addressText}</p>
+      <main className={`body ${frame.list}`} data-testid="point-products">
+        <div className={frame.pointSummary}>
+          <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+          <div className={frame.pointSummaryBody}>
+            <p className={frame.pointSummaryTitle}>{t('pointProducts.heading', { count: state.total })}</p>
+            <p className={frame.cap}>{state.point.addressText}</p>
+          </div>
         </div>
-        <button type="button" className="btn btn-p w" onClick={() => setAdding(true)} data-testid="point-products-add">
-          <Ic name="plus" className="sm" />{t('pointProducts.add')}
+        <button type="button" className="btn btn-p lg w" onClick={() => setAdding(true)} data-testid="point-products-add">
+          <SellerIcon name="plus" size={20} />{t('pointProducts.add')}
         </button>
-        {state.total === 0 && <p className="t c2" data-testid="point-products-empty">{t('pointProducts.empty')}</p>}
+        {state.total === 0 && (
+          <div className={frame.pointEmptyBox} data-testid="point-products-empty">
+            <SellerIcon name="grid" size={24} />
+            <p>{t('pointProducts.empty')}</p>
+          </div>
+        )}
         {cards.map((card) => (
           <CardRow key={card.cardId} card={card}
             onOpen={() => router.push(`/seller?card=${card.cardId}&back=${back}`)}

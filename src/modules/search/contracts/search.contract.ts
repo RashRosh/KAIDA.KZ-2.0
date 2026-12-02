@@ -81,7 +81,16 @@ export const searchOfferSchema = z.object({
     amount: z.string().regex(/^\d+(?:\.\d+)?$/),
     currency: z.literal('KZT'),
     unit: z.string().nullable(),
-  }),
+  }).nullable(),
+  // wholesale-price / wholesale-only: present when the card has a wholesale line; batch is the ready text of the
+  // minimum batch («от 1 ящика (≈ 10 кг)» or «от 1 мешка»). For wholesale-only offers (price === null), unit carries
+  // the localized price unit label.
+  wholesale: z.object({
+    amount: z.string().regex(/^\d+(?:\.\d+)?$/),
+    currency: z.literal('KZT'),
+    unit: z.string().nullable().optional(),
+    batch: z.string(),
+  }).optional(),
   sellerComment: z.string().nullable(),
   // stage 5A: public route capability — tells the client whether the current route capability is available for this
   // Offer (in the current implementation derived from the existing route prerequisite: complete Location
@@ -107,7 +116,7 @@ export const searchOfferSchema = z.object({
     }),
     z.object({ status: z.literal('unavailable') }),
   ]).optional(),
-});
+}).refine((offer) => offer.price !== null || offer.wholesale !== undefined, 'Offer must have retail or wholesale price');
 
 export const searchResponseSchema = z.object({
   query: z.string(),

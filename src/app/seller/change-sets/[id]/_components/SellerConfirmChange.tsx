@@ -10,8 +10,11 @@ import type { MessageKey } from '../../../../../i18n/messages';
 import { formatOfferPrice } from '../../../_components/cabinet-data';
 import { photoUrl } from '../../../../../modules/media/contracts/photo.contract';
 import { formatAmount } from '../../../../_components/format-amount';
+import { priceBasisText } from '../../../../../modules/offers/price-unit/price-basis';
 import { pluralKey } from '../../../_components/card-model';
 import { Bar, Ic, LoadError, LoginRequired, Phone, Thumb } from '../../../_kaida/ui';
+import { SellerIcon } from '../../../_kaida/SellerIcon';
+import frame from '../../../_kaida/seller-screen.module.css';
 
 type ApiResponse = { changeSet?: SellerChangeSetView; error?: { code?: string } };
 type Phase = 'pending' | 'confirming' | 'failed' | 'conflict';
@@ -45,8 +48,22 @@ function priceText(price: SellerChangeSetItemView['price']) {
   return formatted ? `${formatted.amount}${formatted.unit ? ` / ${formatted.unit}` : ''}` : null;
 }
 
+// The «было» wholesale line keeps the basis (unit, pack) it was saved with, not the one this change proposes.
+function previousWholesaleText(previous: SellerChangeSetItemView['previousWholesale']) {
+  if (!previous) return null;
+  const basis = priceBasisText(previous.unit, previous.packLabel);
+  return `${formatAmount(previous.amount)} ₸${basis ? ` ${basis}` : ''} · ${previous.batch}`;
+}
+
+// wholesale-price §3.1 / wholesale-only §2.1: «650 ₸ / кг · от 1 ящика (≈ 10 кг)» or «450 ₸ / кг · от 1 мешка».
+function wholesaleText(wholesale: SellerChangeSetItemView['wholesale'] | SellerChangeSetItemView['previousWholesale'] | undefined, item: Pick<SellerChangeSetItemView, 'price' | 'packLabel'>) {
+  if (!wholesale) return null;
+  const basis = priceBasisText(item.price?.unit ?? wholesale.unit, item.packLabel);
+  return `${formatAmount(wholesale.amount)} ₸${basis ? ` ${basis}` : ''} · ${wholesale.batch}`;
+}
+
 function Kv({ label, value, old }: { label: string; value: string; old?: string | null }) {
-  return <div className="kv"><span>{label}</span><span className="num">{old && old !== value ? `${old} → ${value}` : value}</span></div>;
+  return <div className={`kv ${frame.confirmKv}`}><span>{label}</span><span className="num">{old && old !== value ? `${old} → ${value}` : value}</span></div>;
 }
 
 export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
@@ -221,35 +238,35 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
     }
   }
 
-  // Confirm · AI off: the frame of every confirm state — back to editing in the bar, the actions in the foot.
+  // Confirm · AI off / E6: the frame of every confirm state — back to editing in the bar, the actions in the foot.
   const busy = phase === 'confirming';
   const shell = (title: string, content: React.ReactNode, foot: React.ReactNode) => (
     <Phone>
       <Bar title={title} onBack={() => router.push(editHref)} backLabel={busy ? t('confirm.backDisabled') : t('confirm.backToEdit')} backDisabled={busy} />
-      <main className="body" style={{ gap: 14, opacity: busy ? 0.55 : undefined }} aria-busy={busy || undefined}>{content}</main>
+      <main className={`body ${frame.list}`} style={{ opacity: busy ? 0.55 : undefined }} aria-busy={busy || undefined}>{content}</main>
       <div className="foot">{foot}</div>
     </Phone>
   );
   const errorBanner = (title: string, text: string) => (
-    <div className="banner err" role="alert" style={{ padding: '12px 14px', borderRadius: 14, flexDirection: 'row', gap: 10 }}>
-      <Ic name="alert" className="dn" /><div style={{ flex: 1 }}><div className="ts">{title}</div><p className="c c2">{text}</p></div>
+    <div className={`${frame.notice} ${frame.noticeErr}`} role="alert">
+      <SellerIcon name="alert" size={20} /><div className={frame.taskText}><b>{title}</b><p>{text}</p></div>
     </div>
   );
   const conflictBanner = (title: string, text: string) => (
-    <div className="banner warn" role="alert" style={{ padding: '12px 14px', borderRadius: 14, flexDirection: 'row', gap: 10 }}>
-      <Ic name="refresh" style={{ color: 'var(--warning)' }} /><div style={{ flex: 1 }}><div className="ts">{title}</div><p className="c c2">{text}</p></div>
+    <div className={`${frame.notice} ${frame.noticeWarn}`} role="alert">
+      <SellerIcon name="refresh" size={20} /><div className={frame.taskText}><b>{title}</b><p>{text}</p></div>
     </div>
   );
   const responsibility = (
-    <div className="banner info" role="note" style={{ padding: '12px 14px', borderRadius: 14, flexDirection: 'row', gap: 10 }}>
-      <Ic name="info" style={{ color: 'var(--info)' }} /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{t('confirm.responsibility')}</p>
+    <div className={frame.pointNotice} role="note">
+      <SellerIcon name="shield" size={20} /><p className={frame.pointNoticeText}>{t('confirm.responsibility')}</p>
     </div>
   );
   const noPhotoBanner = (
-    <div className="banner gray" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14 }}>
+    <div className={frame.confirmNoPhoto}>
       <Ic name="image" className="c2" />
-      <div style={{ flex: 1 }}><div className="ts">{t('confirm.noPhotoTitle')}</div><p className="c c2">{t('confirm.noPhotoText')}</p></div>
-      <Link className="btn btn-o sm" href={editHref}>{t('confirm.addPhoto')}</Link>
+      <div className={frame.sourceBody}><div className={frame.sourceTitle}>{t('confirm.noPhotoTitle')}</div><p className={frame.sourceHint}>{t('confirm.noPhotoText')}</p></div>
+      <Link className="btn btn-o sm" style={{ minHeight: 44, height: 'auto' }} href={editHref}>{t('confirm.addPhoto')}</Link>
     </div>
   );
   const backButton = (label: string) => busy
@@ -258,16 +275,15 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
 
   function describe(item: SellerChangeSetItemView, withOld: boolean) {
     const old = withOld && current && item.action === 'update_offer' ? current : undefined;
-    const photoIds = resultingPhotoIds(item);
     // A price change from a text review keeps the comment and photos; only the price rows are shown (text-price-update §3.6).
     const editsCard = (item.action === 'create_offer' || item.action === 'update_offer') && !fromTextReview;
     return (
-      <div key={item.id} className="card p16" style={{ gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div className="ts" style={{ flex: 1 }}>{item.product.name}</div>
-          <span className="bd bd-p">{t(fromTextReview && item.action === 'activate_offer' ? 'switchOn.return' : kindKey[item.action])}</span>
+      <div key={item.id} className={frame.confirmCard}>
+        <div className={frame.fieldHead}>
+          <div className={frame.sourceTitle}>{item.product.name}</div>
+          <span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}>{t(fromTextReview && item.action === 'activate_offer' ? 'switchOn.return' : kindKey[item.action])}</span>
         </div>
-        <div className="hr" />
+        <div className={frame.sourceDivider} />
         {item.action === 'deactivate_offer' && item.packLabel && <Kv label={t('confirm.pack')} value={item.packLabel} />}
         <Kv label={t('confirm.point')} value={item.location.name} />
         {/* text-price-update §3.6: point, product, pack, unit and old → new price for a price change from a text review. */}
@@ -280,14 +296,17 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
             <Kv label={t('confirm.price')} value={item.price ? `${formatAmount(item.price.amount)} ₸${item.priceFromCard ? ` · ${t('switchOn.cardPrice')}` : ''}` : t('review.noPrice')}
               old={item.previousPriceAmount && Number(item.previousPriceAmount) !== Number(item.price?.amount) ? `${formatAmount(item.previousPriceAmount)} ₸` : null} />
             {(owned ?? []).some((offer) => offer.cardId === item.cardId && offer.location.id !== item.location.id) && (
-              <p className="c c2" data-testid="confirm-other-points">{t(item.action === 'activate_offer' ? 'switchOn.otherPoints' : 'confirm.otherPointsKeep')}</p>
+              <p className={frame.cap} data-testid="confirm-other-points">{t(item.action === 'activate_offer' ? 'switchOn.otherPoints' : 'confirm.otherPointsKeep')}</p>
             )}
           </>
         ) : (
-          <Kv label={t('confirm.price')} value={priceText(item.price) ?? t('review.noPrice')} old={old ? priceText(old.price) : null} />
+          <Kv label={t('confirm.price')} value={priceText(item.price) ?? (item.wholesale ? `${wholesaleText(item.wholesale, item)} (${t('wholesale.onlyLabel')})` : t('review.noPrice'))} old={old ? (priceText(old.price) ?? (old.wholesale ? t('wholesale.onlyLabel') : null)) : null} />
+        )}
+        {editsCard && (item.wholesale || item.previousWholesale) && (
+          <Kv label={t('wholesale.title')} value={wholesaleText(item.wholesale, item) ?? t('wholesale.none')}
+            old={item.previousWholesale !== undefined ? previousWholesaleText(item.previousWholesale) ?? t('wholesale.none') : null} />
         )}
         {editsCard && <Kv label={t('confirm.comment')} value={item.sellerComment ?? t('confirm.noComment')} old={old ? old.sellerComment ?? t('confirm.noComment') : null} />}
-        {editsCard && <Kv label={t('confirm.photos')} value={photoIds.length > 0 ? String(photoIds.length) : t('confirm.noPhotos')} />}
       </div>
     );
   }
@@ -296,7 +315,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
     return (
       <Phone>
         <Bar title={t('confirm.doneTitle')} onBack={() => router.push('/seller')} />
-        <main className="body" style={{ gap: 14 }}>{items.map((item) => describe(item, false))}</main>
+        <main className={`body ${frame.list}`}>{items.map((item) => describe(item, false))}</main>
         <div className="foot">
           {fromTextReview
             ? <Link className="btn btn-p lg w" href={back}>{t('confirm.toTextReview')}</Link>
@@ -312,37 +331,51 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
     const commonItem = items.find((item) => !item.priceOwn) ?? first;
     const amount = (value: string) => `${formatAmount(value)} ₸`;
     const title = updates > 0 ? t('confirm.changesTitle') : t('confirm.cardTitle');
-    const previous = commonItem.previousPriceAmount && commonItem.price && Number(commonItem.previousPriceAmount) !== Number(commonItem.price.amount)
+    const previous = commonItem.previousPriceAmount && (!commonItem.price || Number(commonItem.previousPriceAmount) !== Number(commonItem.price.amount))
       ? commonItem.previousPriceAmount : null;
     const countText = updates === 0
       ? t(pluralKey('confirm.willPublish', creates), { count: creates })
       : `${t(pluralKey('card.willChange', updates), { count: updates })}${creates > 0 ? ` · ${t(pluralKey('card.willCreate', creates), { count: creates })}` : ''}`;
     const coverId = (cardPhotoIds ?? current?.photos?.map((photo) => photo.id) ?? [])[0];
     const head = (
-      <div style={{ display: 'flex', gap: 12 }}>
-        <Thumb photoUrl={coverId ? photoUrl(coverId, 'thumb') : null} size={72} radius={12} />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <div className="ts">{first.product.name}</div>
-          {first.packLabel && phase === 'pending' && <p className="c c2">{first.packLabel}</p>}
-          {commonItem.price && <div><span className="pr">{amount(commonItem.price.amount)}</span>{commonItem.price.unit && <> <span className="c2">/ {commonItem.price.unit}</span></>}</div>}
-          {previous && phase === 'pending' && <p className="c num">{t('card.pricePrevious', { price: amount(previous) }).toLowerCase()}</p>}
+      <div className={frame.confirmHead}>
+        <Thumb photoUrl={coverId ? photoUrl(coverId, 'thumb') : null} size={72} radius={14} />
+        <div className={frame.confirmHeadBody}>
+          <div className={frame.sourceTitle}>{first.product.name}</div>
+          {first.packLabel && phase === 'pending' && <p className={frame.cap}>{first.packLabel}</p>}
+          {commonItem.price ? (
+            <div className={frame.price}>{amount(commonItem.price.amount)}{commonItem.price.unit && <small> / {commonItem.price.unit}</small>}</div>
+          ) : commonItem.wholesale ? (
+            <div>
+              <span className={frame.price}>{amount(commonItem.wholesale.amount)}{commonItem.wholesale.unit && <small> / {commonItem.wholesale.unit}</small>}</span>{' '}
+              <span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}>{t('offer.wholesaleTag')}</span>
+              <p className={frame.cap}>{commonItem.wholesale.batch}</p>
+            </div>
+          ) : null}
+          {previous && phase === 'pending' && <p className={`${frame.cap} num`}>{t('card.pricePrevious', { price: amount(previous) }).toLowerCase()}</p>}
         </div>
       </div>
     );
 
     if (phase === 'conflict') {
-      const mine = commonItem.price ? amount(commonItem.price.amount) : t('review.noPrice');
+      const mine = commonItem.price
+        ? amount(commonItem.price.amount)
+        : commonItem.wholesale ? `${amount(commonItem.wholesale.amount)} (${t('wholesale.onlyLabel')})` : t('review.noPrice');
       const live = owned?.find((offer) => offer.cardId === commonItem.cardId && offer.location.id === commonItem.location.id);
-      const now = live?.price ? amount(live.price.amount) : null;
+      const now = live?.price
+        ? amount(live.price.amount)
+        : live?.wholesale ? `${amount(live.wholesale.amount)} (${t('wholesale.onlyLabel')})` : null;
       return shell(title, (
         <>
           {conflictBanner(t('card.changedElsewhere'), now ? t('confirm.conflictPrice', { now, mine }) : t('confirm.conflictText'))}
-          {now && <Kv label={t('confirm.nowOnShowcase')} value={now} />}
-          <Kv label={t('confirm.yourEdit')} value={mine} />
+          <div className={frame.confirmCard}>
+            {now && <Kv label={t('confirm.nowOnShowcase')} value={now} />}
+            <Kv label={t('confirm.yourEdit')} value={mine} />
+          </div>
         </>
       ), (
         <>
-          <Link className="btn btn-p lg w" href={editHref} replace><Ic name="refresh" className="sm" />{t('card.reload')}</Link>
+          <Link className="btn btn-p lg w" href={editHref} replace><SellerIcon name="refresh" size={20} />{t('card.reload')}</Link>
           {backButton(t('confirm.backToEdit'))}
         </>
       ));
@@ -353,18 +386,27 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       <>
         {phase === 'failed' && errorBanner(t('confirm.failedTitle'), t('card.sendErrorText'))}
         {cardWithoutPhotos && phase === 'pending' && noPhotoBanner}
-        <div className="card p16" style={{ gap: 10 }}>
+        <div className={frame.confirmCard}>
           {head}
           {phase === 'pending' && (
             <>
-              <div className="hr" />
+              <div className={frame.sourceDivider} />
               {single ? <Kv label={t('confirm.point')} value={first.location.name} /> : items.map((item) => {
-                const now = item.price?.amount ?? '';
+                const now = item.price?.amount ?? null;
                 const before = item.previousPriceAmount;
-                const value = before && Number(before) !== Number(now) ? `${formatAmount(before)} → ${formatAmount(now)}` : amount(now);
+                let value: string;
+                if (now === null) {
+                  const ws = item.wholesale ? `${amount(item.wholesale.amount)} · ${t('offer.wholesaleTag')}` : t('wholesale.onlyLabel');
+                  value = before ? `${formatAmount(before)} → ${ws}` : ws;
+                } else {
+                  value = before && Number(before) !== Number(now) ? `${formatAmount(before)} → ${formatAmount(now)}` : amount(now);
+                }
                 return <Kv key={item.id} label={item.location.name} value={`${value}${item.priceOwn ? ` · ${t('cardScreen.own')}` : ''}`} />;
               })}
-              {cardPhotoIds !== undefined && <Kv label={t('confirm.photos')} value={cardPhotoIds.length > 0 ? String(cardPhotoIds.length) : t('confirm.noPhotos')} />}
+              {(first.wholesale || first.previousWholesale) && (
+                <Kv label={t('wholesale.title')} value={wholesaleText(first.wholesale, first) ?? t('wholesale.none')}
+                  old={first.previousWholesale !== undefined ? previousWholesaleText(first.previousWholesale) ?? t('wholesale.none') : null} />
+              )}
               {cardPhotoIds !== undefined && first.sellerComment && <Kv label={t('confirm.comment')} value={first.sellerComment} />}
             </>
           )}
@@ -380,7 +422,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       <>
         <button type="button" className="btn btn-p lg w" onClick={() => void confirm()} disabled={busy} aria-busy={busy}>
           {busy && <span className="spin" />}
-          {phase === 'failed' && <Ic name="refresh" className="sm" />}
+          {phase === 'failed' && <SellerIcon name="refresh" size={20} />}
           {phase === 'failed' ? t('cabinet.retry') : busy ? t('confirm.publishing') : cardWithoutPhotos ? t('confirm.publishWithoutPhoto') : t('confirm.publishCard')}
         </button>
         {backButton(t('confirm.backToEdit'))}
@@ -412,8 +454,8 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
               : `${priceText(now.price) ?? t('review.noPrice')} · ${now.sellerComment ?? t('confirm.noComment')}`
             : null;
           return (
-            <div key={item.id} className="card p16" style={{ gap: 10 }}>
-              <div className="ts">{t(kindKey[item.action])} · {item.product.name}</div>
+            <div key={item.id} className={frame.confirmCard}>
+              <div className={frame.sourceTitle}>{t(kindKey[item.action])} · {item.product.name}</div>
               {theirs && <Kv label={t('confirm.current')} value={theirs} />}
               <Kv label={t('confirm.yours')} value={mine} />
             </div>
@@ -422,7 +464,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       </>
     ), (
       <>
-        <button type="button" className="btn btn-p lg w" onClick={() => void refresh()} disabled={busy}><Ic name="refresh" className="sm" />{t('confirm.refresh')}</button>
+        <button type="button" className="btn btn-p lg w" onClick={() => void refresh()} disabled={busy}><SellerIcon name="refresh" size={20} />{t('confirm.refresh')}</button>
         <button type="button" className="btn btn-g w" onClick={() => router.replace(back)} disabled={busy}>{t('confirm.cancel')}</button>
       </>
     ));
@@ -434,7 +476,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       {withoutPhotos && phase === 'pending' && noPhotoBanner}
       {items.map((item) => describe(item, true))}
       <p className="t" style={{ fontWeight: 500 }}><Ic name="layers" className="sm" style={{ verticalAlign: -4 }} /> {t('confirm.count', { count: items.length })}</p>
-      <p className="c c2">{t('confirm.hint')}</p>
+      <p className={frame.cap}>{t('confirm.hint')}</p>
     </>
   ), (
     <>

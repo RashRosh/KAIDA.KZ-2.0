@@ -19,7 +19,7 @@ async function openEntry(page: Page, entry: typeof entries[number]) {
   if (entry === 'interest') {
     await page.goto('/'); await page.getByLabel('Какой товар ищете?').fill('баранина'); await page.getByLabel('Какой товар ищете?').press('Enter');
     await openOffer(page.getByRole('article').filter({ hasText: SEED_POINT }), 'Баранина');
-    await page.getByRole('button', { name: 'Добавить в избранное' }).click(); return;
+    await page.getByRole('button', { name: 'Сохранить предложение' }).click(); return;
   }
   await page.goto('/more');
   if (entry === 'seller') await page.getByRole('link', { name: 'Я продавец — моя витрина', exact: true }).click();

@@ -66,6 +66,7 @@ PowerShell: сгенерировать значение через `node -e "...
 | `PHOTO_STORAGE_DIR` | обязательна для проверки | иначе фото идут в `.data/photos` относительно рабочего каталога |
 | `OPERATOR_PHONES` | для шага оператора | пусто — никто не оператор; значение должно совпадать с `OPERATOR` в `ops/local-bootstrap/smoke.spec.ts` |
 | `SEARCH_EVENTS_ORIGIN` | `test` для проверки | `organic` — только в реальном production после настройки и проверки ежедневного `pnpm search-events:purge` |
+| `BUYER_ACTION_EVENTS_ORIGIN` | `test` для проверки | `organic` — только в реальном production после ежедневного `pnpm buyer-action-events:purge` (`--dry-run` — только подсчёт) и решения PO о защите от накрутки ([buyer-action-events](../slices/buyer-action-events/SLICE_CONTRACT.md) §3.6) |
 | `INTERNAL_JOB_SECRET`, `WEB_PUSH_*`, `SELLER_COMMENT_TRANSLATOR` | необязательны | пусто/`off` — функция выключена |
 
 Остальные переменные `.env.example` имеют значения по умолчанию.

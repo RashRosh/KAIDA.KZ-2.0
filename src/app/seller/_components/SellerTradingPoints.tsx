@@ -15,6 +15,8 @@ import { OpeningHoursFields, PointContactStatus, PointContactsFields } from './P
 import { formatPhone, type ContactsDraft } from './contact-chips';
 import { InvalidTelegramUsernameError, normalizeTelegramUsername } from '@/modules/locations/details/telegram-username';
 import { Bar, Ic, Nav, Phone, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { AddressSuggestionInput } from './AddressSuggestionInput';
@@ -458,8 +460,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     />
   );
   const errorBanner = error && (
-    <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12, flexDirection: 'row', gap: 10 }}>
-      <Ic name="alert" className="dn" /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{error}</p>
+    <div className={`banner err ${frame.notice} ${frame.noticeErr} ${frame.pointNoticeBanner}`} role="alert">
+      <SellerIcon name="alert" size={20} /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{error}</p>
     </div>
   );
 
@@ -470,7 +472,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     return (
       <Phone>
         <Bar title={editing?.name ?? t('points.new')} onBack={goBack} backDisabled={submitting} backLabel={embedded ? t('points.backToCard') : undefined} />
-        <form id={`${ids}-form`} className="body" style={{ gap: 18, overflowY: 'auto' }} onSubmit={submit} noValidate aria-label={mode === 'edit' ? t('points.edit') : t('points.new')}>
+        <form id={`${ids}-form`} className={`body ${frame.formBody}`} onSubmit={submit} noValidate aria-label={mode === 'edit' ? t('points.edit') : t('points.new')}>
           {errorBanner}
           {embedded && <p className="c c2">{t('points.sharedHint')}</p>}
           {!seller && (
@@ -511,22 +513,22 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               autoComplete="street-address"
             />
             {editing && (
-              <div className="card" style={{ gap: 0, padding: '0 12px', marginTop: 6 }}>
-                <button type="button" className="li" disabled={geoBusyId === editing.id || submitting} onClick={() => requestGeo(editing.id)}>
-                  <div className="lic p">{geoBusyId === editing.id ? <span className="spin" /> : <Ic name="locate" />}</div>
-                  <div className="mid">
-                    <div className="ts">{geoBusyId === editing.id ? t('points.locating') : editing.geo ? t('points.geoUpdate') : t('points.geoUseMine')}</div>
-                    <p className="c">{editing.geo ? t('points.geoSet') : t('points.geoOnce')}</p>
+              <div className={`card ${frame.detailActions}`} style={{ marginTop: 6 }}>
+                <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusyId === editing.id || submitting} onClick={() => requestGeo(editing.id)}>
+                  <div className={frame.pointPin} aria-hidden="true">{geoBusyId === editing.id ? <span className="spin" /> : <Ic name="locate" />}</div>
+                  <div className={frame.sourceBody}>
+                    <div className={`ts ${frame.sourceTitle}`}>{geoBusyId === editing.id ? t('points.locating') : editing.geo ? t('points.geoUpdate') : t('points.geoUseMine')}</div>
+                    <p className={frame.sourceHint}>{editing.geo ? t('points.geoSet') : t('points.geoOnce')}</p>
                   </div>
-                  <Ic name="right" className="c2" />
+                  <SellerIcon name="right" />
                 </button>
-                <button type="button" className="li" disabled={geoBusyId === editing.id || submitting} onClick={() => openManualGeo(editing.id)}>
-                  <div className="lic p"><Ic name="link" /></div>
-                  <div className="mid">
-                    <div className="ts">{t('source.manual')}</div>
-                    <p className="c">2GIS · Google Maps · Яндекс Карты</p>
+                <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusyId === editing.id || submitting} onClick={() => openManualGeo(editing.id)}>
+                  <div className={frame.pointPin} aria-hidden="true"><Ic name="link" /></div>
+                  <div className={frame.sourceBody}>
+                    <div className={`ts ${frame.sourceTitle}`}>{t('source.manual')}</div>
+                    <p className={frame.sourceHint}>2GIS · Google Maps · Яндекс Карты</p>
                   </div>
-                  <Ic name="right" className="c2" />
+                  <SellerIcon name="right" />
                 </button>
               </div>
             )}
@@ -567,12 +569,15 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               <span className="hint" id={`${ids}-manual-geo-hint`}>2GIS · Google Maps · Яндекс Карты · 43.238949, 76.889709</span>
               {manualGeoInvalid && <div className="emsg" id={`${ids}-manual-geo-error`}><Ic name="alert" />{t('points.geoGeneric')}</div>}
             </div>
-            {error && <div className="banner err" role="alert"><Ic name="alert" /><span>{error}</span></div>}
+            {error && <div className={`banner err ${frame.notice} ${frame.noticeErr}`} role="alert"><SellerIcon name="alert" size={20} /><span>{error}</span></div>}
             {manualGeoPreview && (
-              <div className="card p16" style={{ gap: 8 }} role="status" data-testid="manual-geo-preview">
-                <div className="ts">{t('point.geoYes')}</div>
-                <div className="kv"><span>{t('points.where')}</span><span className="num">{manualGeoPreview.latitude.toFixed(6)}, {manualGeoPreview.longitude.toFixed(6)}</span></div>
-                <p className="c">{t('points.geoSet')}</p>
+              <div className={`card ${frame.confirmCard}`} role="status" data-testid="manual-geo-preview">
+                <div className={`ts ${frame.sourceTitle}`}>{t('point.geoYes')}</div>
+                <div className={`kv ${frame.confirmKv}`} style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                  <span>{t('points.where')}</span>
+                  <span className="num" style={{ textAlign: 'left' }}>{manualGeoPreview.latitude.toFixed(6)}, {manualGeoPreview.longitude.toFixed(6)}</span>
+                </div>
+                <p className={frame.cap}>{t('points.geoSet')}</p>
               </div>
             )}
             <button type="button" className="btn btn-p lg w" onClick={() => void confirmManualGeo()}
@@ -589,33 +594,35 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
   // Embedded in a card, a closed form means «back to the card»: the list of points is not shown.
   if (embedded) return null;
 
-  // AI-S12 · Points: empty state or the list of points with their contacts.
+  // AI-S12 / E2 S17 · Points: empty state or the list of points with their contacts.
   return (
     <Phone>
       <Bar title={t('points.title')} />
       {locations.length === 0 ? (
-        <main className="body" style={{ justifyContent: 'center', gap: 16, padding: 24 }}>
-          <div className="ill" aria-hidden="true">
-            <i style={{ left: 70, top: 10, width: 60, height: 60, borderRadius: '50% 50% 50% 0', transform: 'rotate(-45deg)', background: '#9900cc' }} />
-            <i style={{ left: 88, top: 28, width: 24, height: 24, borderRadius: '50%', background: '#ffffff' }} />
-            <i style={{ left: 20, top: 104, width: 160, height: 28, borderRadius: 14, background: '#efc7ff' }} />
-            <i style={{ left: 50, top: 96, width: 20, height: 20, borderRadius: '50%', background: '#fec92f' }} />
-            <i style={{ left: 130, top: 98, width: 16, height: 16, borderRadius: '50%', background: '#d7d2da' }} />
+        <main className={`body ${frame.list}`} style={{ gap: 24 }}>
+          <div className={frame.empty}>
+            <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false">
+              <path d="M120 148s-42-36-42-70a42 42 0 0 1 84 0c0 34-42 70-42 70z" fill="#e29dff" />
+              <circle cx="120" cy="78" r="18" fill="#fdfbff" />
+              <rect x="64" y="150" width="112" height="10" rx="5" fill="#d8c3e4" />
+            </svg>
+            <h2>{t('points.emptyTitle')}</h2>
+            <p>{t('points.empty')}</p>
           </div>
-          <h2 className="h2" style={{ textAlign: 'center' }}>{t('points.emptyTitle')}</h2>
-          <p className="t c2" style={{ textAlign: 'center' }}>{t('points.empty')}</p>
           {errorBanner}
-          <button type="button" className="btn btn-p lg w" onClick={beginAdd}><Ic name="plus" className="sm" />{t('points.add')}</button>
+          <button type="button" className="btn btn-p lg w" onClick={beginAdd}>
+            <SellerIcon name="plus" size={20} />{t('points.add')}
+          </button>
         </main>
       ) : (
-        <main className="body" style={{ gap: 10 }}>
+        <main className={`body ${frame.list}`}>
           {errorBanner}
           {createdPoint && locations.some((location) => location.id === createdPoint.id) && (
-            <div className="card p16 hl" style={{ gap: 8 }} role="status" data-testid="point-created-panel">
-              <div className="ts">{t('points.createdTitle', { name: createdPoint.name })}</div>
-              <p className="c c2">{t('points.addProductsHint', { name: createdPoint.name })}</p>
-              <button type="button" className="btn btn-p w" onClick={() => setAddTarget({ location: createdPoint, created: true })} data-testid="point-created-add">
-                <Ic name="plus" className="sm" />{t('points.addProducts')}
+            <div className={frame.pointCreated} role="status" data-testid="point-created-panel">
+              <div className={frame.pointCreatedTitle}>{t('points.createdTitle', { name: createdPoint.name })}</div>
+              <p className={frame.pointCreatedText}>{t('points.addProductsHint', { name: createdPoint.name })}</p>
+              <button type="button" className="btn btn-p lg w" onClick={() => setAddTarget({ location: createdPoint, created: true })} data-testid="point-created-add">
+                <SellerIcon name="plus" size={20} />{t('points.addProducts')}
               </button>
               <button type="button" className="btn btn-g w" onClick={() => setCreatedPoint(null)}>{t('points.addLater')}</button>
             </div>
@@ -625,42 +632,52 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
             const channels = (['phone', 'whatsapp'] as const).filter((channel) => point?.contacts[channel]);
             const waiting = channels.some((channel) => point?.contacts[channel]?.verified === false);
             return (
-              <div key={location.id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <button type="button" className="card" style={{ flexDirection: 'row', gap: 12 }} onClick={() => beginEdit(location)}
-                aria-label={t('points.editNamed', { name: location.name })} data-testid={`trading-point-${location.id}`}>
-                <div className="lic p"><Ic name="pin" /></div>
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <div className="ts">{location.name}</div>
-                  <p className="c">{t(typeLabelKeys[location.type])} · {location.addressText}</p>
-                  {channels.length > 0 ? (
-                    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                      {channels.includes('phone') && <Ic name="phone" className="xs c2" />}
-                      {/* eslint-disable-next-line @next/next/no-img-element -- mockup brand mark */}
-                      {channels.includes('whatsapp') && <img src="/kaida/icons/127a626f246aa48c4b8bc196e32e93a2.svg" alt="" style={{ width: 16, height: 16 }} />}
-                      <span className="c">{channels.map((channel) => channel === 'phone' ? t('pointDetails.phone') : 'WhatsApp').join(', ')}</span>
-                      {waiting && <span className="bd bd-info" style={{ height: 20 }}><Ic name="clock" />{t('pointDetails.waiting').toLowerCase()}</span>}
-                    </div>
-                  ) : (
-                    <p className="c">{t('pointDetails.none')}</p>
-                  )}
-                  {!location.geo && <p className="c">{t('points.geoNotSet')}</p>}
-                  {point?.openingHoursNeedsReview && <span className="bd bd-warn"><Ic name="clock" />{t('pointDetails.hoursReviewBadge')}</span>}
-                </div>
-                <Ic name="right" className="c2" />
-              </button>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Link className="btn btn-o sm" href={`/seller/points/${location.id}/products`} data-testid={`point-products-${location.id}`}>
-                  <Ic name="box" className="sm" />{t('points.products', { count: cardCounts.get(location.id) ?? 0 })}
-                </Link>
-                <button type="button" className="btn btn-g sm" onClick={() => setAddTarget({ location, created: false })}
-                  data-testid={`add-products-${location.id}`}>
-                  <Ic name="plus" className="sm" />{t('points.addProducts')}
+              <article key={location.id} className={frame.pointCard}>
+                <button type="button" className={frame.pointRow} onClick={() => beginEdit(location)}
+                  aria-label={t('points.editNamed', { name: location.name })} data-testid={`trading-point-${location.id}`}>
+                  <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+                  <div className={frame.pointInfo}>
+                    <div className={frame.pointName}>{location.name}</div>
+                    <p className={frame.cap}>{t(typeLabelKeys[location.type])} · {location.addressText}</p>
+                    {channels.length > 0 ? (
+                      <div className={frame.pointMeta}>
+                        {channels.includes('phone') && <Ic name="phone" className="xs c2" />}
+                        {/* eslint-disable-next-line @next/next/no-img-element -- mockup brand mark */}
+                        {channels.includes('whatsapp') && <img src="/kaida/icons/127a626f246aa48c4b8bc196e32e93a2.svg" alt="" style={{ width: 16, height: 16 }} />}
+                        <span className={frame.cap}>{channels.map((channel) => channel === 'phone' ? t('pointDetails.phone') : 'WhatsApp').join(', ')}</span>
+                        {waiting && (
+                          <span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}>
+                            <SellerIcon name="clock" size={14} />{t('pointDetails.waiting').toLowerCase()}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <p className={frame.cap}>{t('pointDetails.none')}</p>
+                    )}
+                    {!location.geo && <p className={frame.cap}>{t('points.geoNotSet')}</p>}
+                    {point?.openingHoursNeedsReview && (
+                      <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`}>
+                        <SellerIcon name="clock" size={14} />{t('pointDetails.hoursReviewBadge')}
+                      </span>
+                    )}
+                  </div>
+                  <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
                 </button>
-              </div>
-              </div>
+                <div className={frame.pointActs}>
+                  <Link className={`btn btn-o ${frame.pointActBtn}`} href={`/seller/points/${location.id}/products`} data-testid={`point-products-${location.id}`}>
+                    <SellerIcon name="grid" size={18} />{t('points.products', { count: cardCounts.get(location.id) ?? 0 })}
+                  </Link>
+                  <button type="button" className={`btn btn-g ${frame.pointActBtn}`} onClick={() => setAddTarget({ location, created: false })}
+                    data-testid={`add-products-${location.id}`}>
+                    <SellerIcon name="plus" size={18} />{t('points.addProducts')}
+                  </button>
+                </div>
+              </article>
             );
           })}
-          <button type="button" className="btn btn-o w" onClick={beginAdd}><Ic name="plus" className="sm" />{t('points.add')}</button>
+          <button type="button" className={`btn btn-o w ${frame.pointAddBtn}`} onClick={beginAdd}>
+            <SellerIcon name="plus" size={20} />{t('points.add')}
+          </button>
         </main>
       )}
       {statusToast}
@@ -670,8 +687,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
   );
 }
 
-// seller-ai-text-real-parser §16: products go to one named point; the existing manual editor and text list open with it
-// selected. «Готово» ends here without adding anything.
+// seller-ai-text-real-parser §16 / E4: products go to one named point; the existing manual editor and text list open
+// with it selected. «Позже» ends here without adding anything.
 export function AddProductsSheet({ location, textInputEnabled, onManual, onText, onClose }: {
   location: Pick<LocationView, 'id' | 'name' | 'addressText'>;
   textInputEnabled: boolean;
@@ -682,20 +699,30 @@ export function AddProductsSheet({ location, textInputEnabled, onManual, onText,
   const { t } = useI18n();
   return (
     <Sheet title={t('points.addProductsTitle', { name: location.name })} onClose={onClose}>
-      <div data-testid="add-products-sheet" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <p className="t c2">{t('points.addProductsHint', { name: location.name })}</p>
-        <p className="c">{location.addressText}</p>
+      <div data-testid="add-products-sheet" className={frame.sourceList}>
+        <div className={frame.sourcePointCard}>
+          <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+          <div className={frame.sourceBody}>
+            <p className={frame.sourceHint} style={{ color: 'var(--ink)' }}>{t('points.addProductsHint', { name: location.name })}</p>
+            <p className={frame.sourceHint}>{location.addressText}</p>
+          </div>
+        </div>
         {textInputEnabled && (
-          <button type="button" className="li card hl" onClick={onText} data-testid="add-products-text" style={{ padding: '8px 12px', flexDirection: 'row' }}>
-            <div className="lic ai"><Ic name="pencil" /></div>
-            <div className="mid"><div className="ts">{t('source.text')}</div><p className="c c2">{t('source.textHint')}</p></div>
-            <Ic name="right" className="pt" />
+          <button type="button" className={frame.sourceCard} onClick={onText} data-testid="add-products-text">
+            <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="list" size={20} /></div>
+            <div className={frame.sourceBody}>
+              <div className={frame.sourceTitle}>{t('source.text')}</div>
+              <p className={frame.sourceHint}>{t('source.textHint')}</p>
+            </div>
+            <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
           </button>
         )}
-        <button type="button" className="li card hl" onClick={onManual} data-testid="add-products-manual" data-autofocus style={{ padding: '8px 12px', flexDirection: 'row' }}>
-          <div className="lic p"><Ic name="pencil" /></div>
-          <div className="mid"><div className="ts">{t('source.manual')}</div></div>
-          <Ic name="right" className="pt" />
+        <button type="button" className={frame.sourceCard} onClick={onManual} data-testid="add-products-manual" data-autofocus>
+          <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="pencil" size={20} /></div>
+          <div className={frame.sourceBody}>
+            <div className={frame.sourceTitle}>{t('source.manual')}</div>
+          </div>
+          <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
         </button>
         <button type="button" className="btn btn-g w" onClick={onClose}>{t('points.addLater')}</button>
       </div>

@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { Bar, Ic, LoginRequired, Nav, Phone } from '../_kaida/ui';
 import { InlineLanguage } from '../_kaida/InlineLanguage';
+import { SellerIcon } from '../_kaida/SellerIcon';
+import frame from '../_kaida/seller-screen.module.css';
 import { forgetPushOnThisDevice } from '../../_components/push-client';
 import { PushToggle } from './PushToggle';
 
@@ -49,32 +51,31 @@ export function SellerMore() {
     }
   }
 
-  const row = { textDecoration: 'none', color: 'inherit' } as const;
   return (
     <Phone>
       <Bar title={t('cabinet.more')} />
       {phone === null ? <LoginRequired /> : (
-        <main className="body" style={{ gap: 12 }}>
-          <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <div className="lic p" style={{ borderRadius: 20 }}><Ic name="user" /></div>
-            <div style={{ flex: 1 }}>
-              {phone ? <div className="ts num">{formatPhone(phone)}</div> : <div className="sk" style={{ height: 16, width: '60%' }} />}
-              <p className="c">{t('more.signedInWith')}</p>
+        <main className={`body ${frame.list}`}>
+          <div className={`card ${frame.moreProfileCard}`}>
+            <div className={frame.pointPin} style={{ borderRadius: 20 }} aria-hidden="true"><Ic name="user" /></div>
+            <div className={frame.sourceBody}>
+              {phone ? <div className={`ts num ${frame.sourceTitle}`}>{formatPhone(phone)}</div> : <div className="sk" style={{ height: 16, width: '60%' }} />}
+              <p className={frame.cap}>{t('more.signedInWith')}</p>
             </div>
           </div>
-          <div className="card" style={{ gap: 0, padding: '0 12px' }}>
-            <Link className="li" href="/seller/batch" style={row}>
-              <Ic name="layers" className="c2" /><div className="mid"><div className="ts">{t('cabinet.batch')}</div></div><Ic name="right" className="c2" />
+          <div className={`card ${frame.detailActions}`}>
+            <Link className={`li ${frame.detailActionRow}`} href="/seller/batch">
+              <Ic name="layers" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cabinet.batch')}</div></div><SellerIcon name="right" />
             </Link>
           </div>
           <PushToggle variant="row" />
-          <div className="card" style={{ gap: 0, padding: '0 12px' }}>
+          <div className={`card ${frame.detailActions}`}>
             <InlineLanguage />
-            <Link className="li" href="/" style={row}>
-              <Ic name="search" className="c2" /><div className="mid"><div className="ts">{t('cabinet.buyerEntry')}</div></div><Ic name="right" className="c2" />
+            <Link className={`li ${frame.detailActionRow}`} href="/">
+              <Ic name="search" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cabinet.buyerEntry')}</div></div><SellerIcon name="right" />
             </Link>
-            <button type="button" className="li" onClick={() => void logout()} disabled={loggingOut} aria-busy={loggingOut}>
-              {loggingOut ? <span className="spin c2" /> : <Ic name="left" className="c2" />}<div className="mid"><div className="ts">{loggingOut ? t('cabinet.loggingOut') : t('cabinet.logout')}</div></div>
+            <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void logout()} disabled={loggingOut} aria-busy={loggingOut}>
+              {loggingOut ? <span className="spin c2" /> : <Ic name="left" className="c2" />}<div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{loggingOut ? t('cabinet.loggingOut') : t('cabinet.logout')}</div></div>
             </button>
           </div>
         </main>

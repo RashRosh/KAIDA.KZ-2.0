@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AddressDirectorySuggestion } from '@/modules/address-directory/contracts/address-directory.contract';
 import { Ic } from '../_kaida/ui';
+import frame from '../_kaida/seller-screen.module.css';
 
 type Props = {
   id: string;
@@ -128,31 +129,30 @@ export function AddressSuggestionInput({
       </div>
       {hint && <span className="hint">{hint}</span>}
       {open && (
-        <div id={`${id}-suggestions`} role="listbox" className="card" style={{ position: 'absolute', zIndex: 20, top: '100%', left: 0, right: 0, padding: 0, overflow: 'hidden', boxShadow: '0 12px 32px rgba(25, 20, 35, .16)' }}>
+        <div id={`${id}-suggestions`} role="listbox" className={`card ${frame.addrDropdown}`}>
           {suggestions.map((suggestion, index) => (
             <button
               key={suggestion.id}
               type="button"
               role="option"
               aria-selected={index === active}
-              className="li"
-              style={{ width: '100%', textAlign: 'left', background: index === active ? 'var(--soft)' : 'transparent' }}
+              className={`li ${frame.addrOption}${index === active ? ` ${frame.addrOptionActive}` : ''}`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(suggestion)}
             >
               <Ic name={suggestion.kind === 'marketplace' || suggestion.kind === 'retail' ? 'store' : 'pin'} className="pt" />
-              <span className="mid"><span className="ts">{suggestion.displayName}</span><span className="c">{suggestion.addressText}</span></span>
+              <span className={frame.sourceBody}><span className={`ts ${frame.sourceTitle}`}>{suggestion.displayName}</span><span className={frame.sourceHint}>{suggestion.addressText}</span></span>
             </button>
           ))}
-          <a className="c c2" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ padding: '8px 12px', borderTop: '1px solid var(--line)' }}>© OpenStreetMap contributors · ODbL</a>
+          <a className={`c c2 ${frame.addrOsmLink}`} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a>
         </div>
       )}
       {selectedEntryId && selected && (
-        <div className="banner soft" style={{ padding: '10px 12px', borderRadius: 12, gap: 8 }} aria-live="polite">
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Ic name="check" className="ok" /><span className="ts">{selected.displayName}</span></div>
-          <span className="c">{selected.addressText}</span>
-          <span className="c c2 num">{selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)}</span>
-          <a className="c c2" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a>
+        <div className={`banner soft ${frame.addrSelected}`} aria-live="polite">
+          <div className={frame.pointChannelHead}><Ic name="check" className="ok" /><span className={`ts ${frame.sourceTitle}`}>{selected.displayName}</span></div>
+          <span className={frame.cap}>{selected.addressText}</span>
+          <span className={`${frame.cap} num`}>{selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)}</span>
+          <a className="c c2" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>© OpenStreetMap contributors · ODbL</a>
         </div>
       )}
     </div>

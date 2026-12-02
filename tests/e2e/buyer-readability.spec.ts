@@ -11,7 +11,7 @@ import { resultCard, setLocaleCookie } from './buyer-helpers';
 // Automated evidence here is root-font-size emulation only, not a real browser or phone setting.
 
 const INK2 = 'rgb(97, 91, 100)';
-const INK3 = 'rgb(110, 104, 113)';
+const SELLER_INK3 = 'rgb(116, 87, 132)';
 const SEARCH_INK2 = 'rgb(91, 64, 106)'; // New baseline (Search, Offer, Favourites).
 const LONG_POINT = 'Павильон «Мясо, молочные продукты и мёд от фермерского хозяйства Жаксылык»';
 const LONG_ADDRESS = 'Алматы, ул. Райымбека батыра, 351/1, торговый центр «Алтын Орда», второй этаж, павильон 12, ряд 4, место 31';
@@ -183,7 +183,8 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
     }
     await page.unroute('**/api/favourites?locale=*');
 
-    // ---- seller screens keep the mockup's `.c` (13/18 px, --ink3) ----
+    // ---- seller screens keep the mockup's `.c` size (13/18 px); its colour is the seller cabinet's own --ink3
+    //      from the new design (docs/slices/design-seller-showcase), not the buyer's ----
     await page.context().request.post('/api/auth/otp/request', { data: { phone: sellerPhone } }).then(async (response) => {
       const requested = await response.json();
       expect((await page.context().request.post('/api/auth/otp/verify', { data: { challengeId: requested.challenge.id, code: requested.delivery.code } })).ok()).toBe(true);
@@ -201,7 +202,7 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
       element.remove();
       return result;
     });
-    expect(probe).toEqual({ size: '13px', line: '18px', color: INK3 });
+    expect(probe).toEqual({ size: '13px', line: '18px', color: SELLER_INK3 });
     await shot('seller-start-360-ru');
   } finally {
     await withPool(async (pool) => {

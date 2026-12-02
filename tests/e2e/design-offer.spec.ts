@@ -81,7 +81,8 @@ test('B08.ST01–ST03: top bar, gallery 1 / 3, price, freshness, point card, con
   await expect(page.locator('#offer-title')).toHaveText(TITLE);
   await expect(page.getByText('1 / 3')).toBeVisible();
   await expect(page.getByText('От продавца')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Пожаловаться на карточку' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Всё совпало' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Есть проблема' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Построить маршрут|Маршрут до/ })).toBeVisible();
   await expect(page.getByTestId('opening-hours').first()).toBeVisible();
   const m = await page.evaluate(() => {
@@ -135,7 +136,7 @@ test('B15: heart saved with the note, busy, and a write error', async ({ page },
   await page.goto(`/offers/${ids.photos}`);
   const heart = page.getByTestId('favourite-heart');
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Сохранено в Избранном: это предложение и эта точка')).toBeVisible();
+  await expect(page.getByText('Сохранено: это предложение и эта точка')).toBeVisible();
   await shot(page, info, 'B15-saved-360', false);
   saved = false;
   await page.reload();

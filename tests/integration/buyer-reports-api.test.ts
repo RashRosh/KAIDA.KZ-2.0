@@ -79,6 +79,10 @@ it('requires auth and same origin for writes, rejects forged fields, and public 
   expect(data.evidence.points).toHaveLength(1);expect(data.evidence.points[0].offerId).toBe(offerId);
   const forged={submissionId:randomUUID(),offerId,version:data.evidence.version,locale:'ru',reason:'other',reporterUserId:ids[2],evidence:{title:'forged'}};
   expect((await send(req('/api/reports',1,forged))).status).toBe(400);
+  for (const reason of ['out_of_stock', 'point_closed']) {
+    const input = { submissionId: randomUUID(), offerId, version: data.evidence.version, locale: 'ru', reason };
+    expect((await send(req('/api/reports', 1, input))).status).toBe(400);
+  }
 });
 it('default-off gate hides submission, context, list, detail and media',async()=>{
   process.env.BUYER_REPORTS_LOCAL_TESTING='0';

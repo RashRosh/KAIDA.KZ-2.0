@@ -17,29 +17,36 @@ const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).di
 type CardRow = {
   id: string; card_id: string; seller_id: string; title: string; pack_amount: string | null; pack_unit: string | null;
   price_amount: string | null; price_currency: string | null; price_unit_code: string | null; price_unit_value: string | null;
+  wholesale_price_amount: string | null; wholesale_batch_count: number | null; wholesale_container: string | null;
+  wholesale_container_text: string | null; wholesale_per_container: string | null;
   seller_comment: string | null; display_comment: string | null; status: string; last_confirmed_at: Date; revision: number;
   location_id: string; location_name: string; address_text: string; photo_ids: string[];
 };
 type ReportRow = {
-  id: string; offer_id: string; card_id: string; created_at: Date; reason: OperatorReport['reason']; buyer_text: string;
+  id: string; reporter_user_id: string | null; offer_id: string; card_id: string; created_at: Date; reason: OperatorReport['reason']; buyer_text: string;
   selected_photo_id: string | null; evidence: ReportEvidence; closed_at: Date | null; disposition: OperatorReport['disposition'];
   rationale: string | null; moderation_id: string | null; decision_digest: string | null;
 };
 
-async function cardOf(db: Db, offerId: string) {
-  const result = await db.execute<{ card_id: string }>(sql`select card_id from offers where id=${offerId}`);
+export async function cardOfOffer(db: Db, offerId: string) {
+  const result = await db.execute<{ card_id: string; location_id: string; seller_id: string }>(sql`select card_id, location_id, seller_id from offers where id=${offerId}`);
   if (!result.rows[0]) throw new ReportError('NOT_FOUND', 404);
-  return result.rows[0].card_id;
+  return result.rows[0];
+}
+
+async function cardOf(db: Db, offerId: string) {
+  return (await cardOfOffer(db, offerId)).card_id;
 }
 
 // Caller holds the shared card lock. Lock Offers and Location identities too: location edits do not use card locks.
-async function contextOf(db: Db, offerId: string, locale: 'ru' | 'kk', now: Date): Promise<ReportContext> {
+export async function contextOf(db: Db, offerId: string, locale: 'ru' | 'kk', now: Date): Promise<ReportContext> {
   const cardId = await cardOf(db, offerId);
   await db.execute(sql`select id from offers where card_id=${cardId} order by id for update`);
   await db.execute(sql`select id from locations where id in (select location_id from offers where card_id=${cardId}) order by id for share`);
   const result = await db.execute<CardRow>(sql`
     select o.id,o.card_id,o.seller_id,o.title,o.pack_amount::text,o.pack_unit,o.price_amount::text,o.price_currency,
-      o.price_unit_code,o.price_unit_value,o.seller_comment,o.status,o.last_confirmed_at,o.revision,
+      o.price_unit_code,o.price_unit_value,o.wholesale_price_amount::text,o.wholesale_batch_count,o.wholesale_container,
+      o.wholesale_container_text,o.wholesale_per_container::text,o.seller_comment,o.status,o.last_confirmed_at,o.revision,
       l.id as location_id,l.name as location_name,l.address_text,
       case when ${isSellerCommentTranslationEnabled()} and t.status='available' then t.translated_text else o.seller_comment end as display_comment,
       coalesce((select array_agg(op.photo_id::text order by op.position) from offer_photos op where op.offer_id=o.id),array[]::text[]) as photo_ids
@@ -57,6 +64,7 @@ async function contextOf(db: Db, offerId: string, locale: 'ru' | 'kk', now: Date
   const version = digest({ event: events.rows[0]?.id ?? 'legacy', content: rows.map(r => ({
     id:r.id, locationId:r.location_id, name:r.location_name, address:r.address_text,
     title:r.title, pack:[r.pack_amount,r.pack_unit], price:[r.price_amount,r.price_currency,r.price_unit_code,r.price_unit_value],
+    ...(r.wholesale_price_amount !== null ? { wholesale:[r.wholesale_price_amount,r.wholesale_batch_count,r.wholesale_container,r.wholesale_container_text,r.wholesale_per_container] } : {}),
     comment:r.seller_comment, photos:r.photo_ids,
   })) });
   const pack = formatPack(packFromColumns(chosen.pack_amount, chosen.pack_unit), locale);
@@ -64,10 +72,12 @@ async function contextOf(db: Db, offerId: string, locale: 'ru' | 'kk', now: Date
     cardId, offerId, locale, version, title:chosen.title, pack, originalComment:chosen.seller_comment,
     displayedComment:chosen.display_comment, photoIds:chosen.photo_ids,
     points:rows.map(r => ({ offerId:r.id, locationId:r.location_id, name:r.location_name, address:r.address_text,
-      amount:r.price_amount, currency:r.price_currency,
+      amount:r.price_amount ?? r.wholesale_price_amount,
+      currency:r.price_currency ?? (r.wholesale_price_amount !== null ? 'KZT' : null),
       basis:formatPack(packFromColumns(r.pack_amount,r.pack_unit),locale) ?? formatPriceUnit(priceUnitFromColumns(r.price_unit_code,r.price_unit_value),locale) })),
   };
-  const available = chosen.status === 'active' && chosen.price_amount!==null && chosen.price_currency==='KZT' && new Date(chosen.last_confirmed_at).getTime() > now.getTime()-readOfferValidityPeriodHours()*3600000 && !active;
+  const hasPrice = (chosen.price_amount !== null && chosen.price_currency === 'KZT') || chosen.wholesale_price_amount !== null;
+  const available = chosen.status === 'active' && hasPrice && new Date(chosen.last_confirmed_at).getTime() > now.getTime()-readOfferValidityPeriodHours()*3600000 && !active;
   return { evidence, available, token:digest({ version, rows:rows.map(r=>[r.id,r.status,r.revision]), history:history.rows, available }),
     removal:active ? {id:active.id,reason:active.reason,comment:active.comment,at:new Date(active.removed_at).toISOString()} : null };
 }
@@ -120,8 +130,9 @@ async function findReport(db: Db,id:string,lock=false) {
   return result.rows[0];
 }
 function view(row:ReportRow,current:ReportContext|null,laterCardEvent:OperatorReport['laterCardEvent']):OperatorReport {
-  // Explicit privacy projection: no reporter User ID, phone or receipt input digest.
-  return {id:row.id,at:new Date(row.created_at).toISOString(),reason:row.reason,text:row.buyer_text,photoId:row.selected_photo_id,evidence:row.evidence,current,
+  // Explicit privacy projection: no reporter User ID, phone, anonymous key hash or receipt input digest.
+  return {id:row.id,at:new Date(row.created_at).toISOString(),reason:row.reason,text:row.buyer_text,photoId:row.selected_photo_id,
+    isVerified:row.reporter_user_id !== null,evidence:row.evidence,current,
     closedAt:row.closed_at ? new Date(row.closed_at).toISOString():null,disposition:row.disposition,rationale:row.rationale,moderationId:row.moderation_id,laterCardEvent};
 }
 export async function loadReport(id:string,deps:Dependencies={}) {
@@ -142,10 +153,10 @@ export async function loadReport(id:string,deps:Dependencies={}) {
 }
 export async function listReports(state:'open'|'closed',offset:number,deps:Dependencies={}):Promise<ReportPage> {
   const db=deps.database ?? getDatabase();
-  const result=await db.execute<ReportRow>(sql`select id,created_at,reason,evidence,closed_at,disposition from offer_reports
+  const result=await db.execute<ReportRow>(sql`select id,reporter_user_id,created_at,reason,evidence,closed_at,disposition from offer_reports
     where ${state==='open'?sql`closed_at is null`:sql`closed_at is not null`} order by created_at,id limit 31 offset ${offset}`);
   const count=await db.execute<{ n:number }>(sql`select count(*)::int as n from offer_reports where closed_at is null`);
-  return {rows:result.rows.slice(0,30).map(r=>({id:r.id,at:new Date(r.created_at).toISOString(),reason:r.reason,evidence:r.evidence,
+  return {rows:result.rows.slice(0,30).map(r=>({id:r.id,at:new Date(r.created_at).toISOString(),reason:r.reason,isVerified:r.reporter_user_id !== null,evidence:r.evidence,
     closedAt:r.closed_at?new Date(r.closed_at).toISOString():null,disposition:r.disposition})),hasMore:result.rows.length>30,openCount:count.rows[0]!.n};
 }
 export async function resolveReport(operatorId:string,id:string,input:ResolveReport,deps:Dependencies={}) {

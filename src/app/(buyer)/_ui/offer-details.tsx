@@ -4,8 +4,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { photoUrl } from '@/modules/media/contracts/photo.contract';
 import type { BuyerOfferPage } from '@/modules/search/application/get-buyer-offer';
 import { buildContactActions } from '@/modules/sellers/contact/build-contact-actions';
+import { contactChannel, reportBuyerAction } from './buyer-action-events';
 import { priceBasisText } from '@/modules/offers/price-unit/price-basis';
+import { WholesaleLine } from './WholesaleLine';
 import { useI18n } from '@/i18n/I18nProvider';
+import { hasAnyKnownDay } from '@/modules/locations/hours/opening-hours';
 import { OpeningSchedule, OpeningStatusLine } from '../../_components/OpeningHoursLine';
 import { formatAmount } from '../../_components/format-amount';
 import { ConfirmationBadge } from './SearchResultCard';
@@ -150,8 +153,17 @@ function contactName(label: 'Позвонить' | 'WhatsApp' | 'Telegram', t: R
   return label === 'Позвонить' ? t('offer.callSeller') : t('offer.writeWhatsApp');
 }
 
+export function markVisitSignal(offerId: string) {
+  try { window.sessionStorage.setItem(`kaida:visit-signal:${offerId}`, '1'); } catch {}
+}
+
+export function readVisitSignal(offerId: string): boolean {
+  try { return window.sessionStorage.getItem(`kaida:visit-signal:${offerId}`) === '1'; } catch { return false; }
+}
+
 // Only the point's verified contacts; none at all → no section.
-function Contacts({ offer }: { offer: BuyerOfferPage }) {
+// `track` (buyer-action-events): only the buyer's own page reports taps; the Seller's previews never do.
+function Contacts({ offer, track = false }: { offer: BuyerOfferPage; track?: boolean }) {
   const { t } = useI18n();
   const actions = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
   if (actions.length === 0) return null;
@@ -165,6 +177,7 @@ function Contacts({ offer }: { offer: BuyerOfferPage }) {
             className={styles.lineButton}
             href={action.href}
             aria-label={contactName(action.label, t)}
+            onClick={() => { markVisitSignal(offer.id); if (track) reportBuyerAction(offer.id, 'offer', contactChannel(action.label)); }}
             {...(action.label !== 'Позвонить' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           >
             <SearchIcon name={action.label === 'Позвонить' ? 'phone' : action.label === 'WhatsApp' ? 'whatsapp' : 'telegram'} />
@@ -176,11 +189,11 @@ function Contacts({ offer }: { offer: BuyerOfferPage }) {
 }
 
 // stage 5A: the route action is honest — shown only when the route capability is available.
-export function OfferRoute({ offer, className }: { offer: BuyerOfferPage; className?: string }) {
+export function OfferRoute({ offer, className, track = false }: { offer: BuyerOfferPage; className?: string; track?: boolean }) {
   const { t } = useI18n();
   if (!offer.routeAvailable) return null;
   return (
-    <a className={`${styles.primary} ${className ?? ''}`} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" aria-label={t('offer.routeTo', { place: offer.location.name })}>
+    <a className={`${styles.primary} ${className ?? ''}`} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" onClick={() => { markVisitSignal(offer.id); if (track) reportBuyerAction(offer.id, 'offer'); }} aria-label={t('offer.routeTo', { place: offer.location.name })}>
       <SearchIcon name="route" />{t('offer.buildRoute')}
     </a>
   );
@@ -188,9 +201,10 @@ export function OfferRoute({ offer, className }: { offer: BuyerOfferPage; classN
 
 // `scheduleLabel` (seller preview only, seller-ai-text-real-parser §20): the week sits behind an explicit disclosure under
 // the status line; the buyer page itself keeps the whole week visible (card-opening-hours §3.3).
-export function OfferDetails({ offer, inert = false, titleAction, afterTitle, footer, scheduleLabel, distance }: {
+export function OfferDetails({ offer, inert = false, trackActions = false, titleAction, afterTitle, footer, scheduleLabel, distance }: {
   offer: BuyerOfferPage;
   inert?: boolean;
+  trackActions?: boolean;
   titleAction?: ReactNode;
   afterTitle?: ReactNode;
   footer?: ReactNode;
@@ -198,14 +212,22 @@ export function OfferDetails({ offer, inert = false, titleAction, afterTitle, fo
   distance?: OfferDistance | null;
 }) {
   const { t } = useI18n();
-  const basis = priceBasisText(offer.price.unit, offer.pack);
+  const basis = offer.price ? priceBasisText(offer.price.unit, offer.pack) : null;
+  const hasHours = Boolean(offer.location.openingHours?.days && hasAnyKnownDay(offer.location.openingHours));
   return (
     <article className={`${styles.tokens} ${styles.details}`} aria-labelledby="offer-title">
       <Gallery offer={offer} />
       <div className={styles.heading}>
         <div>
           <h2 id="offer-title" lang={offer.product.nameLocale}>{offer.product.name}</h2>
-          <div className={styles.price} data-testid="offer-price"><b>{formatAmount(offer.price.amount)} ₸</b>{basis && <>{' '}<span>{basis}</span></>}</div>
+          {offer.price ? (
+            <>
+              <div className={styles.price} data-testid="offer-price"><b>{formatAmount(offer.price.amount)} ₸</b>{basis && <>{' '}<span>{basis}</span></>}</div>
+              <WholesaleLine offer={offer} size="lg" />
+            </>
+          ) : (
+            <div data-testid="offer-price"><WholesaleLine offer={offer} size="lg" /></div>
+          )}
         </div>
         {titleAction}
       </div>
@@ -227,14 +249,26 @@ export function OfferDetails({ offer, inert = false, titleAction, afterTitle, fo
             <p className={styles.caption}>{t('offer.sellerRole')}</p>
           </div>
         </div>
-        <div>
-          <OpeningStatusLine hours={offer.location.openingHours} />
-          {scheduleLabel ? (
-            <details data-testid="preview-schedule">
-              <summary className="act" style={{ minHeight: 44 }}>{scheduleLabel}</summary>
-              <OpeningSchedule hours={offer.location.openingHours} />
-            </details>
-          ) : <OpeningSchedule hours={offer.location.openingHours} />}
+        <div className={styles.hoursGroup} data-testid="offer-hours-group">
+          <div className={styles.kv} data-testid="offer-hours-status-row">
+            <SearchIcon name="clock" />
+            <div>
+              <OpeningStatusLine hours={offer.location.openingHours} variant="offer" />
+            </div>
+          </div>
+          {hasHours && (
+            <div className={styles.kv} data-testid="offer-hours-schedule-row">
+              <SearchIcon name="calendar" />
+              <div>
+                {scheduleLabel ? (
+                  <details className={styles.scheduleDisclosure} data-testid="preview-schedule">
+                    <summary className={`act ${styles.scheduleSummary}`}>{scheduleLabel}</summary>
+                    <OpeningSchedule hours={offer.location.openingHours} variant="offer" />
+                  </details>
+                ) : <OpeningSchedule hours={offer.location.openingHours} variant="offer" />}
+              </div>
+            </div>
+          )}
         </div>
       </div>
       <div style={{ display: 'contents', ...(inert ? { opacity: 0.55 } : {}) }} inert={inert || undefined} aria-disabled={inert || undefined} data-testid={inert ? 'offer-actions-inert' : undefined}>
@@ -243,7 +277,7 @@ export function OfferDetails({ offer, inert = false, titleAction, afterTitle, fo
             <Contacts offer={offer} />
             <OfferRoute offer={offer} className={styles.inertRoute} />
           </div>
-        ) : <Contacts offer={offer} />}
+        ) : <Contacts offer={offer} track={trackActions} />}
       </div>
       <SellerComment
         key={`${offer.sellerCommentTranslation?.status ?? 'original'}:${offer.sellerCommentTranslation?.status === 'translated' ? offer.sellerCommentTranslation.locale : ''}`}
