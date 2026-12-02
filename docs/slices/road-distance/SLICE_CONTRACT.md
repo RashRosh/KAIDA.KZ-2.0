@@ -32,3 +32,15 @@
 5. Записать задержку полного API на нескольких точках и параллельных запросах, память OSRM при работе и пик памяти при сборке графа.
 
 Закрытие проходит после targeted tests, полной регрессии, CI ветки, ручной приёмки владельцем продукта, аудита diff, слияния, CI `main` и аннотированного тега.
+
+## Закрытие (2026-12-02)
+
+- **Статус:** `CLOSED` (`v0.0.109-road-distance-osrm`).
+- **PR / коммиты:** PR #230 (`slice/road-distance-osrm`), финальный head `7daa32332005c3fb9223dc2102c98ddd4110227e` (после merge `main` `054989e` и разрешения 5 UI-конфликтов), слияние в `main` — `3703901d1f1cee192f59729e1e094e325461b0ac`.
+- **Проверки:**
+  - Branch CI (`KAIDA verify`): `46934982493` PASS.
+  - KAIDA Controller diff & conflict audit: `PASS`.
+  - Приёмка PO: `PASS` («ок», 2026-12-02).
+  - Merged-main CI на `3703901`: `KAIDA verify` `46936553807` PASS, `CodeQL` `46936553873` PASS.
+  - Аннотированный тег: `v0.0.109-road-distance-osrm` на `3703901`.
+- **Границы:** opt-in (`ROAD_DISTANCE_ENABLED=0` по умолчанию), без миграций БД и без правок `src/app/seller/kaida.css`.
