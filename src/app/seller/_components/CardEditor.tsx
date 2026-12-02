@@ -676,31 +676,31 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
     return (
       <Phone>
         <Bar title="Цены по точкам" onBack={() => setView('form')} backLabel="Назад к карточке" />
-        <main className="body" style={{ gap: 12 }}>
-          <div className="card p16" style={{ gap: 6, background: 'var(--sunken)', border: 0 }}>
-            <div className="ov">Общие для всех точек</div>
-            <div className="ts">{values.title.trim() || '—'}</div>
-            <div><span className="pr">{commonPriceText}</span> <span className="c2">{unitLabel(values.unit.code, values.unit.custom) ? `/ ${unitLabel(values.unit.code, values.unit.custom)}` : ''}</span></div>
-            <p className="c">{[photos.length > 0 ? `${photos.length} фото` : 'без фото', values.comment.trim() ? 'комментарий' : 'без комментария'].join(' · ')}</p>
+        <main className={`body ${frame.list}`}>
+          <div className={frame.pricesSummary}>
+            <div className={frame.sourceSectionLabel}>Общие для всех точек</div>
+            <div className={frame.sourceTitle}>{values.title.trim() || '—'}</div>
+            <div className={frame.price}>{commonPriceText}{unitLabel(values.unit.code, values.unit.custom) ? <small> / {unitLabel(values.unit.code, values.unit.custom)}</small> : null}</div>
+            <p className={frame.cap}>{[photos.length > 0 ? `${photos.length} фото` : 'без фото', values.comment.trim() ? 'комментарий' : 'без комментария'].join(' · ')}</p>
           </div>
           {selectedPoints.map(([locationId, point]) => {
             const location = locations.find((item) => item.id === locationId);
             if (!location) return null;
             const own = point.ownPrice !== null;
             return (
-              <button key={locationId} type="button" className={`card${own ? ' hl' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onClick={() => setView({ pricePoint: locationId })}>
-                <Ic name="pin" className={own ? 'pt' : 'c2'} />
-                <div style={{ flex: 1 }}>
-                  <div className="ts">{location.name}</div>
+              <button key={locationId} type="button" className={`${frame.editorCard}${own ? ` ${frame.editorCardHighlight}` : ''}`} style={{ position: 'relative', paddingRight: 36 }} onClick={() => setView({ pricePoint: locationId })}>
+                <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+                <div className={frame.sourceBody}>
+                  <div className={frame.sourceTitle}>{location.name}</div>
                   {own
-                    ? <p className="c c2"><span className="bd bd-p" style={{ height: 20, verticalAlign: 1 }}>Своё</span> Цена <b className="num" style={{ color: 'var(--ink)' }}>{price(normalizeAmount(point.ownPrice ?? ''))}</b>{unitLabel(values.unit.code, values.unit.custom) ? ` / ${unitLabel(values.unit.code, values.unit.custom)}` : ''}</p>
-                    : <p className="c">Как у всех</p>}
+                    ? <p className={frame.cap}><span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}>Своё</span> Цена <b className="num" style={{ color: 'var(--ink)' }}>{price(normalizeAmount(point.ownPrice ?? ''))}</b>{unitLabel(values.unit.code, values.unit.custom) ? ` / ${unitLabel(values.unit.code, values.unit.custom)}` : ''}</p>
+                    : <p className={frame.cap}>Как у всех</p>}
                 </div>
-                <Ic name="right" className="c2" />
+                <span className={frame.chev} style={{ right: 12 }} aria-hidden="true"><SellerIcon name="right" /></span>
               </button>
             );
           })}
-          <p className="c c2"><Ic name="layers" className="xs" style={{ verticalAlign: -3 }} /> {t(pluralKey('card.willCreate', selectedPoints.length), { count: selectedPoints.length })}</p>
+          <p className={frame.cap}><Ic name="layers" className="xs" style={{ verticalAlign: -3 }} /> {t(pluralKey('card.willCreate', selectedPoints.length), { count: selectedPoints.length })}</p>
         </main>
         <div className="foot"><button type="button" className="btn btn-p lg w" onClick={() => setView('form')}>Готово</button></div>
       </Phone>
@@ -733,19 +733,19 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
     return (
       <Phone>
         <Bar title={location?.name ?? ''} onBack={() => setView('prices')} />
-        <main className="body" style={{ gap: 18 }}>
+        <main className={`body ${frame.formBody}`}>
           <div className="fld"><div className="fl">Название товара</div><div className="inp dis">{values.title.trim() || '—'}</div><span className="hint">Название общее для всех точек. Другой товар — отдельная карточка.</span></div>
           <div className="fld">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><label htmlFor={`${ids}-own`} style={{ flex: 1 }}>Цена</label>{point?.ownPrice !== null && <span className="bd bd-p">Своё значение</span>}</div>
+            <div className={frame.fieldHead}><label htmlFor={`${ids}-own`}>Цена</label>{point?.ownPrice !== null && <span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}>Своё значение</span>}</div>
             <div className="inp num"><input id={`${ids}-own`} value={point?.ownPrice ?? values.amount} inputMode="decimal" autoFocus
               onChange={(event) => setOwn(acceptAmountInput(point?.ownPrice ?? values.amount, event.target.value))} aria-invalid={errors.ownPrice && point?.ownPrice !== null ? true : undefined} /><span className="c2">₸</span></div>
             {point?.ownPrice !== null && (
-              <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setOwn(null)}><Ic name="history" className="sm" />Вернуть общее значение · {commonPriceText}</button>
+              <button type="button" className={`btn btn-g sm ${frame.inlineActionBtn}`} onClick={() => setOwn(null)}><Ic name="history" className="sm" />Вернуть общее значение · {commonPriceText}</button>
             )}
           </div>
-          <div className="fld"><div style={{ display: 'flex', alignItems: 'center' }}><div className="fl" style={{ flex: 1 }}>Цена за</div><span className="c">Общее</span></div><div className="inp dis">{unitLabel(values.unit.code, values.unit.custom) || '—'}</div></div>
-          <div className="fld"><div style={{ display: 'flex', alignItems: 'center' }}><div className="fl" style={{ flex: 1 }}>Фото</div><span className="c">Общее · {photos.length} фото</span></div></div>
-          <div className="fld"><div style={{ display: 'flex', alignItems: 'center' }}><div className="fl" style={{ flex: 1 }}>Комментарий</div><span className="c">Общее</span></div><div className="inp ta dis">{values.comment.trim() || '—'}</div></div>
+          <div className="fld"><div className={frame.fieldHead}><div className="fl">Цена за</div><span className={frame.cap}>Общее</span></div><div className="inp dis">{unitLabel(values.unit.code, values.unit.custom) || '—'}</div></div>
+          <div className="fld"><div className={frame.fieldHead}><div className="fl">Фото</div><span className={frame.cap}>Общее · {photos.length} фото</span></div></div>
+          <div className="fld"><div className={frame.fieldHead}><div className="fl">Комментарий</div><span className={frame.cap}>Общее</span></div><div className="inp ta dis">{values.comment.trim() || '—'}</div></div>
         </main>
         <div className="foot"><button type="button" className="btn btn-p lg w" onClick={() => {
           if (point?.ownPrice !== null && normalizeAmount(point?.ownPrice ?? '') === commonAmount) setOwn(null);
@@ -775,56 +775,56 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
       <Bar title={title} onBack={requestClose} backDisabled={busy === 'send'} backLabel={busy === 'send' ? 'Назад недоступно во время отправки' : 'Назад'} />
       <main className={`body ${frame.formBody}`} style={{ opacity: busy === 'send' ? 0.55 : 1 }} aria-busy={busy === 'send'}>
         {failure && failure !== 'noChanges' && (
-          <div className="banner err" role="alert" style={{ padding: '12px 14px', borderRadius: 14, gap: 8 }}>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <Ic name="alert" className="dn" />
-              <div style={{ flex: 1 }}>
-                <div className="ts">{failure === 'conflict' ? t('card.changedElsewhere') : failure === 'draft' ? t('card.draftError') : t('card.sendError')}</div>
-                {failure === 'send' && <p className="c c2">{t('card.sendErrorText')}</p>}
+          <div className={`${frame.notice} ${frame.noticeErr} ${frame.task}`} role="alert">
+            <div>
+              <SellerIcon name="alert" size={20} />
+              <div className={frame.taskText}>
+                <b>{failure === 'conflict' ? t('card.changedElsewhere') : failure === 'draft' ? t('card.draftError') : t('card.sendError')}</b>
+                {failure === 'send' && <p>{t('card.sendErrorText')}</p>}
               </div>
             </div>
             {failure === 'conflict' && (
-              <button type="button" className="btn btn-o sm" style={{ alignSelf: 'flex-start' }} onClick={() => onReload(values, currentPhotoIds)}><Ic name="refresh" className="sm" />{t('card.reload')}</button>
+              <button type="button" className="btn btn-o sm" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => onReload(values, currentPhotoIds)}><SellerIcon name="refresh" size={18} />{t('card.reload')}</button>
             )}
           </div>
         )}
         {failure === 'noChanges' && (
-          <div className="banner gray" role="alert" style={{ padding: 12, borderRadius: 14, flexDirection: 'row', gap: 10 }}><Ic name="info" className="c2" /><p className="c c2" style={{ flex: 1 }}>{t('card.noChanges')}</p></div>
+          <div className={frame.sourceNotice} role="alert"><SellerIcon name="alert" size={18} /><p>{t('card.noChanges')}</p></div>
         )}
         {attempted && errorCount > 0 && (
-          <div className="banner err" role="alert" style={{ padding: 12, borderRadius: 14, flexDirection: 'row', gap: 10 }}>
-            <Ic name="alert" className="dn" />
-            <div style={{ flex: 1 }}><div className="ts">{t(pluralKey('card.summary', errorCount), { count: errorCount })}</div><p className="c c2">{t('card.summaryHint')}</p></div>
+          <div className={`${frame.notice} ${frame.noticeErr}`} role="alert">
+            <SellerIcon name="alert" size={20} />
+            <div className={frame.taskText}><b>{t(pluralKey('card.summary', errorCount), { count: errorCount })}</b><p>{t('card.summaryHint')}</p></div>
           </div>
         )}
 
         {pointOffer && lead ? (
           <>
-            <div className="banner soft" style={{ padding: '12px 14px', borderRadius: 14, flexDirection: 'row', gap: 10 }}>
-              <Ic name="pin" className="pt" />
-              <p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{t('card.pointOnly', { name: pointName(pointOffer.location.id, pointOffer.location.name), count: cardOffers.length - 1 })}</p>
+            <div className={frame.pointNotice}>
+              <SellerIcon name="pin" size={20} />
+              <p className={frame.pointNoticeText}>{t('card.pointOnly', { name: pointName(pointOffer.location.id, pointOffer.location.name), count: cardOffers.length - 1 })}</p>
               <PointEditLabel label={editLabel(pointOffer.location.id, pointOffer.location.name)} focusKey={`point-only:${pointOffer.location.id}`} onClick={() => editPoint(pointOffer.location.id, `point-only:${pointOffer.location.id}`)} disabled={disabled} />
             </div>
             <div className="fld"><div className="fl">Название товара</div><div className="inp dis">{lead.product.name}{lead.packLabel ? ` · ${lead.packLabel}` : ''}</div><span className="hint">Название общее для всех точек</span></div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+            <div className={frame.priceGrid}>
               <div className="fld">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><label htmlFor={`${ids}-price`} style={{ flex: 1 }}>{t('card.price')}</label></div>
+                <div className={frame.fieldHead}><label htmlFor={`${ids}-price`}>{t('card.price')}</label></div>
                 <div className={`inp num${errors.price ? ' er' : ''}`}>
                   <input id={`${ids}-price`} value={values.amount} onChange={(event) => update({ amount: acceptAmountInput(values.amount, event.target.value) })} inputMode="decimal" autoComplete="off"
                     aria-invalid={errors.price ? true : undefined} aria-describedby={[err('price'), `${ids}-price-previous`].filter(Boolean).join(' ')} disabled={disabled} />
                   <span className="c2">₸</span>
                 </div>
-                {pointOffer.priceOwn && <span className="bd bd-p">Своя цена</span>}
+                {pointOffer.priceOwn && <span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}>Своя цена</span>}
                 {pointOffer.price && <span className="hint" id={`${ids}-price-previous`}>{t('card.pricePrevious', { price: price(pointOffer.price.amount) })}</span>}
                 {errors.price && <ErrorLine id={err('price')}>{t(errors.price)}</ErrorLine>}
               </div>
-              <div className="fld"><div className="fl">Цена за</div><div className="inp dis"><span style={{ flex: 1 }}>{lead.price?.unit ?? '—'}</span><Ic name="down" className="c2" /></div></div>
+              <div className="fld"><div className="fl">Цена за</div><div className="inp dis"><span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{lead.price?.unit ?? '—'}</span><Ic name="down" className="c2" /></div></div>
             </div>
             {values.wholesale && (
               <div className="fld"><div className="fl">{t('wholesale.title')}</div><div className="inp dis" style={{ height: 'auto', padding: '10px 14px' }}><WholesaleLine offer={wholesaleShown(values.wholesale)} size="md" /></div></div>
             )}
             {pointOffer.priceOwn && common && (
-              <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => void send(true)} disabled={disabled}>
+              <button type="button" className={`btn btn-g sm ${frame.inlineActionBtn}`} onClick={() => void send(true)} disabled={disabled}>
                 <Ic name="history" className="sm" />{t('card.resetPrice', { price: price(common) })}
               </button>
             )}
@@ -1034,24 +1034,24 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
             )}
 
             {mode.kind === 'edit' && (
-              <section className="card p16" style={{ gap: 6 }} id={`${ids}-points`} tabIndex={-1}>
-                <div className="ts">{cardOffers.length > 1 && !values.wholesaleOnly ? t('card.alsoChange') : t('card.points')}</div>
+              <section className={frame.editPointsCard} id={`${ids}-points`} tabIndex={-1}>
+                <div className={frame.sourceTitle}>{cardOffers.length > 1 && !values.wholesaleOnly ? t('card.alsoChange') : t('card.points')}</div>
                 {cardOffers.map((offer) => {
                   const checked = values.wholesaleOnly ? true : (values.applyPrice[offer.id] ?? true);
                   const now = offer.price?.amount ?? null;
                   const changing = !values.wholesaleOnly && checked && now && commonAmount && Number(now) !== Number(commonAmount);
                   const wsAmount = values.wholesale ? normalizeAmount(values.wholesale.amount) : offer.wholesale?.amount ?? '';
                   return (
-                    <label key={offer.id} className="li" style={{ minHeight: 48, cursor: cardOffers.length > 1 && !values.wholesaleOnly ? 'pointer' : 'default' }}>
+                    <label key={offer.id} className={frame.editPointRow} style={{ cursor: cardOffers.length > 1 && !values.wholesaleOnly ? 'pointer' : 'default' }}>
                       <Check checked={checked} onChange={(next) => update({ applyPrice: { ...values.applyPrice, [offer.id]: next } })} label={pointName(offer.location.id, offer.location.name)} disabled={disabled || cardOffers.length === 1 || values.wholesaleOnly} />
-                      <div className="mid">
-                        <div className="ts">{pointName(offer.location.id, offer.location.name)}</div>
+                      <div className={frame.editPointMain}>
+                        <div className={frame.sourceTitle}>{pointName(offer.location.id, offer.location.name)}</div>
                         {values.wholesaleOnly ? (
-                          <p className="c num">{wsAmount ? `${price(wsAmount)} · ${t('offer.wholesaleTag')}` : t('wholesale.only')}</p>
+                          <p className={`${frame.cap} num`}>{wsAmount ? `${price(wsAmount)} · ${t('offer.wholesaleTag')}` : t('wholesale.only')}</p>
                         ) : !checked && offer.priceOwn ? (
-                          <p className="c num"><span className="bd bd-p" style={{ height: 20 }}>{t('card.ownPriceKept', { price: price(now) })}</span> не меняется</p>
+                          <p className={`${frame.cap} num`}><span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}>{t('card.ownPriceKept', { price: price(now) })}</span> не меняется</p>
                         ) : (
-                          <p className="c num">{changing ? `${formatAmount(now!)} → ${price(commonAmount)}` : now ? price(now) : (commonAmount ? price(commonAmount) : t('wholesale.only'))}</p>
+                          <p className={`${frame.cap} num`}>{changing ? `${formatAmount(now!)} → ${price(commonAmount)}` : now ? price(now) : (commonAmount ? price(commonAmount) : t('wholesale.only'))}</p>
                         )}
                       </div>
                       <PointEditLabel label={editLabel(offer.location.id, offer.location.name)} focusKey={`offer:${offer.id}`} onClick={() => editPoint(offer.location.id, `offer:${offer.id}`)} disabled={disabled} />
@@ -1060,18 +1060,18 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
                 })}
                 {available.length > 0 && (
                   <>
-                    <div className="ov" style={{ marginTop: 8 }}>{t('card.addToPoints')}</div>
+                    <div className={frame.sourceSectionLabel} style={{ marginTop: 8 }}>{t('card.addToPoints')}</div>
                     {available.map((location) => (
-                      <label key={location.id} className="li" style={{ minHeight: 48, cursor: 'pointer' }}>
+                      <label key={location.id} className={frame.editPointRow} style={{ cursor: 'pointer' }}>
                         <Check checked={values.points[location.id]?.selected ?? false} onChange={(next) => togglePoint(location.id, next)} label={location.name} disabled={disabled} />
-                        <div className="mid"><div className="ts">{location.name}</div><p className="c">{location.addressText}</p></div>
+                        <div className={frame.editPointMain}><div className={frame.sourceTitle}>{location.name}</div><p className={frame.cap}>{location.addressText}</p></div>
                         <PointEditLabel label={t('points.editNamed', { name: location.name })} focusKey={`location:${location.id}`} onClick={() => editPoint(location.id, `location:${location.id}`)} disabled={disabled} />
                       </label>
                     ))}
                   </>
                 )}
                 {errors.points && <ErrorLine>{t(errors.points)}</ErrorLine>}
-                <p className="c c2">
+                <p className={frame.cap}>
                   {t(pluralKey('card.willChange', willChange), { count: willChange })}
                   {willCreate > 0 && <> · {t(pluralKey('card.willCreate', willCreate), { count: willCreate })}</>}
                 </p>
