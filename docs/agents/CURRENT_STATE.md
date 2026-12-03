@@ -35,7 +35,7 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
   5. ~~CJM 24.11 #3 + Issue #227 — Единый список «Сохранённое»~~ — **CLOSED (`v0.0.102-saved-list-and-tracking-consent`)**.
   6. ~~Seller design migration (PO order 2026-11-29): E1 (`v0.0.100`) → E2 (`v0.0.103`) → E4 (`v0.0.104`) → E5 (`v0.0.105`) → E6 (`v0.0.106`) → E7 (`v0.0.107`) → E8 (`v0.0.108`)~~ — **CLOSED (complete)**. Unstyled favourites error rows in `SearchScreen.tsx` lines 553–555 stay a buyer item outside this migration.
   7. ~~OSRM road distance pilot (PR #230)~~ — **CLOSED (`v0.0.109-road-distance-osrm`)**.
-- **Next action:** await PO selection of the next priority item from `docs/product/EXECUTION_PLAN.md`.
+- **Next action:** await PO selection of the next seller-value slice (per PO 2026-12-03 3-stage sequence in `docs/product/EXECUTION_PLAN.md` §5.2 & §7: seller AI input first using `offer_drafts` JSONB without bloating `seller_change_items` → pre-pilot `O-PERF-SEARCH-GEO` / `O-PERF-PHOTOS` / `O-PERF-I18N` → Demand on live pilot data; `O-CARDS-NORM` deferred).
 
 ## Local constraints
 
