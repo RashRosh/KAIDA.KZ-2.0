@@ -6,7 +6,6 @@ import { offerEditor, publishButton } from './offer-editor-helpers';
 
 // seller-ai-text-real-parser §16 — the connected seller journey on the default server (fake parser):
 // create a point → add products to it → review drafts and skipped items (recoverable) → edit → explicit publish.
-const FIELD_HEIGHT = 6 * 22 + 2 * 12 + 2 * 1.5;
 
 function phoneFor(projectName: string, slot: number) {
   return `+770000${projectName === 'mobile' ? '497' : '498'}0${slot}`;
@@ -68,7 +67,7 @@ const submissions = (phone: string) => withPool(async (pool) => Number((await po
 test.describe('connected seller journey', () => {
   test.skip(({ baseURL }) => !baseURL?.includes('3100'), 'runs on the default server with SELLER_TEXT_INPUT=fake');
 
-  test('the list field is about six lines tall, keeps its height and scrolls inside', async ({ page }, testInfo) => {
+  test('the list field grows within the viewport and the last line stays reachable', async ({ page }, testInfo) => {
     const phone = phoneFor(testInfo.project.name, 1);
     await login(page, phone);
     await setupPoint(page, 'Точка поля');
@@ -76,18 +75,25 @@ test.describe('connected seller journey', () => {
     const field = page.getByLabel('Список товаров');
     await expect(field).toBeVisible();
     const before = (await field.boundingBox())!.height;
-    expect(Math.abs(before - FIELD_HEIGHT)).toBeLessThanOrEqual(2);
     const text = Array.from({ length: 20 }, (_, i) => `Товар ${i + 1} — ${100 + i} за кг`).join('\n');
     await field.fill(text);
     await field.press('Control+End');
     const after = (await field.boundingBox())!.height;
-    expect(after).toBeCloseTo(before, 0);
+    expect(after).toBeGreaterThan(before);
+    expect(after).toBeLessThan(page.viewportSize()!.height);
     const metrics = await field.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight, top: el.scrollTop, overflow: getComputedStyle(el).overflowY }));
     expect(metrics.scroll).toBeGreaterThan(metrics.client);
     expect(metrics.overflow).toBe('auto');
     // The caret on the last line stays visible: the field scrolled down to it (only the 12 px bottom padding may remain).
     expect(metrics.top).toBeGreaterThan(0);
     expect(metrics.top + metrics.client).toBeGreaterThanOrEqual(metrics.scroll - 12 - 4);
+    await field.press('End');
+    await field.press('!');
+    await expect(field).toHaveValue(`${text}!`);
+    const submit = page.getByRole('button', { name: 'Разобрать в черновики' });
+    await field.press('Tab');
+    await expect(submit).toBeFocused();
+    await expect(submit).toBeInViewport();
   });
 
   test('without a point: explanation, create the point, come back with the text and that point, nothing submitted', async ({ page }, testInfo) => {

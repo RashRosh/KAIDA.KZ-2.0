@@ -14,6 +14,7 @@ import frame from '../_kaida/seller-screen.module.css';
 import { missingDraftFields } from './card-model';
 import { availabilitySummary, SellerTextAvailability } from './SellerTextAvailability';
 import { SellerTextHeld } from './SellerTextHeld';
+import styles from './text-input.module.css';
 
 const REVIEW_STORAGE_PREFIX = 'kaida:text-input-review:';
 
@@ -142,9 +143,10 @@ export function SellerTextInputReviewScreen() {
     <Phone>
       {back}
       <main className={`body ${frame.list}`} data-testid="text-input-review">
+        {submission.drafts.length > 0 && <p className={styles.reviewHint}>{t('textInput.checkDrafts')}</p>}
         {rawText ? (
           <>
-            <p className="c c2" style={{ whiteSpace: 'pre-wrap' }} data-testid="text-review-raw">{rawText}</p>
+            <div className={`c c2 ${styles.rawText}`} role="region" aria-label={t('textInput.label')} tabIndex={0} data-testid="text-review-raw">{rawText}</div>
             {submission.parser === 'real' && (
               <p className="c" role="note" data-testid="text-input-reminder">{t('textInput.reminder')}</p>
             )}
@@ -187,13 +189,13 @@ export function SellerTextInputReviewScreen() {
                 <Thumb photoUrl={null} />
                 <div className={frame.sourceBody} style={{ textAlign: 'left' }}>
                   <div className={`ts ${frame.sourceTitle}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
-                  {price && <p className={frame.cap}><b className="num">{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
-                  {missing.length > 0 && <p className={frame.cap}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
+                  {price && <p className={frame.cap}><b className={`num ${styles.emphasis}`}>{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
+                  {missing.length > 0 && <p className={styles.draftProblem}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
                 </div>
                 <span className="i-right" aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--ink2)' }}><SellerIcon name="right" /></span>
               </button>
               {choices && <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`} style={{ alignSelf: 'flex-start' }} data-testid="text-price-unready"><Ic name="alert" />{t('duplicates.unready')}</span>}
-              {uncertain && <p className="c" role="status" data-testid="text-uncertain-notice">{uncertain.message}</p>}
+              {uncertain && <p className={styles.draftProblem} role="status" data-testid="text-uncertain-notice">{uncertain.message}</p>}
               {choices && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="text-price-choices">
                   <p className="c" style={{ color: 'var(--ink)' }}>{t('duplicates.choosePrice')}</p>
