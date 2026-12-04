@@ -27,15 +27,9 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
 
 ## Current task & next action
 
-- **Current task:** PO-delegated priority queue (2026-11-27 / 2026-12-02) — **ALL 7 ITEMS CLOSED**:
-  1. ~~B08 Opening Hours Sub-Block (Issue #226)~~ — **CLOSED (`v0.0.97-b08-opening-hours`)**.
-  2. ~~CJM 24.11 #2 «Исход визита» slice 1~~ — **CLOSED (`v0.0.98-visit-outcome`)**. Follow-ups outside it: rating (P1-18), reminder, buyer photo upload (separate slice, PO 29.11); before real users a separate PO decision on abuse protection and retention (cookie-only quota can be reset).
-  3. ~~Buyer action events (route/contact taps)~~ — **CLOSED (`v0.0.99-buyer-action-events`)**.
-  4. ~~CJM 24.11 #4 — «Минимальный сигнал отдачи продавцу» (P2-18)~~ — **CLOSED (`v0.0.101-seller-feedback-summary`)**.
-  5. ~~CJM 24.11 #3 + Issue #227 — Единый список «Сохранённое»~~ — **CLOSED (`v0.0.102-saved-list-and-tracking-consent`)**.
-  6. ~~Seller design migration (PO order 2026-11-29): E1 (`v0.0.100`) → E2 (`v0.0.103`) → E4 (`v0.0.104`) → E5 (`v0.0.105`) → E6 (`v0.0.106`) → E7 (`v0.0.107`) → E8 (`v0.0.108`)~~ — **CLOSED (complete)**. Unstyled favourites error rows in `SearchScreen.tsx` lines 553–555 stay a buyer item outside this migration.
-  7. ~~OSRM road distance pilot (PR #230)~~ — **CLOSED (`v0.0.109-road-distance-osrm`)**.
-- **Next action:** await PO selection of the next seller-value slice (per PO 2026-12-03 3-stage sequence in `docs/product/EXECUTION_PLAN.md` §5.2 & §7: seller AI input first using `offer_drafts` JSONB without bloating `seller_change_items` → pre-pilot `O-PERF-SEARCH-GEO` / `O-PERF-PHOTOS` / `O-PERF-I18N` → Demand on live pilot data; `O-CARDS-NORM` deferred).
+- **Current task:** seller text input feedback, approved by PO on 2026-12-04. Branch `slice/seller-text-input-feedback` from `0804d96`. [Contract](../slices/seller-text-input-feedback/SLICE_CONTRACT.md).
+- **Last completed:** implemented the scoped input and review states. The approved field growth changes §16.1 height only. Local lint, production build and targeted Playwright pass (18 passed, 2 desktop-only skips of the mobile E8 suite). Screenshots checked at 360 px and 320 px + 200%. The local browser test checks unchanged text, point and request ID on retry. Existing server idempotency stays in integration coverage.
+- **Next action:** draft PR and final-head branch CI, then PO manual acceptance on a phone and Controller diff review. The existing publication path remains explicit. No API, parser, persistence or schema change.
 
 ## Local constraints
 

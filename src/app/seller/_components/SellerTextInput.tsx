@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import type { MessageKey } from '../../../i18n/messages';
 import type { SellerTextInputResponse } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
@@ -10,14 +10,13 @@ import type { SellerView } from '../../../modules/sellers/contracts/seller.contr
 import { Bar, Ic, LoginRequired, Phone } from '../_kaida/ui';
 import frame from '../_kaida/seller-screen.module.css';
 import { clientRequestId } from '../../_components/client-request-id';
+import styles from './text-input.module.css';
 
 const REVIEW_STORAGE_PREFIX = 'kaida:text-input-review:';
 // The text being written survives errors, point creation and a reload of this tab; it never leaves the browser.
 const TEXT_STORAGE_KEY = 'kaida:text-input-text';
 // seller-ai-text-real-parser §6.2: the client waits longer than the largest server-side parser timeout (180 s).
 const CLIENT_WAIT_MS = 200_000;
-// §16: a fixed field of about six lines (16 px text, 22 px lines, 12 px padding, 1.5 px border); longer text scrolls.
-export const TEXT_FIELD_HEIGHT = 6 * 22 + 2 * 12 + 2 * 1.5;
 
 type SubmitError = 'timeout' | 'busy' | 'failed' | 'conflict' | 'network' | 'pointNotFound';
 type SellerState = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'error' } | { kind: 'ready'; seller: SellerView | null };
@@ -73,8 +72,10 @@ export function SellerTextInputScreen() {
   const [seller, setSeller] = useState<SellerState>({ kind: 'loading' });
   const [pointId, setPointId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [openingReview, openReview] = useTransition();
   const [error, setError] = useState<SubmitError | null>(null);
   const [pointRequired, setPointRequired] = useState(false);
+  const composer = useRef<HTMLElement>(null);
   // One id per submitted text and point: a retry reuses it, so the server never creates the same drafts twice.
   const requestId = useRef<string | null>(null);
 
@@ -84,6 +85,28 @@ export function SellerTextInputScreen() {
       if (stored) setText((current) => current || stored);
     }, 0);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const screen = composer.current;
+    if (!viewport || !screen) return;
+
+    function resizeToVisibleViewport() {
+      if (!viewport || !screen) return;
+      const atNormalScale = viewport.scale === 1;
+      const inset = atNormalScale ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+      screen.style.setProperty('--visible-height', atNormalScale ? `${viewport.height}px` : '100dvh');
+      screen.style.setProperty('--keyboard-inset', `${inset}px`);
+    }
+
+    resizeToVisibleViewport();
+    viewport.addEventListener('resize', resizeToVisibleViewport);
+    viewport.addEventListener('scroll', resizeToVisibleViewport);
+    return () => {
+      viewport.removeEventListener('resize', resizeToVisibleViewport);
+      viewport.removeEventListener('scroll', resizeToVisibleViewport);
+    };
   }, []);
 
   useEffect(() => {
@@ -113,6 +136,7 @@ export function SellerTextInputScreen() {
   const locations = seller.kind === 'ready' ? seller.seller?.locations ?? [] : [];
   const noPoint = seller.kind === 'ready' && locations.length === 0;
   const target = locations.find((location) => location.id === pointId) ?? null;
+  const locked = busy || openingReview;
 
   function edit(value: string) {
     setText(value);
@@ -127,7 +151,7 @@ export function SellerTextInputScreen() {
   }
 
   async function submit() {
-    if (busy || text.trim() === '' || !target) return;
+    if (locked || text.trim() === '' || !target) return;
     if (error === 'conflict') requestId.current = null;
     requestId.current ??= clientRequestId();
     setBusy(true);
@@ -149,7 +173,7 @@ export function SellerTextInputScreen() {
       const result = await response.json() as SellerTextInputResponse;
       storeTextInputReview(result);
       storeText('');
-      router.push(`/seller/text-input/review?input=${result.inputId}`);
+      openReview(() => router.push(`/seller/text-input/review?input=${result.inputId}`));
     } catch {
       setError('network');
     } finally {
@@ -162,10 +186,11 @@ export function SellerTextInputScreen() {
   }
 
   const missingPoint = noPoint || pointRequired;
+  const canRetry = error !== null && error !== 'pointNotFound';
   return (
     <Phone>
       <Bar title={t('textInput.title')} onBack={() => router.push('/seller')} />
-      <main className={`body ${frame.list}`}>
+      <main ref={composer} className={`body ${frame.list} ${styles.composer}`}>
         <p className="c c2">{t('textInput.hint')}</p>
         {missingPoint ? (
           <div className={`banner soft ${frame.confirmCard}`} role="status" data-testid="text-input-point-required">
@@ -180,36 +205,40 @@ export function SellerTextInputScreen() {
             {locations.length > 1 ? (
               <div className="fld">
                 <label htmlFor="seller-text-input-point">{t('textInput.target')}</label>
-                <select id="seller-text-input-point" className="inp" value={pointId ?? ''} onChange={(event) => choosePoint(event.target.value)} disabled={busy}>
+                <select id="seller-text-input-point" className="inp" value={pointId ?? ''} onChange={(event) => choosePoint(event.target.value)} disabled={locked}>
                   <option value="">{t('textInput.choosePoint')}</option>
                   {locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
                 </select>
               </div>
-            ) : <div className={frame.sourceSectionLabel}>{t('textInput.target')}</div>}
+            ) : <p className={styles.pointLabel}>{t('textInput.target')}</p>}
             {target && (
-              <p className="t" data-testid="text-input-target-name"><b>{target.name}</b> · {target.addressText}</p>
+            <p className="t" data-testid="text-input-target-name"><b className={styles.emphasis}>{target.name}</b> · {target.addressText}</p>
             )}
           </div>
         )}
         <div className="fld">
           <label htmlFor="seller-text-input">{t('textInput.label')}</label>
-          <textarea
-            id="seller-text-input"
-            className="inp"
-            rows={6}
-            value={text}
-            onChange={(event) => edit(event.target.value)}
-            disabled={busy}
-            placeholder={t('textInput.placeholder')}
-            style={{ height: TEXT_FIELD_HEIGHT, minHeight: TEXT_FIELD_HEIGHT, maxHeight: TEXT_FIELD_HEIGHT, padding: 12, lineHeight: '22px', overflowY: 'auto', resize: 'none' }}
-          />
+          <div className={styles.fieldSizer} data-text={text}>
+            <textarea
+              id="seller-text-input"
+              className={`inp ${styles.field}`}
+              rows={6}
+              value={text}
+              onChange={(event) => edit(event.target.value)}
+              disabled={locked}
+              placeholder={t('textInput.placeholder')}
+            />
+          </div>
         </div>
+        <p className={busy ? styles.progress : 'vh'} role="status" data-testid="text-input-progress">
+          {busy ? t('textInput.sending') : ''}
+        </p>
         {error && (
-          <div className={`banner err ${frame.notice} ${frame.noticeErr}`} role="alert" data-testid="text-input-error">
+          <div className={`${frame.notice} ${frame.noticeErr} ${styles.error}`} role="alert" data-testid="text-input-error">
             <p className="c" style={{ color: 'var(--ink)' }}>{t(ERROR_KEYS[error])}</p>
-            {error !== 'pointNotFound' && (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" className={`btn btn-o sm ${frame.hoursBtnSm}`} onClick={() => void submit()} disabled={busy}>
+            {canRetry && (
+              <div className={styles.errorActions}>
+                <button type="button" className={`btn btn-o sm ${frame.hoursBtnSm}`} onClick={() => void submit()} disabled={locked || text.trim() === '' || !target || missingPoint}>
                   {t('textInput.retry')}
                 </button>
                 <Link className={`btn btn-g sm ${frame.hoursBtnSm}`} href={target ? `/seller?new=1&at=${target.id}` : '/seller?new=1'}>{t('source.manual')}</Link>
@@ -217,9 +246,11 @@ export function SellerTextInputScreen() {
             )}
           </div>
         )}
-        <button type="button" className="btn btn-p lg w" onClick={() => void submit()} disabled={busy || text.trim() === '' || !target || missingPoint}>
-          {busy ? t('textInput.sending') : t('textInput.submit')}
-        </button>
+        {!locked && !canRetry && (
+          <button type="button" className="btn btn-p lg w" onClick={() => void submit()} disabled={text.trim() === '' || !target || missingPoint}>
+            {t('textInput.submit')}
+          </button>
+        )}
       </main>
     </Phone>
   );
