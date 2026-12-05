@@ -83,9 +83,20 @@ export async function findBuyerVisibleOfferById(
   return rows[0] ?? null;
 }
 
+// B-POINT-STOREFRONT: all currently buyer-visible offers of one exact Location (same visibility and privacy rules).
+export async function findBuyerVisibleOffersByLocationId(
+  db: Database,
+  locationId: string,
+  cutoff: Date,
+  locale: 'ru' | 'kk' = 'ru',
+  commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
+): Promise<SearchRankingCandidate[]> {
+  return findBuyerVisibleOffers(db, { locationId }, cutoff, locale, commentTranslationEnabled);
+}
+
 async function findBuyerVisibleOffers(
   db: Database,
-  filter: { productIds: string[]; words: string[] } | { offerId: string },
+  filter: { productIds: string[]; words: string[] } | { offerId: string } | { locationId: string },
   cutoff: Date,
   locale: 'ru' | 'kk',
   commentTranslationEnabled: boolean,
@@ -117,7 +128,11 @@ async function findBuyerVisibleOffers(
     .innerJoin(locations, eq(locations.id, offers.locationId))
     .leftJoin(offerCommentTranslations, currentCommentTranslationJoin(locale))
     .where(and(
-      'offerId' in filter ? eq(offers.id, filter.offerId) : productOrWords(filter),
+      'offerId' in filter
+        ? eq(offers.id, filter.offerId)
+        : 'locationId' in filter
+          ? eq(offers.locationId, filter.locationId)
+          : productOrWords(filter),
       buyerVisibleOffersPredicate(cutoff),
     ))
     .orderBy(asc(offers.id));

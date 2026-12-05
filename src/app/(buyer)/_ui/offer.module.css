@@ -76,6 +76,9 @@
 .scheduleDisclosure { margin:0; }
 .scheduleSummary { min-height:44px; display:flex; align-items:center; cursor:pointer; }
 .label { margin:0; font:500 0.875rem/1.25rem var(--sans); letter-spacing:.005em; color:var(--ink); overflow-wrap:anywhere; }
+.pointLink { display:inline-flex; align-items:center; gap:4px; min-height:44px; max-width:100%; margin:-10px 0 -8px -6px; padding:10px 6px; border-radius:10px; color:var(--primary); font:500 0.875rem/1.25rem var(--sans); letter-spacing:.005em; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+.pointLink > span { min-width:0; overflow-wrap:anywhere; }
+.pointLink > svg { flex:none; width:18px; height:18px; }
 .caption { margin:0; font:400 0.8125rem/1.125rem var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
 
 .section { display:flex; flex-direction:column; gap:8px; }
@@ -113,7 +116,7 @@
 .inertRoute { align-self:stretch; }
 /* the legacy `.kaida a` colour must not win over the source buttons */
 .tokens a.primary, .tokens a.primary:hover, .tokens button.primary { color:var(--on-primary); }
-.tokens button.link, .tokens button.inlineLink { color:var(--primary); }
+.tokens button.link, .tokens button.inlineLink, .tokens a.pointLink, .tokens a.pointLink:hover { color:var(--primary); }
 .tokens a.iconButton, .tokens a.iconButton:hover, .tokens a.lineButton, .tokens a.lineButton:hover { color:var(--ink); }
 
 /* unavailable / error (B08.ST08) */
@@ -130,7 +133,7 @@
 .errorNotice .secondary { align-self:flex-start; margin-left:34px; }
 .skeleton { display:block; border-radius:14px; background:var(--sunken); }
 
-.screen :is(.iconButton,.photoNav,.secondary,.heart,.lineButton,.link,.primary,.inlineLink,.outcomeBtn):focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.screen :is(.iconButton,.photoNav,.secondary,.heart,.lineButton,.link,.primary,.inlineLink,.outcomeBtn,.pointLink):focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
 @media (hover:hover) and (pointer:fine) {
   .iconButton:hover, .secondary:hover, .lineButton:hover, .outcomeBtn:hover { background:var(--sunken); }
   .primary:hover { background:var(--primary-hover); }
