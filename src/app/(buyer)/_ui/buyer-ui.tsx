@@ -14,6 +14,7 @@ import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
 import { OpeningStatusLine } from '../../_components/OpeningHoursLine';
 import { Ic, Phone } from '../../seller/_kaida/ui';
 import lines from './buyer-lines.module.css';
+import navStyles from './buyer-nav.module.css';
 import { SearchIcon, type SearchIconName } from './SearchIcon';
 import { WholesaleLine } from './WholesaleLine';
 
@@ -45,19 +46,21 @@ export function markNearbyIntent(event: MouseEvent<HTMLAnchorElement>) {
 // the visitor never goes through the generic-entry routing; without one it is the plain Search address.
 const subscribeToNothing = () => () => {};
 
-export function BuyerNav({ active, modern = false }: { active: BuyerSection; modern?: boolean }) {
+// buyer-nav-unify (PO 2026-12-09): one four-item navigation of the new design on every buyer screen, whether or not
+// the screen itself is migrated; its look lives in buyer-nav.module.css, not in the screen's stylesheet.
+export function BuyerNav({ active }: { active: BuyerSection }) {
   const { t } = useI18n();
   const lastSearchRaw = useSyncExternalStore(subscribeToNothing, readLastSearchRaw, () => null);
   const lastSearch = parseLastSearchState(lastSearchRaw);
   const searchHref = lastSearch ? `/?${new URLSearchParams({ q: lastSearch.query, ...(lastSearch.typed ? { typed: '1' } : {}) })}` : '/';
-  const items: { key: BuyerSection; href: string; icon: string; label: string }[] = [
+  const items: { key: BuyerSection; href: string; icon: SearchIconName; label: string }[] = [
     { key: 'search', href: searchHref, icon: 'search', label: t('nav.search') },
     { key: 'nearby', href: '/nearby', icon: 'pin', label: t('nav.nearby') },
-    ...(modern ? [{ key: 'favourites' as const, href: '/favourites', icon: 'heart', label: t('fav.title') }] : []),
-    { key: 'more', href: '/more', icon: modern ? 'more' : 'menu', label: t('buyer.more') },
+    { key: 'favourites', href: '/favourites', icon: 'heart', label: t('fav.title') },
+    { key: 'more', href: '/more', icon: 'more', label: t('buyer.more') },
   ];
   return (
-    <nav className="nav" aria-label={t('nav.main')}>
+    <nav className={`nav ${navStyles.nav}`} aria-label={t('nav.main')}>
       {items.map((item) => (
         <Link
           key={item.key}
@@ -66,7 +69,7 @@ export function BuyerNav({ active, modern = false }: { active: BuyerSection; mod
           aria-current={active === item.key ? 'page' : undefined}
           onClick={item.key === 'nearby' ? markNearbyIntent : undefined}
         >
-          {modern ? <span data-part="nav-pill"><SearchIcon name={item.icon as SearchIconName} /></span> : <Ic name={item.icon} />}{item.label}
+          <span data-part="nav-pill"><SearchIcon name={item.icon} /></span>{item.label}
         </Link>
       ))}
     </nav>
@@ -86,7 +89,7 @@ export function BuyerScreen({ section, top, children, overlay, className, nav = 
     <Phone>
       {top}
       {children}
-      {nav && <BuyerNav active={section} modern={Boolean(className)} />}
+      {nav && <BuyerNav active={section} />}
       {overlay}
     </Phone>
   );
