@@ -12,7 +12,7 @@ In scope: the buyer bottom navigation (items, icons, active state, its own style
 
 Out of scope: the seller cabinet navigation; which screens show or hide the bar (Offer, point storefront and seller sub-flows keep their rule); the rest of «Ещё», `/login` and `/welcome` presentation (still not migrated) apart from the PO adjustments below; the sign-in hint wording; global tokens.
 
-PO adjustments after the screenshots (2026-12-09): the First Entry headline is halved (34/38 → 17/20 px), and the Saved empty and guest states use standard line spacing (title 1.2, text 1.4 instead of 28 px and 22 px). Neither changes the rest of either screen.
+PO adjustments after the screenshots (2026-12-09): the First Entry headline is halved (34/38 → 17/20 px) and flows across the full width instead of three forced lines, and the Saved empty and guest states use standard line spacing (title 1.2, text 1.4 instead of 28 px and 22 px). Neither changes the rest of either screen.
 
 ## Closed contracts and risks
 
