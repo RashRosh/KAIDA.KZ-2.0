@@ -104,7 +104,10 @@ test('S01 shows the complaints task that opens the complaints screen', async ({ 
   await page.route('**/api/seller/me?*', (route) => route.fulfill({ json: { seller: { id: id(900), displayName: 'Айгерим К.', locations: [point] } } }));
   await page.route('**/api/seller/offers?*', (route) => route.fulfill({ json: { offers: [] } }));
   await page.route('**/api/seller/drafts', (route) => route.fulfill({ json: { drafts: [] } }));
-  await page.route('**/api/seller/feedback-summary', (route) => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/seller/feedback-summary', (route) => route.fulfill({ json: { summary: {
+    periodDays: 7, generatedAt: hours(0), trackingActive: true,
+    points: [{ locationId: point.id, locationName: point.name, routes: 4, contacts: { total: 3, phone: 2, whatsapp: 1, telegram: 0 }, matched: 2, problems: 2 }],
+  } } }));
   await page.route('**/api/seller/complaints', (route) => route.fulfill({ json: view() }));
   await page.goto('/seller');
   const task = page.getByTestId('complaints-task');

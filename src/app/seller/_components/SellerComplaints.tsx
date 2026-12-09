@@ -86,7 +86,8 @@ function ComplaintItem({ complaint, onReplied }: { complaint: SellerComplaint; o
   const status = complaint.state === 'awaiting' ? null : statusOf(complaint);
   return (
     <article className={css.item} data-testid={`complaint-${complaint.id}`}>
-      <p className={css.reason}>{t(`complaints.reason.${complaint.reason}` as MessageKey)}</p>
+      <p className={css.kicker}>{t('complaints.reasonLabel')}</p>
+      <p className={css.reason}><SellerIcon name="alert" size={16} />{t(`complaints.reason.${complaint.reason}` as MessageKey)}</p>
       <p className={css.meta}>{complaint.title}{complaint.locationName ? ` · ${complaint.locationName}` : ''} · {dateTime(complaint.at, locale)}</p>
       {status ? (
         <p className={`${css.status} ${status.tone}`}><SellerIcon name={status.icon} size={20} />{t(status.key)}</p>
