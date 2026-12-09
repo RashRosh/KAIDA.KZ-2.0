@@ -8,7 +8,7 @@
 .pointLabel {
   margin: 0;
   color: var(--ink2);
-  font: 400 .875rem/1.25rem var(--sans);
+  font: 400 .875rem/calc(1em + 6px) var(--sans);
 }
 
 .fieldSizer {
@@ -25,7 +25,7 @@
   max-height: var(--field-max-height);
   padding: 12px;
   border-width: 1px;
-  font: 400 1rem/1.375rem var(--sans);
+  font: 400 1rem/calc(1em + 6px) var(--sans);
   overflow-wrap: break-word;
   white-space: pre-wrap;
 }
@@ -58,7 +58,7 @@
   border-radius: 14px;
   background: linear-gradient(105deg, #f2eeff, #faf3fe 52%, #fcebf7) padding-box, var(--parse-gradient) border-box;
   color: var(--ink);
-  font: 500 .875rem/1.25rem var(--sans);
+  font: 500 .875rem/calc(1em + 6px) var(--sans);
 }
 
 .progress::before {
@@ -107,7 +107,7 @@
 .reviewHint {
   margin: 0;
   color: var(--ink);
-  font: 400 1rem/1.375rem var(--sans);
+  font: 400 1rem/calc(1em + 6px) var(--sans);
 }
 
 .rawText:global(.c) {
@@ -116,7 +116,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: .875rem;
-  line-height: 1.25rem;
+  line-height: calc(1em + 6px);
 }
 
 .rawText:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -126,6 +126,6 @@
 .draftProblem {
   margin: 0;
   color: var(--warning);
-  font: 500 .8125rem/1.125rem var(--sans);
+  font: 500 .8125rem/calc(1em + 5px) var(--sans);
   overflow-wrap: anywhere;
 }

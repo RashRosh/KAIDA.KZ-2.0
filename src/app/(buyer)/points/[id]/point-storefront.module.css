@@ -8,7 +8,7 @@
 
 .pointTitle {
   margin: 0;
-  font: 400 1.25rem/1.625rem var(--display);
+  font: 400 1.25rem/calc(1em + 6px) var(--display);
   letter-spacing: -.015em;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -21,7 +21,7 @@
 
 .sectionHeading {
   margin: 0;
-  font: 500 0.9375rem/1.375rem var(--sans);
+  font: 500 0.9375rem/calc(1em + 7px) var(--sans);
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
@@ -91,7 +91,7 @@
   gap: 3px;
   padding: 2px 6px 2px 4px;
   border-radius: 999px;
-  font: 500 0.75rem/1rem var(--sans);
+  font: 500 0.75rem/calc(1em + 4px) var(--sans);
   color: #fff;
   background: var(--success);
 }
@@ -162,7 +162,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font: 500 1rem/1.375rem var(--sans);
+  font: 500 1rem/calc(1em + 6px) var(--sans);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -180,14 +180,14 @@
 }
 
 .price b {
-  font: 700 1.125rem/1.375rem var(--display);
+  font: 700 1.125rem/calc(1em + 4px) var(--display);
   letter-spacing: -.01em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .price span {
-  font: 400 0.875rem/1.25rem var(--sans);
+  font: 400 0.875rem/calc(1em + 6px) var(--sans);
   color: var(--ink2);
   overflow-wrap: anywhere;
 }

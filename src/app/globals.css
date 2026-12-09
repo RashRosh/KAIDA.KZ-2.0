@@ -107,7 +107,7 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 1rem;
-  line-height: 1.5;
+  line-height: calc(1em + 8px);
 }
 
 input, button { font: inherit; }

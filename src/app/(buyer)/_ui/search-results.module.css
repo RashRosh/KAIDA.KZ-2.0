@@ -27,8 +27,8 @@
 .screen .cardText h3 { font:400 15px/20px var(--sans); margin:0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .cardText > div { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px; margin:2px 0 4px; }
 .screen .cardText :global(.pr) { font:700 22px/26px var(--display); letter-spacing:-.01em; }
-.screen .point { font:500 .875rem/1.25rem var(--sans); color:var(--ink); margin:0; overflow-wrap:anywhere; }
-.screen .address { font:400 .8125rem/1.125rem var(--sans); color:var(--ink2); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.screen .point { font:500 .875rem/calc(1em + 6px) var(--sans); color:var(--ink); margin:0; overflow-wrap:anywhere; }
+.screen .address { font:400 .8125rem/calc(1em + 5px) var(--sans); color:var(--ink2); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .screen .cardFooter, .card [data-part='actions'] { display:flex; align-items:center; flex-wrap:wrap; gap:0; padding:4px 8px 4px 6px; border-top:1px solid var(--line); }
 .screen .contact, .screen .route { position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; border-radius:14px; text-decoration:none; color:var(--ink2); transition:color 100ms var(--ease-out),background-color 100ms var(--ease-out),transform 100ms var(--ease-out); }
 .screen .route { margin-left:auto; gap:6px; padding:0 12px; border:1px solid var(--line-control); background:var(--surface); font:500 14px/20px var(--sans); color:var(--ink); }
