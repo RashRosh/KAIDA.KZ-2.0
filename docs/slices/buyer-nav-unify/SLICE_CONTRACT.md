@@ -1,6 +1,6 @@
 # Buyer navigation: one bottom bar on every buyer screen
 
-**Status:** IMPLEMENTATION, awaiting PO acceptance and KAIDA Controller. Approved by the Product Owner on 2026-12-09 («согласен» on the navigation audit recommendation). Base `96dd329`, latest checkpoint tag `v0.0.109-road-distance-osrm`.
+**Status:** CLOSED (PO 2026-12-09). Closure evidence: [Closure](#closure). Approved by the Product Owner on 2026-12-09 («согласен» on the navigation audit recommendation). Base `96dd329`, latest checkpoint tag `v0.0.109-road-distance-osrm`.
 
 ## Task and scope
 
@@ -41,3 +41,12 @@ Manual: on a phone open Search, tap «Ещё», «Сохранённое», «Р
 | Steps and basis | Author's view | Decision |
 |---|---|---|
 | [P1-09.2](../../product/CUSTOMER_JOURNEY_MAP.md#p1-09) «Открываю Избранное» and the unified «Сохранённое» list (PO 24.11.2026). On `96dd329` the list is reachable from the bar only on migrated screens and from a row in «Ещё». | **Согласен.** One permanent tab is the shortest stable entry to the saved list from any buyer screen; acceptance 1, 4, 5. | PO decision 2026-12-09 on the navigation audit; no new deviation. |
+
+## Closure
+
+- **PO acceptance (2026-12-09):** «все ок. принято» on the 2x screenshots (`360 px`, `320 px + 200%`), including the adjustments above.
+- **KAIDA Controller:** not run. PO decision 2026-12-09: purely visual slices close on green CI and PO acceptance; the Controller stays for slices with data, API or migrations.
+- **Branch CI on `e421ae7`:** `KAIDA verify` `48406346573` / `48406337918` PASS, `CodeQL` `48406346582` PASS, Dependency review PASS.
+- **Implementation and merge:** PR #271 (`slice/buyer-nav-unify`, final head `e421ae7`) merged into `main` at `bcc7110`.
+- **Merged-main CI (`bcc7110`):** `KAIDA verify` `48408816374` PASS, `CodeQL` `48408816583` PASS.
+- **Checkpoint:** annotated tag `v0.0.112-buyer-nav-unify` on `bcc7110` is to be created on the PO computer after a direct PO command.
