@@ -175,7 +175,7 @@
 }
 
 .price b {
-  font: 700 1.25rem/1.5rem var(--display);
+  font: 700 1.125rem/1.375rem var(--display);
   letter-spacing: -.01em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

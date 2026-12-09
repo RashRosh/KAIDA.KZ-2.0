@@ -205,7 +205,7 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                         </div>
                         {offer.price && (
                           <div className={styles.price}>
-                            <b className="pr">{formatAmount(offer.price.amount)} ₸</b>
+                            <b>{formatAmount(offer.price.amount)} ₸</b>
                             {basis && <> <span>{basis}</span></>}
                           </div>
                         )}
