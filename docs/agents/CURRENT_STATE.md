@@ -1,4 +1,4 @@
-# Current state — post S-ROAD-DISTANCE closure (2026-12-02)
+# Current state — post seller text input feedback closure (2026-12-09)
 
 This file is a concise handoff, not the canonical queue. Queue and decisions: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Check GitHub SHA and CI directly before acting.
 
@@ -7,6 +7,7 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
 - **Latest verified checkpoint:** annotated tag `v0.0.109-road-distance-osrm` at `3703901` (`Merge pull request #230 from RashRosh/slice/road-distance-osrm`).
 - **Merged-main CI on `3703901`:** `KAIDA verify` `46936553807` PASS, `CodeQL` `46936553873` PASS.
 - **Recently closed work:**
+  - Seller text input feedback (item 30) — CLOSED at merge `2160e08` (PR #268, final head `d8b5c42`; merged-main `KAIDA verify` `47318734426` and `CodeQL` `47318734434` PASS; growing list field, «Разбираем текст…» status, identical retry, draft review hints; no API, parser, persistence or schema change). Checkpoint `v0.0.110-seller-text-input-feedback` on `2160e08` is pending: tags are created on the PO computer after a direct PO command.
   - `S-ROAD-DISTANCE` (opt-in OSRM road distance pilot, item 29) — CLOSED at `v0.0.109-road-distance-osrm` (PR #230, final head `7daa323`, merge `3703901`; `ROAD_DISTANCE_ENABLED=0` by default, server-side OSRM Table matrix for Search & Nearby, full-list fallback to straight-line with `ru`/`kk` caption, in-tab distance handoff to Offer page, clickable Nearby distance link opening `/api/offers/[id]/route` in new tab, no DB migration, `kaida.css` unchanged).
   - Seller design migration E8 («Ещё», пакетное обновление и текстовый ввод S23–S29, item 28) — CLOSED at `v0.0.108-design-seller-more-batch-text` (PR #263, final head `4016006`, merge `80d49e4`; `SellerMore`, `PushToggle`, `SellerBatchChangeSetCreate`, `SellerTextInput`, `SellerTextInputReview`, `SellerTextAvailability`, `SellerTextHeld` on `seller-screen.module.css`; `.i-right` hook kept; `kaida.css` unchanged). **Completes the entire seller cabinet design migration (E1–E8).**
   - Seller design migration E7 (форма создания и правки торговой точки S18–S21, item 27) — CLOSED at `v0.0.107-design-seller-point-form` (PR #261, final head `5497bac`, merge `94967f5`; `SellerTradingPoints` form & geo sheets, `AddressSuggestionInput`, `PointContactsFields`, `PointContactStatus`, `OpeningHoursFields` on `seller-screen.module.css`; legacy `.banner.err`/`.banner.info p`/`p.c.c2` hooks kept; `kaida.css` unchanged).
@@ -27,9 +28,9 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
 
 ## Current task & next action
 
-- **Current task:** seller text input feedback, approved by PO on 2026-12-04. Branch `slice/seller-text-input-feedback` from `0804d96`. [Contract](../slices/seller-text-input-feedback/SLICE_CONTRACT.md).
-- **Last completed:** implemented the scoped input and review states. The approved field growth changes §16.1 height only. Local lint, production build and targeted Playwright pass (18 passed, 2 desktop-only skips of the mobile E8 suite). Screenshots checked at 360 px and 320 px + 200%. The local browser test checks unchanged text, point and request ID on retry. Existing server idempotency stays in integration coverage.
-- **Next action:** draft PR and final-head branch CI, then PO manual acceptance on a phone and Controller diff review. The existing publication path remains explicit. No API, parser, persistence or schema change.
+- **Current task:** `B-POINT-STOREFRONT` slice 1 (Issue #217), PR #266 (`slice/point-storefront`). Contract `docs/slices/point-storefront/SLICE_CONTRACT.md` exists on the branch (approved by PO 2026-12-02).
+- **Last completed:** merged `main` into the branch (`e37b9c3`), fixed the storefront card price so it scales at 320 px + 200% (`2f8eda7`), local lint, typecheck, targeted integration and E2E pass, 2x screenshots (360 px and 320 px + 200%) checked.
+- **Next action:** PO visual acceptance on the screenshots and a KAIDA Controller verdict on the final head, then merge, closure docs and the checkpoint tag on the PO command.
 
 ## Local constraints
 
