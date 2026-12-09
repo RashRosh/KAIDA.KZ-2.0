@@ -13,9 +13,16 @@ export const RATING_RULES = {
   visitSignalLookbackDays: 14,
   // Q4: the seller may reply to a complaint for this many hours before it counts.
   replyHours: 72,
-  // Q5: operator thresholds.
+  // Q5 as amended by PO 10.12 («автоправила сейчас»): from 3 counted complaints in 30 days the seller is told to check
+  // the cards; the operator sees the seller only from 5, or from 3 with the same reason by different buyers with a visit signal.
   complaintsThreshold: 3,
+  complaintsOperatorThreshold: 5,
+  complaintsSameReasonThreshold: 3,
   complaintsWindowDays: 30,
+  // An anomaly hold ends by itself after this many days: a held answer then counts only if its buyer looks real
+  // (visit signal, or verified answers to another seller); otherwise it keeps weight 0. The operator sees repeats only.
+  holdMaturityDays: 14,
+  anomalyRepeatLookbackDays: 180,
   burstThreshold: 5,
   newAccountsThreshold: 3,
   anomalyWindowHours: 24,
@@ -38,7 +45,8 @@ export type RatingAnswer = {
   excluded: boolean;
   // Held by an anomaly record that the operator has not resolved yet.
   held: boolean;
-  // For a problem: the seller reply and the operator decision on the complaint.
+  // For a problem: the complaint reason, the seller reply and the operator decision on the complaint.
+  reason?: string | null;
   reply: SellerReply | null;
   disposition: OperatorDisposition | null;
   closedAt: Date | null;
@@ -49,21 +57,23 @@ export type ComplaintState =
   | { kind: 'pending'; deadline: Date; disputed: boolean }
   // counts from this moment
   | { kind: 'counted'; since: Date }
-  // the operator kept the card after a dispute: never counts
-  | { kind: 'rejected' };
+  // the operator kept the card after a dispute, or the seller disputed a complaint without a visit signal: never counts
+  | { kind: 'rejected'; automatic: boolean };
 
 export function replyDeadline(createdAt: Date): Date {
   return new Date(createdAt.getTime() + RATING_RULES.replyHours * HOUR_MS);
 }
 
 // §3.4: «Исправил» counts at once; «Не согласен» waits for the operator; silence counts after 72 hours.
-export function complaintState(answer: Pick<RatingAnswer, 'createdAt' | 'reply' | 'disposition' | 'closedAt'>, now: Date): ComplaintState {
+export function complaintState(answer: Pick<RatingAnswer, 'createdAt' | 'reply' | 'disposition' | 'closedAt' | 'serverVisitSignal'>, now: Date): ComplaintState {
   const deadline = replyDeadline(answer.createdAt);
   if (answer.reply?.kind === 'fixed') return { kind: 'counted', since: answer.reply.at };
   if (answer.reply?.kind === 'disagree') {
+    if (answer.disposition === 'removed' || answer.disposition === 'already_removed') return { kind: 'counted', since: answer.closedAt! };
+    // PO 10.12: a dispute against a buyer without a route or contact tap does not need the operator to stay out of the rating.
+    if (!answer.serverVisitSignal) return { kind: 'rejected', automatic: true };
     if (answer.disposition === null || answer.closedAt === null) return { kind: 'pending', deadline, disputed: true };
-    if (answer.disposition === 'removed' || answer.disposition === 'already_removed') return { kind: 'counted', since: answer.closedAt };
-    return { kind: 'rejected' };
+    return { kind: 'rejected', automatic: false };
   }
   if (now.getTime() >= deadline.getTime()) return { kind: 'counted', since: deadline };
   return { kind: 'pending', deadline, disputed: false };
@@ -155,4 +165,29 @@ export function countedComplaints(answers: readonly RatingAnswer[], now: Date): 
     if (!newest || state.since.getTime() > newest.getTime()) newest = state.since;
   }
   return { count, newestSince: newest };
+}
+
+// PO 10.12: the operator sees a complaints record only from 5 counted complaints in 30 days, or from 3 counted complaints
+// with the same reason by different buyers who all have a visit signal. Below that the seller is only told to check the cards.
+export function complaintsNeedOperator(answers: readonly RatingAnswer[], now: Date): { count: number; newestSince: Date | null } | null {
+  const from = now.getTime() - RATING_RULES.complaintsWindowDays * DAY_MS;
+  const counted: { answer: RatingAnswer; since: Date }[] = [];
+  for (const answer of answers) {
+    if (answer.outcome !== 'problem' || answer.excluded || answer.held || answer.createdAt.getTime() < from) continue;
+    const state = complaintState(answer, now);
+    if (state.kind === 'counted') counted.push({ answer, since: state.since });
+  }
+  const newestSince = counted.reduce<Date | null>((m, c) => (!m || c.since > m ? c.since : m), null);
+  if (counted.length >= RATING_RULES.complaintsOperatorThreshold) return { count: counted.length, newestSince };
+  const buyersByReason = new Map<string, Set<string>>();
+  for (const { answer } of counted) {
+    if (!answer.serverVisitSignal || !answer.reason) continue;
+    const set = buyersByReason.get(answer.reason) ?? new Set<string>();
+    set.add(answer.userId);
+    buyersByReason.set(answer.reason, set);
+  }
+  for (const set of buyersByReason.values()) {
+    if (set.size >= RATING_RULES.complaintsSameReasonThreshold) return { count: counted.length, newestSince };
+  }
+  return null;
 }

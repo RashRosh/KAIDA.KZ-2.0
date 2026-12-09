@@ -55,7 +55,7 @@ function statusOf(complaint: SellerComplaint): { key: MessageKey; tone: string; 
     if (complaint.reply?.kind === 'disagree') return { key: 'complaints.disagreeCounted', tone: css.ok!, icon: 'checkCircle' };
     return { key: 'complaints.expired', tone: css.ok!, icon: 'checkCircle' };
   }
-  if (complaint.reply?.kind === 'disagree') return { key: 'complaints.disagreeRejected', tone: css.muted!, icon: 'alert' };
+  if (complaint.reply?.kind === 'disagree') return { key: complaint.autoRejected ? 'complaints.disagreeNotCounted' : 'complaints.disagreeRejected', tone: css.muted!, icon: 'alert' };
   return { key: 'complaints.notCounted', tone: css.muted!, icon: 'alert' };
 }
 
@@ -140,6 +140,7 @@ export function SellerComplaints() {
                   <RatingLine rating={view.rating} />
                   <p className={css.note}>{t('complaints.ratingNote')}</p>
                 </section>
+                {view.checkCards !== null && <div className={`${frame.notice} ${frame.noticeWarn}`} data-testid="complaints-check-cards"><SellerIcon name="alert" /><p className={css.note} style={{ color: 'var(--ink)' }}>{t('complaints.checkCards', { count: view.checkCards })}</p></div>}
                 <div className={frame.notice}><SellerIcon name="shield" /><p className={css.note} style={{ color: 'var(--ink)' }}>{t('complaints.privacy')}</p></div>
                 {view.complaints.length === 0 ? (
                   <div className={frame.empty}>
@@ -167,7 +168,7 @@ export function ComplaintsTask({ enabled }: { enabled: boolean }) {
   const { state } = useComplaints(enabled);
   if (!enabled || state.kind !== 'ready' || state.view.awaitingCount === 0) return null;
   return (
-    <div className={`${frame.notice} ${frame.noticeWarn} ${frame.task}`} data-testid="complaints-task">
+    <div className={`${frame.notice} ${frame.noticeWarn} ${frame.task} ${css.taskCard}`} data-testid="complaints-task">
       <div>
         <SellerIcon name="alert" />
         <div className={frame.taskText}>
@@ -175,7 +176,9 @@ export function ComplaintsTask({ enabled }: { enabled: boolean }) {
           <p className={css.taskLine}>{t('complaints.taskCount', { count: state.view.awaitingCount })}</p>
         </div>
       </div>
-      <Link className="btn btn-p lg w" href="/seller/complaints" data-testid="complaints-task-open">{t('complaints.taskAction')}</Link>
+      <Link className={css.taskOpen} href="/seller/complaints" aria-label={t('complaints.taskAction')} data-testid="complaints-task-open">
+        <SellerIcon name="right" />
+      </Link>
     </div>
   );
 }

@@ -42,8 +42,9 @@ test('verified buyer draft survives Back; operator disposition keeps buyer text 
     await op.goto('/operator/reports');await op.getByRole('article').filter({hasText:'Абрикосы отчётэ2е'}).getByRole('button',{name:'Рассмотреть'}).click();
     await expect(op.getByTestId('report-unverified-badge')).toHaveCount(0);
     await expect(op.getByRole('region',{name:'Сообщение покупателя'})).toContainText(privateText);
-    await expect(op.getByRole('region',{name:'При отправке'})).toContainText('1 200');await expect(op.getByRole('region',{name:'Сейчас'})).toContainText('1 200');
-    await op.getByRole('button',{name:'Снять карточку',exact:true}).click();await op.getByRole('radio',{name:'Другое',exact:true}).check();
+    // Unchanged card: one «Карточка» block instead of «При отправке» / «Сейчас».
+    await expect(op.getByRole('region',{name:'Карточка'})).toContainText('1 200');await expect(op.getByRole('region',{name:'Карточка'})).toContainText('не менялась после жалобы');
+    await op.getByRole('radio',{name:/^Снять карточку/}).check();await op.getByRole('radio',{name:'Другое',exact:true}).check();
     await op.getByLabel('Отдельный комментарий продавцу · необязательно').fill('Исправьте описание товара.');
     await op.getByRole('button',{name:'Снять карточку и закрыть жалобу'}).click();await expect(op.getByRole('region',{name:'Исторический итог'})).toContainText('Карточка снята');
     await page.goto(`/offers/${offerId}`);await expect(page.getByText('Предложение недоступно',{exact:true})).toBeVisible();
@@ -55,7 +56,7 @@ test('verified buyer draft survives Back; operator disposition keeps buyer text 
     }finally{await sellerBrowser.close();}
     await op.getByRole('link',{name:'Открыть текущую карточку'}).click();await op.getByRole('button',{name:'Вернуть на витрину',exact:true}).click();
     await op.goto('/operator/reports');await op.getByRole('button',{name:'Закрытые',exact:true}).click();await op.getByRole('article').filter({hasText:'Абрикосы отчётэ2е'}).getByRole('button',{name:'Рассмотреть'}).click();
-    await expect(op.getByRole('region',{name:'Исторический итог'})).toContainText('Карточка снята');await expect(op.getByRole('region',{name:'Сейчас'})).toContainText('На витрине');await expect(op.getByRole('region',{name:'Сейчас'})).toContainText('Позднее возвращена оператором');
+    await expect(op.getByRole('region',{name:'Исторический итог'})).toContainText('Карточка снята');const nowBlock=op.getByRole('region',{name:/^(Сейчас|Карточка)$/});await expect(nowBlock).toContainText('На витрине');await expect(nowBlock).toContainText('Позднее возвращена оператором');
     await info.attach('operator-returned-card-closed-report',{body:await op.screenshot(),contentType:'image/png'});
     await page.goto(`/offers/${offerId}`);await page.getByRole('button',{name:'Есть проблема',exact:true}).click();await page.getByRole('button',{name:'Другое',exact:true}).click();await page.getByLabel('Комментарий · необязательно').fill('Повторное сообщение');await page.getByRole('button',{name:'Отправить',exact:true}).click();
     await expect(page.getByText('Вы уже сообщили об этом предложении. Первое сообщение сохранено.',{exact:true})).toBeVisible();

@@ -24,7 +24,10 @@ CREATE TABLE "seller_rating_flags" (
     ("resolved_at" IS NULL AND "resolved_by_user_id" IS NULL AND "resolution" IS NULL AND "rationale" IS NULL)
     OR ("resolved_at" IS NOT NULL AND "resolved_by_user_id" IS NOT NULL AND "resolution" IN ('count','exclude','reviewed')
       AND ("resolution" <> 'exclude' OR ("rationale" IS NOT NULL AND char_length(btrim("rationale")) BETWEEN 1 AND 300))
-      AND ("kind" = 'complaints') = ("resolution" = 'reviewed')))
+      AND ("kind" = 'complaints') = ("resolution" = 'reviewed'))
+    -- PO 10.12: an anomaly hold ends by itself after 14 days; its answers then count only for buyers who look real.
+    OR ("resolved_at" IS NOT NULL AND "resolved_by_user_id" IS NULL AND "resolution" = 'expired' AND "rationale" IS NULL
+      AND "kind" <> 'complaints'))
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX "seller_rating_flags_one_open" ON "seller_rating_flags" ("seller_id", "kind") WHERE "resolved_at" IS NULL;

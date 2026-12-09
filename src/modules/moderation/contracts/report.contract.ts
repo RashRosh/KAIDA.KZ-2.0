@@ -37,7 +37,7 @@ export type OperatorReport = {
   laterCardEvent: { kind: 'returned' | 'republished'; at: string } | null;
   // seller-rating §3.4–§3.5: the seller's reply and whether this complaint's answer can count in the rating.
   sellerReply: { kind: 'fixed' | 'disagree'; comment: string; at: string } | null;
-  rating: { countable: boolean; excluded: boolean };
+  rating: { countable: boolean; excluded: boolean; visitSignal: boolean };
 };
 export type ReportPage = { rows: (Pick<OperatorReport, 'id' | 'at' | 'reason' | 'isVerified' | 'evidence' | 'closedAt' | 'disposition'> & { disputed: boolean })[]; hasMore: boolean; openCount: number };
 export class ReportError extends Error {

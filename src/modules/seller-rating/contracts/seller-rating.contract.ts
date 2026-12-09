@@ -22,9 +22,12 @@ export type SellerComplaint = {
   reply: { kind: 'fixed' | 'disagree'; at: string } | null;
   // «Не согласен» and no operator decision yet
   awaitingOperator: boolean;
+  // «Не согласен» settled without the operator (PO 10.12): not counted
+  autoRejected: boolean;
   counted: boolean;
 };
-export type SellerComplaintsView = { rating: SellerRating; complaints: SellerComplaint[]; awaitingCount: number };
+// checkCards: counted complaints in 30 days from the threshold of 3 (PO 10.12: the seller is asked to check the cards).
+export type SellerComplaintsView = { rating: SellerRating; complaints: SellerComplaint[]; awaitingCount: number; checkCards: number | null };
 
 export const resolveRatingFlagSchema = z.object({
   sellerId: z.uuid(),

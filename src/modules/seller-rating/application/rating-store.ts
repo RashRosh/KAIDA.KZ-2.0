@@ -12,7 +12,7 @@ type Db = Pick<Database, 'execute'>;
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 
-// §3.3 Q3: a tap on «Маршрут» or a contact of any Offer of this seller by the same browser or account in the last 14 days.
+// §3.3 Q3: a tap on «Маршрут» or a contact of any Offer of this seller by the same browser in the last 14 days.
 export async function hasServerVisitSignal(db: Db, sellerId: string, visitorKeyHashes: readonly string[], now: Date): Promise<boolean> {
   const keys = [...new Set(visitorKeyHashes)];
   if (keys.length === 0) return false;
@@ -39,6 +39,10 @@ export async function applyAnomalyHolds(db: Db, input: { outcomeId: string; sell
   const notOwner = ownerUserId ? sql`and v.reporter_user_id <> ${ownerUserId}` : sql``;
   // Serialize anomaly decisions per seller.
   await db.execute(sql`select id from sellers where id=${sellerId} for no key update`);
+  // PO 10.12: an anomaly record nobody resolved ends by itself after 14 days (see `heldSql`).
+  await db.execute(sql`update seller_rating_flags set resolved_at=${now}, resolution='expired'
+    where seller_id=${sellerId} and kind <> 'complaints' and resolved_at is null
+      and created_at <= ${new Date(now.getTime() - RATING_RULES.holdMaturityDays * DAY_MS)}`);
 
   const openBurst = await db.execute<{ id: string }>(sql`select id from seller_rating_flags where seller_id=${sellerId} and kind='burst' and resolved_at is null`);
   if (openBurst.rows[0]) {
@@ -73,9 +77,19 @@ export async function applyAnomalyHolds(db: Db, input: { outcomeId: string; sell
   }
 }
 
+// PO 10.12: an answer under an anomaly record stays out (weight 0) while the record is open and younger than 14 days, or
+// after it expired by itself. From 14 days after the answer it counts if the buyer looks real: a server visit signal, or
+// verified answers to another seller. An operator decision («учитывать» / «не учитывать») always wins.
+function heldSql(now: Date) {
+  const mature = new Date(now.getTime() - RATING_RULES.holdMaturityDays * DAY_MS);
+  return sql`(f.id is not null and (f.resolved_at is null or f.resolution='expired') and not (
+    v.created_at <= ${mature} and (v.server_visit_signal or exists(select 1 from visit_outcomes w
+      where w.reporter_user_id=v.reporter_user_id and w.is_verified and w.seller_id<>v.seller_id and w.created_at <= ${now}))))`;
+}
+
 type AnswerRow = {
   id: string; reporter_user_id: string; outcome: 'matched' | 'problem'; created_at: Date; server_visit_signal: boolean;
-  excluded: boolean; held: boolean; reply: 'fixed' | 'disagree' | null; reply_at: Date | null;
+  excluded: boolean; held: boolean; reason: string | null; reply: 'fixed' | 'disagree' | null; reply_at: Date | null;
   disposition: OperatorDisposition | null; closed_at: Date | null;
 };
 
@@ -85,7 +99,7 @@ export async function loadRatingAnswers(db: Db, sellerId: string, now: Date): Pr
   const result = await db.execute<AnswerRow>(sql`
     select v.id, v.reporter_user_id, v.outcome, v.created_at, v.server_visit_signal,
       exists(select 1 from visit_outcome_rating_exclusions e where e.outcome_id=v.id) as excluded,
-      coalesce(f.resolved_at is null and f.id is not null, false) as held,
+      coalesce(${heldSql(now)}, false) as held, v.reason,
       r.reply, r.created_at as reply_at, o.disposition, o.closed_at
     from visit_outcomes v
     join sellers s on s.id=v.seller_id
@@ -103,6 +117,7 @@ export async function loadRatingAnswers(db: Db, sellerId: string, now: Date): Pr
     serverVisitSignal: row.server_visit_signal,
     excluded: row.excluded,
     held: row.held,
+    reason: row.reason,
     reply: row.reply ? { kind: row.reply, at: new Date(row.reply_at!) } : null,
     disposition: row.disposition,
     closedAt: row.closed_at ? new Date(row.closed_at) : null,

@@ -8,7 +8,6 @@ import { sellers } from '../../sellers/db/sellers.table';
 import { readBuyerActionEventsConfig, type BuyerActionEventsConfig } from '../config';
 import type { BuyerActionEvent } from '../contracts/buyer-action-event.contract';
 import { buyerActionEvents } from '../db/buyer-action-events.table';
-import { visitorKeyHashForUser } from '../../moderation/application/visit-outcomes';
 
 // buyer-action-events (docs/slices/buyer-action-events §3.5–§3.7): a best-effort, bounded write of one buyer tap. Never throws;
 // no queue, no retry, no idempotency (a lost tap is lost, a repeat after the client window is a second event).
@@ -109,7 +108,8 @@ export async function recordBuyerActionEvent(
           channel: event.action === 'contact' ? event.channel : null,
           surface: event.surface,
           origin: config.origin,
-          visitorKeyHash: options.guestKeyHash === undefined ? null : (userId !== null ? visitorKeyHashForUser(userId) : options.guestKeyHash),
+          // seller-rating §3.6 / buyer-action-events §3.2: only the anonymous browser key, never an account-derived key.
+          visitorKeyHash: options.guestKeyHash ?? null,
         });
         return 'written';
       });

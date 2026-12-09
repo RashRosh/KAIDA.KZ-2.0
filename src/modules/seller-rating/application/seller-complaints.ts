@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { getDatabase, type Database } from '../../../db/client';
 import type { ReportEvidence } from '../../moderation/contracts/report.contract';
 import type { ProblemReason } from '../../moderation/contracts/visit-outcome.contract';
-import { complaintState, computeSellerRating, RATING_RULES, replyDeadline, isCounted } from '../domain/seller-rating';
+import { complaintState, computeSellerRating, countedComplaints, RATING_RULES, replyDeadline, isCounted } from '../domain/seller-rating';
 import {
   SellerRatingError,
   type SellerComplaint,
@@ -46,10 +46,13 @@ export async function listSellerComplaints(sellerId: string, deps: Dependencies 
       state: answer.reply ? 'replied' : state.kind === 'pending' ? 'awaiting' : 'expired',
       reply: answer.reply ? { kind: answer.reply.kind, at: answer.reply.at.toISOString() } : null,
       awaitingOperator: state.kind === 'pending' && state.disputed,
+      autoRejected: state.kind === 'rejected' && state.automatic,
       counted: isCounted(answer, now),
     });
   }
+  const recent = countedComplaints(answers, now).count;
   return {
+    checkCards: recent >= RATING_RULES.complaintsThreshold ? recent : null,
     rating: computeSellerRating(answers, now),
     complaints,
     awaitingCount: complaints.filter((c) => c.state === 'awaiting').length,

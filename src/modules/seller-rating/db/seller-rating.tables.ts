@@ -11,7 +11,7 @@ export const sellerRatingFlags = pgTable('seller_rating_flags', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   resolvedAt: timestamp('resolved_at', { withTimezone: true }),
   resolvedByUserId: uuid('resolved_by_user_id').references(() => users.id),
-  resolution: text('resolution').$type<'count' | 'exclude' | 'reviewed'>(),
+  resolution: text('resolution').$type<'count' | 'exclude' | 'reviewed' | 'expired'>(),
   rationale: text('rationale'),
 });
 

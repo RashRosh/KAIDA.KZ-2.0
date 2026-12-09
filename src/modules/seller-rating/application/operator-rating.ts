@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { getDatabase, type Database } from '../../../db/client';
-import { computeSellerRating, countedComplaints, RATING_RULES } from '../domain/seller-rating';
+import { complaintsNeedOperator, computeSellerRating, countedComplaints, RATING_RULES } from '../domain/seller-rating';
 import {
   SellerRatingError,
   type OperatorHeldAnswer,
@@ -18,12 +18,14 @@ async function sellerName(db: Db, sellerId: string): Promise<string> {
   return result.rows[0]?.display_name ?? '';
 }
 
-// §3.5 п.2: an open complaints record exists while the seller has ≥3 counted complaints in 30 days and no operator review
-// after the newest of them started to count. It is derived, not stored, until the operator marks it reviewed.
+// §3.5 п.2 as amended by PO 10.12: an open complaints record exists while the seller reaches the operator threshold
+// (`complaintsNeedOperator`) and no operator review happened after the newest counted complaint started to count.
+// It is derived, not stored, until the operator marks it reviewed.
 async function complaintsFlag(db: Db, sellerId: string, now: Date): Promise<{ at: Date; count: number } | null> {
   const answers = await loadRatingAnswers(db, sellerId, now);
-  const { count, newestSince } = countedComplaints(answers, now);
-  if (count < RATING_RULES.complaintsThreshold || !newestSince) return null;
+  const need = complaintsNeedOperator(answers, now);
+  if (!need?.newestSince) return null;
+  const { count, newestSince } = need;
   const reviewed = await db.execute<{ hit: boolean }>(sql`select exists(select 1 from seller_rating_flags
     where seller_id=${sellerId} and kind='complaints' and resolved_at >= ${newestSince}) as hit`);
   return reviewed.rows[0]?.hit ? null : { at: newestSince, count };
@@ -34,8 +36,15 @@ export async function listRatingFlags(deps: Dependencies = {}): Promise<Operator
   const now = (deps.clock ?? (() => new Date()))();
   const flags: OperatorRatingFlag[] = [];
 
+  // PO 10.12: the operator sees an anomaly record only while it is younger than 14 days and only when the seller already
+  // had another anomaly record in the 180 days before it; a first one settles by itself (see rating-store `heldSql`).
   const open = await db.execute<{ id: string; seller_id: string; kind: 'burst' | 'new_accounts'; created_at: Date }>(sql`
-    select id, seller_id, kind, created_at from seller_rating_flags where resolved_at is null and kind <> 'complaints' order by created_at, id`);
+    select f.id, f.seller_id, f.kind, f.created_at from seller_rating_flags f
+    where f.resolved_at is null and f.kind <> 'complaints'
+      and f.created_at > ${new Date(now.getTime() - RATING_RULES.holdMaturityDays * DAY_MS)}
+      and exists(select 1 from seller_rating_flags g where g.seller_id=f.seller_id and g.kind <> 'complaints' and g.id <> f.id
+        and g.created_at < f.created_at and g.created_at >= f.created_at - make_interval(days => ${RATING_RULES.anomalyRepeatLookbackDays}))
+    order by f.created_at, f.id`);
   for (const flag of open.rows) {
     const held = await db.execute<{ id: string; created_at: Date; outcome: 'matched' | 'problem'; server_visit_signal: boolean; new_account: boolean }>(sql`
       select v.id, v.created_at, v.outcome, v.server_visit_signal,

@@ -14,7 +14,7 @@ import {
 } from '../contracts/visit-outcome.contract';
 
 type Dependencies = { database?: Database; clock?: () => Date };
-// `browserKeyHash`: the signed-in buyer's anonymous browser key, if the browser has one — read only for the server visit signal.
+// `browserKeyHash`: the signed-in buyer's anonymous browser key, if the browser has one — the only key the server visit signal is looked up by.
 export type VisitOutcomeActor = { kind: 'user'; userId: string; browserKeyHash?: string | null } | { kind: 'guest'; anonymousKeyHash: string };
 
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -93,7 +93,7 @@ export async function submitVisitOutcome(
 
     // seller-rating §3.3/§3.6: the server visit signal is fixed now (tap events expire before the 180-day rating window).
     const serverSignal = () => hasServerVisitSignal(tx, sellerId,
-      actor.kind === 'user' ? [visitorKeyHash, ...(actor.browserKeyHash ? [actor.browserKeyHash] : [])] : [visitorKeyHash], now);
+      actor.kind === 'user' ? (actor.browserKeyHash ? [actor.browserKeyHash] : []) : [visitorKeyHash], now);
     // seller-rating §3.5: anomaly holds apply to verified answers of buyers other than the seller.
     const afterVerifiedInsert = async (outcomeId: string) => {
       if (actor.kind !== 'user') return;

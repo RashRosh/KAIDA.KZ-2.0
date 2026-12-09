@@ -156,7 +156,9 @@ export async function loadReport(id:string,deps:Dependencies={}) {
 export async function listReports(state:'open'|'closed',offset:number,deps:Dependencies={}):Promise<ReportPage> {
   const db=deps.database ?? getDatabase();
   // seller-rating §3.5: open complaints the seller disputed («Не согласен») come first; they count only after a decision.
-  const disputed=sql`exists(select 1 from offer_report_seller_replies r where r.report_id=offer_reports.id and r.reply='disagree')`;
+  // PO 10.12: only disputes against a buyer with a visit signal wait for the operator; the others are settled automatically.
+  const disputed=sql`(exists(select 1 from offer_report_seller_replies r where r.report_id=offer_reports.id and r.reply='disagree')
+    and exists(select 1 from visit_outcomes v where v.report_id=offer_reports.id and v.is_verified and v.server_visit_signal))`;
   const result=await db.execute<ReportRow & { disputed:boolean }>(sql`select id,reporter_user_id,created_at,reason,evidence,closed_at,disposition,${disputed} as disputed from offer_reports
     where ${state==='open'?sql`closed_at is null`:sql`closed_at is not null`} order by ${state==='open'?sql`${disputed} desc,`:sql``} created_at,id limit 31 offset ${offset}`);
   const count=await db.execute<{ n:number }>(sql`select count(*)::int as n from offer_reports where closed_at is null`);

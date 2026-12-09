@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   complaintState,
+  complaintsNeedOperator,
   computeSellerRating,
   countedComplaints,
   latestPerWindow,
@@ -98,6 +99,15 @@ describe('seller rating rules (PO 09.12.2026)', () => {
       expect(complaintState(answer({ ...base, disposition: 'returned', closedAt: ago(HOUR) }), now).kind).toBe('rejected');
     });
 
+    it('PO 10.12: «Не согласен» against a buyer without a visit signal is rejected without the operator', () => {
+      const base = { outcome: 'problem' as const, createdAt: ago(100 * HOUR), reply: { kind: 'disagree' as const, at: ago(90 * HOUR) }, serverVisitSignal: false };
+      expect(complaintState(answer(base), now)).toEqual({ kind: 'rejected', automatic: true });
+      // The operator can still confirm it by removing the card.
+      expect(complaintState(answer({ ...base, disposition: 'removed', closedAt: ago(HOUR) }), now).kind).toBe('counted');
+      // Silence still counts after 72 hours, with or without a signal.
+      expect(complaintState(answer({ outcome: 'problem', createdAt: ago(100 * HOUR), serverVisitSignal: false }), now).kind).toBe('counted');
+    });
+
     it('a rejected complaint never counts and never replaces an earlier answer of the buyer', () => {
       const earlier = answer({ userId: 'y', createdAt: ago(20 * DAY) });
       const rejected = answer({ userId: 'y', outcome: 'problem', createdAt: ago(10 * DAY), reply: { kind: 'disagree', at: ago(9 * DAY) }, disposition: 'no_action', closedAt: ago(8 * DAY) });
@@ -113,5 +123,15 @@ describe('seller rating rules (PO 09.12.2026)', () => {
       answer({ outcome: 'problem', createdAt: ago(HOUR) }),
     ];
     expect(countedComplaints(list, now).count).toBe(2);
+  });
+
+  it('PO 10.12: the operator sees complaints only from 5, or from 3 with the same reason by different buyers with a visit signal', () => {
+    const problem = (over: Partial<RatingAnswer> = {}) => answer({ outcome: 'problem', createdAt: ago(5 * DAY), reason: 'out_of_stock', ...over });
+    expect(complaintsNeedOperator([problem(), problem(), problem({ reason: 'price_mismatch' }), problem({ reason: 'other' })], now)).toBeNull();
+    expect(complaintsNeedOperator([problem(), problem(), problem()], now)?.count).toBe(3);
+    // Same reason but one buyer without a visit signal, or the same buyer twice: not enough.
+    expect(complaintsNeedOperator([problem(), problem(), problem({ serverVisitSignal: false })], now)).toBeNull();
+    expect(complaintsNeedOperator([problem({ userId: 'same' }), problem({ userId: 'same', createdAt: ago(6 * DAY) }), problem()], now)).toBeNull();
+    expect(complaintsNeedOperator(['a', 'b', 'c', 'd', 'e'].map((r) => problem({ reason: r, serverVisitSignal: false })), now)?.count).toBe(5);
   });
 });
