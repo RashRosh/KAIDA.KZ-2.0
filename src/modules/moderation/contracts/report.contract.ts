@@ -35,8 +35,11 @@ export type OperatorReport = {
   closedAt: string | null; disposition: ResolveReport['disposition'] | null; rationale: string | null;
   moderationId: string | null;
   laterCardEvent: { kind: 'returned' | 'republished'; at: string } | null;
+  // seller-rating §3.4–§3.5: the seller's reply and whether this complaint's answer can count in the rating.
+  sellerReply: { kind: 'fixed' | 'disagree'; comment: string; at: string } | null;
+  rating: { countable: boolean; excluded: boolean };
 };
-export type ReportPage = { rows: Pick<OperatorReport, 'id' | 'at' | 'reason' | 'isVerified' | 'evidence' | 'closedAt' | 'disposition'>[]; hasMore: boolean; openCount: number };
+export type ReportPage = { rows: (Pick<OperatorReport, 'id' | 'at' | 'reason' | 'isVerified' | 'evidence' | 'closedAt' | 'disposition'> & { disputed: boolean })[]; hasMore: boolean; openCount: number };
 export class ReportError extends Error {
   constructor(readonly code: 'NOT_FOUND' | 'STALE_CONTEXT' | 'RETRY_CONFLICT' | 'REPORT_QUOTA' | 'INVALID_PHOTO' | 'DECISION_CONFLICT', readonly status: number) { super(code); }
 }

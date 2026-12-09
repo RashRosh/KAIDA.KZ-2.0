@@ -5,6 +5,7 @@ import { SellerShowcase } from './_components/SellerShowcase';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { isSellerCommentTranslationEnabled } from '@/modules/offers/translation/seller-comment-translation.config';
 import { isTextInputEnabledForSession } from '@/modules/seller-text-input/application/text-input-access';
+import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
 
 export default async function Page() {
   // The translation switch is read per request, not at build time.
@@ -15,6 +16,7 @@ export default async function Page() {
       <SellerShowcase
         commentTranslationEnabled={isSellerCommentTranslationEnabled()}
         textInputEnabled={textInputEnabled}
+        complaintsEnabled={reportsEnabled()}
       />
     </Suspense>
   );

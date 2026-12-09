@@ -26,6 +26,7 @@ import type { SearchOffer } from '../../../modules/search/contracts/search.contr
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { SellerFeedbackSummaryBlock } from './SellerFeedbackSummary';
+import { ComplaintsTask } from './SellerComplaints';
 
 type Data =
   | { kind: 'loading' }
@@ -76,7 +77,7 @@ const noticeText: Record<string, MessageKey> = {
 
 // AI-S01 «Моя витрина» · AI off (seller-showcase-editor §2): one primary action, cards grouped by product across
 // points, drafts, the incomplete-card reminder; the editor and the card screen replace it while open.
-export function SellerShowcase({ commentTranslationEnabled = false, textInputEnabled = false }: { commentTranslationEnabled?: boolean; textInputEnabled?: boolean }) {
+export function SellerShowcase({ commentTranslationEnabled = false, textInputEnabled = false, complaintsEnabled = false }: { commentTranslationEnabled?: boolean; textInputEnabled?: boolean; complaintsEnabled?: boolean }) {
   const { locale, t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
@@ -217,6 +218,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
           <p>{t('showcase.emptyText')}</p>
         </div>
         {cta}
+        <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
         {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
         <TextReviews reviews={textReviews} />
       </main>,
@@ -228,6 +230,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     <main className={`body ${frame.list}`}>
       {cta}
       <ActualityTask due={dueCards} oneTap={oneTapCards} busy={bulk.busy} error={bulk.error} onCheck={() => go('actuality=1')} onConfirmAll={() => void bulk.confirmAll(oneTapCards.map((card) => card.cardId))} />
+      <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
       {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
       <TextReviews reviews={textReviews} />
       {data.drafts.length > 0 || archivedCards.length > 0 ? (

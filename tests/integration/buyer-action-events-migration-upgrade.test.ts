@@ -37,7 +37,8 @@ describe('buyer_action_events migration upgrade path on PostgreSQL 18', () => {
 
       expect((await pool.query('SELECT name FROM products WHERE id=$1', [productId])).rows[0].name).toBe('Action events migration product');
       const columns = await pool.query<{ column_name: string }>("SELECT column_name FROM information_schema.columns WHERE table_name = 'buyer_action_events' ORDER BY column_name");
-      expect(columns.rows.map((row) => row.column_name)).toEqual(['action', 'channel', 'id', 'location_id', 'occurred_at', 'offer_id', 'origin', 'seller_id', 'surface']);
+      // seller-rating §3.6 (PO 09.12.2026): the only identity-like column is the optional anonymous visitor key (0036).
+      expect(columns.rows.map((row) => row.column_name)).toEqual(['action', 'channel', 'id', 'location_id', 'occurred_at', 'offer_id', 'origin', 'seller_id', 'surface', 'visitor_key_hash']);
       const insert = (action: string, channel: string | null, surface = 'search', origin = 'dev') => pool.query(
         `INSERT INTO buyer_action_events (occurred_at, offer_id, location_id, seller_id, action, channel, surface, origin)
          VALUES (now(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), $1, $2, $3, $4)`,

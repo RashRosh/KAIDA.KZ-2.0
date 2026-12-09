@@ -20,7 +20,7 @@ function formatPhone(e164: string) {
 
 // AI-S19 · More: the account, «Добавить списком», language, the way back to the buyer screens and sign-out.
 // One account serves both roles (PO, 2026-09-29): sign-out lands on the buyer «Ещё», where «Войти» shows it took effect.
-export function SellerMore() {
+export function SellerMore({ complaintsEnabled = false }: { complaintsEnabled?: boolean }) {
   const { t } = useI18n();
   const router = useRouter();
   const [phone, setPhone] = useState<string | null | undefined>(undefined);
@@ -67,6 +67,11 @@ export function SellerMore() {
             <Link className={`li ${frame.detailActionRow}`} href="/seller/batch">
               <Ic name="layers" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cabinet.batch')}</div></div><SellerIcon name="right" />
             </Link>
+            {complaintsEnabled && (
+              <Link className={`li ${frame.detailActionRow}`} href="/seller/complaints" data-testid="more-complaints">
+                <Ic name="alert" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('complaints.more')}</div></div><SellerIcon name="right" />
+              </Link>
+            )}
           </div>
           <PushToggle variant="row" />
           <div className={`card ${frame.detailActions}`}>

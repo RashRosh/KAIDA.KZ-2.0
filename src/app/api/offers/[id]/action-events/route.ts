@@ -4,6 +4,8 @@ import { recordBuyerActionEvent } from '@/modules/buyer-action-events/applicatio
 import { buyerActionEventSchema } from '@/modules/buyer-action-events/contracts/buyer-action-event.contract';
 import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
+import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
+import { guestKeyHash, setVisitorCookie, visitorToken } from '../../_visitor';
 import { privateHeaders, sameOrigin } from '../../../reports/_http';
 
 export const runtime = 'nodejs';
@@ -25,9 +27,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   if (!parsedBody.success) return error('INVALID_ACTION_EVENT', 400);
 
   const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  // seller-rating §3.6: the anonymous browser key is kept only while visit outcomes are enabled.
+  const browser = reportsEnabled() ? visitorToken(request) : null;
   const status = await recordBuyerActionEvent(parsedId.data, parsedBody.data, {
     resolveUserId: async () => (await resolveCurrentUser(sessionToken))?.id ?? null,
+    ...(browser ? { guestKeyHash: guestKeyHash(browser.token) } : {}),
   });
   if (status === 'not_found') return error('NOT_FOUND', 404);
-  return new NextResponse(null, { status: 204, headers: privateHeaders });
+  const response = new NextResponse(null, { status: 204, headers: privateHeaders });
+  if (browser?.minted) setVisitorCookie(response, browser.token);
+  return response;
 }

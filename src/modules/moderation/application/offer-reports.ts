@@ -9,6 +9,7 @@ import { getPhotoStorage, type PhotoStorage } from '../../media/storage/photo-st
 import type { PhotoVariant } from '../../media/contracts/photo.contract';
 import { lockCards } from '../infrastructure/card-lock';
 import { insertRemoval, restoreRemoval } from '../infrastructure/moderation.repository';
+import { complaintRatingSide } from '../../seller-rating/application/rating-side';
 import { ReportError, type ReportContext, type ReportEvidence, type OperatorReport, type ReportPage, type SubmitReport, type ResolveReport } from '../contracts/report.contract';
 
 type Db = Pick<Database, 'execute' | 'select' | 'insert' | 'update'>;
@@ -129,11 +130,12 @@ async function findReport(db: Db,id:string,lock=false) {
   if(!result.rows[0]) throw new ReportError('NOT_FOUND',404);
   return result.rows[0];
 }
-function view(row:ReportRow,current:ReportContext|null,laterCardEvent:OperatorReport['laterCardEvent']):OperatorReport {
+function view(row:ReportRow,current:ReportContext|null,laterCardEvent:OperatorReport['laterCardEvent'],side:Pick<OperatorReport,'sellerReply'|'rating'>):OperatorReport {
   // Explicit privacy projection: no reporter User ID, phone, anonymous key hash or receipt input digest.
   return {id:row.id,at:new Date(row.created_at).toISOString(),reason:row.reason,text:row.buyer_text,photoId:row.selected_photo_id,
     isVerified:row.reporter_user_id !== null,evidence:row.evidence,current,
-    closedAt:row.closed_at ? new Date(row.closed_at).toISOString():null,disposition:row.disposition,rationale:row.rationale,moderationId:row.moderation_id,laterCardEvent};
+    closedAt:row.closed_at ? new Date(row.closed_at).toISOString():null,disposition:row.disposition,rationale:row.rationale,moderationId:row.moderation_id,laterCardEvent,
+    ...side};
 }
 export async function loadReport(id:string,deps:Dependencies={}) {
   const db=deps.database ?? getDatabase();
@@ -148,16 +150,18 @@ export async function loadReport(id:string,deps:Dependencies={}) {
       if(e?.restored_at)laterCardEvent={kind:'returned',at:new Date(e.restored_at).toISOString()};
       else if(e?.cleared_at)laterCardEvent={kind:'republished',at:new Date(e.cleared_at).toISOString()};
     }
-    return view(row,await contextOf(tx,row.offer_id,row.evidence.locale,(deps.clock ?? (()=>new Date()))()),laterCardEvent);
+    return view(row,await contextOf(tx,row.offer_id,row.evidence.locale,(deps.clock ?? (()=>new Date()))()),laterCardEvent,await complaintRatingSide(tx,row.id));
   });
 }
 export async function listReports(state:'open'|'closed',offset:number,deps:Dependencies={}):Promise<ReportPage> {
   const db=deps.database ?? getDatabase();
-  const result=await db.execute<ReportRow>(sql`select id,reporter_user_id,created_at,reason,evidence,closed_at,disposition from offer_reports
-    where ${state==='open'?sql`closed_at is null`:sql`closed_at is not null`} order by created_at,id limit 31 offset ${offset}`);
+  // seller-rating §3.5: open complaints the seller disputed («Не согласен») come first; they count only after a decision.
+  const disputed=sql`exists(select 1 from offer_report_seller_replies r where r.report_id=offer_reports.id and r.reply='disagree')`;
+  const result=await db.execute<ReportRow & { disputed:boolean }>(sql`select id,reporter_user_id,created_at,reason,evidence,closed_at,disposition,${disputed} as disputed from offer_reports
+    where ${state==='open'?sql`closed_at is null`:sql`closed_at is not null`} order by ${state==='open'?sql`${disputed} desc,`:sql``} created_at,id limit 31 offset ${offset}`);
   const count=await db.execute<{ n:number }>(sql`select count(*)::int as n from offer_reports where closed_at is null`);
   return {rows:result.rows.slice(0,30).map(r=>({id:r.id,at:new Date(r.created_at).toISOString(),reason:r.reason,isVerified:r.reporter_user_id !== null,evidence:r.evidence,
-    closedAt:r.closed_at?new Date(r.closed_at).toISOString():null,disposition:r.disposition})),hasMore:result.rows.length>30,openCount:count.rows[0]!.n};
+    closedAt:r.closed_at?new Date(r.closed_at).toISOString():null,disposition:r.disposition,disputed:r.disputed})),hasMore:result.rows.length>30,openCount:count.rows[0]!.n};
 }
 export async function resolveReport(operatorId:string,id:string,input:ResolveReport,deps:Dependencies={}) {
   const db=deps.database ?? getDatabase(), now=(deps.clock ?? (()=>new Date()))(), decisionDigest=digest(input);

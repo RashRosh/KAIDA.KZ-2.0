@@ -29,8 +29,8 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
 
 ## Current task & next action
 
-- **Current task:** buyer navigation unification ([contract](../slices/buyer-nav-unify/SLICE_CONTRACT.md), branch `slice/buyer-nav-unify`, PO decision 2026-12-09): one four-item bar on every buyer screen, «Сохранённое» row removed from «Ещё». Tags pending on the PO computer: `v0.0.110-seller-text-input-feedback` on `2160e08` and `v0.0.111-point-storefront` on `dc3dab8`.
-- **Next action:** PO acceptance of the 360 px / 320 px + 200% screenshots and KAIDA Controller verdict on the PR; then merge. Issue #217 slice 2 `B-SELLER-POINTS` remains the recorded follow-up.
+- **Current task:** seller rating slice 2a ([contract](../slices/seller-rating/SLICE_CONTRACT.md), APPROVED by PO 2026-12-09, Q1–Q7; branch `slice/seller-rating-2a`): counting rules, seller reply to complaints within 72 h, operator dispute/threshold/anomaly records, migration `0036_seller_rating.sql`. Buyers do not see the rating yet (slice 2b).
+- **Next action:** PO acceptance by screenshots and KAIDA Controller verdict (data/API/migration slice); then merge. Then slice 2b (rating line on B08 and `/points/[id]`).
 
 ## Local constraints
 
