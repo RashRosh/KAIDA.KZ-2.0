@@ -148,7 +148,7 @@ test.describe('seller text input', () => {
     expect(await offerCount(phone)).toBe(1);
   });
 
-  test('network error can retry', async ({ page }, testInfo) => {
+  test('parsing shows progress and a network failure can retry the same list', async ({ page }, testInfo) => {
     const phone = phoneFor(testInfo.project.name, 4);
     await cleanup(phone);
     await loginAsSeller(page, phone);
@@ -160,13 +160,62 @@ test.describe('seller text input', () => {
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     await expect(page.getByTestId('point-created-panel')).toBeVisible();
 
-    await page.route('**/api/seller/text-input', (route) => route.abort('failed'));
+    const firstResponse = Promise.withResolvers<void>();
+    const submissions: { requestId: string; locationId: string; text: string }[] = [];
+    await page.route('**/api/seller/text-input', async (route) => {
+      submissions.push(route.request().postDataJSON());
+      if (submissions.length === 1) {
+        await firstResponse.promise;
+        await route.abort('failed');
+      } else {
+        await route.continue();
+      }
+    });
+    if (testInfo.project.name === 'mobile') await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/seller/text-input');
-    await page.getByLabel('Список товаров').fill('[fixture:e2e-catalog]');
-    await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
-    await expect(page.getByRole('button', { name: 'Повторить' })).toBeVisible();
-    await page.unroute('**/api/seller/text-input');
+    const field = page.getByLabel('Список товаров');
+    const progress = page.getByTestId('text-input-progress');
+    const input = '[fixture:e2e-catalog]';
+    await field.fill(input);
+    try {
+      await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
+      await expect(progress).toHaveRole('status');
+      await expect(progress).toHaveText('Разбираем текст…');
+      await expect(field).toBeDisabled();
+      await expect(progress).toHaveCSS('background-image', /linear-gradient/);
+      if (testInfo.project.name === 'mobile') {
+        const path = testInfo.outputPath('text-input-progress-360.png');
+        await page.screenshot({ path });
+        await testInfo.attach('text-input-progress-360', { path, contentType: 'image/png' });
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.addStyleTag({ content: 'html{font-size:32px!important}' });
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect(await progress.evaluate((el) => getComputedStyle(el, '::after').animationName)).toBe('none');
+      if (testInfo.project.name === 'mobile') {
+        const path = testInfo.outputPath('text-input-progress-320-200pct.png');
+        await page.screenshot({ path });
+        await testInfo.attach('text-input-progress-320-200pct', { path, contentType: 'image/png' });
+      }
+    } finally {
+      firstResponse.resolve();
+    }
+    const error = page.getByTestId('text-input-error');
+    await expect(error).toHaveRole('alert');
+    await expect(error).toContainText('Не удалось отправить текст');
+    await expect(progress).toBeEmpty();
+    await expect(field).toHaveValue(input);
+    await expect(page.getByTestId('text-input-target-name')).toContainText('Точка retry');
     await page.getByRole('button', { name: 'Повторить' }).click();
     await expect(page).toHaveURL(/text-input\/review/);
+    await expect(page.getByText('Проверьте черновики перед публикацией.')).toBeVisible();
+    expect(submissions).toHaveLength(2);
+    expect(submissions[0]).toMatchObject({ requestId: expect.any(String), locationId: expect.any(String), text: input });
+    expect(submissions[1]).toEqual(submissions[0]);
+    if (testInfo.project.name === 'mobile') {
+      await page.context().addCookies([{ name: 'kaida_locale', value: 'kk', domain: new URL(page.url()).hostname, path: '/' }]);
+      await page.reload();
+      await expect(page.getByText('Жарияламас бұрын жобаларды тексеріңіз.')).toBeVisible();
+    }
   });
 });

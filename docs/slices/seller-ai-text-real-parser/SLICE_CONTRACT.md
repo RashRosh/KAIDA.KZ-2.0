@@ -470,6 +470,7 @@ Findings of the paused acceptance run (live stand, 2026-10-21):
 PO instruction (2026-10-21) adds, without changing the model, prompt, parsing rules or publication semantics:
 1. **Text field:** about six visible lines from the start, fixed height, inner scrolling, persistent label; the text is
    kept in the browser tab through recoverable errors and point creation (never sent anywhere else).
+   The [seller text input feedback slice](../seller-text-input-feedback/SLICE_CONTRACT.md) supersedes the fixed-height requirement only.
 2. **Target point:** product entry always names its trading point. After creating a point an inline panel offers
    «Добавить товары в эту точку» (manual entry with the point selected, or the text list with the point as target) and
    «Готово»; existing points offer the same action. The text list shows the target; with several points the Seller
