@@ -1,6 +1,6 @@
 # Seller text input feedback
 
-**Status:** approved for implementation by the Product Owner on 2026-12-04. Base `0804d96`, verified product checkpoint `v0.0.109-road-distance-osrm`.
+**Status:** CLOSED (PO 2026-12-04). Approved for implementation by the Product Owner on 2026-12-04. Base `0804d96`, verified product checkpoint `v0.0.109-road-distance-osrm`. Closure evidence: [Closure](#closure).
 
 ## Task and scope
 
@@ -32,3 +32,12 @@ On a phone, paste twelve list rows, edit the last one with the keyboard open, an
 ## CJM
 
 Supports [P2-07.1–P2-07.3](../../product/CUSTOMER_JOURNEY_MAP.md#p2-07). The current path through review, draft editing and explicit confirmation is preserved. The visible change to field height is recorded above.
+
+## Closure
+
+- **PO acceptance (2026-12-04):** the user scenario was accepted («принято») on a closed stand built from the `d8b5c42` screens. Kazakh locale and enlarged text on a phone were not confirmed separately.
+- **KAIDA Controller:** approved for merge on `d8b5c42` (2026-12-04).
+- **Branch CI on `d8b5c42`:** `KAIDA verify` `47255795634` PASS, CodeQL and Dependency review PASS.
+- **Implementation and merge:** PR #268 (`slice/seller-text-input-feedback`, final head `d8b5c42`) merged into `main` at `2160e08`.
+- **Merged-main CI (`2160e08`):** `KAIDA verify` `47318734426` PASS, `CodeQL` `47318734434` PASS.
+- **Checkpoint:** annotated tag `v0.0.110-seller-text-input-feedback` on `2160e08` is to be created on the PO computer after a direct PO command; until then `v0.0.109-road-distance-osrm` remains the latest tag.
