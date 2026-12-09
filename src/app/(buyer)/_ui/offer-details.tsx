@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { photoUrl } from '@/modules/media/contracts/photo.contract';
 import type { BuyerOfferPage } from '@/modules/search/application/get-buyer-offer';
@@ -14,7 +15,7 @@ import { formatAmount } from '../../_components/format-amount';
 import { ConfirmationBadge } from './SearchResultCard';
 import { SearchIcon } from './SearchIcon';
 import styles from './offer.module.css';
-import { formatDistance } from './buyer-ui';
+import { formatDistance, markBuyerOfferOpened } from './buyer-ui';
 import type { OfferDistance } from './offer-distance';
 
 // D3 · B08 offer detail (new baseline), as ONE component: square gallery (or «no photo», or a photo error that keeps the
@@ -201,9 +202,10 @@ export function OfferRoute({ offer, className, track = false }: { offer: BuyerOf
 
 // `scheduleLabel` (seller preview only, seller-ai-text-real-parser §20): the week sits behind an explicit disclosure under
 // the status line; the buyer page itself keeps the whole week visible (card-opening-hours §3.3).
-export function OfferDetails({ offer, inert = false, trackActions = false, titleAction, afterTitle, footer, scheduleLabel, distance }: {
+export function OfferDetails({ offer, inert = false, disablePointLink = false, trackActions = false, titleAction, afterTitle, footer, scheduleLabel, distance }: {
   offer: BuyerOfferPage;
   inert?: boolean;
+  disablePointLink?: boolean;
   trackActions?: boolean;
   titleAction?: ReactNode;
   afterTitle?: ReactNode;
@@ -214,6 +216,7 @@ export function OfferDetails({ offer, inert = false, trackActions = false, title
   const { t } = useI18n();
   const basis = offer.price ? priceBasisText(offer.price.unit, offer.pack) : null;
   const hasHours = Boolean(offer.location.openingHours?.days && hasAnyKnownDay(offer.location.openingHours));
+  const showPointLink = !inert && !disablePointLink;
   return (
     <article className={`${styles.tokens} ${styles.details}`} aria-labelledby="offer-title">
       <Gallery offer={offer} />
@@ -237,7 +240,20 @@ export function OfferDetails({ offer, inert = false, trackActions = false, title
         <div className={styles.kv}>
           <SearchIcon name="pin" />
           <div>
-            <p className={styles.label}>{offer.location.name}</p>
+            {showPointLink ? (
+              <Link
+                href={`/points/${offer.location.id}`}
+                className={styles.pointLink}
+                data-testid="offer-point-link"
+                aria-label={t('pointStorefront.openAria', { name: offer.location.name })}
+                onNavigate={() => markBuyerOfferOpened()}
+              >
+                <span>{offer.location.name}</span>
+                <SearchIcon name="right" />
+              </Link>
+            ) : (
+              <p className={styles.label}>{offer.location.name}</p>
+            )}
             <p className={styles.caption} data-testid="offer-address">{offer.location.addressText}</p>
               {distance && <p className={styles.caption} data-testid="offer-distance">{formatDistance(distance.meters, t)}{distance.basis === 'straight' ? ` · ${t('offer.distanceStraightLine')}` : ''}</p>}
           </div>
