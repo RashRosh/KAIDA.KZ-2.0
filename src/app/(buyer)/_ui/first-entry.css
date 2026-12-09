@@ -4,7 +4,7 @@
 .kaida .fe-logo{display:flex;align-items:center;gap:8px;font:700 20px/24px var(--display);letter-spacing:.02em;color:var(--ink)}
 .kaida .fe-logo .ic{width:22px;height:27px;color:var(--primary)}
 .kaida main.body.fe-body{gap:14px;padding:12px 20px 12px;min-height:0}
-.kaida .fe-h1{margin:0;font:700 34px/38px var(--display);letter-spacing:-.025em;color:var(--ink);text-wrap:balance}
+.kaida .fe-h1{margin:0;font:700 17px/20px var(--display);letter-spacing:-.025em;color:var(--ink);text-wrap:balance}
 .kaida .fe-h1 .ln{display:block;overflow:hidden;padding-bottom:2px}
 .kaida .fe-h1 .ln>span{display:block}
 .kaida .fe-sub{margin:0;font:400 16px/23px var(--sans);color:var(--ink2);max-width:330px}

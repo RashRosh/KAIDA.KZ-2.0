@@ -37,8 +37,8 @@
 
 .empty { display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; padding:56px 8px 8px; }
 .empty svg { width:160px; height:120px; }
-.empty h2 { margin:0; font:400 1.3125rem/1.75rem var(--display); letter-spacing:-.01em; text-wrap:balance; color:var(--ink); }
-.empty p { margin:0; color:var(--ink2); font:400 0.9375rem/1.375rem var(--sans); }
+.empty h2 { margin:0; font:400 1.3125rem/1.2 var(--display); letter-spacing:-.01em; text-wrap:balance; color:var(--ink); }
+.empty p { margin:0; color:var(--ink2); font:400 0.9375rem/1.4 var(--sans); }
 .actions { display:flex; flex-direction:column; gap:4px; margin-top:8px; }
 .primary { display:flex; align-items:center; justify-content:center; gap:8px; min-height:52px; padding:0 18px; border:1px solid transparent; border-radius:14px; background:var(--primary); color:var(--on-primary,#fff); font:500 0.9375rem/1.25rem var(--sans); text-decoration:none; cursor:pointer; }
 .actions .link { align-self:center; }
