@@ -14,6 +14,11 @@
   overflow-wrap: anywhere;
 }
 
+.titlePart {
+  display: inline-block;
+  max-width: 100%;
+}
+
 .sectionHeading {
   margin: 0;
   font: 500 0.9375rem/1.375rem var(--sans);
@@ -204,6 +209,21 @@
     height: auto;
     aspect-ratio: 16 / 10;
   }
+}
+
+/* PO 2026-12-09: hours sit next to the days, not pushed to the card's right edge. Storefront only; B08 keeps #226. */
+.schedule [data-testid='opening-schedule'] > li {
+  justify-content: flex-start;
+  column-gap: 16px;
+}
+
+.schedule [data-testid='opening-schedule'] > li > span:first-child {
+  min-width: 4.5em;
+}
+
+.schedule [data-testid='opening-schedule'] > li > span:last-child {
+  margin-left: 0;
+  text-align: left;
 }
 
 @keyframes spin {

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 import type { BuyerPointStorefront } from '@/modules/search/application/get-buyer-point-storefront';
 import { photoUrl } from '@/modules/media/contracts/photo.contract';
@@ -77,7 +77,13 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
               <SearchIcon name="pin" />
               <div>
                 <h2 id="point-storefront-name" className={styles.pointTitle} data-testid="point-storefront-name">
-                  {storefront.location.name}
+                  {/* PO 2026-12-09: «Павильон 14 · Зелёный базар» wraps between the parts, never inside the market name. */}
+                  {storefront.location.name.split(' · ').map((part, index, parts) => (
+                    <Fragment key={index}>
+                      {index > 0 && ' '}
+                      <span className={styles.titlePart}>{index < parts.length - 1 ? `${part} ·` : part}</span>
+                    </Fragment>
+                  ))}
                 </h2>
                 <p className={offerStyles.caption} data-testid="point-storefront-address">
                   {storefront.location.addressText}
@@ -103,7 +109,7 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
               {hasHours && (
                 <div className={offerStyles.kv}>
                   <SearchIcon name="calendar" />
-                  <div>
+                  <div className={styles.schedule}>
                     <OpeningSchedule hours={storefront.location.openingHours} variant="offer" />
                   </div>
                 </div>
