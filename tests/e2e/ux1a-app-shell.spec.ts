@@ -3,15 +3,14 @@ import { expect, test } from '@playwright/test';
 type Page = import('@playwright/test').Page;
 
 // buyer-screens-mockup (revises UX1A / UX1A1): the site header and its menu leave buyer routes; every buyer screen is
-// the phone column of the accepted mockup with the bottom navigation «Поиск / Рядом / Ещё».
+// the phone column of the accepted mockup with the bottom navigation «Поиск / Рядом / Сохранённое / Ещё».
+// buyer-nav-unify (PO 2026-12-09): the four-item navigation is the same on every buyer screen.
 
 const NAV_NAME = 'Основная навигация';
 
-async function expectBuyerShell(page: Page, navItems: string[] = ['Поиск', 'Рядом', 'Ещё'], columnMax = 480) {
+async function expectBuyerShell(page: Page, navItems: string[] = ['Поиск', 'Рядом', 'Сохранённое', 'Ещё'], columnMax = 480) {
   const nav = page.getByRole('navigation', { name: NAV_NAME });
   await expect(nav).toBeVisible();
-  // design-favourites/design-nearby: migrated buyer screens carry the D2 four-item navigation with a standalone
-  // «Избранное» tab; the not-yet-migrated routes keep the original three.
   await expect(nav.getByRole('link')).toHaveText(navItems);
   await expect(page.getByRole('banner').filter({ has: page.getByRole('link', { name: 'KAIDA.KZ, главная' }) })).toHaveCount(0);
   await expect(page.getByRole('search', { name: 'Поиск из шапки' })).toHaveCount(0);
@@ -32,9 +31,9 @@ async function expectBuyerShell(page: Page, navItems: string[] = ['Поиск', 
 test('buyer routes share the mockup phone column and bottom navigation without horizontal overflow', async ({ page }) => {
   for (const path of ['/', '/nearby', '/more', '/login']) {
     await page.goto(path);
-    // design-search-home (D6) and design-nearby (D5) are migrated: four-item navigation, 720 px column.
+    // design-search-home (D6) and design-nearby (D5) are migrated: 720 px column.
     const migrated = path === '/' || path === '/nearby';
-    await expectBuyerShell(page, migrated ? ['Поиск', 'Рядом', 'Сохранённое', 'Ещё'] : undefined, migrated ? 720 : undefined);
+    await expectBuyerShell(page, undefined, migrated ? 720 : undefined);
     if (path === '/login') await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
   }
 

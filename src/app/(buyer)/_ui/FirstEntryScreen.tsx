@@ -114,8 +114,8 @@ export function FirstEntryScreen() {
     >
       <main className={`body fe-body${playing ? ' fe-live' : ''}`}>
         <h1 className="fe-h1">
-          <span className="ln"><span>{t('start.title.1')}</span></span>
-          <span className="ln"><span>{t('start.title.2')}</span></span>
+          <span className="ln"><span>{t('start.title.1')}</span></span>{' '}
+          <span className="ln"><span>{t('start.title.2')}</span></span>{' '}
           <span className="ln"><span>{t('start.title.3')}</span></span>
         </h1>
         <p className="fe-sub">{t('start.sub')}</p>

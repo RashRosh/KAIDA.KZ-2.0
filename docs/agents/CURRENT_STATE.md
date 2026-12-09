@@ -29,8 +29,8 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
 
 ## Current task & next action
 
-- **Current task:** none. Tags pending on the PO computer: `v0.0.110-seller-text-input-feedback` on `2160e08` and `v0.0.111-point-storefront` on `dc3dab8`.
-- **Next action:** PO selects the next slice (`EXECUTION_PLAN.md`); Issue #217 slice 2 `B-SELLER-POINTS` is the recorded follow-up.
+- **Current task:** buyer navigation unification ([contract](../slices/buyer-nav-unify/SLICE_CONTRACT.md), branch `slice/buyer-nav-unify`, PO decision 2026-12-09): one four-item bar on every buyer screen, «Сохранённое» row removed from «Ещё». Tags pending on the PO computer: `v0.0.110-seller-text-input-feedback` on `2160e08` and `v0.0.111-point-storefront` on `dc3dab8`.
+- **Next action:** PO acceptance of the 360 px / 320 px + 200% screenshots and KAIDA Controller verdict on the PR; then merge. Issue #217 slice 2 `B-SELLER-POINTS` remains the recorded follow-up.
 
 ## Local constraints
 
