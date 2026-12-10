@@ -236,7 +236,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cardHeart:active,
+  .cardText h4 a:active {
+    transform: none;
+  }
   .cardHeart[aria-busy='true']::after {
-    animation-duration: 1.6s;
+    animation: none;
   }
 }

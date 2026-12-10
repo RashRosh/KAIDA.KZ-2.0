@@ -439,7 +439,7 @@ export function PhotoField({ tiles, setTiles, disabled, blockedMessage, addInput
             <span className="ic i-alert" />
             <span style={{ flex: 1 }}>{t(tile.error ?? 'photos.errorUpload')}</span>
             {!(tile.file && tile.error === 'photos.errorUpload') && (
-              <button type="button" className="btn btn-g sm" style={{ height: 20, padding: 0 }} onClick={() => remove(tile.key)} disabled={disabled} aria-label={`${t('photos.remove')}: ${t('photos.tile', { position: index + 1 })}`}>{t('photos.remove')}</button>
+              <button type="button" className="btn btn-g" style={{ minHeight: 44, minWidth: 44, padding: 0 }} onClick={() => remove(tile.key)} disabled={disabled} aria-label={`${t('photos.remove')}: ${t('photos.tile', { position: index + 1 })}`}>{t('photos.remove')}</button>
             )}
           </div>
         </div>

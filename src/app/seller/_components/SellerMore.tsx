@@ -5,7 +5,7 @@ import { announceSessionChange } from '../../_components/session-change';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
-import { Bar, Ic, LoginRequired, Nav, Phone } from '../_kaida/ui';
+import { Bar, LoginRequired, Nav, Phone } from '../_kaida/ui';
 import { InlineLanguage } from '../_kaida/InlineLanguage';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
@@ -57,7 +57,7 @@ export function SellerMore({ complaintsEnabled = false }: { complaintsEnabled?: 
       {phone === null ? <LoginRequired /> : (
         <main className={`body ${frame.list}`}>
           <div className={`card ${frame.moreProfileCard}`}>
-            <div className={frame.pointPin} style={{ borderRadius: '50%' }} aria-hidden="true"><Ic name="user" /></div>
+            <div className={frame.pointPin} style={{ borderRadius: '50%' }} aria-hidden="true"><SellerIcon name="user" size={20} /></div>
             <div className={frame.sourceBody}>
               {phone ? <div className={`ts num ${frame.sourceTitle}`}>{formatPhone(phone)}</div> : <div className="sk" style={{ height: 16, width: '60%' }} />}
               <p className={frame.cap}>{t('more.signedInWith')}</p>
@@ -65,11 +65,11 @@ export function SellerMore({ complaintsEnabled = false }: { complaintsEnabled?: 
           </div>
           <div className={`card ${frame.detailActions}`}>
             <Link className={`li ${frame.detailActionRow}`} href="/seller/batch">
-              <Ic name="layers" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cabinet.batch')}</div></div><SellerIcon name="right" />
+              <SellerIcon name="layers" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cabinet.batch')}</div></div><SellerIcon name="right" />
             </Link>
             {complaintsEnabled && (
               <Link className={`li ${frame.detailActionRow}`} href="/seller/complaints" data-testid="more-complaints">
-                <Ic name="alert" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('complaints.more')}</div></div><SellerIcon name="right" />
+                <SellerIcon name="alert" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('complaints.more')}</div></div><SellerIcon name="right" />
               </Link>
             )}
           </div>
@@ -77,10 +77,10 @@ export function SellerMore({ complaintsEnabled = false }: { complaintsEnabled?: 
           <div className={`card ${frame.detailActions}`}>
             <InlineLanguage />
             <Link className={`li ${frame.detailActionRow}`} href="/">
-              <Ic name="search" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cabinet.buyerEntry')}</div></div><SellerIcon name="right" />
+              <SellerIcon name="search" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cabinet.buyerEntry')}</div></div><SellerIcon name="right" />
             </Link>
             <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void logout()} disabled={loggingOut} aria-busy={loggingOut}>
-              {loggingOut ? <span className="spin c2" /> : <Ic name="left" className="c2" />}<div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{loggingOut ? t('cabinet.loggingOut') : t('cabinet.logout')}</div></div>
+              {loggingOut ? <span className="spin c2" /> : <SellerIcon name="left" size={20} className="c2" />}<div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{loggingOut ? t('cabinet.loggingOut') : t('cabinet.logout')}</div></div>
             </button>
           </div>
         </main>

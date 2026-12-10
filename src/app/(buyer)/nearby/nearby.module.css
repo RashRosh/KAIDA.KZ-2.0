@@ -55,7 +55,6 @@
 .screen .heart:active :global(svg) { transform:scale(.88); }
 .screen .heart[aria-busy='true'] :global(svg) { visibility:hidden; }
 .screen .heart[aria-busy='true']::after { content:''; position:absolute; width:22px; height:22px; border:2.5px solid var(--line); border-top-color:var(--primary); border-radius:50%; animation:nb-rot 800ms linear infinite; }
-@media (prefers-reduced-motion:reduce) { .screen .heart[aria-busy='true']::after { animation:none; } }
 .screen .price { font:700 20px/24px var(--display); letter-spacing:var(--track-title); font-variant-numeric:tabular-nums; white-space:nowrap; margin:0; }
 .screen .price small { font:400 13px/18px var(--sans); color:var(--ink2); }
 /* плашка давности: та же шкала, что в выдаче и на странице предложения */
@@ -93,5 +92,9 @@
 .screen :global(.kaida.motion .nav a:active) { transform:none; }
 @media (prefers-reduced-motion:reduce) {
   .screen :global(.kaida.motion) :is(a,button,.sk,[data-part='nav-pill'],.spin) { animation:none; transition:none; transform:none; }
+  .screen .refresh:active,
+  .screen .heart:active :global(svg) { transform:none; }
+  .screen .spin,
+  .screen .heart[aria-busy='true']::after { animation:none; }
 }
 @media (min-width:600px) { .screen .top, .screen .body { padding-left:24px; padding-right:24px; } }

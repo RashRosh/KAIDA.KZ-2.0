@@ -234,7 +234,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
         <div data-testid="showcase-search">
           <label className={`vh ${frame.showcaseSearchLabel}`} htmlFor="showcase-search-input">{t('showcase.searchLabel')}</label>
           <div className={frame.showcaseSearchField}>
-            <Ic name="search" />
+            <SellerIcon name="search" size={20} />
             <input ref={searchInput} id="showcase-search-input" type="search" value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={t('showcase.searchPlaceholder')} aria-label={t('showcase.searchLabel')} />
@@ -484,7 +484,7 @@ export function PublishedBanner({ text, onClose, onAddMore, onPreview }: {
         <SellerIcon name="checkCircle" size={20} />
         <p>{text}</p>
         <button type="button" className={`ib ${frame.publishedClose}`} aria-label={t('showcase.closeNotice')} onClick={onClose}>
-          <Ic name="close" />
+          <SellerIcon name="close" size={20} />
         </button>
       </div>
       <div className={frame.publishedActions}>
@@ -741,7 +741,7 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
           {off ? (
             <>
               <div className={frame.sourceNotice}><SellerIcon name="alert" size={18} /><p>{t('cardScreen.offText')}</p></div>
-              <button type="button" className="btn btn-p lg w" onClick={() => void toggle(offer)} disabled={busyId !== null}><Ic name="power" className="sm" />{t('offerManage.enable')}</button>
+              <button type="button" className="btn btn-p lg w" onClick={() => void toggle(offer)} disabled={busyId !== null}><SellerIcon name="power" size={18} className="sm" />{t('offerManage.enable')}</button>
               <button type="button" className="btn btn-o w" onClick={() => go(`edit=${card.cardId}${backQuery}`)}><SellerIcon name="pencil" size={18} />{t('cardScreen.edit')}</button>
             </>
           ) : (
@@ -755,11 +755,11 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
               {/* post-publication-buyer-preview §3.2 (1): the real buyer page, only while buyers can see the Offer */}
               {offer.buyerVisible && (
                 <Link href={previewHref(offer.id, `/seller?card=${card.cardId}`)} className={`li ${frame.detailActionRow}`} data-testid="preview-action">
-                  <Ic name="eye" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('preview.action')}</div></div>
+                  <SellerIcon name="eye" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('preview.action')}</div></div>
                 </Link>
               )}
               <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void toggle(offer)} disabled={busyId !== null}>
-                <Ic name="power" className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('offerManage.disable')}</div><p className={frame.sourceHint}>{t('cardScreen.disableHint')}</p></div>
+                <SellerIcon name="power" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('offerManage.disable')}</div><p className={frame.sourceHint}>{t('cardScreen.disableHint')}</p></div>
               </button>
             </div>
           )}
@@ -822,7 +822,7 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
                 <button type="button" className="act" onClick={() => go(`point=${offer.id}${backQuery}`)}><Ic name="pencilpart" className="sm" /><span>{t('cardScreen.editPoint')}</span></button>
               )}
               {offer.buyerVisible && (
-                <Link href={previewHref(offer.id, `/seller?card=${card.cardId}`)} className="act" data-testid="preview-action"><Ic name="eye" className="sm" /><span>{t('preview.action')}</span></Link>
+                <Link href={previewHref(offer.id, `/seller?card=${card.cardId}`)} className="act" data-testid="preview-action"><SellerIcon name="eye" size={18} className="sm" /><span>{t('preview.action')}</span></Link>
               )}
               <button type="button" className="act" onClick={() => void toggle(offer)} disabled={busyId !== null}>
                 <span>{offer.status === 'active' ? t('offerManage.disable') : t('offerManage.enable')}</span>
@@ -867,7 +867,7 @@ function TextReviews({ reviews }: { reviews: SellerTextSubmissionSummary[] }) {
       <div className="ov">{t('textInput.recentTitle')}</div>
       {reviews.map((review) => (
         <Link key={review.inputId} href={`/seller/text-input/review?input=${review.inputId}`} className="act" data-testid={`text-review-link-${review.inputId}`}>
-          <Ic name="right" className="sm" />
+          <SellerIcon name="right" size={18} className="sm" />
           <span>{t('textInput.recentItem', { time: time.format(new Date(review.createdAt)), drafts: review.drafts, skipped: review.skipped })}</span>
         </Link>
       ))}

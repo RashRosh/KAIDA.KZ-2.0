@@ -64,4 +64,8 @@
 .productFooter { display:flex; align-items:center; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; }
 @media (hover:hover) and (pointer:fine) { .primary:hover { background:var(--primary-hover,#7a06a3); } .secondary:hover { background:var(--sunken); } }
 @media (prefers-reduced-motion:no-preference) { :is(.primary,.secondary):active { transform:scale(.97); } }
+@media (prefers-reduced-motion:reduce) {
+  :is(.primary,.secondary):active { transform:none; }
+  .screen :global(.kaida.motion) .skeleton { animation:none; }
+}
 @media (min-width:600px) { .top { padding-left:24px; padding-right:24px; } .body { padding-left:24px !important; padding-right:24px !important; } }

@@ -62,7 +62,7 @@ export default function SellerBatchPage() {
           {state === 'ready' && !error && !seller && (
             <div className="card p16" style={{ gap: 10 }}>
               <p className="t">{t('batch.setupFirst')}</p>
-              <Link className="btn btn-o sm" style={{ alignSelf: 'flex-start' }} href="/seller/points">{t('batch.setupSeller')}</Link>
+              <Link className="btn btn-o" style={{ alignSelf: 'flex-start' }} href="/seller/points">{t('batch.setupSeller')}</Link>
             </div>
           )}
           {state === 'ready' && seller && <SellerBatchChangeSetCreate seller={seller} />}

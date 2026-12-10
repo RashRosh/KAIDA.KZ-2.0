@@ -1,11 +1,6 @@
 /* E1 (docs/slices/design-seller-showcase): the seller cabinet frame on the current S01/S15/S16 source and Z1.
-   Scoped to /seller/** by the seller layout; kaida.css stays as is for the buyer and operator screens. */
+   Scoped to /seller/** by the seller layout. The shared palette is defined in kaida.css. */
 .screen :global(.kaida) {
-  --bg:#faf3fe; --surface:#fdfbff; --raised:#fdfbff; --sunken:#f4e9fb;
-  --line:#e9d9f2; --line-control:#9073a0; --ink:#1f1026; --ink2:#5b406a; --ink3:#745784;
-  --primary:#9900cc; --primary-hover:#7a06a3; --primary-pressed:#5b0a7a; --primary-text:#9900cc; --primary-soft:#f8e5ff; --focus:#9900cc;
-  --danger:#b21f41; --danger-soft:#ffeced; --warning:#9d4700; --warning-soft:#fff0e5; --success:#007950; --success-soft:#e7f9f0;
-  --shadow-lg:0 12px 32px #5b0a7a29,0 4px 8px #1f102614;
   --ease-out:cubic-bezier(.33,1,.68,1);
   background:var(--bg);
 }
@@ -376,7 +371,7 @@
   background: var(--surface);
   box-shadow: inset 0 0 0 1.5px var(--primary);
 }
-.showcaseSearchField > :global(.ic) { flex: none; color: var(--ink2); }
+.showcaseSearchField > :global(.ic), .showcaseSearchField > svg { flex: none; color: var(--ink2); }
 .showcaseFilters .showcaseSearchField input {
   flex: 1;
   width: 100%;
