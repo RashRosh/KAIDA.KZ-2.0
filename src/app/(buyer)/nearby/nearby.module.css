@@ -9,7 +9,7 @@
 }
 .screen :global(.kaida.kaida-app > .ph) { max-width:720px; }
 .screen .top { display:flex; align-items:center; gap:8px; min-height:64px; padding:12px 16px 8px; background:var(--bg); }
-.screen .top h1 { font:400 26px/32px Geologica,Roboto,system-ui,sans-serif; letter-spacing:-.015em; margin:0; flex:1; color:var(--ink); font-weight:400; }
+.screen .top h1 { font:400 26px/32px Geologica,Roboto,system-ui,sans-serif; letter-spacing:var(--track-headline); margin:0; flex:1; color:var(--ink); font-weight:400; }
 .screen .refresh { width:44px; height:44px; flex:none; display:inline-flex; align-items:center; justify-content:center; border:0; background:transparent; color:var(--ink); border-radius:14px; padding:0; cursor:pointer; transition:background-color 100ms var(--ease-out),color 100ms var(--ease-out),transform 100ms var(--ease-out); }
 .screen .refresh:active { transform:scale(.97); }
 @media (hover:hover) and (pointer:fine) { .screen .refresh:hover { background:var(--sunken); } }
@@ -21,7 +21,7 @@
 /* B07.ST01/ST04/ST05: центрированное объяснение с иллюстрацией */
 .screen .empty { display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; padding:56px 8px 8px; }
 .screen .empty svg { width:160px; height:120px; flex:none; }
-.screen .empty h2 { font:400 21px/28px Geologica,Roboto,system-ui,sans-serif; letter-spacing:-.01em; margin:0; color:var(--ink); font-weight:400; }
+.screen .empty h2 { font:400 21px/28px Geologica,Roboto,system-ui,sans-serif; letter-spacing:var(--track-title); margin:0; color:var(--ink); font-weight:400; }
 .screen .empty p { margin:0; color:var(--ink2); }
 .screen .choices { display:flex; flex-direction:column; gap:4px; margin-top:8px; }
 .screen .choicesLink { align-self:center; }
@@ -56,7 +56,7 @@
 .screen .heart[aria-busy='true'] :global(svg) { visibility:hidden; }
 .screen .heart[aria-busy='true']::after { content:''; position:absolute; width:22px; height:22px; border:2.5px solid var(--line); border-top-color:var(--primary); border-radius:50%; animation:nb-rot 800ms linear infinite; }
 @media (prefers-reduced-motion:reduce) { .screen .heart[aria-busy='true']::after { animation:none; } }
-.screen .price { font:700 20px/24px Geologica,Roboto,system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; margin:0; }
+.screen .price { font:700 20px/24px Geologica,Roboto,system-ui,sans-serif; letter-spacing:var(--track-title); font-variant-numeric:tabular-nums; white-space:nowrap; margin:0; }
 .screen .price small { font:400 13px/18px Roboto,Geologica,system-ui,sans-serif; color:var(--ink2); }
 /* плашка давности: та же шкала, что в выдаче и на странице предложения */
 .screen .fresh { display:inline-flex; align-items:center; gap:3px; align-self:flex-start; padding:2px 8px 2px 6px; border-radius:999px; font:500 13px/18px Roboto,Geologica,system-ui,sans-serif; color:#fff; background:#007950; }

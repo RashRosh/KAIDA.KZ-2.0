@@ -9,7 +9,7 @@
 .pointTitle {
   margin: 0;
   font: 400 1.25rem/calc(1.1em + 4px) var(--display);
-  letter-spacing: -.015em;
+  letter-spacing: var(--track-title);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -92,6 +92,7 @@
   padding: 2px 6px 2px 4px;
   border-radius: 999px;
   font: 500 0.75rem/calc(1.2em + 1.6px) var(--sans);
+  letter-spacing: var(--track-small);
   color: #fff;
   background: var(--success);
 }
@@ -181,7 +182,7 @@
 
 .price b {
   font: 700 1.125rem/calc(1.1em + 2.2px) var(--display);
-  letter-spacing: -.01em;
+  letter-spacing: var(--track-title);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
