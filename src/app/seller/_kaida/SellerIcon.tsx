@@ -1,5 +1,5 @@
 // E1: line icons transcribed from the current S01/S15/S16 canvas (24 px, stroke 2), not the legacy icon pack.
-export type SellerIconName = 'grid' | 'pin' | 'more' | 'plus' | 'clock' | 'check' | 'checkCircle' | 'pause' | 'eyeOff' | 'shield' | 'alert' | 'list' | 'right' | 'down' | 'leaf' | 'refresh' | 'pencil' | 'user' | 'layers' | 'search' | 'left' | 'close' | 'power' | 'eye';
+export type SellerIconName = 'grid' | 'pin' | 'more' | 'plus' | 'clock' | 'check' | 'checkCircle' | 'pause' | 'eyeOff' | 'shield' | 'alert' | 'list' | 'right' | 'down' | 'leaf' | 'refresh' | 'pencil' | 'tag' | 'user' | 'layers' | 'search' | 'left' | 'close' | 'power' | 'eye';
 
 export function SellerIcon({ name, size = 24, className }: { name: SellerIconName; size?: number; className?: string }) {
   const paths: Record<SellerIconName, React.ReactNode> = {
@@ -20,6 +20,7 @@ export function SellerIcon({ name, size = 24, className }: { name: SellerIconNam
     leaf: <><path d="M12 3c4 2.5 6 5.5 6 9s-2.5 6-6 7c-3.5-1-6-3.5-6-7s2-6.5 6-9z" /><path d="M12 22V9M12 15l-3-2M12 12l3-2" /></>,
     refresh: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />,
     pencil: <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />,
+    tag: <><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L3 13V4h9l8.59 8.59a2 2 0 0 1 0 2.82z" /><circle cx="8" cy="9" r="1.25" /></>,
     user: <><circle cx="12" cy="8" r="4" /><path d="M4.5 21a7.5 7.5 0 0 1 15 0" /></>,
     layers: <><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 12l9 5 9-5M3 16l9 5 9-5" /></>,
     search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></>,

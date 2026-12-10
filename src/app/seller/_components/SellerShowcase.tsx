@@ -13,7 +13,8 @@ import type { SellerTextSubmissionSummary } from '../../../modules/seller-text-i
 import { useI18n } from '../../../i18n/I18nProvider';
 import type { MessageKey } from '../../../i18n/messages';
 import { formatAmount } from '../../_components/format-amount';
-import { Bar, focusPointEditLabel, Ic, LoadError, LoginRequired, Nav, Phone, PointEditLabel, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS } from '../_kaida/ui';
+import { Bar, focusPointEditLabel, Ic, LoadError, LoginRequired, Nav, Phone, PointEditLabel, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS, UNDO_TOAST_MS } from '../_kaida/ui';
+import { applyQuickDeactivate, canQuickDeactivate, canQuickEditPrice, undoQuickDeactivate } from '../_kaida/quick-price-toggle';
 import { ActualityScreen, ActualityTask, ArchiveScreen, daysLabel, FreshPlaque, useReconfirm } from './ActualityScreens';
 import { CardEditor, type CardEditorInitial, type CardEditorMode } from './CardEditor';
 import { InputMethodCards, SellerTradingPoints } from './SellerTradingPoints';
@@ -29,6 +30,7 @@ import frame from '../_kaida/seller-screen.module.css';
 import { SellerFeedbackSummaryBlock } from './SellerFeedbackSummary';
 import { ComplaintsTask } from './SellerComplaints';
 import { countShowcaseByPoint, filterShowcaseEntries, normalizeShowcaseQuery, shouldShowShowcaseSearch } from './showcase-filter';
+import { QuickPriceSheet } from './QuickPriceSheet';
 
 type Data =
   | { kind: 'loading' }
@@ -38,34 +40,101 @@ type Data =
 
 function useShowcaseData(locale: string) {
   const [data, setData] = useState<Data>({ kind: 'loading' });
-  const [attempt, setAttempt] = useState(0);
+  const request = useRef<AbortController | null>(null);
+  const reload = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const options = { cache: 'no-store', signal: controller.signal } as const;
+    try {
+      const sellerResponse = await fetch(`/api/seller/me?locale=${locale}`, options);
+      if (controller.signal.aborted) return false;
+      if (sellerResponse.status === 401) { setData({ kind: 'anonymous' }); return true; }
+      if (!sellerResponse.ok) throw new Error('seller');
+      const { seller } = await sellerResponse.json() as { seller: SellerView | null };
+      if (controller.signal.aborted) return false;
+      if (!seller) { setData({ kind: 'ready', seller: null, offers: [], drafts: [] }); return true; }
+      const [offersResponse, draftsResponse] = await Promise.all([
+        fetch(`/api/seller/offers?locale=${locale}`, options),
+        fetch('/api/seller/drafts', options),
+      ]);
+      if (!offersResponse.ok || !draftsResponse.ok) throw new Error('offers');
+      const { offers } = await offersResponse.json() as { offers: SellerOfferView[] };
+      const { drafts } = await draftsResponse.json() as { drafts: OfferDraftView[] };
+      if (controller.signal.aborted) return false;
+      setData({ kind: 'ready', seller, offers, drafts });
+      return true;
+    } catch {
+      // Keep already shown data if a refresh fails.
+      if (!controller.signal.aborted) setData((current) => current.kind === 'ready' ? current : { kind: 'error' });
+      return false;
+    }
+  }, [locale]);
   useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const sellerResponse = await fetch(`/api/seller/me?locale=${locale}`, { cache: 'no-store' });
-        if (!alive) return;
-        if (sellerResponse.status === 401) { setData({ kind: 'anonymous' }); return; }
-        if (!sellerResponse.ok) throw new Error('seller');
-        const { seller } = await sellerResponse.json() as { seller: SellerView | null };
-        if (!seller) { if (alive) setData({ kind: 'ready', seller: null, offers: [], drafts: [] }); return; }
-        const [offersResponse, draftsResponse] = await Promise.all([
-          fetch(`/api/seller/offers?locale=${locale}`, { cache: 'no-store' }),
-          fetch('/api/seller/drafts', { cache: 'no-store' }),
-        ]);
-        if (!offersResponse.ok || !draftsResponse.ok) throw new Error('offers');
-        const { offers } = await offersResponse.json() as { offers: SellerOfferView[] };
-        const { drafts } = await draftsResponse.json() as { drafts: OfferDraftView[] };
-        if (alive) setData({ kind: 'ready', seller, offers, drafts });
-      } catch {
-        // Already shown data stays on screen; only a first load shows the error block.
-        if (alive) setData((current) => current.kind === 'ready' ? current : { kind: 'error' });
-      }
-    })();
-    return () => { alive = false; };
-  }, [locale, attempt]);
-  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+    const timer = window.setTimeout(() => void reload(), 0);
+    return () => {
+      window.clearTimeout(timer);
+      request.current?.abort();
+    };
+  }, [reload]);
   return { data, reload };
+}
+
+type QuickToast =
+  | { kind: 'disabled'; offerId: string; title: string }
+  | { kind: 'undone'; title: string }
+  | { kind: 'price'; old: string; new: string }
+  | { kind: 'error' };
+
+type QuickCardActions = {
+  busy: boolean;
+  openPrice: (offer: SellerOfferView) => void;
+  deactivate: (offer: SellerOfferView) => Promise<void>;
+};
+
+function useQuickActions(reload: () => Promise<boolean>) {
+  const { t } = useI18n();
+  const [busyOfferId, setBusyOfferId] = useState<string | null>(null);
+  const busyRef = useRef(false);
+  const [toast, setToast] = useState<QuickToast | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), toast.kind === 'disabled' ? UNDO_TOAST_MS : TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  async function changeStatus(offerId: string, change: () => Promise<{ ok: boolean }>, success: QuickToast) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusyOfferId(offerId);
+    setToast(null);
+    try {
+      const result = await change();
+      if (result.ok) await reload();
+      setToast(result.ok ? success : { kind: 'error' });
+    } finally {
+      busyRef.current = false;
+      setBusyOfferId(null);
+    }
+  }
+
+  function deactivate(offer: SellerOfferView) {
+    return changeStatus(offer.id, () => applyQuickDeactivate(offer), { kind: 'disabled', offerId: offer.id, title: offer.product.name });
+  }
+
+  let feedback: React.ReactNode = null;
+  if (toast?.kind === 'disabled') {
+    const { offerId, title } = toast;
+    feedback = <Toast action={{ label: t('quickToggle.undo'), onClick: () => void changeStatus(offerId, () => undoQuickDeactivate(offerId), { kind: 'undone', title }) }}><span className={frame.quickToastText}>{t('quickToggle.disabledToast', { title })}</span></Toast>;
+  } else if (toast?.kind === 'undone') {
+    feedback = <Toast><span className={frame.quickToastText}>{t('quickToggle.undoneToast', { title: toast.title })}</span></Toast>;
+  } else if (toast?.kind === 'price') {
+    feedback = <Toast><span className={frame.quickToastText}>{t('quickPrice.updatedToast', { old: formatAmount(toast.old), new: formatAmount(toast.new) })}</span></Toast>;
+  } else if (toast?.kind === 'error') {
+    feedback = <Toast tone="warn">{t('quickToggle.error')}</Toast>;
+  }
+
+  return { busyOfferId, deactivate, feedback, setToast };
 }
 
 const noticeText: Record<string, MessageKey> = {
@@ -84,6 +153,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const router = useRouter();
   const params = useSearchParams();
   const { data, reload } = useShowcaseData(locale);
+  const quick = useQuickActions(reload);
+  const [priceSelection, setPriceSelection] = useState<{ offerId: string; screenCard: string | null } | null>(null);
   const bulk = useBulkConfirm({ onChanged: reload });
   const textReviews = useTextReviews(textInputEnabled && data.kind === 'ready' && data.seller !== null, data);
   const [sourceOpen, setSourceOpen] = useState(false);
@@ -123,6 +194,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
 
   const navigate = useCallback((href: string) => {
     setNotice(null);
+    setPriceSelection(null);
     router.push(href, { scroll: false });
   }, [router]);
   const go = useCallback((query: string) => {
@@ -133,6 +205,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const back = params.get('back');
   const closeOverlay = useCallback(() => {
     setOverride(null);
+    setPriceSelection(null);
     const destination = safeSellerBack(back, tab === 'drafts' ? '/seller?tab=drafts' : '/seller');
     if (destination === back) router.push(destination, { scroll: false });
     else router.replace(destination, { scroll: false });
@@ -169,6 +242,29 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   if (data.kind === 'error') return screen(<main className={`body ${frame.list}`}>{cta}<LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
 
   const cards = groupCards(data.offers);
+  const screenCard = params.get('card');
+  const quickActions: QuickCardActions = {
+    busy: quick.busyOfferId !== null,
+    openPrice: (offer) => setPriceSelection({ offerId: offer.id, screenCard }),
+    deactivate: quick.deactivate,
+  };
+  const priceCard = priceSelection?.screenCard === screenCard ? findCard(cards, priceSelection.offerId) : undefined;
+  const priceOffer = priceCard?.offers.find((offer) => offer.id === priceSelection?.offerId);
+  const priceSheet = priceCard && priceOffer && canQuickEditPrice(priceOffer, priceCard.removal) && (
+    <QuickPriceSheet key={priceOffer.id} card={priceCard} offer={priceOffer} multiPoint={priceCard.offers.length > 1} commonPrice={priceCard.commonPrice}
+      onClose={() => setPriceSelection(null)}
+      onSuccess={async (old, next) => {
+        await reload();
+        setPriceSelection(null);
+        quick.setToast({ kind: 'price', old, new: next });
+      }}
+      onRefresh={reload}
+      onOpenFullEditor={() => {
+        const safeBack = safeSellerBack(back);
+        go(`edit=${priceCard.cardId}${safeBack === '/seller' ? '' : `&back=${encodeURIComponent(safeBack)}`}`);
+      }} />
+  );
+  const quickLayer = priceSheet || quick.feedback;
   // offer-actuality: archived cards live only in «Архив»; due ones (oldest first) feed the task and «Актуальность».
   const archivedCards = cards.filter((card) => card.actuality?.archived);
   const liveCards = cards.filter((card) => !card.actuality?.archived);
@@ -189,6 +285,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
       override={override}
       back={back}
       externalNotice={notice && notice.kind !== 'created' ? t(notice.text) : null}
+      quickActions={quickActions}
+      quickLayer={quickLayer}
       onClose={closeOverlay}
       onSaved={(kind) => {
         if (kind === 'draftSaved') setNotice({ kind, text: 'card.draftSaved', offerId: null });
@@ -280,11 +378,11 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     const several = data.offers.filter((item) => item.cardId === offer.cardId).length > 1;
     return { label: t('preview.action'), onClick: () => (several ? go(`card=${offer.cardId}`) : navigate(previewHref(offer.id, '/seller'))) };
   };
-  const toast = bulk.toast
+  const toast = quickLayer || (bulk.toast
     ? <BulkToast toast={bulk.toast} onUndo={() => void bulk.undo()} onView={() => { bulk.dismiss(); go('actuality=1'); }} />
     : notice && notice.kind !== 'created' && (
       <Toast action={notice.kind === 'updated' ? previewAction(notice.offerId) : undefined}>{t(notice.text)}</Toast>
-    );
+    ));
   const published = notice?.kind === 'created' && (
     <PublishedBanner
       text={t(notice.text)}
@@ -334,7 +432,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
       {filters}
       {tabEntries.length === 0 && <p className="t c2">{t('showcase.draftsEmpty')}</p>}
       {filteredEntries.map((entry) => entry.kind === 'card'
-        ? <CardRow key={entry.card.cardId} card={entry.card} onOpen={() => go(`card=${entry.card.cardId}`)} onAddPhoto={() => go(`edit=${entry.card.cardId}&focus=photos`)} />
+        ? <CardRow key={entry.card.cardId} card={entry.card} quickActions={quickActions} onOpen={() => go(`card=${entry.card.cardId}`)} onAddPhoto={() => go(`edit=${entry.card.cardId}&focus=photos`)} />
         : <DraftRow key={entry.draft.id} draft={entry.draft} onOpen={() => go(`draft=${entry.draft.id}`)} />)}
     </main>,
     toast,
@@ -377,7 +475,7 @@ export function isOnShowcase(card: SellerCard): boolean {
   return Boolean(card.live && !card.removal && card.actuality?.stage !== 'hidden' && !card.actuality?.archived);
 }
 
-export function CardRow({ card, onOpen, onAddPhoto }: { card: SellerCard; onOpen: () => void; onAddPhoto: () => void }) {
+export function CardRow({ card, onOpen, onAddPhoto, quickActions }: { card: SellerCard; onOpen: () => void; onAddPhoto: () => void; quickActions?: QuickCardActions }) {
   const { t } = useI18n();
   const lead = card.lead;
   const cover = lead.photos?.[0];
@@ -427,6 +525,18 @@ export function CardRow({ card, onOpen, onAddPhoto }: { card: SellerCard; onOpen
       {hidden && !card.removal && <p className={frame.cap}>{t('actuality.hiddenFor', { days: daysLabel(card.actuality!.days, t) })}</p>}
       {missing.length > 0 && (
         <p className={frame.cap}>{missing.map((key) => t(key)).join(' · ')}. {t('showcase.incomplete')}</p>
+      )}
+      {quickActions && card.offers.length === 1 && canQuickDeactivate(lead, card.removal) && (
+        <div className={frame.quickActions}>
+          {canQuickEditPrice(lead, card.removal) && (
+            <button type="button" className="act" data-testid="quick-price-open" aria-haspopup="dialog" disabled={quickActions.busy} onClick={() => quickActions.openPrice(lead)}>
+              <SellerIcon name="tag" size={16} />{t('quickPrice.action')}
+            </button>
+          )}
+          <button type="button" className="act" data-testid="quick-deactivate" disabled={quickActions.busy} onClick={() => void quickActions.deactivate(lead)}>
+            <SellerIcon name="power" size={16} />{t('offerManage.disable')}
+          </button>
+        </div>
       )}
     </article>
   );
@@ -501,7 +611,7 @@ export function PublishedBanner({ text, onClose, onAddMore, onPreview }: {
 
 // The editor and the card screen, opened from the address: `new=1`, `draft=`, `edit=`, `point=`, `card=`; `from=` a
 // proposed ChangeSet when the Seller returns from the review page.
-function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, seller, commentTranslationEnabled, override, back, externalNotice, onClose, onSaved, onConfirmAll, onRefresh, onReload, go }: {
+function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, seller, commentTranslationEnabled, override, back, externalNotice, quickActions, quickLayer, onClose, onSaved, onConfirmAll, onRefresh, onReload, go }: {
   cards: SellerCard[];
   dueCards: SellerCard[];
   oneTapCards: SellerCard[];
@@ -513,6 +623,8 @@ function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, s
   override: { key: string; initial: CardEditorInitial } | null;
   back: string | null;
   externalNotice: string | null;
+  quickActions: QuickCardActions;
+  quickLayer: React.ReactNode;
   onClose: () => void;
   onSaved: (kind: 'draftSaved' | 'draftDeleted') => void;
   onConfirmAll: () => Promise<void>;
@@ -582,7 +694,7 @@ function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, s
       />
     );
   }
-  if (screenCard) return <CardScreen card={screenCard} seller={seller} back={back} onClose={onClose} go={go} onRefresh={onRefresh} />;
+  if (screenCard) return <CardScreen card={screenCard} seller={seller} back={back} onClose={onClose} go={go} onRefresh={onRefresh} quickActions={quickActions} quickLayer={quickLayer} />;
   if (params.get('actuality') === '1') return <ActualityScreen due={dueCards} oneTap={oneTapCards} bulk={bulk} onClose={onClose} onConfirmAll={onConfirmAll} onRefresh={onRefresh} go={go} externalNotice={externalNotice} />;
   if (params.get('tab') === 'archive') return <ArchiveScreen cards={archivedCards} onClose={onClose} go={go} />;
   return null;
@@ -621,7 +733,7 @@ function RemovedCardScreen({ card, title, backQuery, onClose, go }: { card: Sell
 
 // AI-S15 / E6 · Card: one point — photo, status, price and actions (Published / Off); several points — every point with
 // its price and state (Points); change everywhere, in one point, or switch a point on or off.
-function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: SellerCard; seller: SellerView | null; back: string | null; onClose: () => void; go: (query: string) => void; onRefresh: () => void }) {
+function CardScreen({ card, seller, back, onClose, go, onRefresh, quickActions, quickLayer }: { card: SellerCard; seller: SellerView | null; back: string | null; onClose: () => void; go: (query: string) => void; onRefresh: () => void; quickActions: QuickCardActions; quickLayer: React.ReactNode }) {
   const { locale, t } = useI18n();
   const router = useRouter();
   const cardBack = safeSellerBack(back);
@@ -653,14 +765,14 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
     setEditingPoint(locationId);
   }
 
-  async function toggle(offer: SellerOfferView) {
+  async function reviewActivation(offer: SellerOfferView) {
     setBusyId(offer.id);
     setError(false);
     try {
       const response = await fetch(`/api/seller/offers/${offer.id}/change-sets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: offer.status === 'active' ? 'deactivate_offer' : 'activate_offer' }),
+        body: JSON.stringify({ action: 'activate_offer' }),
       });
       const result = await response.json() as { changeSet?: SellerChangeSetView };
       if (!response.ok || !result.changeSet) throw new Error('toggle');
@@ -741,7 +853,7 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
           {off ? (
             <>
               <div className={frame.sourceNotice}><SellerIcon name="alert" size={18} /><p>{t('cardScreen.offText')}</p></div>
-              <button type="button" className="btn btn-p lg w" onClick={() => void toggle(offer)} disabled={busyId !== null}><SellerIcon name="power" size={18} className="sm" />{t('offerManage.enable')}</button>
+              <button type="button" className="btn btn-p lg w" onClick={() => void reviewActivation(offer)} disabled={busyId !== null || quickActions.busy}><SellerIcon name="power" size={18} className="sm" />{t('offerManage.enable')}</button>
               <button type="button" className="btn btn-o w" onClick={() => go(`edit=${card.cardId}${backQuery}`)}><SellerIcon name="pencil" size={18} />{t('cardScreen.edit')}</button>
             </>
           ) : (
@@ -749,6 +861,11 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
               <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void confirmActuality()} disabled={reconfirm.busy}>
                 <SellerIcon name="checkCircle" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t(bothPrices ? 'actuality.confirmBoth' : 'actuality.confirm')}</div></div>
               </button>
+              {canQuickEditPrice(offer, card.removal) && (
+                <button type="button" className={`li ${frame.detailActionRow}`} data-testid="quick-price-open" aria-haspopup="dialog" disabled={quickActions.busy} onClick={() => quickActions.openPrice(offer)}>
+                  <SellerIcon name="tag" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('quickPrice.action')}</div></div>
+                </button>
+              )}
               <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => go(`edit=${card.cardId}${backQuery}`)}>
                 <SellerIcon name="pencil" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cardScreen.edit')}</div></div>
               </button>
@@ -758,13 +875,13 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
                   <SellerIcon name="eye" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('preview.action')}</div></div>
                 </Link>
               )}
-              <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void toggle(offer)} disabled={busyId !== null}>
+              <button type="button" className={`li ${frame.detailActionRow}`} data-testid="quick-deactivate" onClick={() => void quickActions.deactivate(offer)} disabled={quickActions.busy}>
                 <SellerIcon name="power" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('offerManage.disable')}</div><p className={frame.sourceHint}>{t('cardScreen.disableHint')}</p></div>
               </button>
             </div>
           )}
         </main>
-        {reconfirmToast}
+        {quickLayer || reconfirmToast}
       </Phone>
     );
   }
@@ -819,19 +936,25 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
             {/* post-publication-buyer-preview §3.2 (2): a compact stack of quiet actions, 44 px targets edge to edge */}
             <div className={frame.detailPointActs}>
               {offer.price !== null && (
-                <button type="button" className="act" onClick={() => go(`point=${offer.id}${backQuery}`)}><Ic name="pencilpart" className="sm" /><span>{t('cardScreen.editPoint')}</span></button>
+                <button type="button" className="act" disabled={quickActions.busy || busyId !== null}
+                  aria-haspopup={offer.status === 'active' ? 'dialog' : undefined}
+                  data-testid={offer.status === 'active' ? 'quick-price-open' : undefined}
+                  onClick={() => canQuickEditPrice(offer, card.removal) ? quickActions.openPrice(offer) : go(`point=${offer.id}${backQuery}`)}>
+                  <Ic name="pencilpart" className="sm" /><span>{t('cardScreen.editPoint')}</span>
+                </button>
               )}
               {offer.buyerVisible && (
                 <Link href={previewHref(offer.id, `/seller?card=${card.cardId}`)} className="act" data-testid="preview-action"><SellerIcon name="eye" size={18} className="sm" /><span>{t('preview.action')}</span></Link>
               )}
-              <button type="button" className="act" onClick={() => void toggle(offer)} disabled={busyId !== null}>
+              <button type="button" className="act" data-testid={offer.status === 'active' ? 'quick-deactivate' : undefined}
+                onClick={() => void (offer.status === 'active' ? quickActions.deactivate(offer) : reviewActivation(offer))} disabled={busyId !== null || quickActions.busy}>
                 <span>{offer.status === 'active' ? t('offerManage.disable') : t('offerManage.enable')}</span>
               </button>
             </div>
           </div>
         ))}
       </main>
-      {pointSaved && <Toast>{t('points.saved')}</Toast>}
+      {quickLayer || (pointSaved && <Toast>{t('points.saved')}</Toast>)}
     </Phone>
   );
 }
