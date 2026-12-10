@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SellerOfferView } from '../../../modules/offers/contracts/seller-offer.contract';
 import type { OfferDraftView } from '../../../modules/offers/drafts/offer-draft.contract';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
@@ -28,6 +28,7 @@ import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { SellerFeedbackSummaryBlock } from './SellerFeedbackSummary';
 import { ComplaintsTask } from './SellerComplaints';
+import { countShowcaseByPoint, filterShowcaseEntries, normalizeShowcaseQuery, shouldShowShowcaseSearch } from './showcase-filter';
 
 type Data =
   | { kind: 'loading' }
@@ -88,6 +89,9 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const [sourceOpen, setSourceOpen] = useState(false);
   const [notice, setNotice] = useState<{ kind: string; text: MessageKey; offerId: string | null } | null>(null);
   const [override, setOverride] = useState<{ key: string; initial: CardEditorInitial } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const tab = params.get('tab') === 'drafts' ? 'drafts' : 'all';
   const methods = availableSellerInputMethods(textInputEnabled);
   const canChooseMethod = methods.length > 1;
@@ -204,7 +208,70 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   );
   if (isOverlayOpen(params, cards, data.drafts)) return overlay;
 
-  const entries = showcaseEntries(liveCards, data.drafts).filter((entry) => tab === 'all' || entry.kind === 'draft');
+  const tabEntries = showcaseEntries(liveCards, data.drafts).filter((entry) => tab === 'all' || entry.kind === 'draft');
+  const locations = data.seller?.locations ?? [];
+  const showSearch = shouldShowShowcaseSearch(liveCards.length, data.drafts.length);
+  const showPointChips = locations.length >= 2;
+  const activePoint = showPointChips ? locations.find((location) => location.id === selectedLocationId) : undefined;
+  const effectiveLocationId = activePoint?.id ?? null;
+  const query = showSearch ? searchQuery : '';
+  const hasQuery = normalizeShowcaseQuery(query) !== '';
+  const pointCounts = countShowcaseByPoint(tabEntries, locations);
+  const filteredEntries = filterShowcaseEntries(tabEntries, {
+    query,
+    locationId: effectiveLocationId,
+    locationNames: new Map(locations.map((location) => [location.id, location.name])),
+  });
+  const noMatches = tabEntries.length > 0 && filteredEntries.length === 0;
+  const filterEmptyText = activePoint
+    ? hasQuery
+      ? t('showcase.filterEmptyBoth', { name: activePoint.name, query: query.trim() })
+      : t('showcase.filterEmptyPoint', { name: activePoint.name })
+    : t('showcase.filterEmptySearch', { query: query.trim() });
+  const filters = (showSearch || showPointChips) && (
+    <div className={frame.showcaseFilters} data-testid="showcase-filters">
+      {showSearch && (
+        <div data-testid="showcase-search">
+          <label className={`vh ${frame.showcaseSearchLabel}`} htmlFor="showcase-search-input">{t('showcase.searchLabel')}</label>
+          <div className={frame.showcaseSearchField}>
+            <Ic name="search" />
+            <input ref={searchInput} id="showcase-search-input" type="search" value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={t('showcase.searchPlaceholder')} aria-label={t('showcase.searchLabel')} />
+            {searchQuery !== '' && (
+              <button type="button" className={frame.showcaseClear} data-testid="showcase-search-clear"
+                aria-label={t('showcase.searchClear')} onClick={() => { setSearchQuery(''); searchInput.current?.focus(); }}>✕</button>
+            )}
+          </div>
+        </div>
+      )}
+      {showPointChips && (
+        <div className={frame.showcasePoints} role="group" aria-label={t('showcase.filterPoints')} data-testid="showcase-point-chips">
+          <button type="button" className={frame.showcaseChip} aria-pressed={effectiveLocationId === null} data-testid="point-chip-all"
+            onClick={() => setSelectedLocationId(null)}>{t('showcase.allPoints', { count: pointCounts.total })}</button>
+          {locations.map((location) => (
+            <button key={location.id} type="button" className={frame.showcaseChip}
+              aria-pressed={effectiveLocationId === location.id} data-testid={`point-chip-${location.id}`}
+              onClick={() => setSelectedLocationId(location.id)}>
+              {t('showcase.pointChip', { name: location.name, count: pointCounts.byLocation[location.id] ?? 0 })}
+            </button>
+          ))}
+        </div>
+      )}
+      {noMatches && (
+        <div className={frame.showcaseFilterEmpty} data-testid="showcase-filter-empty" role="status">
+          <p>{filterEmptyText}</p>
+          <button type="button" className={frame.showcaseReset} onClick={() => {
+            if (hasQuery) {
+              setSearchQuery('');
+              searchInput.current?.focus();
+            }
+            setSelectedLocationId(null);
+          }}>{t(hasQuery ? 'showcase.filterReset' : 'showcase.showAllPoints')}</button>
+        </div>
+      )}
+    </div>
+  );
   const empty = cards.length === 0 && data.drafts.length === 0;
   // Preview goes to the buyer page for one point and to the card's point list for several.
   const previewAction = (offerId: string | null) => {
@@ -264,8 +331,9 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
       ) : (
         <h2 className="h3">{t('showcase.cardsCount', { count: liveCards.length })}</h2>
       )}
-      {entries.length === 0 && <p className="t c2">{t('showcase.draftsEmpty')}</p>}
-      {entries.map((entry) => entry.kind === 'card'
+      {filters}
+      {tabEntries.length === 0 && <p className="t c2">{t('showcase.draftsEmpty')}</p>}
+      {filteredEntries.map((entry) => entry.kind === 'card'
         ? <CardRow key={entry.card.cardId} card={entry.card} onOpen={() => go(`card=${entry.card.cardId}`)} onAddPhoto={() => go(`edit=${entry.card.cardId}&focus=photos`)} />
         : <DraftRow key={entry.draft.id} draft={entry.draft} onOpen={() => go(`draft=${entry.draft.id}`)} />)}
     </main>,
@@ -514,7 +582,7 @@ function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, s
       />
     );
   }
-  if (screenCard) return <CardScreen card={screenCard} seller={seller} onClose={onClose} go={go} onRefresh={onRefresh} />;
+  if (screenCard) return <CardScreen card={screenCard} seller={seller} back={back} onClose={onClose} go={go} onRefresh={onRefresh} />;
   if (params.get('actuality') === '1') return <ActualityScreen due={dueCards} oneTap={oneTapCards} bulk={bulk} onClose={onClose} onConfirmAll={onConfirmAll} onRefresh={onRefresh} go={go} externalNotice={externalNotice} />;
   if (params.get('tab') === 'archive') return <ArchiveScreen cards={archivedCards} onClose={onClose} go={go} />;
   return null;
@@ -522,7 +590,7 @@ function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, s
 
 // AI-S15 · Card · Removed by operator: the reason in plain words, no on/off switches; the only way back is to fix
 // the card and publish it again (operator-post-check §2 «Seller side»).
-function RemovedCardScreen({ card, title, onClose, go }: { card: SellerCard; title: string; onClose: () => void; go: (query: string) => void }) {
+function RemovedCardScreen({ card, title, backQuery, onClose, go }: { card: SellerCard; title: string; backQuery: string; onClose: () => void; go: (query: string) => void }) {
   const { locale, t } = useI18n();
   const removal = card.removal!;
   const cover = card.lead.photos?.[0];
@@ -545,7 +613,7 @@ function RemovedCardScreen({ card, title, onClose, go }: { card: SellerCard; tit
         <p className={frame.cap}>{t('removal.hint')}</p>
       </main>
       <div className="foot">
-        <button type="button" className="btn btn-p lg w" onClick={() => go(`edit=${card.cardId}`)}>{t('removal.fix')}</button>
+        <button type="button" className="btn btn-p lg w" onClick={() => go(`edit=${card.cardId}${backQuery}`)}>{t('removal.fix')}</button>
       </div>
     </Phone>
   );
@@ -553,9 +621,11 @@ function RemovedCardScreen({ card, title, onClose, go }: { card: SellerCard; tit
 
 // AI-S15 / E6 · Card: one point — photo, status, price and actions (Published / Off); several points — every point with
 // its price and state (Points); change everywhere, in one point, or switch a point on or off.
-function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard; seller: SellerView | null; onClose: () => void; go: (query: string) => void; onRefresh: () => void }) {
+function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: SellerCard; seller: SellerView | null; back: string | null; onClose: () => void; go: (query: string) => void; onRefresh: () => void }) {
   const { locale, t } = useI18n();
   const router = useRouter();
+  const cardBack = safeSellerBack(back);
+  const backQuery = cardBack === '/seller' ? '' : `&back=${encodeURIComponent(cardBack)}`;
   const reconfirm = useReconfirm();
   const [reconfirmed, setReconfirmed] = useState(false);
   useEffect(() => {
@@ -594,7 +664,7 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
       });
       const result = await response.json() as { changeSet?: SellerChangeSetView };
       if (!response.ok || !result.changeSet) throw new Error('toggle');
-      router.push(`/seller/change-sets/${result.changeSet.id}?${new URLSearchParams({ back: '/seller', offer: offer.id }).toString()}`);
+      router.push(`/seller/change-sets/${result.changeSet.id}?${new URLSearchParams({ back: cardBack, offer: offer.id }).toString()}`);
     } catch {
       setError(true);
       setBusyId(null);
@@ -618,7 +688,7 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
     <div className={`${frame.notice} ${frame.noticeErr}`} role="alert"><SellerIcon name="alert" size={20} /><p>{t('offers.actionError')}</p></div>
   );
 
-  if (card.removal) return <RemovedCardScreen card={card} title={title} onClose={onClose} go={go} />;
+  if (card.removal) return <RemovedCardScreen card={card} title={title} backQuery={backQuery} onClose={onClose} go={go} />;
 
   // offer-actuality (S15): the task badge or the hidden / archived state, and «Подтвердить актуальность».
   const actuality = card.actuality;
@@ -672,14 +742,14 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
             <>
               <div className={frame.sourceNotice}><SellerIcon name="alert" size={18} /><p>{t('cardScreen.offText')}</p></div>
               <button type="button" className="btn btn-p lg w" onClick={() => void toggle(offer)} disabled={busyId !== null}><Ic name="power" className="sm" />{t('offerManage.enable')}</button>
-              <button type="button" className="btn btn-o w" onClick={() => go(`edit=${card.cardId}`)}><SellerIcon name="pencil" size={18} />{t('cardScreen.edit')}</button>
+              <button type="button" className="btn btn-o w" onClick={() => go(`edit=${card.cardId}${backQuery}`)}><SellerIcon name="pencil" size={18} />{t('cardScreen.edit')}</button>
             </>
           ) : (
             <div className={`card ${frame.detailActions}`}>
               <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void confirmActuality()} disabled={reconfirm.busy}>
                 <SellerIcon name="checkCircle" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t(bothPrices ? 'actuality.confirmBoth' : 'actuality.confirm')}</div></div>
               </button>
-              <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => go(`edit=${card.cardId}`)}>
+              <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => go(`edit=${card.cardId}${backQuery}`)}>
                 <SellerIcon name="pencil" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cardScreen.edit')}</div></div>
               </button>
               {/* post-publication-buyer-preview §3.2 (1): the real buyer page, only while buyers can see the Offer */}
@@ -728,7 +798,7 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
             <SellerIcon name="check" size={20} />{t(bothPrices ? 'actuality.confirmBoth' : 'actuality.confirm')}
           </button>
         )}
-        <button type="button" className="btn btn-o w" onClick={() => go(`edit=${card.cardId}`)}>
+        <button type="button" className="btn btn-o w" onClick={() => go(`edit=${card.cardId}${backQuery}`)}>
           <SellerIcon name="pencil" size={18} /><span>{t('cardScreen.editAll')}</span>
         </button>
         {errorBanner}
@@ -749,7 +819,7 @@ function CardScreen({ card, seller, onClose, go, onRefresh }: { card: SellerCard
             {/* post-publication-buyer-preview §3.2 (2): a compact stack of quiet actions, 44 px targets edge to edge */}
             <div className={frame.detailPointActs}>
               {offer.price !== null && (
-                <button type="button" className="act" onClick={() => go(`point=${offer.id}`)}><Ic name="pencilpart" className="sm" /><span>{t('cardScreen.editPoint')}</span></button>
+                <button type="button" className="act" onClick={() => go(`point=${offer.id}${backQuery}`)}><Ic name="pencilpart" className="sm" /><span>{t('cardScreen.editPoint')}</span></button>
               )}
               {offer.buyerVisible && (
                 <Link href={previewHref(offer.id, `/seller?card=${card.cardId}`)} className="act" data-testid="preview-action"><Ic name="eye" className="sm" /><span>{t('preview.action')}</span></Link>

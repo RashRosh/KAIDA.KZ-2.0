@@ -13,6 +13,7 @@ export type SellerReplyInput = z.infer<typeof sellerReplySchema>;
 // Seller view of one complaint: no buyer identity, phone, hash or buyer comment (§3.4).
 export type SellerComplaint = {
   id: string;
+  cardId: string | null;
   at: string;
   reason: ProblemReason;
   title: string;

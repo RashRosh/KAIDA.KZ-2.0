@@ -27,3 +27,19 @@
 .taskCard { position:relative; padding-right:52px; }
 .taskOpen { position:absolute; top:2px; right:2px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:50%; color:var(--ink); }
 .taskOpen:focus-visible { outline:2px solid var(--ink); outline-offset:-2px; }
+
+.openCard {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  font: 500 0.9375rem/calc(1.2em + 3px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+.openCard > span { min-width: 0; }
+.openCard > svg { flex: none; }
+.openCard:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
