@@ -45,7 +45,17 @@ function fontSizeOf(body: string): number | null {
   const v = shorthand[1].trim();
   if (/^(inherit|initial|unset)\b/.test(v)) return null;
   // Размер в шортхенде стоит перед "/line-height" или перед семейством.
-  const m = v.match(/((?:clamp|min|max)\([^)]*(?:\([^)]*\)[^)]*)*\)|\d*\.?\d+(?:px|rem))(?=\s*\/|\s+[A-Za-z"'v])/);
+  const fn = v.match(/(?:^|\s)(clamp|min|max)\(/);
+  if (fn && fn.index !== undefined) {
+    const start = v.indexOf('(', fn.index);
+    let depth = 0;
+    for (let i = start; i < v.length; i += 1) {
+      if (v[i] === '(') depth += 1;
+      else if (v[i] === ')' && (depth -= 1) === 0) return toPx(v.slice(fn.index, i + 1).trim());
+    }
+    return null;
+  }
+  const m = v.match(/(\d*\.?\d+(?:px|rem))(?=\s*\/|\s+[A-Za-z"'v])/);
   return m ? toPx(m[1]) : null;
 }
 
@@ -101,7 +111,8 @@ describe('трекинг по размеру шрифта (§18.4)', () => {
   it('токены в globals.css совпадают с правилом', () => {
     const globals = readFileSync(join(SRC, 'app', 'globals.css'), 'utf8');
     for (const [tier, value] of Object.entries(TOKENS)) {
-      expect(globals).toMatch(new RegExp(`--track-${tier}:\\s*${value.replace(/[.-]/g, '\\$&')};`));
+      const declared = globals.match(new RegExp(`--track-${tier}:\\s*([^;]+);`))?.[1].trim();
+      expect(declared, `--track-${tier}`).toBe(value);
     }
   });
 
