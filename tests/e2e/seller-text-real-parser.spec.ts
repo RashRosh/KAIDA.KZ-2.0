@@ -67,7 +67,7 @@ test.describe('seller text input with the real parser (replay stub)', () => {
     const text = `${SCENARIO} [stub:fail-once] [e2e:${testInfo.project.name}]`;
 
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Сформировать карточки товаров' }).click();
+    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
     await page.getByTestId('source-text-input').click();
     await page.getByLabel('Список товаров').fill(text);
     await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
@@ -139,8 +139,10 @@ test.describe('seller text input with the real parser (replay stub)', () => {
     const phone = realParserPhone(testInfo.project.name, 9);
     await sellerWithPoint(page, phone);
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Сформировать карточки товаров' }).click();
+    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
     await expect(page.getByTestId('source-text-input')).toHaveCount(0);
+    await expect(page).toHaveURL(/\?new=1/);
+    await expect(offerEditor(page).getByRole('heading', { name: 'Новая карточка' })).toBeVisible();
     expect((await page.goto('/seller/text-input'))?.status()).toBe(404);
     const api = await page.request.post('/api/seller/text-input', { data: { text: SCENARIO } });
     expect([api.status(), (await api.json()).error.code]).toEqual([503, 'TEXT_INPUT_UNAVAILABLE']);

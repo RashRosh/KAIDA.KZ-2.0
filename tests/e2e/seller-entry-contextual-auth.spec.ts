@@ -117,7 +117,7 @@ test('seller-intent OTP success routes to the first-run workspace', async ({ pag
     await expect(page).toHaveURL('/seller');
     // «Моя витрина» first run: one primary action; trading points are a cabinet destination.
     await expect(page.getByRole('heading', { name: 'Покажите товары покупателям рядом' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Сформировать карточки товаров' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Добавить или обновить товары' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Точки' }).filter({ visible: true })).toHaveCount(1);
   } finally {
     await cleanup(phone);
@@ -143,7 +143,7 @@ test('authenticated product-first flow preserves input through required setup be
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
-    const action = page.getByRole('button', { name: 'Сформировать карточки товаров' });
+    const action = page.getByRole('button', { name: 'Добавить или обновить товары' });
     // Loading and ready render the same action; measure it once the showcase has settled.
     await expect(page.getByRole('heading', { name: 'Покажите товары покупателям рядом' })).toBeVisible();
     const actionBox = await action.boundingBox();

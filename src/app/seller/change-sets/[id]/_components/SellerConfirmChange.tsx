@@ -12,6 +12,7 @@ import { photoUrl } from '../../../../../modules/media/contracts/photo.contract'
 import { formatAmount } from '../../../../_components/format-amount';
 import { priceBasisText } from '../../../../../modules/offers/price-unit/price-basis';
 import { pluralKey } from '../../../_components/card-model';
+import { buildConfirmEditHref, safeSellerBack } from '../../../_components/input-hub';
 import { Bar, Ic, LoadError, LoginRequired, Phone, Thumb } from '../../../_kaida/ui';
 import { SellerIcon } from '../../../_kaida/SellerIcon';
 import frame from '../../../_kaida/seller-screen.module.css';
@@ -37,11 +38,6 @@ const noticeFor: Record<Action, string> = {
   reconfirm_offer: 'updated',
   undo_reconfirm_offer: 'updated',
 };
-
-// Only cabinet paths are accepted as a return target.
-function safeBack(value: string | null, fallback: string) {
-  return value && value.startsWith('/seller') && !value.startsWith('//') ? value : fallback;
-}
 
 function priceText(price: SellerChangeSetItemView['price']) {
   const formatted = formatOfferPrice(price);
@@ -140,24 +136,23 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
   const isBatch = items.length > 1;
   const isCreate = !isBatch && first.action === 'create_offer';
   const publishes = !isBatch && (first.action === 'create_offer' || first.action === 'update_offer' || first.action === 'activate_offer');
-  const back = safeBack(params.get('back'), '/seller');
+  const back = safeSellerBack(params.get('back'), '/seller');
   // text-availability §4.1 items 5 and 7: a switch-off proposal opened from a text review returns to that review.
   const fromTextReview = textReview && back.startsWith('/seller/text-input/review');
   // seller-showcase-editor: the card editor passes the query that reopens it with this proposal's values.
   const reopen = params.get('reopen');
   const cardMode = items.every((item) => (item.action === 'create_offer' || item.action === 'update_offer') && item.cardId === first.cardId)
     && (reopen !== null || !isBatch) && !textReview;
-  const editHref = reopen && /^[a-z]+=[0-9a-f-]+$|^new=1$/.test(reopen)
-    ? `/seller?${reopen}&from=${changeSetId}`
-    : fromTextReview
-    ? back
-    : isCreate
-    ? `${back}${back.includes('?') ? '&' : '?'}new=1&from=${changeSetId}`
-    : isBatch
-      ? '/seller/batch'
-      : first.action === 'update_offer' && targetOfferId
-        ? `${back}${back.includes('?') ? '&' : '?'}edit=${targetOfferId}&from=${changeSetId}`
-        : back;
+  const editHref = buildConfirmEditHref({
+    reopen,
+    changeSetId,
+    back,
+    fromTextReview,
+    isCreate,
+    isBatch,
+    action: first.action,
+    targetOfferId,
+  });
   const current = targetOfferId ? owned?.find((offer) => offer.id === targetOfferId) : undefined;
   // The photo list the card will have after confirm: the proposed one, or the current one when the item keeps it.
   const resultingPhotoIds = (item: SellerChangeSetItemView) => item.photos

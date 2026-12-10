@@ -80,7 +80,7 @@ test.describe('seller text input', () => {
     await expect(page.getByTestId('point-created-panel')).toBeVisible();
 
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Сформировать карточки товаров' }).click();
+    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
     await page.getByTestId('source-text-input').click();
     await page.getByLabel('Список товаров').fill('[fixture:e2e-catalog]');
     await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
@@ -107,7 +107,7 @@ test.describe('seller text input', () => {
     await expect(page.getByTestId('point-created-panel')).toBeVisible();
 
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Сформировать карточки товаров' }).click();
+    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
     await page.getByTestId('source-text-input').click();
     await page.getByLabel('Список товаров').fill('[fixture:e2e-skipped]');
     await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
@@ -132,7 +132,7 @@ test.describe('seller text input', () => {
     await expect(page.getByTestId('point-created-panel')).toBeVisible();
 
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Сформировать карточки товаров' }).click();
+    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
     await page.getByTestId('source-text-input').click();
     await page.getByLabel('Список товаров').fill('[fixture:e2e-catalog]');
     await page.getByRole('button', { name: 'Разобрать в черновики' }).click();

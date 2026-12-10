@@ -24,10 +24,10 @@ export async function fillOfferFields(page: Page, fields: OfferFields) {
   if (fields.comment !== undefined) await dialog.getByRole('textbox', { name: /^Комментарий/ }).fill(fields.comment);
 }
 
-// «Сформировать карточки товаров» → «Заполнить вручную»: the empty card editor.
+// «Добавить или обновить товары» → «Заполнить вручную»: the empty card editor.
 export async function openNewCard(page: Page, start = '/seller') {
   await page.goto(start);
-  await page.getByRole('button', { name: 'Сформировать карточки товаров' }).first().click();
+  await page.getByRole('button', { name: 'Добавить или обновить товары' }).first().click();
   await page.getByRole('button', { name: /^Заполнить вручную/ }).click();
   const dialog = offerEditor(page);
   await expect(dialog).toBeVisible();

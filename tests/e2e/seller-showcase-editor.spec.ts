@@ -76,13 +76,12 @@ test('a new card in two of three points with an own price is published after the
     await expect(nav.getByRole('link', { name: 'Витрина' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: 'Точки' })).toBeVisible();
 
-    // The AI ways are visible but off; the manual way is active.
-    await page.getByRole('button', { name: 'Сформировать карточки товаров' }).first().click();
-    const source = page.getByRole('dialog', { name: 'Как сформировать карточки?' });
-    await expect(source.getByText('С помощью KAIDA AI', { exact: true })).toBeVisible();
-    await expect(source.getByRole('separator')).toBeVisible();
-    await expect(source.getByRole('button', { name: /Снять видео/ })).toBeDisabled();
-    await expect(source.getByRole('button', { name: /Надиктовать товары/ })).toBeDisabled();
+    // Both working ways are shown as equal active choices.
+    await page.getByRole('button', { name: 'Добавить или обновить товары' }).first().click();
+    const source = page.getByRole('dialog', { name: 'Как добавить или обновить товары?' });
+    await expect(source.getByRole('button', { name: /^Заполнить вручную/ })).toBeVisible();
+    await expect(source.getByRole('button', { name: /^Написать списком/ })).toBeVisible();
+    await expect(source.locator('button:disabled')).toHaveCount(0);
     await source.getByRole('button', { name: /^Заполнить вручную/ }).click();
     const editor = offerEditor(page);
     await expect(editor.getByRole('heading', { name: 'Новая карточка' })).toBeVisible();
@@ -304,7 +303,7 @@ test('in Kazakh at 320 px the showcase and the editor fit; old addresses lead to
     await expect(page.getByRole('heading', { name: 'Менің витринам', level: 1 })).toBeVisible();
     let overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    await page.getByRole('button', { name: 'Тауар карточкаларын жасау' }).first().click();
+    await page.getByRole('button', { name: 'Тауар қосу немесе жаңарту' }).first().click();
     await page.getByRole('button', { name: /^Қолмен толтыру/ }).click();
     const editor = offerEditor(page);
     await expect(editor.getByRole('heading', { name: 'Жаңа карточка' })).toBeVisible();

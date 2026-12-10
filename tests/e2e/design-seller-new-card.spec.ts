@@ -134,17 +134,22 @@ test.beforeEach(async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 800 });
 });
 
-test('S02 SourceSheet: renders E4 cards, disabled AI notice, and passes 360 px layout check', async ({ page }, info) => {
+test('S02 SourceSheet: renders equal active ways and passes 360 px layout check', async ({ page }, info) => {
   await mockSellerBase(page);
   await page.goto('/seller');
-  await page.getByRole('button', { name: 'Сформировать карточки товаров' }).click();
+  await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   const manualBtn = dialog.getByRole('button', { name: 'Заполнить вручную' });
   await expect(manualBtn).toBeVisible();
-  const h = await manualBtn.evaluate((el) => el.getBoundingClientRect().height);
-  expect(h).toBeGreaterThanOrEqual(44);
+  const textBtn = dialog.getByRole('button', { name: 'Написать списком' });
+  await expect(textBtn).toBeVisible();
+  await expect(dialog.locator('button:disabled')).toHaveCount(0);
+  for (const button of [manualBtn, textBtn]) {
+    const h = await button.evaluate((el) => el.getBoundingClientRect().height);
+    expect(h).toBeGreaterThanOrEqual(44);
+  }
 
   await assertNoClipping(page, '[role="dialog"]');
   await capture(page, info, 'e4-source-sheet-360', false);

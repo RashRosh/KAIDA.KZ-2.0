@@ -20,6 +20,7 @@ import frame from '../_kaida/seller-screen.module.css';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { AddressSuggestionInput } from './AddressSuggestionInput';
+import { availableSellerInputMethods, orderSellerInputMethods, readLastSellerInputMethod, saveLastSellerInputMethod, type SellerInputMethod } from './input-hub';
 
 type ApiError = { error?: { message?: string } };
 type LocationResponse = { location?: LocationView } & ApiError;
@@ -65,7 +66,9 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
   // A point created just now gets an inline «Добавить товары в эту точку» panel (nothing is covered); the choice of
   // manual entry or a text list opens as a sheet only when asked for.
   const [createdPoint, setCreatedPoint] = useState<LocationView | null>(null);
-  const [addTarget, setAddTarget] = useState<{ location: LocationView; created: boolean } | null>(null);
+  const [addTarget, setAddTarget] = useState<LocationView | null>(null);
+  const inputMethods = availableSellerInputMethods(textInputEnabled);
+  const canChooseMethod = inputMethods.length > 1;
   const ids = useId();
   const locations = seller?.locations ?? [];
   const embeddedLocation = editLocationId ? locations.find((location) => location.id === editLocationId) : undefined;
@@ -449,13 +452,25 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     if (await saveGeo(manualGeoLocationId, manualGeoPreview)) closeManualGeo();
   }
 
+  function openManualInput(locationId: string) {
+    router.push(`/seller?new=1&at=${locationId}&back=${encodeURIComponent('/seller/points')}`);
+  }
+
+  function addProducts(location: LocationView) {
+    if (canChooseMethod) setAddTarget(location);
+    else openManualInput(location.id);
+  }
+
   const statusToast = status && <Toast>{status}</Toast>;
   const addProductsSheet = addTarget && (
     <AddProductsSheet
-      location={addTarget.location}
-      textInputEnabled={textInputEnabled}
-      onManual={() => router.push(`/seller?new=1&at=${addTarget.location.id}`)}
-      onText={() => router.push(`/seller/text-input?point=${addTarget.location.id}`)}
+      location={addTarget}
+      methods={inputMethods}
+      onSelect={(method) => {
+        setAddTarget(null);
+        if (method === 'manual') openManualInput(addTarget.id);
+        else router.push(`/seller/text-input?point=${addTarget.id}`);
+      }}
       onClose={() => setAddTarget(null)}
     />
   );
@@ -621,7 +636,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
             <div className={frame.pointCreated} role="status" data-testid="point-created-panel">
               <div className={frame.pointCreatedTitle}>{t('points.createdTitle', { name: createdPoint.name })}</div>
               <p className={frame.pointCreatedText}>{t('points.addProductsHint', { name: createdPoint.name })}</p>
-              <button type="button" className="btn btn-p lg w" onClick={() => setAddTarget({ location: createdPoint, created: true })} data-testid="point-created-add">
+              <button type="button" className="btn btn-p lg w" onClick={() => addProducts(createdPoint)}
+                aria-haspopup={canChooseMethod ? 'dialog' : undefined} data-testid="point-created-add">
                 <SellerIcon name="plus" size={20} />{t('points.addProducts')}
               </button>
               <button type="button" className="btn btn-g w" onClick={() => setCreatedPoint(null)}>{t('points.addLater')}</button>
@@ -667,8 +683,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                   <Link className={`btn btn-o ${frame.pointActBtn}`} href={`/seller/points/${location.id}/products`} data-testid={`point-products-${location.id}`}>
                     <SellerIcon name="grid" size={18} />{t('points.products', { count: cardCounts.get(location.id) ?? 0 })}
                   </Link>
-                  <button type="button" className={`btn btn-g ${frame.pointActBtn}`} onClick={() => setAddTarget({ location, created: false })}
-                    data-testid={`add-products-${location.id}`}>
+                  <button type="button" className={`btn btn-g ${frame.pointActBtn}`} onClick={() => addProducts(location)}
+                    aria-haspopup={canChooseMethod ? 'dialog' : undefined} data-testid={`add-products-${location.id}`}>
                     <SellerIcon name="plus" size={18} />{t('points.addProducts')}
                   </button>
                 </div>
@@ -689,16 +705,15 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
 
 // seller-ai-text-real-parser §16 / E4: products go to one named point; the existing manual editor and text list open
 // with it selected. «Позже» ends here without adding anything.
-export function AddProductsSheet({ location, textInputEnabled, onManual, onText, onClose }: {
+export function AddProductsSheet({ location, methods, onSelect, onClose }: {
   location: Pick<LocationView, 'id' | 'name' | 'addressText'>;
-  textInputEnabled: boolean;
-  onManual: () => void;
-  onText: () => void;
+  methods: readonly SellerInputMethod[];
+  onSelect: (method: SellerInputMethod) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   return (
-    <Sheet title={t('points.addProductsTitle', { name: location.name })} onClose={onClose}>
+    <Sheet title={t('points.addProductsTitle', { name: location.name })} hideTitle onClose={onClose} closeLabel={t('showcase.closeNotice')}>
       <div data-testid="add-products-sheet" className={frame.sourceList}>
         <div className={frame.sourcePointCard}>
           <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
@@ -707,25 +722,37 @@ export function AddProductsSheet({ location, textInputEnabled, onManual, onText,
             <p className={frame.sourceHint}>{location.addressText}</p>
           </div>
         </div>
-        {textInputEnabled && (
-          <button type="button" className={frame.sourceCard} onClick={onText} data-testid="add-products-text">
-            <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="list" size={20} /></div>
-            <div className={frame.sourceBody}>
-              <div className={frame.sourceTitle}>{t('source.text')}</div>
-              <p className={frame.sourceHint}>{t('source.textHint')}</p>
-            </div>
-            <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
-          </button>
-        )}
-        <button type="button" className={frame.sourceCard} onClick={onManual} data-testid="add-products-manual" data-autofocus>
-          <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="pencil" size={20} /></div>
-          <div className={frame.sourceBody}>
-            <div className={frame.sourceTitle}>{t('source.manual')}</div>
-          </div>
-          <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
-        </button>
+        <InputMethodCards methods={methods} onSelect={onSelect} testIds={{ manual: 'add-products-manual', text: 'add-products-text' }} />
         <button type="button" className="btn btn-g w" onClick={onClose}>{t('points.addLater')}</button>
       </div>
     </Sheet>
   );
+}
+
+export function InputMethodCards({ methods, onSelect, testIds }: {
+  methods: readonly SellerInputMethod[];
+  onSelect: (method: SellerInputMethod) => void;
+  testIds: Record<SellerInputMethod, string>;
+}) {
+  const { t } = useI18n();
+  const [lastMethod] = useState(readLastSellerInputMethod);
+  const ordered = orderSellerInputMethods(methods, lastMethod);
+  return ordered.methods.map((method, index) => (
+    <button key={method} type="button" className={frame.sourceCard} data-testid={testIds[method]}
+      data-autofocus={index === 0 ? true : undefined}
+      onClick={() => {
+        saveLastSellerInputMethod(method);
+        onSelect(method);
+      }}>
+      <span className={frame.sourceIcon} aria-hidden="true"><SellerIcon name={method === 'manual' ? 'pencil' : 'list'} size={20} /></span>
+      <span className={frame.sourceBody}>
+        <span className={frame.sourceTitle}>{t(`source.${method}`)}</span>
+        <span className={frame.sourceHint}>{t(`source.${method}Hint`)}</span>
+        {ordered.remembered === method && (
+          <span className={frame.sourceLastChoice} data-testid="source-last-choice">{t('source.lastChoice')}</span>
+        )}
+      </span>
+      <span className={frame.sourceChevron} aria-hidden="true"><SellerIcon name="right" size={20} /></span>
+    </button>
+  ));
 }

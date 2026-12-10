@@ -16,7 +16,8 @@ import { formatAmount } from '../../_components/format-amount';
 import { Bar, focusPointEditLabel, Ic, LoadError, LoginRequired, Nav, Phone, PointEditLabel, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS } from '../_kaida/ui';
 import { ActualityScreen, ActualityTask, ArchiveScreen, daysLabel, FreshPlaque, useReconfirm } from './ActualityScreens';
 import { CardEditor, type CardEditorInitial, type CardEditorMode } from './CardEditor';
-import { SellerTradingPoints } from './SellerTradingPoints';
+import { InputMethodCards, SellerTradingPoints } from './SellerTradingPoints';
+import { availableSellerInputMethods, safeSellerBack, type SellerInputMethod } from './input-hub';
 import { valuesFromChangeSet, type CardValues } from './card-editor-state';
 import { findCard, groupCards, isOneTapCard, missingDraftFields, pluralKey, showcaseEntries, type SellerCard } from './card-model';
 import { WholesaleLine } from '../../(buyer)/_ui/WholesaleLine';
@@ -85,9 +86,11 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const bulk = useBulkConfirm({ onChanged: reload });
   const textReviews = useTextReviews(textInputEnabled && data.kind === 'ready' && data.seller !== null, data);
   const [sourceOpen, setSourceOpen] = useState(false);
-  const [notice, setNotice] = useState<{ text: MessageKey; offerId: string | null } | null>(null);
+  const [notice, setNotice] = useState<{ kind: string; text: MessageKey; offerId: string | null } | null>(null);
   const [override, setOverride] = useState<{ key: string; initial: CardEditorInitial } | null>(null);
   const tab = params.get('tab') === 'drafts' ? 'drafts' : 'all';
+  const methods = availableSellerInputMethods(textInputEnabled);
+  const canChooseMethod = methods.length > 1;
 
   // Messages from the review page (`notice=`, `offer=`) are read once, then removed from the address.
   const noticeKind = params.get('notice');
@@ -98,39 +101,42 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     const text: MessageKey = noticeKind === 'created'
       ? (offer?.buyerVisible ? 'showcase.published' : 'notice.created')
       : noticeText[noticeKind] ?? 'notice.updated';
-    const timer = window.setTimeout(() => setNotice({ text, offerId: noticeOffer }), 0);
-    const rest = new URLSearchParams(params);
-    rest.delete('notice');
-    rest.delete('offer');
-    router.replace(rest.size > 0 ? `/seller?${rest.toString()}` : '/seller', { scroll: false });
+    const timer = window.setTimeout(() => {
+      setNotice({ kind: noticeKind, text, offerId: noticeOffer });
+      const rest = new URLSearchParams(params);
+      rest.delete('notice');
+      rest.delete('offer');
+      router.replace(rest.size > 0 ? `/seller?${rest.toString()}` : '/seller', { scroll: false });
+    }, 0);
     return () => window.clearTimeout(timer);
   }, [noticeKind, noticeOffer, data, params, router]);
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || notice.kind === 'created') return;
     const timer = window.setTimeout(() => setNotice(null), TOAST_MS);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const go = useCallback((query: string) => {
-    // Leaving the showcase ends its toast; it must not pop up again on the way back.
+  const navigate = useCallback((href: string) => {
     setNotice(null);
-    router.push(query ? `/seller?${query}` : '/seller', { scroll: false });
+    router.push(href, { scroll: false });
   }, [router]);
+  const go = useCallback((query: string) => {
+    navigate(query ? `/seller?${query}` : '/seller');
+  }, [navigate]);
   // seller-ai-text-real-parser §19: an editor or card opened from another seller screen (a list review, a point's
   // products) returns there; only seller paths are accepted.
   const back = params.get('back');
   const closeOverlay = useCallback(() => {
     setOverride(null);
-    if (back && /^\/seller(?:\/|\?|$)/.test(back) && !back.startsWith('//')) {
-      router.push(back, { scroll: false });
-      return;
-    }
-    router.replace(tab === 'drafts' ? '/seller?tab=drafts' : '/seller', { scroll: false });
+    const destination = safeSellerBack(back, tab === 'drafts' ? '/seller?tab=drafts' : '/seller');
+    if (destination === back) router.push(destination, { scroll: false });
+    else router.replace(destination, { scroll: false });
   }, [router, tab, back]);
 
   const cta = (
-    <button type="button" className="btn btn-p lg w" onClick={() => setSourceOpen(true)} aria-haspopup="dialog">
+    <button type="button" className="btn btn-p lg w" onClick={() => canChooseMethod ? setSourceOpen(true) : go('new=1')}
+      aria-haspopup={canChooseMethod ? 'dialog' : undefined}>
       <SellerIcon name="plus" size={20} />{t('showcase.cta')}
     </button>
   );
@@ -140,12 +146,15 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
       {content}
       {extra}
       <Nav active="showcase" />
-      {sourceOpen && (
+      {sourceOpen && canChooseMethod && (
         <SourceSheet
-          textInputEnabled={textInputEnabled}
+          methods={methods}
           onClose={() => setSourceOpen(false)}
-          onManual={() => { setSourceOpen(false); go('new=1'); }}
-          onText={() => { setSourceOpen(false); router.push('/seller/text-input'); }}
+          onSelect={(method) => {
+            setSourceOpen(false);
+            if (method === 'manual') go('new=1');
+            else navigate('/seller/text-input');
+          }}
         />
       )}
     </Phone>
@@ -174,9 +183,11 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
       seller={data.seller}
       commentTranslationEnabled={commentTranslationEnabled}
       override={override}
+      back={back}
+      externalNotice={notice && notice.kind !== 'created' ? t(notice.text) : null}
       onClose={closeOverlay}
       onSaved={(kind) => {
-        if (kind === 'draftSaved') setNotice({ text: 'card.draftSaved', offerId: null });
+        if (kind === 'draftSaved') setNotice({ kind, text: 'card.draftSaved', offerId: null });
         reload();
         closeOverlay();
       }}
@@ -195,17 +206,26 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
 
   const entries = showcaseEntries(liveCards, data.drafts).filter((entry) => tab === 'all' || entry.kind === 'draft');
   const empty = cards.length === 0 && data.drafts.length === 0;
-  // §19 (PO 2026-10-21): no lasting highlight after publishing; «Как видят покупатели» rides on the brief message —
-  // the buyer page for one point, the card screen for several; nothing for a card buyers cannot see.
+  // Preview goes to the buyer page for one point and to the card's point list for several.
   const previewAction = (offerId: string | null) => {
     const offer = offerId ? data.offers.find((item) => item.id === offerId) : undefined;
     if (!offer?.buyerVisible) return undefined;
     const several = data.offers.filter((item) => item.cardId === offer.cardId).length > 1;
-    return { label: t('preview.action'), onClick: () => (several ? go(`card=${offer.cardId}`) : router.push(previewHref(offer.id, '/seller'))) };
+    return { label: t('preview.action'), onClick: () => (several ? go(`card=${offer.cardId}`) : navigate(previewHref(offer.id, '/seller'))) };
   };
   const toast = bulk.toast
     ? <BulkToast toast={bulk.toast} onUndo={() => void bulk.undo()} onView={() => { bulk.dismiss(); go('actuality=1'); }} />
-    : notice && <Toast action={previewAction(notice.offerId)}>{t(notice.text)}</Toast>;
+    : notice && notice.kind !== 'created' && (
+      <Toast action={notice.kind === 'updated' ? previewAction(notice.offerId) : undefined}>{t(notice.text)}</Toast>
+    );
+  const published = notice?.kind === 'created' && (
+    <PublishedBanner
+      text={t(notice.text)}
+      onClose={() => setNotice(null)}
+      onAddMore={() => go('new=1')}
+      onPreview={previewAction(notice.offerId)?.onClick}
+    />
+  );
 
   const hasLocations = Boolean(data.seller && data.seller.locations.length > 0);
 
@@ -218,6 +238,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
           <p>{t('showcase.emptyText')}</p>
         </div>
         {cta}
+        {published}
         <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
         {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
         <TextReviews reviews={textReviews} />
@@ -229,15 +250,16 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   return screen(
     <main className={`body ${frame.list}`}>
       {cta}
+      {published}
       <ActualityTask due={dueCards} oneTap={oneTapCards} busy={bulk.busy} error={bulk.error} onCheck={() => go('actuality=1')} onConfirmAll={() => void bulk.confirmAll(oneTapCards.map((card) => card.cardId))} />
       <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
       {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
       <TextReviews reviews={textReviews} />
       {data.drafts.length > 0 || archivedCards.length > 0 ? (
         <nav className={frame.seg} aria-label={t('showcase.tabs')}>
-          <Link href="/seller" scroll={false} aria-current={tab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
-          {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} aria-current={tab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
-          {archivedCards.length > 0 && <Link href="/seller?tab=archive" scroll={false}>{t('archive.chip', { count: archivedCards.length })}</Link>}
+          <Link href="/seller" scroll={false} onNavigate={() => setNotice(null)} aria-current={tab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
+          {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} onNavigate={() => setNotice(null)} aria-current={tab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
+          {archivedCards.length > 0 && <Link href="/seller?tab=archive" scroll={false} onNavigate={() => setNotice(null)}>{t('archive.chip', { count: archivedCards.length })}</Link>}
         </nav>
       ) : (
         <h2 className="h3">{t('showcase.cardsCount', { count: liveCards.length })}</h2>
@@ -366,62 +388,52 @@ export function DraftRow({ draft, onOpen }: { draft: OfferDraftView; onOpen: () 
   );
 }
 
-// AI-S02 / E4 · Source · AI outage: the AI ways are visible but off with the reason; the manual way is active.
-function SourceSheet({ onClose, onManual, onText, textInputEnabled }: {
+function SourceSheet({ methods, onClose, onSelect }: {
+  methods: readonly SellerInputMethod[];
   onClose: () => void;
-  onManual: () => void;
-  onText: () => void;
-  textInputEnabled: boolean;
+  onSelect: (method: SellerInputMethod) => void;
 }) {
   const { t } = useI18n();
-  const ai: { key: MessageKey; icon: string }[] = [
-    { key: 'source.video', icon: 'video' },
-    { key: 'source.photos', icon: 'image' },
-    { key: 'source.voice', icon: 'mic' },
-  ];
   return (
-    <Sheet title={t('source.title')} onClose={onClose}>
-      <div className={frame.sourceNotice} role="status">
-        <SellerIcon name="alert" size={18} />
-        <p>{t(textInputEnabled ? 'source.partialOutage' : 'source.outage')}</p>
-      </div>
-      <div className={frame.sourceSectionLabel}>{t('source.ai')}</div>
+    <Sheet title={t('source.title')} hideTitle onClose={onClose} closeLabel={t('showcase.closeNotice')}>
       <div className={frame.sourceList}>
-        {textInputEnabled && (
-          <button type="button" className={frame.sourceCard} onClick={onText} data-testid="source-text-input">
-            <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="list" size={20} /></div>
-            <div className={frame.sourceBody}>
-              <div className={frame.sourceTitle}>{t('source.text')}</div>
-              <p className={frame.sourceHint}>{t('source.textHint')}</p>
-            </div>
-            <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
-          </button>
-        )}
-        {ai.map((item) => (
-          <button key={item.key} type="button" className={frame.sourceCardDisabled} disabled>
-            <div className={frame.sourceIconAi} title={t('source.ai')} aria-hidden="true"><Ic name={item.icon} /></div>
-            <div className={frame.sourceBody}>
-              <div className={frame.sourceTitle}>{t(item.key)}</div>
-              <p className={frame.sourceHint}>{t('source.unavailable')}</p>
-            </div>
-          </button>
-        ))}
+        <InputMethodCards methods={methods} onSelect={onSelect} testIds={{ manual: 'source-manual-input', text: 'source-text-input' }} />
       </div>
-      <div className={frame.sourceDivider} role="separator" />
-      <button type="button" className={frame.sourceCard} onClick={onManual} data-autofocus>
-        <div className={frame.sourceIcon} aria-hidden="true"><SellerIcon name="pencil" size={20} /></div>
-        <div className={frame.sourceBody}>
-          <div className={frame.sourceTitle}>{t('source.manual')}</div>
-        </div>
-        <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
-      </button>
     </Sheet>
+  );
+}
+
+export function PublishedBanner({ text, onClose, onAddMore, onPreview }: {
+  text: string;
+  onClose: () => void;
+  onAddMore: () => void;
+  onPreview?: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className={frame.publishedBanner} role="status" data-testid="published-banner">
+      <div className={frame.publishedHeader}>
+        <SellerIcon name="checkCircle" size={20} />
+        <p>{text}</p>
+        <button type="button" className={`ib ${frame.publishedClose}`} aria-label={t('showcase.closeNotice')} onClick={onClose}>
+          <Ic name="close" />
+        </button>
+      </div>
+      <div className={frame.publishedActions}>
+        <button type="button" className={`btn btn-p ${frame.publishedAction}`} data-testid="published-add-more" onClick={onAddMore}>
+          {t('showcase.addMore')}
+        </button>
+        {onPreview && (
+          <button type="button" className={`btn btn-g ${frame.publishedAction}`} onClick={onPreview}>{t('preview.action')}</button>
+        )}
+      </div>
+    </div>
   );
 }
 
 // The editor and the card screen, opened from the address: `new=1`, `draft=`, `edit=`, `point=`, `card=`; `from=` a
 // proposed ChangeSet when the Seller returns from the review page.
-function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, seller, commentTranslationEnabled, override, onClose, onSaved, onConfirmAll, onRefresh, onReload, go }: {
+function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, seller, commentTranslationEnabled, override, back, externalNotice, onClose, onSaved, onConfirmAll, onRefresh, onReload, go }: {
   cards: SellerCard[];
   dueCards: SellerCard[];
   oneTapCards: SellerCard[];
@@ -431,6 +443,8 @@ function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, s
   seller: SellerView | null;
   commentTranslationEnabled: boolean;
   override: { key: string; initial: CardEditorInitial } | null;
+  back: string | null;
+  externalNotice: string | null;
   onClose: () => void;
   onSaved: (kind: 'draftSaved' | 'draftDeleted') => void;
   onConfirmAll: () => Promise<void>;
@@ -492,6 +506,7 @@ function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, s
         initialFocus={initialFocus}
         initialPointId={atPoint}
         reopen={reopen}
+        back={back}
         commentTranslationEnabled={commentTranslationEnabled}
         onClose={onClose}
         onSaved={onSaved}
@@ -500,7 +515,7 @@ function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, s
     );
   }
   if (screenCard) return <CardScreen card={screenCard} seller={seller} onClose={onClose} go={go} onRefresh={onRefresh} />;
-  if (params.get('actuality') === '1') return <ActualityScreen due={dueCards} oneTap={oneTapCards} bulk={bulk} onClose={onClose} onConfirmAll={onConfirmAll} onRefresh={onRefresh} go={go} />;
+  if (params.get('actuality') === '1') return <ActualityScreen due={dueCards} oneTap={oneTapCards} bulk={bulk} onClose={onClose} onConfirmAll={onConfirmAll} onRefresh={onRefresh} go={go} externalNotice={externalNotice} />;
   if (params.get('tab') === 'archive') return <ArchiveScreen cards={archivedCards} onClose={onClose} go={go} />;
   return null;
 }

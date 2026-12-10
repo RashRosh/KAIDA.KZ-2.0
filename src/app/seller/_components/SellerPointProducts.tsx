@@ -1,16 +1,18 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import type { SellerOfferView } from '../../../modules/offers/contracts/seller-offer.contract';
 import type { OfferDraftView } from '../../../modules/offers/drafts/offer-draft.contract';
+import { previewHref } from '../../../modules/offers/preview/preview-link';
 import { Bar, LoadError, LoginRequired, Nav, Phone, SkeletonRows } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { groupCards } from './card-model';
-import { CardRow, DraftRow } from './SellerShowcase';
+import { CardRow, DraftRow, PublishedBanner } from './SellerShowcase';
 import { AddProductsSheet } from './SellerTradingPoints';
+import { availableSellerInputMethods } from './input-hub';
 
 type Point = { id: string; name: string; addressText: string };
 type State =
@@ -26,10 +28,16 @@ type State =
 export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: string; textInputEnabled: boolean }) {
   const { locale, t } = useI18n();
   const router = useRouter();
+  const params = useSearchParams();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [adding, setAdding] = useState(false);
-  const back = encodeURIComponent(`/seller/points/${pointId}/products`);
+  const [published, setPublished] = useState<{ offerId: string | null } | null>(null);
+  const pointPath = `/seller/points/${pointId}/products`;
+  const back = encodeURIComponent(pointPath);
+  const newCardHref = `/seller?new=1&at=${pointId}&back=${back}`;
+  const methods = availableSellerInputMethods(textInputEnabled);
+  const canChooseMethod = methods.length > 1;
 
   useEffect(() => {
     let alive = true;
@@ -49,8 +57,26 @@ export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: st
     return () => { alive = false; };
   }, [pointId, locale, attempt]);
 
+  useEffect(() => {
+    if (params.get('notice') !== 'created' || state.kind !== 'ready') return;
+    const timer = window.setTimeout(() => {
+      setPublished({ offerId: params.get('offer') });
+      const rest = new URLSearchParams(params);
+      rest.delete('notice');
+      rest.delete('offer');
+      router.replace(rest.size > 0 ? `${pointPath}?${rest.toString()}` : pointPath, { scroll: false });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [params, pointPath, router, state.kind]);
+
+  function go(href: string) {
+    setPublished(null);
+    setAdding(false);
+    router.push(href);
+  }
+
   const title = state.kind === 'ready' ? state.point.name : t('pointProducts.titleShort');
-  const bar = <Bar title={title} onBack={() => router.push('/seller/points')} backLabel={t('pointProducts.back')} />;
+  const bar = <Bar title={title} onBack={() => go('/seller/points')} backLabel={t('pointProducts.back')} />;
   if (state.kind === 'anonymous') return <Phone>{bar}<LoginRequired /><Nav active="points" /></Phone>;
   if (state.kind !== 'ready') {
     return (
@@ -72,6 +98,7 @@ export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: st
   }
 
   const cards = groupCards(state.offers);
+  const publishedOffer = published && state.offers.find((offer) => offer.id === published.offerId);
   return (
     <Phone>
       {bar}
@@ -83,9 +110,18 @@ export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: st
             <p className={frame.cap}>{state.point.addressText}</p>
           </div>
         </div>
-        <button type="button" className="btn btn-p lg w" onClick={() => setAdding(true)} data-testid="point-products-add">
+        <button type="button" className="btn btn-p lg w" onClick={() => canChooseMethod ? setAdding(true) : go(newCardHref)}
+          aria-haspopup={canChooseMethod ? 'dialog' : undefined} data-testid="point-products-add">
           <SellerIcon name="plus" size={20} />{t('pointProducts.add')}
         </button>
+        {published && (
+          <PublishedBanner
+            text={t(publishedOffer?.buyerVisible ? 'showcase.published' : 'notice.created')}
+            onClose={() => setPublished(null)}
+            onAddMore={() => go(newCardHref)}
+            onPreview={publishedOffer?.buyerVisible ? () => go(previewHref(publishedOffer.id, pointPath)) : undefined}
+          />
+        )}
         {state.total === 0 && (
           <div className={frame.pointEmptyBox} data-testid="point-products-empty">
             <SellerIcon name="grid" size={24} />
@@ -94,19 +130,18 @@ export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: st
         )}
         {cards.map((card) => (
           <CardRow key={card.cardId} card={card}
-            onOpen={() => router.push(`/seller?card=${card.cardId}&back=${back}`)}
-            onAddPhoto={() => router.push(`/seller?edit=${card.cardId}&focus=photos&back=${back}`)} />
+            onOpen={() => go(`/seller?card=${card.cardId}&back=${back}`)}
+            onAddPhoto={() => go(`/seller?edit=${card.cardId}&focus=photos&back=${back}`)} />
         ))}
         {state.drafts.map((draft) => (
-          <DraftRow key={draft.id} draft={draft} onOpen={() => router.push(`/seller?draft=${draft.id}&back=${back}`)} />
+          <DraftRow key={draft.id} draft={draft} onOpen={() => go(`/seller?draft=${draft.id}&back=${back}`)} />
         ))}
       </main>
-      {adding && (
+      {adding && canChooseMethod && (
         <AddProductsSheet
           location={state.point}
-          textInputEnabled={textInputEnabled}
-          onManual={() => router.push(`/seller?new=1&at=${state.point.id}&back=${back}`)}
-          onText={() => router.push(`/seller/text-input?point=${state.point.id}`)}
+          methods={methods}
+          onSelect={(method) => go(method === 'manual' ? newCardHref : `/seller/text-input?point=${state.point.id}`)}
           onClose={() => setAdding(false)}
         />
       )}

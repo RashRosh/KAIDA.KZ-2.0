@@ -28,6 +28,7 @@ import { formatAmount } from '../../_components/format-amount';
 import { Bar, Check, ErrorLine, focusPointEditLabel, Ic, Phone, PointEditLabel, Radio, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
+import { safeCardConfirmBack } from './input-hub';
 import { CommentTranslationAssist } from './CommentTranslationAssist';
 import { PhotoField, readyPhotoIds, readyTiles, type PhotoTile } from './PhotoField';
 import { CardPreviewScreen, type PreviewState } from './CardPreviewScreen';
@@ -123,7 +124,7 @@ function startValues(mode: CardEditorMode, seller: SellerView | null, initial?: 
 
 // AI-S09 in the «ИИ выключен» mode (seller-showcase-editor §2): one editor for a new card, a draft, a change in all
 // points and the price of one point. Full screen on phones, a dialog on desktop; overlay rules PROJECT_RULES §18.4.
-export function CardEditor({ mode, seller: initialSeller, initial, initialFocus, initialPointId, reopen, commentTranslationEnabled, onClose, onSaved, onReload }: {
+export function CardEditor({ mode, seller: initialSeller, initial, initialFocus, initialPointId, reopen, back, commentTranslationEnabled, onClose, onSaved, onReload }: {
   mode: CardEditorMode;
   seller: SellerView | null;
   initial?: CardEditorInitial;
@@ -132,6 +133,8 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
   initialPointId?: string | null;
   // Query that reopens this editor from the review page («Вернуться к правке»).
   reopen: string;
+  // Return path after confirming or backing out (e.g. `/seller?actuality=1` or `/seller/points/<id>/products`).
+  back?: string | null;
   commentTranslationEnabled: boolean;
   onClose: () => void;
   // A draft was saved or deleted: the showcase re-reads and closes the editor.
@@ -371,7 +374,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
   }
 
   function openReview(changeSetId: string) {
-    const next = new URLSearchParams({ back: '/seller', reopen });
+    const next = new URLSearchParams({ back: safeCardConfirmBack(back), reopen });
     router.push(`/seller/change-sets/${changeSetId}?${next.toString()}`);
   }
 

@@ -133,8 +133,9 @@ export function focusPointEditLabel(focusKey: string) {
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
 
 // Scrim + bottom sheet (kaida .scrim/.sheet); focus moves in, stays in, and returns to the opener on close.
-export function Sheet({ title, onClose, role = 'dialog', closeButton = true, closeLabel = 'Закрыть', children, describedBy }: {
+export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', closeButton = true, closeLabel = 'Закрыть', children, describedBy }: {
   title: string;
+  hideTitle?: boolean;
   onClose: () => void;
   role?: 'dialog' | 'alertdialog';
   closeButton?: boolean;
@@ -169,15 +170,24 @@ export function Sheet({ title, onClose, role = 'dialog', closeButton = true, clo
   return (
     <>
       <div ref={scrimRef} className="scrim" onClick={onClose} />
-      <div ref={ref} className="sheet" role={role} aria-modal="true" aria-labelledby={`${ids}-t`} aria-describedby={describedBy}>
-        <div className="grab" />
-        {closeButton ? (
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <h2 className="h3" id={`${ids}-t`} style={{ flex: 1 }}>{title}</h2>
-            <button type="button" className="ib" aria-label={closeLabel} onClick={onClose}><Ic name="close" /></button>
+      <div ref={ref} className="sheet" role={role} aria-modal="true" aria-label={hideTitle ? title : undefined} aria-labelledby={hideTitle ? undefined : `${ids}-t`} aria-describedby={describedBy}>
+        {hideTitle ? (
+          <div style={{ display: 'grid', gridTemplateColumns: '48px 1fr 48px', alignItems: 'center', marginTop: -8, marginBottom: -4 }}>
+            <div className="grab" style={{ gridColumn: 2, justifySelf: 'center', margin: 0 }} />
+            {closeButton && <button type="button" className="ib" style={{ gridColumn: 3, justifySelf: 'end', marginRight: -8 }} aria-label={closeLabel} onClick={onClose}><Ic name="close" /></button>}
           </div>
         ) : (
-          <h2 className="h3" id={`${ids}-t`}>{title}</h2>
+          <>
+            <div className="grab" />
+            {closeButton ? (
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <h2 className="h3" id={`${ids}-t`} style={{ flex: 1 }}>{title}</h2>
+                <button type="button" className="ib" aria-label={closeLabel} onClick={onClose}><Ic name="close" /></button>
+              </div>
+            ) : (
+              <h2 className="h3" id={`${ids}-t`}>{title}</h2>
+            )}
+          </>
         )}
         {children}
       </div>

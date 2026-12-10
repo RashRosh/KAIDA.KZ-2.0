@@ -111,7 +111,7 @@ test('UX2 first setup remains resumable inside the permanent Trading Points work
     // With a point but no cards yet, «Моя витрина» is the empty state with one action (seller-showcase-editor).
     await page.goto('/seller');
     await expect(page.getByRole('heading', { name: 'Покажите товары покупателям рядом' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Сформировать карточки товаров' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Добавить или обновить товары' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
     await cleanup(auth.pool, auth.userId, auth.phone);

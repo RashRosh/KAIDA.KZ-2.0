@@ -78,7 +78,7 @@ test('Seller must price a proposal, confirms it once and buyer sees the KZT amou
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     await expect(page.getByText('Местоположение не задано', { exact: true })).toBeVisible();
     await completeOnboardingGeo(pool, phone);
-    // seller-showcase-editor: «Сформировать карточки товаров» → «Заполнить вручную» opens the editor in place.
+    // seller-showcase-editor: «Добавить или обновить товары» → «Заполнить вручную» opens the editor in place.
     const editor = await openNewCard(page);
     // With the full catalog the typed name opens suggestions; choosing the exact one keeps the same catalog link.
     await fillOfferFields(page, { product: 'Баранина' });
