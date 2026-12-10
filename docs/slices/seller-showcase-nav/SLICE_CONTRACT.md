@@ -1,6 +1,6 @@
 # S-SHOWCASE-NAV — Поиск и фильтр по точке на «Витрине» + переход из жалобы к карточке — Slice Contract
 
-**Статус: APPROVED — PO 2026-12-10 (Q1A, Q2A, Q3A); реализация в работе на ветке `slice/seller-showcase-nav`.**
+**Статус: CLOSED — PR #284, checkpoint v0.0.117-seller-showcase-nav (2026-12-10).**
 **Base:** `main` `55043a1` (verified checkpoint `v0.0.116-seller-input-hub`, PR #282).
 **Основание:** [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md) §5.3 и §7 — Этап 2 из 6 трека оптимизации пути продавца (решение PO 2026-12-10: `S-INPUT-HUB` [CLOSED] → **`S-SHOWCASE-NAV`** → `S-QUICK-PRICE-TOGGLE` → `S-TEXT-BATCH-PUBLISH` → `S-MANUAL-PRICE-LIST` → `S-TEXT-UNIFIED-CONFIRM`).
 **Визуальный стандарт:** [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) и токены каркаса E1 (`src/app/seller/_kaida/seller-screen.module.css`).
@@ -124,3 +124,12 @@
 1. **Q1 — Порог показа строки поиска на «Витрине»: ПРИНЯТО A** — от **6 позиций** (карточки + черновики).
 2. **Q2 — Оформление чипов торговых точек при ≥ 2 точках: ПРИНЯТО A** — со счётчиком (`«Все точки · N»`, `«Имя точки · K»`).
 3. **Q3 — Назначение ссылки «Открыть карточку» с экрана жалоб: ПРИНЯТО A** — ведёт на **экран карточки** (`/seller?card=<cardId>&back=/seller/complaints`) со сквозным возвратом обратно в `/seller/complaints` после «Назад», правки или выключения.
+
+## 12. Свидетельство закрытия
+
+- **Merge:** PR #284 (`04f8679194946679024c71e504d85cc1871272de`) смержен в `main` коммитом `ece98570be372725bc7ebad33daee4d2e1bea07c` (`ece9857`).
+- **Branch CI:** `KAIDA verify` PR `48544532236` PASS, push `48544476693` PASS, `CodeQL` `48544532336` PASS, `Dependency review` `48544532194` PASS.
+- **Merged-main CI:** `KAIDA verify` `48548703960` PASS, `CodeQL` `48548703991` PASS.
+- **Checkpoint:** annotated tag `v0.0.117-seller-showcase-nav` на `ece9857`, создан и опубликован в `origin`.
+- **Приёмка PO:** визуальная и пользовательская приёмка PASS 2026-12-10.
+- **Controller verdict:** `APPROVED FOR MERGE`.
