@@ -1,6 +1,7 @@
 # DR-1 (`design-radii-operator-tabs`) — Единая шкала радиусов по всему приложению + фикс вкладок `/operator/reports` — Slice Contract
 
-**Статус: APPROVED — PO 2026-12-10; реализация в работе на ветке `slice/design-radii-operator-tabs`.**
+**Статус: CLOSED — реализация завершена.**
+**Закрыто: PR #286, merge `217e6dc`, 2026-12-10.**
 **Base:** `main` `ece9857` (verified checkpoint `v0.0.117-seller-showcase-nav`, PR #284).
 **Основание:** Полное дизайн-ревью KAIDA.KZ 2.0 по `gemini-frontend-design/SKILL.md`, одобренное PO 2026-12-10 (`DR-1` → `DR-2` → `DR-3` → `DR-4` → возврат к Этапу 3 продавца `S-QUICK-PRICE-TOGGLE`).
 **Граница доставки:** mobile + русский ([PROJECT_RULES.md](../../PROJECT_RULES.md) §18.5); затрагивает presentation-слой всех трёх ролей (Покупатель, Продавец, Оператор) без изменения API, БД, прав доступа и бизнес-логики (§18.2).

@@ -1,6 +1,7 @@
 # DR-2 (`design-seller-hierarchy`) — Разгрузка первого экрана `/seller` и уборка «стен кнопок» — Slice Contract
 
-**Статус: APPROVED — PO 2026-12-10; реализация в работе на ветке `slice/design-seller-hierarchy`.**
+**Статус: CLOSED — реализация завершена.**
+**Закрыто: PR #287, merge `c7a4c06`, 2026-12-10.**
 **Base:** `main` `217e6dc` (PR #286 `DR-1`).
 **Основание:** Полное дизайн-ревью KAIDA.KZ 2.0 по `gemini-frontend-design/SKILL.md`, одобренное PO 2026-12-10 (`DR-1` [CLOSED] → **`DR-2`** → `DR-3` → `DR-4` → возврат к Этапу 3 продавца `S-QUICK-PRICE-TOGGLE`).
 **Граница доставки:** mobile + русский ([PROJECT_RULES.md](../../PROJECT_RULES.md) §18.5); затрагивает presentation-слой Продавца и вкладки «Рейтинг» Оператора без изменения API, БД, прав доступа и бизнес-логики (§18.2).

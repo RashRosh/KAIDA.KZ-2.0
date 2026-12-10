@@ -1,6 +1,7 @@
 # DR-3 (`design-typography-medeo`) — Единый шрифт `Medeo Sans`, отказ от `ALL CAPS` eyebrows и повсеместный `tabular-nums` — Slice Contract
 
-**Статус: APPROVED — утверждён PO (2026-12-10).**  
+**Статус: CLOSED — реализация завершена.**
+**Закрыто: PR #288, merge `ec4dbdc`, 2026-12-10.**
 **Base:** `main` (`c7a4c06`, после мержа PR #287 `DR-2`).  
 **Основание:** Полное дизайн-ревью KAIDA.KZ 2.0 по `gemini-frontend-design` + решение PO 2026-12-10 перейти на шрифт [`medeo-font@1.1.0`](https://github.com/DNFDEVS/medeo-font/tree/main/packages/medeo-font) (SIL OFL 1.1).  
 **Граница доставки:** mobile + русский ([PROJECT_RULES.md](../../PROJECT_RULES.md) §18.5); только presentation-слой (шрифт, типографика, `tabular-nums`, 1 точечная правка термина), без изменений API, БД, auth/privacy и бизнес-логики (§18.2).
