@@ -117,6 +117,34 @@
 .price small { font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); color:var(--ink2); }
 .cap { margin:0; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
 .foot { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.quickActions { display:flex; flex-wrap:wrap; gap:4px 16px; }
+.quickActions > :global(.act), .quickSheet :global(.act) {
+  min-height:44px;
+  font:400 0.875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing:var(--track-body);
+  overflow-wrap:anywhere;
+}
+.quickActions > :global(.act) > svg { flex:none; }
+.quickActions > :global(.act:disabled), .quickSheet :global(.act:disabled) { opacity:0.55; cursor:default; }
+.quickSheet {
+  display:grid;
+  gap:8px;
+  min-width:0;
+  font:400 0.875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing:var(--track-body);
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.quickSheet > :global(.btn.w) { height:auto; padding:8px 12px; line-height:calc(1.2em + 3.2px); white-space:normal; text-align:center; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.quickSheet > :global(.act) { justify-self:start; }
+.quickMeta { display:grid; gap:4px; margin:0; color:var(--ink2); }
+.quickMeta > strong { color:var(--ink); }
+.quickMeta > p, .quickError { margin:0; }
+.quickError { color:var(--danger); }
+.quickInputRow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.quickInputRow > :global(.inp) { flex:1 1 8rem; min-width:0; width:0; height:auto; padding-block:8px; line-height:calc(1.2em + 2.8px); font-variant-numeric:tabular-nums; }
+.quickInputRow > span { max-width:100%; color:var(--ink2); }
+.quickToastText { display:block; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .states { display:flex; align-items:center; gap:4px 12px; flex-wrap:wrap; min-width:0; }
 .state { display:inline-flex; align-items:center; gap:4px; font:500 0.8125rem/calc(1.2em + 2.4px) var(--sans); color:var(--ink); }
 .state > svg { width:20px; height:20px; flex:none; }

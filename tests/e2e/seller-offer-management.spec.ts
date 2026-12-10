@@ -146,15 +146,9 @@ test('Seller manages an existing Offer only after explicit confirmation and buye
 
     await page.goto('/seller');
     await page.getByRole('article').first().getByRole('button').first().click();
-    await page.getByRole('button', { name: 'Выключить' }).click();
-    await expect(page.getByText('Выключение предложения', { exact: true })).toBeVisible();
-    const deactivateReviewUrl = page.url();
-
-    await search(page);
-    await expect(sellerOfferCard).toHaveCount(1);
-    await page.goto(deactivateReviewUrl);
-    await page.getByRole('button', { name: 'Подтвердить', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Предложение выключено' })).toBeVisible();
+    await page.getByRole('button', { name: 'Закончился' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'снят с витрины' })).toBeVisible();
+    await expect(page.getByRole('status').getByRole('button', { name: 'Отменить' })).toBeVisible();
 
     await search(page);
     await expect(page.getByRole('article').filter({ hasText: SEED_POINT })).toHaveCount(1);
@@ -163,7 +157,7 @@ test('Seller manages an existing Offer only after explicit confirmation and buye
     await page.goto('/seller');
     await page.getByRole('article').first().getByRole('button').first().click();
     await page.getByRole('button', { name: 'Включить' }).click();
-    await expect(page.getByText('Включение предложения', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/seller\/change-sets\/[^/]+/);
     await page.getByRole('button', { name: /^(Подтвердить и опубликовать|Опубликовать|Опубликовать без фото)$/ }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Предложение включено' })).toBeVisible();
 

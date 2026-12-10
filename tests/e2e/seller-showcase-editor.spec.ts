@@ -169,15 +169,15 @@ test('a change in all points keeps an own price unless chosen; one point gets it
     await showcaseCard(page, /Курага/).getByRole('button').first().click();
     await expect(page.getByRole('heading', { name: 'Курага', level: 1 })).toBeVisible();
     await page.locator('div.card').filter({ hasText: points[1]! }).getByRole('button', { name: 'Изменить только в этой точке' }).click();
-    const pointEditor = offerEditor(page);
-    await expect(pointEditor.getByText(`Меняется только точка «${points[1]}»`)).toBeVisible();
-    await pointEditor.getByRole('textbox', { name: 'Цена', exact: true }).fill('2000');
-    await pointEditor.getByRole('button', { name: 'Проверить и сохранить' }).click();
-    await page.getByRole('button', { name: publishButton }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Изменения опубликованы' })).toBeVisible();
+    const quickPrice = page.getByRole('dialog');
+    await expect(quickPrice).toBeVisible();
+    await expect(quickPrice.getByText(`Только в точке «${points[1]}»`)).toBeVisible();
+    await quickPrice.getByTestId('quick-price-input').fill('2000');
+    await expect(quickPrice.getByTestId('quick-price-confirm')).toContainText('Подтвердить: 1 800 → 2 000 ₸');
+    await quickPrice.getByTestId('quick-price-confirm').click();
+    await expect(page.getByRole('status').filter({ hasText: 'Цена обновлена' })).toBeVisible();
 
     // A change in all points: the own-price point is shown unchecked and keeps its price; a third point is added.
-    await showcaseCard(page, /Курага/).getByRole('button').first().click();
     await page.getByRole('button', { name: 'Изменить во всех точках' }).click();
     const all = offerEditor(page);
     await all.getByRole('combobox', { name: 'Название товара' }).fill('Курага отборная');

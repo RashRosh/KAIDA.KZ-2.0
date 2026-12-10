@@ -3,6 +3,8 @@ import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
 import { resolveProduct } from '../../catalog/application/resolve-product';
 import { findCatalogProductById } from '../../catalog/infrastructure/products.repository';
+import { lockCards } from '../../moderation/infrastructure/card-lock';
+import { findActiveRemovals } from '../../moderation/infrastructure/moderation.repository';
 import { findOfferPhotoIdsByOffer, findOwnedOfferForManagement, lockCardOffers } from '../../offers/infrastructure/offers.repository';
 import { samePack, type Pack } from '../../offers/pack/pack';
 import { sameWholesale, wholesaleNeedsPerContainer, type Wholesale } from '../../offers/wholesale/wholesale';
@@ -239,6 +241,9 @@ export async function pointPriceChangeSet(
     const owned = await findOwnedOfferForManagement(tx, offerId, seller.id);
     if (!owned) throw new OfferNotFoundError();
     const cardId = owned.cardId;
+    await lockCards(tx, [cardId]);
+    // This change is only for the point price. A removed card must be reviewed in the full editor.
+    if ((await findActiveRemovals(tx, [cardId])).has(cardId)) throw new OfferChangedError();
     const cardOffers = await lockCardOffers(tx, cardId, seller.id);
     const offer = cardOffers.find((candidate) => candidate.id === offerId);
     if (!offer) throw new OfferNotFoundError();
@@ -255,7 +260,7 @@ export async function pointPriceChangeSet(
       priceOwn = false;
     } else {
       priceAmount = input.price;
-      priceOwn = common === null || !sameAmount(input.price, common);
+      priceOwn = cardOffers.length > 1 && (common === null || !sameAmount(input.price, common));
     }
     if (sameAmount(offer.priceAmount, priceAmount) && offer.priceOwn === priceOwn) throw new OfferUpdateNoChangesError();
 

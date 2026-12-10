@@ -196,29 +196,17 @@ test('S7 buyer finds the exact buyer-eligible Seller-created Offer through canon
     await expect(buyerPage.getByText(sellerName, { exact: true })).toBeVisible();
     await expect(buyerPage.getByTestId('offer-comment').getByText(sellerComment, { exact: true })).toBeVisible();
 
-    // seller-showcase-editor: switching a point off lives on the card screen of «Моя витрина».
+    // Seller quick deactivate: one tap creates and confirms deactivation without the change-set screen.
     await sellerPage.goto('/seller');
     await sellerPage.getByRole('article').first().getByRole('button').first().click();
-    await sellerPage.getByRole('button', { name: 'Выключить' }).click();
-    await expect(sellerPage.getByText('Выключение предложения', { exact: true })).toBeVisible();
+    await sellerPage.getByRole('button', { name: 'Закончился' }).click();
 
     const canonicalWhileProposed = await buyerSearch(buyerPage, 'Баранина');
     const aliasWhileProposed = await buyerSearch(buyerPage, 'мясо барана');
-    expect(canonicalWhileProposed.offers.some((offer) => offer.id === offerId)).toBe(true);
-    expect(aliasWhileProposed.offers.some((offer) => offer.id === offerId)).toBe(true);
-
-    const deactivateConfirmResponse = sellerPage.waitForResponse((response) => (
-      response.url().includes('/api/seller/change-sets/')
-      && response.url().endsWith('/confirm')
-      && response.request().method() === 'POST'
-    ));
-    await sellerPage.getByRole('button', { name: 'Подтвердить', exact: true }).click();
-    const deactivateConfirm = await deactivateConfirmResponse;
-    expect(deactivateConfirm.status()).toBe(200);
-    const deactivateBody = await deactivateConfirm.json() as ConfirmBody;
-    expect(deactivateBody.changeSet.items[0]?.resultOffer).toMatchObject({ id: offerId, status: 'inactive' });
-    await expect(sellerPage.getByRole('status').filter({ hasText: 'Предложение выключено' })).toBeVisible();
-    await expect(sellerPage.getByText('Выключено', { exact: true }).first()).toBeVisible();
+    expect(canonicalWhileProposed.offers.some((offer) => offer.id === offerId)).toBe(false);
+    expect(aliasWhileProposed.offers.some((offer) => offer.id === offerId)).toBe(false);
+    await expect(sellerPage.getByRole('status').filter({ hasText: 'снят с витрины' })).toBeVisible();
+    await expect(sellerPage.getByRole('status').getByRole('button', { name: 'Отменить' })).toBeVisible();
 
     const canonicalAfterDeactivation = await buyerSearch(buyerPage, 'Баранина');
     const aliasAfterDeactivation = await buyerSearch(buyerPage, 'мясо барана');

@@ -124,12 +124,12 @@ test('the Seller cabinet: the action only for what buyers can see, in the agreed
     });
     const href = (offerId: string, card: string) => `/offers/${offerId}?preview=1&return=${encodeURIComponent(`/seller?card=${card}`)}`;
 
-    // one point, on the showcase: «Редактировать» is followed by the new action, then «Выключить»
+    // one point, on the showcase: quick price, edit, preview, deactivate
     await page.goto(`/seller?card=${ids.oneCard}`);
     const list = page.locator('.card').filter({ has: page.getByTestId('preview-action') });
-    await expect(list.locator('.li .ts, .li').filter({ hasText: /Товар есть, цена та же|Редактировать|Как видят покупатели|Выключить/ }).first()).toBeVisible();
+    await expect(list.locator('.li .ts, .li').filter({ hasText: /Товар есть, цена та же|Изменить цену|Редактировать|Как видят покупатели|Закончился/ }).first()).toBeVisible();
     const order = await list.locator('.ts').allTextContents();
-    expect(order.filter((text) => /Товар есть, цена та же|Редактировать|Как видят покупатели|Выключить/.test(text))).toEqual(['Товар есть, цена та же', 'Редактировать', 'Как видят покупатели', 'Выключить']);
+    expect(order.filter((text) => /Товар есть, цена та же|Изменить цену|Редактировать|Как видят покупатели|Закончился/.test(text))).toEqual(['Товар есть, цена та же', 'Изменить цену', 'Редактировать', 'Как видят покупатели', 'Закончился']);
     const action = page.getByTestId('preview-action');
     await expect(action).toHaveAttribute('href', href(ids.oneOffer, ids.oneCard));
     await action.click();
@@ -145,8 +145,8 @@ test('the Seller cabinet: the action only for what buyers can see, in the agreed
     const pointCards = page.locator('.card').filter({ has: page.getByRole('button', { name: 'Изменить только в этой точке' }) });
     await expect(pointCards).toHaveCount(3);
     const actionsOf = (index: number) => pointCards.nth(index).locator('.act').allTextContents();
-    expect(await actionsOf(0)).toEqual(['Изменить только в этой точке', 'Как видят покупатели', 'Выключить']);
-    expect(await actionsOf(1)).toEqual(['Изменить только в этой точке', 'Как видят покупатели', 'Выключить']);
+    expect(await actionsOf(0)).toEqual(['Изменить только в этой точке', 'Как видят покупатели', 'Закончился']);
+    expect(await actionsOf(1)).toEqual(['Изменить только в этой точке', 'Как видят покупатели', 'Закончился']);
     expect(await actionsOf(2)).toEqual(['Изменить только в этой точке', 'Включить']);
     await expect(pointCards.nth(2).getByTestId('preview-unavailable')).toHaveText('Покупатели сейчас не видят эту точку');
     await expect(pointCards.nth(2).getByTestId('preview-action')).toHaveCount(0);
