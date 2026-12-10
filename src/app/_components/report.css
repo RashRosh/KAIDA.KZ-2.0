@@ -15,6 +15,6 @@
 .kaida .report-option > span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
 .kaida .report-option + .report-option-body{padding:0 0 8px 36px;display:flex;flex-direction:column;gap:8px}
 .kaida .report-option + .report-option-body p{margin:0}
-.kaida .report-advice{margin:0;font:400 0.875rem/calc(1em + 7px) var(--sans);padding:10px 12px;border-radius:10px;background:var(--sunken)}
+.kaida .report-advice{margin:0;font:400 0.875rem/calc(1.35em + 2.1px) var(--sans);padding:10px 12px;border-radius:10px;background:var(--sunken)}
 .kaida .report-details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--primary);font-weight:500}
-.kaida .report-flow .report-option-body label{font:500 0.875rem/calc(1em + 7px) var(--sans)}
+.kaida .report-flow .report-option-body label{font:500 0.875rem/calc(1.2em + 4.2px) var(--sans)}
