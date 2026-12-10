@@ -126,24 +126,27 @@ export function SellerFeedbackSummaryBlock({ enabled }: { enabled: boolean }) {
         {updatedTime && <p className={frame.feedbackMeta}>{t('feedback.updatedAt', { time: updatedTime })}</p>}
       </div>
 
-      {summary.points.length > 1 ? (
-        <div className={frame.feedbackPoints} role="group" aria-label={t('feedback.pointsLabel')}>
-          {summary.points.map((point) => (
-            <button
-              key={point.locationId}
-              type="button"
-              className={frame.feedbackPointBtn}
-              aria-pressed={point.locationId === activePoint.locationId}
-              onClick={() => setSelectedId(point.locationId)}
-            >
-              {point.locationName}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
       <div className={frame.feedbackPointRow}>
-        <p className={frame.feedbackPointName}>{activePoint.locationName}</p>
+        {summary.points.length > 1 ? (
+          <div className={frame.feedbackSelectWrap}>
+            <select
+              className={frame.feedbackSelect}
+              aria-label={t('feedback.pointsLabel')}
+              value={activePoint.locationId}
+              onChange={(event) => setSelectedId(event.target.value)}
+              data-testid="feedback-point-select"
+            >
+              {summary.points.map((point) => (
+                <option key={point.locationId} value={point.locationId}>
+                  {point.locationName}
+                </option>
+              ))}
+            </select>
+            <SellerIcon name="down" size={16} />
+          </div>
+        ) : (
+          <p className={frame.feedbackPointName}>{activePoint.locationName}</p>
+        )}
         <Link href={`/seller/points/${activePoint.locationId}/products`} className={frame.feedbackLink}>
           {t('feedback.pointProducts')}
           <SellerIcon name="right" size={16} />

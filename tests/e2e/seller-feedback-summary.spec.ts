@@ -68,13 +68,13 @@ async function assertNoClipping(page: Page) {
     }
     const block = document.querySelector('[data-testid="seller-feedback-summary"]');
     if (block) {
-      for (const el of block.querySelectorAll('h2, p, button, a, li, span')) {
+      for (const el of block.querySelectorAll('h2, p, button, a, li, span, select')) {
         const rect = el.getBoundingClientRect();
         if (rect.width === 0) continue;
         if (rect.right > window.innerWidth + 1) {
           problems.push(`right edge overflow on ${el.tagName}: ${rect.right} > ${window.innerWidth}`);
         }
-        if (el.scrollWidth > el.clientWidth + 1) {
+        if (el.tagName !== 'SELECT' && el.scrollWidth > el.clientWidth + 1) {
           problems.push(`clipped text on ${el.tagName} ("${el.textContent?.slice(0, 30)}"): ${el.scrollWidth} > ${el.clientWidth}`);
         }
       }
@@ -171,14 +171,16 @@ test('switches between multiple trading points without mixing their numbers', as
 
   await page.goto('/seller');
   const block = page.getByTestId('seller-feedback-summary');
-  await expect(block.getByRole('button', { name: p1.name })).toHaveAttribute('aria-pressed', 'true');
+  const pointSelect = block.getByRole('combobox', { name: 'Торговые точки' });
+  await expect(pointSelect).toHaveValue(p1.id);
   await expect(block.getByTestId('feedback-metric-routes')).toContainText('9');
   await expect(block.getByTestId('feedback-metric-contacts')).toContainText('Телефон 2 · WhatsApp 1 · Telegram 1');
+  await assertNoClipping(page);
   await capture(page, info, 'p2-18-multi-point-active-360');
 
   // Switch to point 2 (all zeros)
-  await block.getByRole('button', { name: p2.name }).click();
-  await expect(block.getByRole('button', { name: p2.name })).toHaveAttribute('aria-pressed', 'true');
+  await pointSelect.selectOption(p2.id);
+  await expect(pointSelect).toHaveValue(p2.id);
   await expect(block.getByTestId('feedback-metric-routes')).toContainText('0');
   await expect(block.getByTestId('feedback-empty-point')).toContainText('За последние 7 дней обращений по этой точке пока не было.');
   await expect(block.getByRole('link', { name: 'Товары точки' })).toHaveAttribute('href', `/seller/points/${p2.id}/products`);

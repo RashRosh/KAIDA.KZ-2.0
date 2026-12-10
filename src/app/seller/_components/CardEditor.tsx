@@ -986,10 +986,6 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
               <div className="inp ta" style={{ flexDirection: 'column', gap: 8 }}>
                 <textarea id={`${ids}-comment`} value={values.comment} onChange={(event) => update({ comment: event.target.value })} maxLength={500} rows={2}
                   placeholder={t('card.commentPlaceholder')} disabled={disabled} style={{ width: '100%', resize: 'none' }} />
-                <div className={frame.dictateRow}>
-                  <button type="button" className="btn sm dis" disabled aria-describedby={`${ids}-dictate`}><Ic name="mic" className="sm" />{t('card.dictate')}</button>
-                  <span className="c" id={`${ids}-dictate`}>{t('source.unavailable')}</span>
-                </div>
               </div>
               <CommentTranslationAssist enabled={commentTranslationEnabled} comment={values.comment} />
             </div>

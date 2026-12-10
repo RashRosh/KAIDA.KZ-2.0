@@ -680,8 +680,10 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                   <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
                 </button>
                 <div className={frame.pointActs}>
-                  <Link className={`btn btn-o ${frame.pointActBtn}`} href={`/seller/points/${location.id}/products`} data-testid={`point-products-${location.id}`}>
-                    <SellerIcon name="grid" size={18} />{t('points.products', { count: cardCounts.get(location.id) ?? 0 })}
+                  <Link className={frame.pointProductsLink} href={`/seller/points/${location.id}/products`} data-testid={`point-products-${location.id}`}>
+                    <SellerIcon name="grid" size={18} />
+                    <span>{t('points.products', { count: cardCounts.get(location.id) ?? 0 })}</span>
+                    <SellerIcon name="right" size={18} />
                   </Link>
                   <button type="button" className={`btn btn-g ${frame.pointActBtn}`} onClick={() => addProducts(location)}
                     aria-haspopup={canChooseMethod ? 'dialog' : undefined} data-testid={`add-products-${location.id}`}>

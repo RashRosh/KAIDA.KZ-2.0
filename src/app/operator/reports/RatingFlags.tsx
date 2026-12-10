@@ -71,8 +71,8 @@ export function RatingFlags() {
           <button type="button" className="btn btn-p w" disabled={busy} onClick={() => { if (!rationale.trim()) { setError('Укажите причину.'); return; } void resolve({ sellerId: f.sellerId, kind: f.kind, resolution: 'exclude', rationale }); }}>Не учитывать эти ответы</button>
           <button type="button" className="btn btn-g w" disabled={busy} onClick={() => { setExcluding(null); setRationale(''); }}>Отмена</button>
         </> : <>
-          <button type="button" className={`btn ${advice(f).exclude ? 'btn-o' : 'btn-p'} w`} disabled={busy} onClick={() => void resolve({ sellerId: f.sellerId, kind: f.kind, resolution: 'count', rationale: '' })} data-testid="rating-flag-count">Учитывать ответы</button>
-          <button type="button" className={`btn ${advice(f).exclude ? 'btn-p' : 'btn-o'} w`} disabled={busy} onClick={() => { setExcluding(key(f)); setRationale(''); }}>Не учитывать ответы</button>
+          <button type="button" className="btn btn-o w" disabled={busy} onClick={() => void resolve({ sellerId: f.sellerId, kind: f.kind, resolution: 'count', rationale: '' })} data-testid="rating-flag-count">Учитывать ответы</button>
+          <button type="button" className="btn btn-o w" disabled={busy} onClick={() => { setExcluding(key(f)); setRationale(''); }}>Не учитывать ответы</button>
         </>}
     </article>)}
     {error && <p role="alert" className="emsg">{error}</p>}
