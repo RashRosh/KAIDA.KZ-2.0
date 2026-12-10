@@ -381,7 +381,13 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const toast = quickLayer || (bulk.toast
     ? <BulkToast toast={bulk.toast} onUndo={() => void bulk.undo()} onView={() => { bulk.dismiss(); go('actuality=1'); }} />
     : notice && notice.kind !== 'created' && (
-      <Toast action={notice.kind === 'updated' ? previewAction(notice.offerId) : undefined}>{t(notice.text)}</Toast>
+      <Toast action={
+        notice.kind === 'updated'
+          ? previewAction(notice.offerId)
+          : notice.kind === 'batch'
+            ? { label: t('showcase.addMore'), onClick: () => { setNotice(null); if (canChooseMethod) setSourceOpen(true); else go('new=1'); } }
+            : undefined
+      }>{t(notice.text)}</Toast>
     ));
   const published = notice?.kind === 'created' && (
     <PublishedBanner

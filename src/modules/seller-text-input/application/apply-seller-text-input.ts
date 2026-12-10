@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
 import { resolveProduct } from '../../catalog/application/resolve-product';
+import { findCatalogProductById } from '../../catalog/infrastructure/products.repository';
 import { saveOfferDraft } from '../../offers/drafts/offer-drafts';
 import type { OfferDraftView } from '../../offers/drafts/offer-draft.contract';
 import { listLocationsBySeller } from '../../locations/infrastructure/locations.repository';
@@ -15,9 +16,20 @@ import { createPriceUpdateChangeSet } from '../../seller-input/application/creat
 import { findOwnedOfferForManagement } from '../../offers/infrastructure/offers.repository';
 import type { DuplicateLineInput, PriceProposalState } from '../../seller-input/contracts/duplicates.contract';
 import type { AvailabilityStatementView } from '../../seller-input/contracts/availability.contract';
-import { OfferChangedError } from '../../seller-input/contracts/seller-change-set.contract';
-import { findDeactivationItems, findPriceUpdateItems } from '../../seller-input/infrastructure/seller-change-sets.repository';
+import { assertPhotosOwnedBy } from '../../seller-input/application/assert-photos-owned';
+import { cardCreateBodySchema, type CardCreateInput } from '../../seller-input/contracts/seller-card.contract';
 import {
+  OfferChangedError, PhotoNotFoundError, SellerInputInvariantError, SellerRequiredError, type SellerChangeSetView,
+} from '../../seller-input/contracts/seller-change-set.contract';
+import {
+  createChangeItem, createChangeSet, findChangeSetViewByIdAndSeller, findDeactivationItems, findOwnedLocation,
+  findPriceUpdateItems, insertItemPhotos,
+} from '../../seller-input/infrastructure/seller-change-sets.repository';
+import {
+  draftPublishBodySchema,
+  DraftPublishInvalidError,
+  DraftPublishLocationMissingError,
+  DraftPublishStaleError,
   type AvailabilityProposalBody,
   type HeldLineView,
   type PriceProposalBody,
@@ -51,6 +63,7 @@ import {
   markSubmissionSucceeded,
   purgeExpiredSubmissions,
   recordAvailabilityChangeSet,
+  recordDraftPublishProposal,
   replaceSubmissionResult,
   takeOverSubmission,
 } from '../infrastructure/text-submissions.repository';
@@ -235,6 +248,99 @@ export async function getSellerTextSubmission(
       held: [], draftNotes: [], priceChoices: [], pricePendingChangeSetIds: [] };
   }
   return { ...base, ...await storedResult(database, row, ownerUserId, dependencies.locale), locationId: row.result!.locationId ?? null };
+}
+
+function cardForTextDraft(payload: OfferDraftView['payload'], locationId: string): CardCreateInput {
+  const { title, productId, price, unit, pack, sellerComment, photoIds, wholesale } = payload;
+  const amount = (value: string) => value.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+  const batchCount = wholesale?.batchCount.replace(/\s/g, '') ?? '';
+  if (!price.trim() || payload.wholesaleOnly || wholesale?.needsReview) throw new DraftPublishInvalidError();
+  const card = cardCreateBodySchema.safeParse({
+    title, productId, price: amount(price), unit, sellerComment, photoIds,
+    pack: pack && { ...pack, amount: amount(pack.amount) },
+    points: [{ locationId }],
+    wholesale: wholesale && {
+      amount: amount(wholesale.amount),
+      batchCount: /^\d{1,4}$/.test(batchCount) ? Number(batchCount) : NaN,
+      container: wholesale.container,
+      containerText: wholesale.container === 'other' ? wholesale.containerText : undefined,
+      perContainer: wholesale.container !== 'unit' ? amount(wholesale.perContainer) || undefined : undefined,
+    },
+  });
+  if (!card.success) throw new DraftPublishInvalidError();
+  return card.data;
+}
+
+export async function proposeTextDraftsPublish(
+  ownerUserId: string,
+  inputId: string,
+  input: { draftIds: string[] },
+  dependencies: { database?: Database; locale?: Locale } = {},
+): Promise<SellerChangeSetView> {
+  const selection = draftPublishBodySchema.safeParse(input);
+  if (!selection.success) throw new DraftPublishInvalidError();
+  const draftIds = selection.data.draftIds.map((id) => id.toLowerCase());
+  const database = dependencies.database ?? getDatabase();
+  return database.transaction(async (tx) => {
+    const seller = await findSellerByOwner(tx, ownerUserId);
+    if (!seller) throw new SellerRequiredError();
+    const submissionKey = { sellerId: seller.id, requestId: inputId };
+    // Serialize proposal creation for this submission, including requests from separate tabs.
+    const submission = await findSubmission(tx, submissionKey, true);
+    if (submission?.status !== 'succeeded' || !submission.result || submission.expiresAt.getTime() <= Date.now()) {
+      throw new TextInputReviewUnavailableError();
+    }
+    const { result } = submission;
+    const locationId = result.locationId;
+    if (!locationId || !await findOwnedLocation(tx, locationId, seller.id)) throw new DraftPublishLocationMissingError();
+    const submissionDraftIds = new Set(result.draftIds);
+    if (draftIds.some((id) => !submissionDraftIds.has(id))) throw new DraftPublishInvalidError();
+    const published = new Set(result.publishedDraftIds);
+    if (draftIds.some((id) => published.has(id))) throw new DraftPublishStaleError();
+    const drafts = await findSellerDraftsByIds(tx, seller.id, draftIds, true);
+    if (drafts.length !== draftIds.length) throw new DraftPublishStaleError();
+    const cards = drafts.map(({ payload }) => cardForTextDraft(payload, locationId));
+    const photoIds = [...new Set(cards.flatMap((card) => card.photoIds))];
+    try {
+      await assertPhotosOwnedBy(tx, photoIds, ownerUserId);
+    } catch (error) {
+      if (error instanceof PhotoNotFoundError) throw new DraftPublishInvalidError();
+      throw error;
+    }
+
+    const draftUpdatedAts = Object.fromEntries(drafts.map((draft) => [draft.id, draft.updatedAt.toISOString()]));
+    const key = draftIds.map((id) => `${id}:${draftUpdatedAts[id]}`).sort().join(',');
+    const prior = result.draftPublishProposals?.findLast((proposal) => proposal.key === key);
+    if (prior) {
+      const existing = await findChangeSetViewByIdAndSeller(tx, prior.changeSetId, seller.id, dependencies.locale);
+      if (existing?.status === 'proposed') return existing;
+    }
+
+    const changeSet = await createChangeSet(tx, seller.id, null);
+    for (const card of cards) {
+      let productId = card.productId;
+      if (productId) {
+        if (!await findCatalogProductById(tx, productId)) throw new DraftPublishInvalidError();
+      } else {
+        const resolution = await resolveProduct(tx, card.title);
+        productId = resolution.status === 'resolved' ? resolution.product.id : null;
+      }
+      const item = await createChangeItem(tx, {
+        changeSetId: changeSet.id,
+        card: { title: card.title, productId, cardId: randomUUID(), priceOwn: false, pack: card.pack, wholesale: card.wholesale },
+        locationId,
+        priceAmount: card.price,
+        priceCurrency: 'KZT',
+        priceUnit: card.unit,
+        sellerComment: card.sellerComment,
+      });
+      await insertItemPhotos(tx, item.id, card.photoIds);
+    }
+    await recordDraftPublishProposal(tx, submissionKey, { key, changeSetId: changeSet.id, draftIds, draftUpdatedAts });
+    const view = await findChangeSetViewByIdAndSeller(tx, changeSet.id, seller.id, dependencies.locale);
+    if (!view || view.items.length !== draftIds.length) throw new SellerInputInvariantError('Incomplete text draft publication proposal');
+    return view;
+  });
 }
 
 export async function listSellerTextSubmissions(
