@@ -132,14 +132,14 @@ test.describe('connected seller journey', () => {
     await expect(panel).toContainText('Точка «Точка А» создана');
     await panel.getByTestId('point-created-add').click();
     const sheet = page.getByTestId('add-products-sheet');
-    await expect(page.getByRole('dialog')).toContainText('Товары для точки «Точка А»');
+    await expect(page.getByRole('dialog', { name: 'Товары для точки «Точка А»' })).toContainText('Товары будут добавлены в точку «Точка А».');
     await sheet.getByTestId('add-products-text').click();
     await expect(page).toHaveURL(/\/seller\/text-input\?point=[0-9a-f-]+/);
     await expect(page.getByTestId('text-input-target-name')).toContainText('Точка А');
 
     await page.goto('/seller/points');
     await page.locator('[data-testid^="add-products-"]').first().click();
-    await expect(page.getByRole('dialog')).toContainText('Товары для точки «Точка А»');
+    await expect(page.getByRole('dialog', { name: 'Товары для точки «Точка А»' })).toContainText('Товары будут добавлены в точку «Точка А».');
     await page.getByRole('button', { name: 'Готово, добавлю позже' }).click();
     await expect(sheet).toHaveCount(0);
 
