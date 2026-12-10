@@ -7,6 +7,7 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
 - **Latest verified checkpoint:** annotated tag `v0.0.109-road-distance-osrm` at `3703901` (`Merge pull request #230 from RashRosh/slice/road-distance-osrm`).
 - **Merged-main CI on `3703901`:** `KAIDA verify` `46936553807` PASS, `CodeQL` `46936553873` PASS.
 - **Recently closed work:**
+  - Buyer navigation unification (item 32) — CLOSED at merge `bcc7110` (PR #271, final head `e421ae7`; merged-main `KAIDA verify` `48408816374` and `CodeQL` `48408816583` PASS; one four-item bar Поиск · Рядом · Сохранённое · Ещё on every buyer screen, «Сохранённое» row removed from «Ещё», `/welcome` headline 17/20 px on one line, Saved empty states line-height 1.25/1.5; visual only, Controller waived by PO for visual slices 2026-12-09).
   - `B-POINT-STOREFRONT` slice 1 (Issue #217, item 31) — CLOSED at merge `dc3dab8` (PR #266, final head `4428e11`; merged-main `KAIDA verify` `48370955159` and `CodeQL` `48370955136` PASS; B08 point name links to `/points/[id]`, storefront shows only that point's buyer-visible offers, empty/missing point → «Точка недоступна» without metadata; no migration, no new API, `kaida.css` unchanged). Checkpoint `v0.0.111-point-storefront` on `dc3dab8` is pending the PO command.
   - Seller text input feedback (item 30) — CLOSED at merge `2160e08` (PR #268, final head `d8b5c42`; merged-main `KAIDA verify` `47318734426` and `CodeQL` `47318734434` PASS; growing list field, «Разбираем текст…» status, identical retry, draft review hints; no API, parser, persistence or schema change). Checkpoint `v0.0.110-seller-text-input-feedback` on `2160e08` is pending: tags are created on the PO computer after a direct PO command.
   - `S-ROAD-DISTANCE` (opt-in OSRM road distance pilot, item 29) — CLOSED at `v0.0.109-road-distance-osrm` (PR #230, final head `7daa323`, merge `3703901`; `ROAD_DISTANCE_ENABLED=0` by default, server-side OSRM Table matrix for Search & Nearby, full-list fallback to straight-line with `ru`/`kk` caption, in-tab distance handoff to Offer page, clickable Nearby distance link opening `/api/offers/[id]/route` in new tab, no DB migration, `kaida.css` unchanged).
@@ -29,8 +30,8 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
 
 ## Current task & next action
 
-- **Current task:** seller rating slice 2a ([contract](../slices/seller-rating/SLICE_CONTRACT.md), APPROVED by PO 2026-12-09, Q1–Q7; branch `slice/seller-rating-2a`): counting rules, seller reply to complaints within 72 h, operator dispute/threshold/anomaly records, migration `0036_seller_rating.sql`. Buyers do not see the rating yet (slice 2b).
-- **Next action:** PO acceptance by screenshots and KAIDA Controller verdict (data/API/migration slice); then merge. Then slice 2b (rating line on B08 and `/points/[id]`).
+- **Current task:** seller rating slice 2a ([contract](../slices/seller-rating/SLICE_CONTRACT.md), PO amendment 10.12 «автоправила»): accepted by PO and KAIDA Controller APPROVED (2026-12-10), merging PR #274; then PR #275 (three-tier line height, PROJECT_RULES §18.4). Tags pending on the PO computer: `v0.0.110-seller-text-input-feedback` on `2160e08`, `v0.0.111-point-storefront` on `dc3dab8`, `v0.0.112-buyer-nav-unify` on `bcc7110`, then `v0.0.113-seller-rating-2a` and `v0.0.114-line-height-system` on their merge commits.
+- **Next action:** closure docs for #274/#275; slice 2b (rating line on B08 and `/points/[id]`); AI hint for disputes after launch.
 
 ## Local constraints
 
