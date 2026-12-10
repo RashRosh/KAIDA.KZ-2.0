@@ -1,6 +1,6 @@
 /* card-opening-hours: the status line (result card and Offer page) and the Offer page schedule.
    Green open, orange closing within an hour, red closed — always with a different icon shape and the words. */
-.line { display: flex; align-items: flex-start; gap: 6px; margin: 0; min-height: 1.125rem; font-size: 0.8125rem; font-weight: 600; line-height: calc(1em + 5px); font-variant-numeric: tabular-nums; color: var(--text); }
+.line { display: flex; align-items: flex-start; gap: 6px; margin: 0; min-height: 1.125rem; font-size: 0.8125rem; font-weight: 600; line-height: calc(1.2em + 2.4px); font-variant-numeric: tabular-nums; color: var(--text); }
 .line[data-state='open'] { color: var(--fresh); }
 .line[data-state='closing'] { color: var(--stale); }
 .line[data-state='closed'] { color: var(--error); }
@@ -9,7 +9,7 @@
 .text { min-width: 0; overflow-wrap: anywhere; }
 .text[data-muted='true'] { color: var(--muted); font-weight: 400; }
 
-.schedule { list-style: none; margin: 10px 0 0; padding: 0; font-size: 0.8125rem; line-height: calc(1em + 5px); font-variant-numeric: tabular-nums; }
+.schedule { list-style: none; margin: 10px 0 0; padding: 0; font-size: 0.8125rem; line-height: calc(1.2em + 2.4px); font-variant-numeric: tabular-nums; }
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 6px 0; border-top: 1px solid var(--line, #e8e4eb); }
 .day { color: var(--muted); }
 .times { margin-left: auto; text-align: right; color: var(--text); }
@@ -20,13 +20,13 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* B08 (Issue #226): aligned to the point-card icon/text grid using shared baseline tokens (keeps 13px per B-READABILITY). */
-.offerLine { min-height: 1.5rem; align-items: center; font-size: 0.8125rem; font-weight: 600; line-height: calc(1em + 5px); color: var(--ink, var(--text)); }
+.offerLine { min-height: 1.5rem; align-items: center; font-size: 0.8125rem; font-weight: 600; line-height: calc(1.2em + 2.4px); color: var(--ink, var(--text)); }
 .offerLine[data-state='open'] { color: var(--success, var(--fresh)); }
 .offerLine[data-state='closing'] { color: var(--warning, var(--stale)); }
 .offerLine[data-state='closed'] { color: var(--danger, var(--error)); }
 .offerLine .text[data-muted='true'] { color: var(--ink2, var(--muted)); font-weight: 400; }
 
-.offerSchedule { container-type: inline-size; margin: 0; padding: 2px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; line-height: calc(1em + 5px); }
+.offerSchedule { container-type: inline-size; margin: 0; padding: 2px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; line-height: calc(1.2em + 2.4px); }
 .offerRow { padding: 0; border-top: 0; gap: 2px 10px; }
 .offerRow .day { color: var(--ink2, var(--muted)); }
 .offerRow .times { color: var(--ink, var(--text)); overflow-wrap: anywhere; }
