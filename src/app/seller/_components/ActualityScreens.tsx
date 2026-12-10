@@ -104,10 +104,11 @@ function priceText(card: SellerCard, t: ReturnType<typeof useI18n>['t']) {
 }
 
 // S16 · Actuality · Default: every due card with its age; «Всё актуально» confirms them all.
-export function ActualityScreen({ due, oneTap, bulk, onClose, onConfirmAll, onRefresh, go }: {
+export function ActualityScreen({ due, oneTap, bulk, externalNotice, onClose, onConfirmAll, onRefresh, go }: {
   due: SellerCard[];
   oneTap: SellerCard[];
   bulk: { busy: boolean; error: boolean };
+  externalNotice?: string | null;
   onClose: () => void;
   onConfirmAll: () => Promise<void>;
   onRefresh: () => void;
@@ -171,7 +172,7 @@ export function ActualityScreen({ due, oneTap, bulk, onClose, onConfirmAll, onRe
                   onClick={async () => { if (await confirm([card.cardId])) { setRowDone(true); onRefresh(); } }}>
                   <SellerIcon name="check" size={20} />{t(bothPrices ? 'actuality.confirmBoth' : 'actuality.confirm')}
                 </button>
-                <button type="button" className="btn btn-o sm" aria-label={t('actuality.editItem', { name })} onClick={() => go(`edit=${card.cardId}`)}>
+                <button type="button" className="btn btn-o sm" aria-label={t('actuality.editItem', { name })} onClick={() => go(`edit=${card.cardId}&back=${encodeURIComponent('/seller?actuality=1')}`)}>
                   {t('offerManage.edit')}
                 </button>
               </div>
@@ -199,7 +200,7 @@ export function ActualityScreen({ due, oneTap, bulk, onClose, onConfirmAll, onRe
           </button>
         </div>
       )}
-      {rowDone && <Toast>{t('actuality.confirmed')}</Toast>}
+      {rowDone ? <Toast>{t('actuality.confirmed')}</Toast> : externalNotice ? <Toast>{externalNotice}</Toast> : null}
     </Phone>
   );
 }

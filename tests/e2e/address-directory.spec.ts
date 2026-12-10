@@ -102,7 +102,7 @@ test('the embedded card flow uses the same directory selection and keeps the typ
   try {
     await authenticate(page, phone);
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Сформировать карточки товаров' }).click();
+    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
     await page.getByRole('button', { name: /^Заполнить вручную/ }).click();
     const editor = offerEditor(page);
     await fillOfferFields(page, { product: 'Баранина', price: '5000', unit: 'kg', comment: 'Directory card' });

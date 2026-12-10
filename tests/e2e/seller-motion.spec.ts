@@ -90,8 +90,8 @@ test('a seller screen enters once, a sheet leaves animated, an error shakes on e
 
     // A closed sheet leaves: an inert copy slides out, then disappears.
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Сформировать карточки товаров' }).first().click();
-    const sheet = page.getByRole('dialog', { name: 'Как сформировать карточки?' });
+    await page.getByRole('button', { name: 'Добавить или обновить товары' }).first().click();
+    const sheet = page.getByRole('dialog', { name: 'Как добавить или обновить товары?' });
     await expect(sheet).toBeVisible();
     await takeAnimations(page);
     await sheet.getByRole('button', { name: 'Закрыть' }).click();
