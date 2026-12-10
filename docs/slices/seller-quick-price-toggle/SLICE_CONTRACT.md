@@ -1,6 +1,7 @@
 # S-QUICK-PRICE-TOGGLE — Быстрая правка 1 цены и «Закончился» с отменой (Этап 3 пути продавца) — Slice Contract
 
-**Статус: APPROVED — утверждён PO (2026-12-10).**  
+**Статус: CLOSED — реализация завершена.**
+**Закрыто: PR #291, merge 5bf83ae, checkpoint v0.0.119-seller-quick-price-toggle, 2026-12-10.**
 **Base:** `main` (`1e8a2ae`, после мержа PR #290 и checkpoint `v0.0.118-design-system-refresh`).  
 **Основание:** План оптимизации пути продавца (PR #279, Этап 3 из 6, [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md)), CJM [`P2-13`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-13), решения PO 2026-12-10 (вариант `A`, название «Закончился», только выбранная точка).  
 **Граница доставки:** mobile + русский ([PROJECT_RULES.md](../../PROJECT_RULES.md) §18.5); **без миграций БД**, поверх существующих серверных `SellerChangeSet` (`POST /api/seller/offers/[id]/price-change-sets`, `POST /api/seller/offers/[id]/change-sets`, `POST /api/seller/change-sets/[id]/confirm`).
