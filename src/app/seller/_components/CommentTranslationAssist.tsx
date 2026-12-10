@@ -42,7 +42,7 @@ export function CommentTranslationAssist({ enabled, comment }: { enabled: boolea
 
   const currentPreview = preview?.source === text ? preview.translations : null;
   return (
-    <div className="banner gray" style={{ padding: 12, borderRadius: 14, gap: 8 }}>
+    <div className="banner gray" style={{ padding: 12, borderRadius: 10, gap: 8 }}>
       <p className="c c2">{t('offerCreate.translationHint')}</p>
       <button type="button" className="btn btn-o sm" style={{ alignSelf: 'flex-start' }} onClick={() => void check()} disabled={loading} aria-busy={loading}>
         {loading && <span className="spin" style={{ width: 14, height: 14, borderWidth: 2 }} />}

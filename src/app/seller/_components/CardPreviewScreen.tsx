@@ -38,7 +38,7 @@ export function CardPreviewScreen({ state, onClose, onRetry, onPublish, onComple
         <Bar title={title} onBack={onClose} backLabel={t('preview.backEdit')} />
         <main className={`body ${frame.list}`} aria-busy={state.status === 'loading' || undefined}>
           {state.status === 'loading'
-            ? <div className="sk" style={{ height: 160, borderRadius: 16 }} aria-hidden="true" />
+            ? <div className="sk" style={{ height: 160, borderRadius: 10 }} aria-hidden="true" />
             : (
               <div className={`${frame.notice} ${frame.noticeErr} ${frame.task}`} role="alert">
                 <div>

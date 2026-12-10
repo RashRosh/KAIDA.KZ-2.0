@@ -217,7 +217,7 @@ function Skeletons() {
         <div className={styles.thumb} />
         <div className={styles.info} style={{ gap: 8 }}>{widths.map((width, i) => <span key={i} className={`sk ${styles.skeleton}`} style={{ width: `${width}%`, height: [16, 20, 14][i] }} />)}</div>
       </div>
-      <span className={`sk ${styles.skeleton}`} style={{ width: '50%', height: 22, borderRadius: 999 }} />
+      <span className={`sk ${styles.skeleton}`} style={{ width: '50%', height: 22, borderRadius: 6 }} />
     </div>
   ))}</>;
 }

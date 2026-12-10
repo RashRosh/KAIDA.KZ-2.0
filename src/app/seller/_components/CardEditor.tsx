@@ -666,7 +666,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
             </div>
           )}
           <p className="c c2">{t('card.pointLater')}</p>
-          {failure === 'send' && <div className="banner err" role="alert" style={{ padding: '12px 14px', borderRadius: 14 }}><p className="c c2">{t('card.sendErrorText')}</p></div>}
+          {failure === 'send' && <div className="banner err" role="alert" style={{ padding: '12px 14px', borderRadius: 10 }}><p className="c c2">{t('card.sendErrorText')}</p></div>}
         </main>
         <div className="foot">
           <button type="button" className="btn btn-p lg w" onClick={() => void savePoint()} disabled={disabled}>{busy ? <><span className="spin" />Сохраняем…</> : t('card.savePoint')}</button>
@@ -1221,7 +1221,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
             ))}
           </div>
           {locations.length === 1 && values.points[locations[0]!.id]?.selected && (
-            <div className="banner gray" style={{ padding: '10px 12px', borderRadius: 12, flexDirection: 'row', gap: 8 }}><Ic name="info" className="sm c2" /><p className="c c2">{t('card.pointAuto')}</p></div>
+            <div className="banner gray" style={{ padding: '10px 12px', borderRadius: 10, flexDirection: 'row', gap: 8 }}><Ic name="info" className="sm c2" /><p className="c c2">{t('card.pointAuto')}</p></div>
           )}
           {(selectedPoints.length === 0 || locations.length === 1) && (
             <button type="button" className="li" style={{ color: 'var(--primary-text)' }} onClick={() => { setOverlay(null); setView('newPoint'); }}>
@@ -1229,7 +1229,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
             </button>
           )}
           {selectedPoints.length > 1 ? (
-            <div className="banner soft" style={{ padding: '10px 12px', borderRadius: 12, gap: 4 }}>
+            <div className="banner soft" style={{ padding: '10px 12px', borderRadius: 10, gap: 4 }}>
               <div className="ts"><Ic name="layers" className="sm" style={{ verticalAlign: -4 }} /> {t(pluralKey('card.willCreate', selectedPoints.length), { count: selectedPoints.length })}</div>
               <p className="c c2">{selectedPoints.length === locations.length ? 'По одной на каждую точку' : 'Одинаковые данные для всех'}</p>
             </div>

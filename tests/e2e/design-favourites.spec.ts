@@ -77,7 +77,7 @@ test('B09.ST04/ST07: top bar with count, 4-item nav, available and unavailable c
     const remove = [...card.querySelectorAll('button')].find((b) => b.textContent === 'Убрать из сохранённого')!.getBoundingClientRect();
     return { thumb: [Math.round(thumb.width), Math.round(thumb.height)], title: style('h3').fontSize, price: style('b').fontSize, radius: getComputedStyle(card).borderRadius, remove: remove.height >= 44 };
   });
-  expect(m).toEqual({ thumb: [88, 88], title: '17px', price: '18px', radius: '14px', remove: true });
+  expect(m).toEqual({ thumb: [88, 88], title: '17px', price: '18px', radius: '10px', remove: true });
   expect(await first.getByRole('button', { name: 'Убрать из сохранённого' }).evaluate((b) => getComputedStyle(b).color)).toBe('rgb(153, 0, 204)');
   await shot(page, info, 'B09-ST04-list-360');
   await noOverflow(page);

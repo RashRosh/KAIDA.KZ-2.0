@@ -269,7 +269,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
           ) : (
             <>
               <p id="auth-description" className="c c2">{t('auth.codeFor', { phone: canonicalPhone })}</p>
-              <div className="banner info" role="status" style={{ padding: '10px 12px', borderRadius: 12, gap: 2 }}>
+              <div className="banner info" role="status" style={{ padding: '10px 12px', borderRadius: 10, gap: 2 }}>
                 <span className="c">{t('auth.testMode')}</span>
                 {testCode && <strong className="ts">{t('auth.testCode', { code: testCode })}</strong>}
               </div>
