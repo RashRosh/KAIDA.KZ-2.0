@@ -279,7 +279,7 @@ export function OpeningHoursFields({ value, onChange, disabled, needsReview }: {
             {leftOut.length > 0 && <span data-testid="hours-left-out">{t('hoursEditor.keeps', { days: daysLabel(leftOut, dayName) })}</span>}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className={`btn btn-p sm ${frame.hoursBtnSm}`} onClick={apply} disabled={disabled || edit.days.length === 0 || !candidate}>{t('hoursEditor.apply')}</button>
+            <button type="button" className={`btn btn-o sm ${frame.hoursBtnSm}`} onClick={apply} disabled={disabled || edit.days.length === 0 || !candidate}>{t('hoursEditor.apply')}</button>
             <button type="button" className={`btn btn-g sm ${frame.hoursBtnSm}`} onClick={() => setEdit(null)} disabled={disabled}>{t('offerManage.cancel')}</button>
           </div>
         </div>
@@ -371,7 +371,7 @@ export function PointContactStatus({ label, contact, onVerified }: {
               onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (code.trim().length === 6) void confirm(); } }} />
             {error && <ErrorLine>{error}</ErrorLine>}
           </div>
-          <button type="button" className="btn btn-p lg w" onClick={() => void confirm()} disabled={step === 'checking' || code.trim().length !== 6} aria-busy={step === 'checking'}>
+          <button type="button" className="btn btn-o lg w" onClick={() => void confirm()} disabled={step === 'checking' || code.trim().length !== 6} aria-busy={step === 'checking'}>
             {step === 'checking' && <span className="spin" />}{t('pointDetails.confirmCode')}
           </button>
           <button type="button" className="btn btn-g w" onClick={() => void request()} disabled={step === 'checking'}>{t('pointDetails.resend')}</button>

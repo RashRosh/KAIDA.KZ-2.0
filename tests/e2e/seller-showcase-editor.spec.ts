@@ -85,7 +85,7 @@ test('a new card in two of three points with an own price is published after the
     await source.getByRole('button', { name: /^Заполнить вручную/ }).click();
     const editor = offerEditor(page);
     await expect(editor.getByRole('heading', { name: 'Новая карточка' })).toBeVisible();
-    await expect(editor.getByRole('button', { name: 'Надиктовать' })).toBeDisabled();
+    await expect(editor.getByRole('button', { name: 'Надиктовать' })).toHaveCount(0);
 
     // Required fields are reported after the first attempt, with a summary.
     await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();

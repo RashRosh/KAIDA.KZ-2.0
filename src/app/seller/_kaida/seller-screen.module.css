@@ -103,9 +103,9 @@
 .task > div:first-child { display:flex; gap:10px; align-items:flex-start; }
 .task > div:first-child > svg { flex:none; color:var(--ink2); }
 .taskText { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
-.seg { display:flex; flex-wrap:wrap; gap:2px; padding:3px; border-radius:var(--radius-card, 10px); background:var(--sunken); border:1px solid var(--line-control); }
-.seg > a { flex:1 0 auto; min-height:44px; display:flex; align-items:center; justify-content:center; padding:0 4px; border-radius:var(--radius-control, 6px); font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); color:var(--ink); text-decoration:none; text-align:center; }
-.seg > a[aria-current='page'] { background:var(--primary); color:#fff; }
+.seg { display:flex; flex-wrap:wrap; gap:2px; padding:3px; border-radius:var(--radius-card, 10px); background:var(--sunken); border:1px solid var(--line); }
+.seg > a { flex:1 0 auto; min-height:44px; display:flex; align-items:center; justify-content:center; padding:0 8px; border-radius:var(--radius-control, 6px); font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); font-variant-numeric:tabular-nums; color:var(--ink2); text-decoration:none; text-align:center; }
+.seg > a[aria-current='page'] { background:var(--surface); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(31,16,38,.08); }
 .seg > a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .card { position:relative; display:flex; flex-direction:column; gap:12px; padding:12px; border:1px solid var(--line); border-radius:var(--radius-card, 10px); background:var(--surface); }
 .cardMuted { background:var(--sunken); }
@@ -157,11 +157,11 @@
 .feedbackHead { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; }
 .feedbackTitle { margin:0; font:400 1rem/calc(1.1em + 4.4px) var(--display); color:var(--ink); overflow-wrap:anywhere; }
 .feedbackMeta { margin:0; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); color:var(--ink3); font-variant-numeric:tabular-nums; }
-.feedbackPoints { display:flex; flex-wrap:wrap; gap:6px; }
-.feedbackPointBtn { appearance:none; min-height:44px; padding:6px 12px; border:1px solid var(--line-control); border-radius:var(--radius-control, 6px); background:var(--sunken); color:var(--ink); font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); text-align:left; cursor:pointer; overflow-wrap:anywhere; }
-.feedbackPointBtn[aria-pressed='true'] { background:var(--primary); border-color:var(--primary); color:#fff; }
-.feedbackPointBtn:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
-.feedbackPointRow { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; }
+.feedbackSelectWrap { position:relative; flex:1 1 9.5rem; min-width:0; max-width:100%; display:flex; align-items:center; }
+.feedbackSelect { appearance:none; width:100%; min-width:0; min-height:44px; padding:8px 34px 8px 12px; border:1px solid var(--line); border-radius:var(--radius-control, 6px); background:var(--sunken); color:var(--ink); font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); cursor:pointer; text-overflow:ellipsis; }
+.feedbackSelect:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.feedbackSelectWrap > svg { position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--ink2); }
+.feedbackPointRow { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; }
 .feedbackPointName { margin:0; font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); color:var(--ink); overflow-wrap:anywhere; }
 .feedbackLink { display:inline-flex; align-items:center; gap:4px; min-height:44px; font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); color:var(--primary-text); text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
 .feedbackLink:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
@@ -178,7 +178,8 @@
 .feedbackSkelCell { height:56px; border-radius:var(--radius-control, 6px); background:var(--sunken); }
 @container (max-width: 17.5rem) {
   .feedbackGrid, .feedbackSkelGrid { grid-template-columns:minmax(0, 1fr); }
-  .feedbackHead, .feedbackPointRow { flex-direction:column; align-items:flex-start; }
+  .feedbackHead, .feedbackPointRow { flex-direction:column; align-items:stretch; }
+  .feedbackSelectWrap { flex:0 0 auto; width:100%; }
 }
 
 /* E2 (docs/slices/design-seller-points): S17 «Мои точки» and S22 «Товары точки» */
@@ -193,7 +194,11 @@
 .pointBadge > svg { width:14px; height:14px; flex:none; }
 .pointBadgeInfo { background:var(--primary-soft); color:var(--primary-text); }
 .pointBadgeWarn { background:var(--warning-soft); color:var(--warning); }
-.pointActs { display:flex; flex-direction:column; align-items:stretch; gap:6px; padding-top:10px; border-top:1px solid var(--line); }
+.pointActs { display:flex; flex-direction:column; align-items:stretch; gap:4px; padding-top:6px; border-top:1px solid var(--line); }
+.screen .pointProductsLink { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:8px 2px 10px; border-bottom:1px solid var(--line); border-radius:var(--radius-control, 6px) var(--radius-control, 6px) 0 0; color:var(--ink); font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); font-variant-numeric:tabular-nums; text-decoration:none; }
+.screen .pointProductsLink > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.screen .pointProductsLink > svg { flex:none; color:var(--ink2); }
+.screen .pointProductsLink:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .pointActBtn { width:100%; min-height:44px !important; height:auto !important; padding:8px 12px !important; gap:8px; white-space:normal !important; text-align:center; font-size:0.875rem !important; line-height:calc(1.2em + 3.2px) !important; }
 .pointActBtn > svg, .pointAddBtn > svg { flex:none; }
 .pointAddBtn { min-height:52px !important; height:auto !important; padding:10px 16px !important; gap:8px; white-space:normal !important; text-align:center; font-size:0.9375rem !important; line-height:calc(1.2em + 4px) !important; }

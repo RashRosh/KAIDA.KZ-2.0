@@ -168,7 +168,7 @@ export function ActualityScreen({ due, oneTap, bulk, externalNotice, onClose, on
               </div>
               <span className={`${frame.state}${hidden ? ` ${frame.stateWarn}` : ''}`}><SellerIcon name={hidden ? 'eyeOff' : 'clock'} />{age}</span>
               <div className={frame.acts}>
-                <button type="button" className="btn btn-p sm" disabled={busy} aria-label={t(bothPrices ? 'actuality.confirmItemBoth' : 'actuality.confirmItem', { name })} data-testid={`actuality-confirm-${card.cardId}`}
+                <button type="button" className="btn btn-o sm" disabled={busy} aria-label={t(bothPrices ? 'actuality.confirmItemBoth' : 'actuality.confirmItem', { name })} data-testid={`actuality-confirm-${card.cardId}`}
                   onClick={async () => { if (await confirm([card.cardId])) { setRowDone(true); onRefresh(); } }}>
                   <SellerIcon name="check" size={20} />{t(bothPrices ? 'actuality.confirmBoth' : 'actuality.confirm')}
                 </button>
