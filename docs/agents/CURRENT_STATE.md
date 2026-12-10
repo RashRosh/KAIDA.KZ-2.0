@@ -1,41 +1,38 @@
-# Current state — post B-POINT-STOREFRONT closure (2026-12-09)
+# Current state — post seller-rating 2a / line-height closure (2026-12-10)
 
-This file is a concise handoff, not the canonical queue. Queue and decisions: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Check GitHub SHA and CI directly before acting.
+This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest verified checkpoint:** annotated tag `v0.0.109-road-distance-osrm` at `3703901` (`Merge pull request #230 from RashRosh/slice/road-distance-osrm`).
-- **Merged-main CI on `3703901`:** `KAIDA verify` `46936553807` PASS, `CodeQL` `46936553873` PASS.
-- **Recently closed work:**
-  - Buyer navigation unification (item 32) — CLOSED at merge `bcc7110` (PR #271, final head `e421ae7`; merged-main `KAIDA verify` `48408816374` and `CodeQL` `48408816583` PASS; one four-item bar Поиск · Рядом · Сохранённое · Ещё on every buyer screen, «Сохранённое» row removed from «Ещё», `/welcome` headline 17/20 px on one line, Saved empty states line-height 1.25/1.5; visual only, Controller waived by PO for visual slices 2026-12-09).
-  - `B-POINT-STOREFRONT` slice 1 (Issue #217, item 31) — CLOSED at merge `dc3dab8` (PR #266, final head `4428e11`; merged-main `KAIDA verify` `48370955159` and `CodeQL` `48370955136` PASS; B08 point name links to `/points/[id]`, storefront shows only that point's buyer-visible offers, empty/missing point → «Точка недоступна» without metadata; no migration, no new API, `kaida.css` unchanged). Checkpoint `v0.0.111-point-storefront` on `dc3dab8` is pending the PO command.
-  - Seller text input feedback (item 30) — CLOSED at merge `2160e08` (PR #268, final head `d8b5c42`; merged-main `KAIDA verify` `47318734426` and `CodeQL` `47318734434` PASS; growing list field, «Разбираем текст…» status, identical retry, draft review hints; no API, parser, persistence or schema change). Checkpoint `v0.0.110-seller-text-input-feedback` on `2160e08` is pending: tags are created on the PO computer after a direct PO command.
-  - `S-ROAD-DISTANCE` (opt-in OSRM road distance pilot, item 29) — CLOSED at `v0.0.109-road-distance-osrm` (PR #230, final head `7daa323`, merge `3703901`; `ROAD_DISTANCE_ENABLED=0` by default, server-side OSRM Table matrix for Search & Nearby, full-list fallback to straight-line with `ru`/`kk` caption, in-tab distance handoff to Offer page, clickable Nearby distance link opening `/api/offers/[id]/route` in new tab, no DB migration, `kaida.css` unchanged).
-  - Seller design migration E8 («Ещё», пакетное обновление и текстовый ввод S23–S29, item 28) — CLOSED at `v0.0.108-design-seller-more-batch-text` (PR #263, final head `4016006`, merge `80d49e4`; `SellerMore`, `PushToggle`, `SellerBatchChangeSetCreate`, `SellerTextInput`, `SellerTextInputReview`, `SellerTextAvailability`, `SellerTextHeld` on `seller-screen.module.css`; `.i-right` hook kept; `kaida.css` unchanged). **Completes the entire seller cabinet design migration (E1–E8).**
-  - Seller design migration E7 (форма создания и правки торговой точки S18–S21, item 27) — CLOSED at `v0.0.107-design-seller-point-form` (PR #261, final head `5497bac`, merge `94967f5`; `SellerTradingPoints` form & geo sheets, `AddressSuggestionInput`, `PointContactsFields`, `PointContactStatus`, `OpeningHoursFields` on `seller-screen.module.css`; legacy `.banner.err`/`.banner.info p`/`p.c.c2` hooks kept; `kaida.css` unchanged).
-  - Seller design migration E6 (предпросмотр, подтверждение изменений и управление карточкой S10–S14, item 26) — CLOSED at `v0.0.106-design-seller-preview-confirm` (PR #259, final head `73cddc4`, merge `45a19b0`; `CardPreviewScreen` status/point picker/retry, `SellerConfirmChange` confirm card + narrow `Kv` stack + no-photo banner + responsibility note, `CardScreen` & `RemovedCardScreen` on `seller-screen.module.css`; legacy `.card`/`.li`/`.ts`/`.kv` hooks kept; `kaida.css` unchanged).
-  - Seller design migration E5 (правка карточки и цены по точкам S04–S09, item 25) — CLOSED at `v0.0.105-design-seller-card-edit` (PR #257, final head `b95f6d2`, merge `0804ef3`; `?edit=` points card & error notices, `?point=` notice + adaptive `@container` price/unit grid + 44 px reset, `prices` & `pricePoint` screens on `seller-screen.module.css`; `kaida.css` unchanged).
-  - Seller design migration E4 (выбор способа ввода S02 и новая карточка / черновик S03, S30, item 24) — CLOSED at `v0.0.104-design-seller-new-card` (PR #255, final head `0a91836`, merge `7538362`; S02 `SourceSheet` & `AddProductsSheet` on `seller-screen.module.css` cards/tokens, S03/S30 `CardEditor` form controls, sticky footer, `@container` 320 px + 200% price+unit stack, wholesale-only switch card, wrapping pairs, 44 px delete-draft target, 52 px primary CTA; `kaida.css` unchanged).
-  - Seller design migration E2 («Мои точки» S17 и «Товары точки» S22, item 23) — CLOSED at `v0.0.103-design-seller-points` (PR #253, final head `c072847`, merge `6172920`; S17 empty state with vector pin illustration, point cards on `seller-screen.module.css` tokens, badges, full-width 44 px actions, 52 px add CTA, styled `point-created-panel`; S22 summary card, 52 px primary CTA, styled empty/missing states; `kaida.css`, E7 add/edit form, and E4 `AddProductsSheet` untouched).
-  - CJM 24.11 #3 + Issue #227 («Сохранённое» и подтверждение перед отслеживанием, item 22) — CLOSED at `v0.0.102-saved-list-and-tracking-consent` (PR #251, final head `60a7a25`, merge `240d086`, Issue #227 closed; unified «Сохранённое» at `/favourites` combining B09/B10 saved offers and `GET /api/interests` tracked products, explicit `TrackConfirmDialog` before `PUT /api/interests/{productId}` including after guest OTP with honest no-auto-notifications note, `320 px + 200%` header wrap fix, no DB migration, `kaida.css` unchanged).
-  - P2-18 Seller feedback summary («Интерес покупателей · 7 дней», item 21) — CLOSED at `v0.0.101-seller-feedback-summary` (PR #249, final head `3f55296`, merge `ab28c45`; per-point 7-day summary on S01 via private `GET /api/seller/feedback-summary`, strict `origin='organic'` filter on `buyer_action_events`, `visit_outcomes` counts without buyer PII, honest inactive-tracking vs zero states, `@container` 320 px + 200% stack, no DB migration, `kaida.css` unchanged).
-  - Seller design migration E1 (item 20) — CLOSED at `v0.0.100-design-seller-showcase` (PR #247, final head `e882f32`; cabinet frame for `/seller/**` with scoped tokens in `src/app/seller/_kaida/seller-screen.module.css` on the seller layout, new bottom nav, S01 «Моя витрина», S15 «Актуальность», S16 «Архив», KAIDA-mark no-photo placeholder; `kaida.css` unchanged; buyer-readability seller probe now expects the cabinet `--ink3` #745784).
-  - Buyer action events (item 19) — CLOSED at `v0.0.99-buyer-action-events` (PR #243; taps on «Маршрут» and phone/WhatsApp/Telegram in results and B08 recorded without buyer identity via `POST /api/offers/[id]/action-events`, owner/previews excluded, `BUYER_ACTION_EVENTS_ORIGIN=dev` by default, 90-day purge `pnpm buyer-action-events:purge`, migration `0035_buyer_action_events.sql`; `organic` gated on purge schedule + PO anti-abuse decision).
-  - CJM 24.11 #2 «Исход визита» slice 1 (item 18) — CLOSED at `v0.0.98-visit-outcome` (PR #241, final head `1c8595d`, merge `6c76ce2`; B08 «Были здесь?», guest submission via `kaida_visitor` hash, operator badge «Без входа · только на проверку», `visit_outcomes` for P2-18, migration `0034_visit_outcomes.sql`, behind `BUYER_REPORTS_LOCAL_TESTING`).
-  - Wholesale confirm fix PR #242 (`5c9475f`) — old wholesale line in its own unit on the confirm screen.
-  - `B08 Opening Hours Sub-Block` (Issue #226, item 17) — CLOSED at `v0.0.97-b08-opening-hours` (PR #239, final head `a785529`, merge `7ec8086`; unified clock+calendar sub-block aligned on point-card 24 px icon rail; 320 px + 200% header/stack fix; permanent layout-control & visual self-check rule added to `docs/PROJECT_RULES.md` §18.4).
-  - `S-WHOLESALE` slice 2 («Только опт», item 16) — CLOSED at `v0.0.96-wholesale-only` (`aa9493a`, PR #237 + closure PR #238).
-  - `D6` Search Home (B02) — CLOSED at `v0.0.95-design-search-home` (`4ae5543`, PR #215 + PR #216 + closure PR #236; buyer visual migration D2–D6 complete).
-  - `S-WHOLESALE` slice 1 («Оптовая цена рядом с розницей», item 15) — CLOSED at `v0.0.94-wholesale-price` (`6d121b4`, PR #231 + PR #233 + closure PR #235).
+- **Latest checkpoint tag:** `v0.0.114-line-height-system` at merge `f1a6ae7` (PR #275, final head `7e04b47`).
+- **Current main:** `e6e01b1` (PR #280 fix clock; PR #279 6-stage seller workflow plan).
+- **Merged-main CI on `e6e01b1`:** `KAIDA verify` `48494190637` PASS; `CodeQL` `48494190665` PASS.
+## Recently closed
+
+- `v0.0.113-seller-rating-2a` (PR #274) — CLOSED at merge `f065a01`, final head `4a43336`; PO acceptance and KAIDA Controller APPROVED 2026-12-10; merged-main `KAIDA verify` `48476471232` PASS, `CodeQL` `48476471225` PASS; annotated tag exists on `origin`.
+- `v0.0.114-line-height-system` (PR #275) — CLOSED at merge `f1a6ae7`, final head `7e04b47`; unified `calc(K·1em + C px)` line-height system in `PROJECT_RULES.md` §18.4; merged-main CodeQL PASS; annotated tag exists on `origin`.
+- Earlier verified checkpoints `v0.0.110`–`v0.0.112` are also closed and tagged on `origin`: `2160e08`, `dc3dab8`, `bcc7110`.
+- Newer main fixes #280 and #279 are green on `e6e01b1`; PR #275's earlier `KAIDA verify` `48478664840` was unstable on `seller-rating.spec.ts:64` target 44 px, then later main commits passed.
+- Older closed slices remain owned by `EXECUTION_PLAN.md` and checkpoint tags.
 
 ## Current task & next action
 
-- **Current task:** seller rating slice 2a ([contract](../slices/seller-rating/SLICE_CONTRACT.md), PO amendment 10.12 «автоправила»): accepted by PO and KAIDA Controller APPROVED (2026-12-10), merging PR #274; then PR #275 (three-tier line height, PROJECT_RULES §18.4). Tags pending on the PO computer: `v0.0.110-seller-text-input-feedback` on `2160e08`, `v0.0.111-point-storefront` on `dc3dab8`, `v0.0.112-buyer-nav-unify` on `bcc7110`, then `v0.0.113-seller-rating-2a` and `v0.0.114-line-height-system` on their merge commits.
-- **Next action:** closure docs for #274/#275; slice 2b (rating line on B08 and `/points/[id]`); AI hint for disputes after launch. Agreed PO 2026-12-10 seller workflow optimization track (6 stages: `S-INPUT-HUB` → `S-SHOWCASE-NAV` → `S-QUICK-PRICE-TOGGLE` → `S-TEXT-BATCH-PUBLISH` → `S-MANUAL-PRICE-LIST` → `S-TEXT-UNIFIED-CONFIRM`) is recorded in `docs/product/EXECUTION_PLAN.md` (§5.3, §7); start of each slice requires PO go-ahead and an approved `SLICE_CONTRACT.md`.
+- **Current task:** keep closure docs aligned with verified `main` and open work.
+- **Open PRs:** #277 `slice/type-tracking`; #278 `fix/kk-nav-nearby-label`.
+- **Next action:** prepare the `S-INPUT-HUB` Slice Contract (stage 1 of 6); no implementation until direct PO instruction and approval.
+- **Later:** seller-rating slice 2b (rating line on B08 and `/points/[id]`) after PO decision.
+- Seller optimization stages 2–6 remain staged in `EXECUTION_PLAN.md` §5.3; each start needs PO go-ahead and an approved contract.
+
+## Unclosed risks and constraints
+
+- Seller rating 2b is open; 2a must not imply buyer-visible rating.
+- Production use of rating remains gated by the flag and PO decisions on real-user abuse protection and retention.
+- Real OTP delivery, live AI text input in production, AI moderation and public launch remain unresolved; text parser stays production `off`.
+- Cloud database/E2E requires Docker and deterministic test setup; branch CI and manual acceptance remain gate prerequisites.
 
 ## Local constraints
 
-- Cloud container: start `docker compose up -d --wait`, then `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:test:prepare`; E2E runs on production build (`pnpm build`, then `pnpm test:e2e`).
+- Cloud container: `docker compose up -d --wait`, then `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:test:prepare`; E2E on production build via `pnpm build` and `pnpm test:e2e`.
 - Never commit personal/untracked `tmp/`, `scripts/`, `.vscode/`, `docs/reviews/localization-foundation-kk-review.docx`, or model identifiers.
-- Always visually inspect every screenshot (`360 px` and `320 px + 200%`) before showing PO (`docs/PROJECT_RULES.md` §18.4).
-- No merge of any product slice without PO manual/visual acceptance and green branch CI on final head.
+- Verify every screenshot at `360 px` and `320 px + 200%` (`PROJECT_RULES.md` §18.4).
+- No merge without PO acceptance and green final-head branch CI.
