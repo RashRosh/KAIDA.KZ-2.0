@@ -119,12 +119,12 @@ export async function checkDuplicates(
   ownerUserId: string,
   locationId: string | null,
   lines: DuplicateLineInput[],
-  dependencies: { database: Database; locale?: Locale },
+  dependencies: { database: Database; locale?: Locale; clock?: () => Date },
 ): Promise<DuplicateCheck[]> {
   if (lines.length === 0) return [];
   if (locationId === null) return lines.map(() => ({ candidates: [], otherPacks: [] }));
   const { database } = dependencies;
-  const offers = (await listOwnedOffers(ownerUserId, { database, locale: dependencies.locale }))
+  const offers = (await listOwnedOffers(ownerUserId, { database, locale: dependencies.locale, clock: dependencies.clock }))
     .filter((offer) => offer.location.id === locationId && offer.actuality.stage !== 'archived')
     .sort((a, b) => a.product.name.localeCompare(b.product.name, 'ru') || (a.packLabel ?? '').localeCompare(b.packLabel ?? '', 'ru'));
   const dictionary = getWordFormDictionary();
