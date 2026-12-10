@@ -1,10 +1,10 @@
 /* Legacy First Entry runtime styles. Visual authority: docs/product/DESIGN_BASELINE.md.
    PO deferred migration of this entire screen on 2026-11-05. */
 .kaida .fe-hdr{height:60px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px}
-.kaida .fe-logo{display:flex;align-items:center;gap:8px;font:700 20px/24px var(--display);letter-spacing:.02em;color:var(--ink)}
+.kaida .fe-logo{display:flex;align-items:center;gap:8px;font:700 20px/24px var(--display);letter-spacing:.02em;color:var(--ink)/* tracking: exempt — словесный знак логотипа */}
 .kaida .fe-logo .ic{width:22px;height:27px;color:var(--primary)}
 .kaida main.body.fe-body{gap:14px;padding:12px 20px 12px;min-height:0}
-.kaida .fe-h1{margin:0;font:700 17px/20px var(--display);letter-spacing:-.025em;color:var(--ink)}
+.kaida .fe-h1{margin:0;font:700 17px/20px var(--display);letter-spacing:-.025em;color:var(--ink)/* tracking: exempt — /welcome отложен (PO 2026-11-05), заголовок в одну строку принят PO 09.12; пересмотреть при переносе экрана */}
 .kaida .fe-h1 .ln{display:inline-block;vertical-align:top;overflow:hidden;padding-bottom:2px}
 .kaida .fe-h1 .ln>span{display:block}
 .kaida .fe-sub{margin:0;font:400 16px/23px var(--sans);color:var(--ink2);max-width:330px}
