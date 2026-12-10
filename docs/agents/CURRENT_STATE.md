@@ -1,49 +1,38 @@
-# Current state — post S-INPUT-HUB closure (2026-12-10)
+# Current state — post S-SHOWCASE-NAV closure (2026-12-10)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest checkpoint tag:** `v0.0.116-seller-input-hub` at merge `55043a1` (PR #282, final head `38ee03d`).
-- **Current main:** `55043a1` (PR #282 S-INPUT-HUB, Этап 1).
-- **Merged-main CI:** `KAIDA verify` `48512953481` PASS; `CodeQL` `48512953483` PASS.
-
-## Recently closed
-
-- `v0.0.115-type-tracking` (PR #277) — CLOSED at merge `67a3de5`, final head `d51fa95`; PO visual acceptance PASS 2026-12-10; merged-main `KAIDA verify` `48507167778` PASS, `CodeQL` `48507167826` PASS; annotated tag exists on `origin`.
-- `v0.0.116-seller-input-hub` (PR #282) — CLOSED at merge `55043a1`, final head `38ee03d`.
-- PR #282 PO visual acceptance PASS 2026-12-10: 10 2x screenshots at `360 px` and `320 px + 200%`.
-- PR #282 Controller: `APPROVED FOR MERGE` on `38ee03d`.
-- PR #282 branch CI: `KAIDA verify` PR `48510452506`, push `48510445722`, `CodeQL` `48510452615`, `Dependency review` `48510452501` PASS.
-- PR #282 merged-main CI: `KAIDA verify` `48512953481` PASS, `CodeQL` `48512953483` PASS.
-- PR #282 annotated tag `v0.0.116-seller-input-hub` exists on `origin` at `55043a1`.
-- PR #278 — merged `72b082f`; kk bottom-panel labels «Маңайда» and «Таңдаулы».
-- Earlier verified checkpoints `v0.0.110`–`v0.0.114` remain closed and tagged on `origin`.
-- Full closure history is owned by `EXECUTION_PLAN.md`; no repeat implementation or tagging.
+- **Latest checkpoint tag:** `v0.0.117-seller-showcase-nav` at merge `ece9857` (PR #284).
+- **Current main:** `ece98570be372725bc7ebad33daee4d2e1bea07c`.
+- **Final head:** `04f8679194946679024c71e504d85cc1871272de`.
+- **Merged-main CI:** `KAIDA verify` `48548703960` PASS; `CodeQL` `48548703991` PASS.
+- **Branch CI:** `KAIDA verify` PR/push `48544532236`/`48544476693`; `CodeQL` `48544532336`; `Dependency review` `48544532194`; all PASS.
+- **Controller:** `APPROVED FOR MERGE`; PO visual and user acceptance PASS 2026-12-10.
 
 ## Current task & next action
 
-- **Current task:** prepare the next approved-contract work for seller optimization stage 2.
-- **Active slice:** `S-SHOWCASE-NAV` (search, point chips on the Showcase, complaint-to-card link).
-- **Next action:** prepare `SLICE_CONTRACT.md` for `S-SHOWCASE-NAV`; no implementation until direct PO instruction and approval.
-- **Later:** stages 3–6 remain staged in `EXECUTION_PLAN.md` §5.3. Seller-rating slice 2b remains after PO decision.
-- No open merged PR #277 or #278 remains in the closure queue.
-- S-SHOWCASE-NAV readiness: S-INPUT-HUB dependency is closed.
-- Stage 2 scope: showcase search, point chips, and the complaint-to-card link.
-- No implementation starts without direct PO instruction and an approved contract.
+- **Current task:** `DR-1` (`design-radii-operator-tabs`).
+- **Active branch:** `slice/design-radii-operator-tabs`.
+- **Next action:** finish `DR-1`; then proceed through `DR-2` → `DR-3` → `DR-4` before `S-QUICK-PRICE-TOGGLE`.
+- **No implementation starts** without direct PO instruction and an approved contract.
+
+## Closed evidence
+
+- `S-SHOWCASE-NAV` — CLOSED in PR #284 at `ece9857`.
+- Checkpoint tag `v0.0.117-seller-showcase-nav` exists on `origin`.
+- Full closure history and queue are owned by `EXECUTION_PLAN.md`.
 
 ## Unclosed risks and constraints
 
-- Seller-rating 2b is not implemented and must not imply buyer-visible rating.
-- Real OTP delivery, live AI input in production, AI moderation and public launch remain unresolved.
-- Production text parser stays `off`; cloud DB/E2E requires Docker and deterministic setup.
-- Branch CI, manual PO acceptance and the Controller gate remain merge prerequisites.
-- The S-INPUT-HUB contract is closed; no new work is authorized inside that slice.
-- The S-SHOWCASE-NAV contract is not yet prepared or approved.
+- `DR-1` remains in progress; `DR-2`–`DR-4` are the approved design-radii work queue.
+- Production text parser remains `off`; seller rating 2b remains not implemented.
+- Cloud DB/E2E requires Docker and deterministic setup.
+- Never commit `tmp/`, `scripts/`, `.vscode/`, the personal PO review file or model identifiers.
 
 ## Local constraints
 
 - Docker: `docker compose up -d --wait`, then `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:test:prepare`.
 - E2E runs on production build: `pnpm build`, then `pnpm test:e2e`.
-- Never commit `tmp/`, `scripts/`, `.vscode/`, the personal PO review file or model identifiers.
 - UI proof: `360 px` and `320 px + 200%`; no merge without PO acceptance and green final-head CI.
