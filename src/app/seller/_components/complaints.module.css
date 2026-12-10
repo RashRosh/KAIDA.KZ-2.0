@@ -17,7 +17,7 @@
 .wait > svg { color:var(--warning); }
 .muted > svg { color:var(--ink3); }
 .actions { display:flex; flex-wrap:wrap; gap:8px; }
-.actions > :global(.btn) { flex:1 1 9rem; min-height:44px; height:auto; padding:10px 12px; white-space:normal; line-height:calc(1.2em + 3.8px); }
+.actions > :global(.btn) { flex:1 1 9rem; min-height:44px; height:auto; padding:10px 12px; white-space:normal; line-height:calc(1.2em + 4.2px); }
 .confirm { display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:var(--sunken); }
 .confirm p { margin:0; font:400 0.875rem/calc(1.35em + 2.1px) var(--sans); color:var(--ink); }
 .confirm label { font:500 0.875rem/calc(1.2em + 4.2px) var(--sans); color:var(--ink); }

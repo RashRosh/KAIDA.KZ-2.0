@@ -9,6 +9,8 @@ import { resultCard, setLocaleCookie } from './buyer-helpers';
 // card, the offer page and the unavailable Favourites card are 14/20 px in --ink2 at the default font size, grow with the
 // root font size and stay usable at 200 %; everything else, and every seller screen, keeps the mockup's 13 px `.c`.
 // Automated evidence here is root-font-size emulation only, not a real browser or phone setting.
+// PROJECT_RULES §18.4 (PO 10.12.2026): interface lines use calc(1.2em + C px), the mockup value at the default size;
+// at 200 % 14/20 → 28/36.8 and 13/18 → 26/33.6 (≈ 1.3) instead of doubling the gap.
 
 const INK2 = 'rgb(97, 91, 100)';
 const SELLER_INK3 = 'rgb(116, 87, 132)';
@@ -115,8 +117,8 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
     // ---- 200 % root text: the lines grow, the card may grow, nothing is clipped, actions stay usable ----
     await page.setViewportSize({ width: 360, height: 800 });
     await page.addStyleTag({ content: 'html{font-size:200% !important}' });
-    await expectReadable(point, '28px', '40px', 'rgb(31, 16, 38)');
-    await expectReadable(place, '26px', '36px', SEARCH_INK2);
+    await expectReadable(point, '28px', '36.8px', 'rgb(31, 16, 38)');
+    await expectReadable(place, '26px', '33.6px', SEARCH_INK2);
     for (const width of [360, 320]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await expectUsable(page)).toBeGreaterThan(0);
@@ -138,8 +140,8 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
     await address.scrollIntoViewIfNeeded();
     await shot('offer-360-ru');
     await page.addStyleTag({ content: 'html{font-size:200% !important}' });
-    await expectReadable(address, '26px', '36px', SEARCH_INK2);
-    await expectReadable(seller, '28px', '40px', 'rgb(31, 16, 38)');
+    await expectReadable(address, '26px', '33.6px', SEARCH_INK2);
+    await expectReadable(seller, '28px', '36.8px', 'rgb(31, 16, 38)');
     for (const width of [360, 320]) {
       await page.setViewportSize({ width, height: 800 });
       await expectUsable(page);
@@ -176,7 +178,7 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
     await shot('favourites-unavailable-360-ru');
     // at 200 % a long seller and point must still wrap inside the narrow card
     await page.addStyleTag({ content: 'html{font-size:200% !important}' });
-    await expectReadable(unavailable.nth(1), '26px', '36px', SEARCH_INK2);
+    await expectReadable(unavailable.nth(1), '26px', '33.6px', SEARCH_INK2);
     for (const width of [360, 320]) {
       await page.setViewportSize({ width, height: 800 });
       await expectUsable(page);
