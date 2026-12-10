@@ -59,7 +59,7 @@
   --neutral-label: #5b5568;
   --neutral-soft: var(--k-sunken);
 
-  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-sans: var(--font-medeo-sans);
 
   /* Трекинг по размеру шрифта (PROJECT_RULES.md §18.4). Уровень выбирается по размеру в макете (корень 16 px),
      значение в em, поэтому при увеличенном тексте пропорция сохраняется. Проверяет tests/unit/type-tracking.test.ts. */

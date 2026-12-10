@@ -262,7 +262,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
                   />
                 </div>
                 {error && <div className="fld"><p className="emsg" role="alert"><span className="ic i-alert" aria-hidden="true" />{error}</p></div>}
-                {wait > 0 && <p className="c c2" {...(sourceRemaining > 0 ? { 'aria-live': 'off' as const } : { role: 'status' })}>{waitMessage}</p>}
+                {wait > 0 && <p className="c c2" style={{ fontVariantNumeric: 'tabular-nums' }} {...(sourceRemaining > 0 ? { 'aria-live': 'off' as const } : { role: 'status' })}>{waitMessage}</p>}
                 <button type="submit" className="btn btn-p lg w" disabled={loading || wait > 0}>{loading ? t('auth.gettingCode') : t('auth.getCode')}</button>
               </form>
             </>
@@ -271,7 +271,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
               <p id="auth-description" className="c c2">{t('auth.codeFor', { phone: canonicalPhone })}</p>
               <div className="banner info" role="status" style={{ padding: '10px 12px', borderRadius: 10, gap: 2 }}>
                 <span className="c">{t('auth.testMode')}</span>
-                {testCode && <strong className="ts">{t('auth.testCode', { code: testCode })}</strong>}
+                {testCode && <strong className="ts" style={{ fontVariantNumeric: 'tabular-nums' }}>{t('auth.testCode', { code: testCode })}</strong>}
               </div>
               <form onSubmit={verifyCode} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div className="fld">
@@ -293,7 +293,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
                 {error && <div className="fld"><p className="emsg" role="alert"><span className="ic i-alert" aria-hidden="true" />{error}</p></div>}
                 {sourceGuidance && !unusableCode && <p className="c c2">{t('auth.existingCodeUsable')}</p>}
                 <button type="submit" className="btn btn-p lg w" disabled={loading || unusableCode || code.length !== 6}>{loading ? t('auth.signingIn') : t('auth.signIn')}</button>
-                {wait > 0 && <p className="c c2" {...(sourceRemaining > 0 ? { 'aria-live': 'off' as const } : { role: 'status' })}>{waitMessage}</p>}
+                {wait > 0 && <p className="c c2" style={{ fontVariantNumeric: 'tabular-nums' }} {...(sourceRemaining > 0 ? { 'aria-live': 'off' as const } : { role: 'status' })}>{waitMessage}</p>}
                 <button type="button" className="btn btn-g w" data-source-resend="true" onClick={() => void requestCode()} disabled={loading || wait > 0} aria-disabled={loading || wait > 0}>{loading ? t('auth.gettingCode') : t('auth.resendCode')}</button>
                 <button type="button" className="btn btn-g w" onClick={changePhone} disabled={loading}>{t('auth.changePhone')}</button>
               </form>

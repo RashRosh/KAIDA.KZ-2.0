@@ -9,7 +9,7 @@
   --success:#007b2a;--success-soft:#eefbf0;--warning:#9c5a00;--warning-soft:#fff5e9;--danger:#c2272d;--danger-soft:#fff1ef;--info:#006ebf;--info-soft:#edf8ff;
   --scrim:#19161b8f;
   --shadow-md:0 4px 12px #5b0a7a1a,0 2px 4px #19161b0f;--shadow-lg:0 12px 32px #5b0a7a24,0 4px 8px #19161b14;
-  --sans:Roboto,Geologica,system-ui,-apple-system,"Segoe UI",sans-serif;--display:Geologica,Roboto,system-ui,sans-serif;
+  --sans:var(--font-medeo-sans);--display:var(--font-medeo-sans);
   --radius-tag:4px;--radius-control:6px;--radius-card:10px;--radius-sheet:14px;
 }
 .kaida, .kaida *{box-sizing:border-box}
@@ -37,7 +37,7 @@
 .kaida .nav .on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--primary)}
 .kaida .dot{position:absolute;top:10px;margin-left:22px;min-width:16px;height:16px;border-radius:8px;background:var(--danger);color:#fff;font:600 10px/16px var(--sans);letter-spacing:var(--track-small);text-align:center;padding:0 4px}
 /* type */
-.kaida .ov{font:500 12px/16px var(--sans);letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--ink3)}
+.kaida .ov{font:500 13px/calc(1.2em + 2.4px) var(--sans);letter-spacing:var(--track-body);color:var(--ink2)}
 .kaida .h1{margin:0;font:700 26px/32px var(--display);letter-spacing:var(--track-headline);text-wrap:balance}
 .kaida .h2{margin:0;font:600 21px/28px var(--display);letter-spacing:var(--track-title);text-wrap:balance}
 .kaida .h3{margin:0;font:600 17px/24px var(--display)}

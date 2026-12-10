@@ -7,7 +7,8 @@
   background:var(--surface); border-top:1px solid var(--line);
 }
 :global(.kaida) nav.nav > a { color:var(--ink2); }
-:global(.kaida) nav.nav > a:global(.on) { color:var(--ink); font-weight:700; }
+:global(.kaida) nav.nav > a:global(.on) { color:var(--ink); font-weight:600; }
+@media (max-width:359px) { :global(.kaida) nav.nav { grid-template-columns:minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.3fr) minmax(0,.9fr); } }
 :global(.kaida) nav.nav > a:global(.on)::before { display:none; }
 .nav [data-part='nav-pill'] { width:56px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:6px; transition:background-color 100ms var(--ease-out),color 100ms var(--ease-out),transform 100ms var(--ease-out); }
 .nav > a:global(.on) [data-part='nav-pill'] { background:var(--primary-soft); color:var(--primary); }

@@ -1,7 +1,7 @@
 /* D4: current B09/B10 source (Claude canvas), scoped to Favourites; tokens and the 4-item nav come from the D2 screen class. */
 .top { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; flex:none; min-height:64px; padding:12px 16px 8px; background:var(--bg); }
 .top h1 { flex:1 1 auto; min-width:0; margin:0; font:400 clamp(1.375rem, 7.2vw, 1.625rem)/1.25 var(--display); letter-spacing:var(--track-headline); text-wrap:balance; overflow-wrap:anywhere; color:var(--ink); }
-.count { flex:none; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); color:var(--ink2); }
+.count { flex:none; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); font-variant-numeric:tabular-nums; color:var(--ink2); }
 .body { gap:12px !important; padding:4px 16px 24px !important; }
 
 .card { position:relative; display:flex; flex-direction:column; gap:12px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); }
@@ -24,7 +24,7 @@
 .state span { min-width:0; overflow-wrap:anywhere; }
 .footer { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
 .footer[data-end='true'] { justify-content:flex-end; }
-.fresh { display:inline-flex; align-items:center; gap:4px; padding:2px 8px 2px 6px; border-radius:4px; font:500 0.8125rem/calc(1.2em + 2.4px) var(--sans); color:#fff; background:var(--success,#007950); }
+.fresh { display:inline-flex; align-items:center; gap:4px; padding:2px 8px 2px 6px; border-radius:4px; font:500 0.8125rem/calc(1.2em + 2.4px) var(--sans); font-variant-numeric:tabular-nums; color:#fff; background:var(--success,#007950); }
 .fresh svg { width:16px; height:16px; }
 .fresh[data-tier='2'] { background:#a6d04a; color:var(--ink); }
 .fresh[data-tier='3'] { background:#f2b13a; color:var(--ink); }
@@ -57,7 +57,7 @@
 
 :is(.link,.primary,.secondary):focus-visible, .title a:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
 .section { display:flex; flex-direction:column; gap:10px; }
-.sectionTitle { margin:4px 0 0; font:500 0.875rem/calc(1.1em + 4.6px) var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
+.sectionTitle { margin:4px 0 0; font:500 0.875rem/calc(1.1em + 4.6px) var(--sans); font-variant-numeric:tabular-nums; color:var(--ink2); overflow-wrap:anywhere; }
 .productCard { display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); }
 .productHead { display:flex; align-items:center; gap:8px; min-width:0; }
 .productHead > svg { flex:none; color:var(--primary); }
