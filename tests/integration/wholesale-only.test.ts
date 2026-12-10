@@ -240,7 +240,7 @@ describe('wholesale-only cards (integration)', () => {
     // Text duplicate check marks wholesale-only ineligible for retail price update, and createPriceUpdateChangeSet refuses it.
     const dupes = await checkDuplicates(OWNER.id, a, [{
       title: 'Огурцы переход', price: '500', unit: { code: 'kg' }, pack: null, uncertain: [],
-    }], { database: db });
+    }], { database: db, clock });
     expect(dupes[0]!.candidates[0]!.priceEligible).toBe(false);
     await expect(db.transaction((tx) => createPriceUpdateChangeSet(tx, OWNER.id, [{ offerId: offer!.id, expectedRevision: offer!.revision, price: '500' }])))
       .rejects.toBeInstanceOf(OfferChangedError);
