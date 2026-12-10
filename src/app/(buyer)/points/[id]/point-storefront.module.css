@@ -21,7 +21,9 @@
 
 .sectionHeading {
   margin: 0;
-  font: 500 0.9375rem/calc(1.1em + 5.5px) var(--sans);
+  font: 600 1rem/calc(1.1em + 4.4px) var(--sans);
+  letter-spacing: var(--track-body);
+  font-variant-numeric: tabular-nums;
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
@@ -93,6 +95,7 @@
   border-radius: 4px;
   font: 500 0.75rem/calc(1.2em + 1.6px) var(--sans);
   letter-spacing: var(--track-small);
+  font-variant-numeric: tabular-nums;
   color: #fff;
   background: var(--success);
 }
@@ -163,7 +166,8 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font: 500 1rem/calc(1.35em + 0.4px) var(--sans);
+  font: 500 0.9375rem/calc(1.1em + 5.5px) var(--sans);
+  letter-spacing: var(--track-body);
   color: var(--ink);
   overflow-wrap: anywhere;
 }

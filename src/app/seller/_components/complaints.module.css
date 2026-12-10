@@ -3,14 +3,14 @@
 .rating h2 { margin:0; font:400 1rem/calc(1.1em + 6.4px) var(--display); color:var(--ink); }
 .value { margin:0; font:500 1rem/calc(1.1em + 6.4px) var(--sans); color:var(--ink); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .note { margin:0; font:400 0.875rem/calc(1.35em + 2.1px) var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
-.section { margin:8px 0 0; font:500 0.9375rem/calc(1.2em + 6px) var(--sans); color:var(--ink); }
+.section { margin:8px 0 0; font:500 0.9375rem/calc(1.2em + 6px) var(--sans); color:var(--ink); font-variant-numeric:tabular-nums; }
 .item { display:flex; flex-direction:column; gap:8px; padding:12px 16px; border:1px solid var(--line); border-radius:var(--radius-card, 10px); background:var(--surface); min-width:0; }
 /* PO 10.12: the reason reads as a complaint label (kicker + chip), not as a heading of the text below. */
 .kicker { margin:0; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); color:var(--ink2); }
 .reason { align-self:flex-start; display:inline-flex; align-items:center; gap:6px; margin:0; padding:4px 10px; border-radius:var(--radius-tag, 4px); background:var(--warning-soft); color:var(--warning); font:500 0.9375rem/calc(1.2em + 3px) var(--sans); overflow-wrap:anywhere; }
 .reason > svg { flex:none; }
-.meta { margin:0; font:400 0.875rem/calc(1.2em + 4.2px) var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
-.deadline { margin:0; font:400 0.875rem/calc(1.2em + 4.2px) var(--sans); color:var(--warning); overflow-wrap:anywhere; }
+.meta { margin:0; font:400 0.875rem/calc(1.2em + 4.2px) var(--sans); color:var(--ink2); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.deadline { margin:0; font:400 0.875rem/calc(1.2em + 4.2px) var(--sans); color:var(--warning); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .status { display:flex; gap:8px; align-items:flex-start; margin:0; font:400 0.875rem/calc(1.2em + 4.2px) var(--sans); color:var(--ink); overflow-wrap:anywhere; }
 .status > svg { flex:none; margin-top:-1px; }
 .ok > svg { color:var(--success); }

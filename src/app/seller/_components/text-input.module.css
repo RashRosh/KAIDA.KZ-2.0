@@ -59,6 +59,7 @@
   background: linear-gradient(105deg, #f2eeff, #faf3fe 52%, #fcebf7) padding-box, var(--parse-gradient) border-box;
   color: var(--ink);
   font: 500 .875rem/calc(1.2em + 3.2px) var(--sans);
+  font-variant-numeric: tabular-nums;
 }
 
 .progress::before {
@@ -121,7 +122,7 @@
 
 .rawText:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-.emphasis { font-weight: 500; }
+.emphasis { font-weight: 500; font-variant-numeric: tabular-nums; }
 
 .draftProblem {
   margin: 0;

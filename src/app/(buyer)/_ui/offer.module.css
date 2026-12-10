@@ -35,7 +35,7 @@
 .photoNav:disabled { opacity:.4; cursor:default; }
 .prev { left:8px; }
 .next { right:8px; }
-.counter { position:absolute; right:10px; bottom:10px; z-index:2; display:inline-flex; align-items:center; padding:2px 8px; border-radius:4px; background:var(--surface); color:var(--ink); font:500 0.75rem/calc(1.2em + 1.6px) var(--sans); letter-spacing:var(--track-small); }
+.counter { position:absolute; right:10px; bottom:10px; z-index:2; display:inline-flex; align-items:center; padding:2px 8px; border-radius:4px; background:var(--surface); color:var(--ink); font:500 0.75rem/calc(1.2em + 1.6px) var(--sans); letter-spacing:var(--track-small); font-variant-numeric:tabular-nums; }
 .dots { display:flex; gap:6px; justify-content:center; margin-top:24px; }
 .dots i { display:block; width:8px; height:8px; border-radius:50%; background:var(--line-control); }
 .dots i[data-on='true'] { width:20px; border-radius:4px; background:var(--primary); }
@@ -60,7 +60,7 @@
 .savedNote { margin:-8px 0 0; font:400 0.8125rem/calc(1.35em + 0.45px) var(--sans); color:var(--ink2); }
 
 /* freshness pill: D2 scale */
-.fresh { align-self:flex-start; display:inline-flex; align-items:center; gap:4px; padding:2px 8px 2px 6px; border-radius:4px; font:500 0.8125rem/calc(1.2em + 2.4px) var(--sans); color:#fff; background:var(--success); }
+.fresh { align-self:flex-start; display:inline-flex; align-items:center; gap:4px; padding:2px 8px 2px 6px; border-radius:4px; font:500 0.8125rem/calc(1.2em + 2.4px) var(--sans); font-variant-numeric:tabular-nums; color:#fff; background:var(--success); }
 .fresh svg { width:16px; height:16px; }
 .fresh[data-tier='2'] { background:#a6d04a; color:var(--ink); }
 .fresh[data-tier='3'] { background:#f2b13a; color:var(--ink); }
@@ -79,11 +79,11 @@
 .pointLink { display:inline-flex; align-items:center; gap:4px; min-height:44px; max-width:100%; margin:-10px 0 -8px -6px; padding:10px 6px; border-radius:10px; color:var(--primary); font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
 .pointLink > span { min-width:0; overflow-wrap:anywhere; }
 .pointLink > svg { flex:none; width:18px; height:18px; }
-.caption { margin:0; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
+.caption { margin:0; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); font-variant-numeric:tabular-nums; color:var(--ink2); overflow-wrap:anywhere; }
 
 .section { display:flex; flex-direction:column; gap:8px; }
 .section[data-gap='4'] { gap:4px; }
-.overline { font:500 0.75rem/calc(1.2em + 1.6px) var(--sans); letter-spacing:var(--track-caps); text-transform:uppercase; color:var(--ink2); }
+.overline { font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); color:var(--ink2); }
 .contacts { display:flex; flex-wrap:wrap; gap:8px; }
 .lineButton { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid var(--line-control); border-radius:6px; background:var(--surface); color:var(--ink); text-decoration:none; }
 .comment { margin:0; font:400 0.9375rem/calc(1.35em + 1.75px) var(--sans); color:var(--ink); overflow-wrap:anywhere; }
@@ -168,6 +168,7 @@
 .textarea { width:100%; min-height:112px; padding:12px 14px; border:1px solid var(--line-control); border-radius:6px; background:var(--surface); color:var(--ink); font:400 1rem/calc(1.35em + 2.4px) var(--sans); resize:vertical; }
 .hintRow { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 8px; font:400 0.8125rem/calc(1.35em + 0.45px) var(--sans); color:var(--ink2); }
 .hintRow > span:first-child { flex:1 1 12em; min-width:0; overflow-wrap:anywhere; }
+.hintRow > span:last-child { font-variant-numeric:tabular-nums; }
 .photoPick { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
 .photoPick button { position:relative; aspect-ratio:1/1; padding:0; border:1px solid var(--line); border-radius:6px; background:var(--sunken); overflow:hidden; cursor:pointer; }
 .photoPick button[aria-pressed='true'] { outline:3px solid var(--primary); outline-offset:2px; }

@@ -6,6 +6,7 @@
 .kaida .report-flow .tabs .btn-g:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .kaida .report-reason:focus-visible,.kaida .report-photo-choice button:focus-visible,.kaida .report-flow textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .kaida .report-unverified{display:inline-flex;align-self:flex-start;align-items:center;padding:3px 8px;border-radius:var(--radius-tag,4px);background:var(--sunken);border:1px solid var(--line);color:var(--ink2);font-size:12px;letter-spacing:var(--track-small);font-weight:500;line-height:1.3}
+.kaida .report-amount,.kaida .report-unverified,.kaida .report-panel .c{font-variant-numeric:tabular-nums}
 .kaida .report-disputed{background:var(--warning-soft);border-color:transparent;color:var(--warning)}
 .kaida .report-chips{display:flex;flex-wrap:wrap;gap:6px}
 .kaida .report-panel .h2,.kaida .report-panel .h3{margin:0}

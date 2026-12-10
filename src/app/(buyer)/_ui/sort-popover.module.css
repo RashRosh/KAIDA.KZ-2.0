@@ -16,7 +16,7 @@
   min-width: 0;
   height: 44px;
   color: var(--sort-ink);
-  font-family: Roboto, Geologica, system-ui, sans-serif;
+  font-family: var(--sans);
 }
 
 .root .trigger {
@@ -31,7 +31,7 @@
   padding: 0;
   background: transparent;
   color: var(--sort-ink);
-  font: 500 16px/24px Roboto, Geologica, system-ui, sans-serif;
+  font: 500 16px/24px var(--sans);
   text-align: left;
   cursor: pointer;
   transition: color 120ms var(--sort-ease-out), transform 100ms var(--sort-ease-out);
@@ -89,7 +89,7 @@
   border-radius: 6px;
   background: transparent;
   color: var(--sort-ink);
-  font: 400 15px/22px Roboto, Geologica, system-ui, sans-serif;
+  font: 400 15px/22px var(--sans);
   text-align: left;
   cursor: pointer;
   transition: background-color 120ms var(--sort-ease-out), color 120ms var(--sort-ease-out), transform 100ms var(--sort-ease-out);
