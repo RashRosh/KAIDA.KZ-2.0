@@ -248,7 +248,7 @@
   background:var(--primary-soft);
   color:var(--primary-text);
   font:500 0.75rem/calc(1.2em + 2.6px) var(--sans);
-  letter-spacing:.01em;
+  letter-spacing:var(--track-small);
   overflow-wrap:anywhere;
 }
 .sourceDivider { height:1px; background:var(--line); margin:2px 0; }
