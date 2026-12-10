@@ -96,7 +96,8 @@ describe('the endpoint', () => {
 
   it('keeps no buyer identity: the table has exactly these columns', async () => {
     const columns = await connection.pool.query<{ column_name: string }>("SELECT column_name FROM information_schema.columns WHERE table_name = 'buyer_action_events' ORDER BY column_name");
-    expect(columns.rows.map((column) => column.column_name)).toEqual(['action', 'channel', 'id', 'location_id', 'occurred_at', 'offer_id', 'origin', 'seller_id', 'surface']);
+    // seller-rating §3.6 (PO 09.12.2026): the only identity-like column is the optional anonymous visitor key (0036).
+    expect(columns.rows.map((column) => column.column_name)).toEqual(['action', 'channel', 'id', 'location_id', 'occurred_at', 'offer_id', 'origin', 'seller_id', 'surface', 'visitor_key_hash']);
   });
 
   it('a signed-in stranger is recorded; the Seller who owns the Offer is not, and gets the same 204', async () => {

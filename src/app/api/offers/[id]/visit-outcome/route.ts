@@ -1,28 +1,16 @@
-import { randomUUID } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
 import { submitVisitOutcomeSchema, VisitOutcomeError } from '@/modules/moderation/contracts/visit-outcome.contract';
-import { submitVisitOutcome, visitorKeyHashForGuest } from '@/modules/moderation/application/visit-outcomes';
+import { submitVisitOutcome } from '@/modules/moderation/application/visit-outcomes';
+import { existingVisitorToken, guestKeyHash, setVisitorCookie, visitorToken } from '../../_visitor';
 import { missing, privateHeaders, sameOrigin } from '../../../reports/_http';
 
 export const runtime = 'nodejs';
 
-const VISITOR_COOKIE_NAME = 'kaida_visitor';
-const VISITOR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 const uuidSchema = z.uuid();
-
-function visitorSecret(): string {
-  return process.env.IDENTITY_OTP_HMAC_SECRET_HEX || 'kaida-local-visitor-fallback-secret';
-}
-
-function cookieSecure(): boolean {
-  if (process.env.IDENTITY_COOKIE_SECURE === 'false') return false;
-  if (process.env.IDENTITY_COOKIE_SECURE === 'true') return true;
-  return process.env.NODE_ENV === 'production';
-}
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (!reportsEnabled()) return missing();
@@ -41,25 +29,18 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   try {
     const user = await resolveCurrentUser(request.cookies.get(SESSION_COOKIE_NAME)?.value);
     let mintVisitorToken: string | null = null;
+    const browserToken = existingVisitorToken(request);
     const actor = user
-      ? { kind: 'user' as const, userId: user.id }
+      ? { kind: 'user' as const, userId: user.id, browserKeyHash: browserToken ? guestKeyHash(browserToken) : null }
       : (() => {
-        const existing = request.cookies.get(VISITOR_COOKIE_NAME)?.value;
-        const token = existing && uuidSchema.safeParse(existing).success ? existing : (mintVisitorToken = randomUUID());
-        return { kind: 'guest' as const, anonymousKeyHash: visitorKeyHashForGuest(token, visitorSecret()) };
+        const { token, minted } = visitorToken(request);
+        if (minted) mintVisitorToken = token;
+        return { kind: 'guest' as const, anonymousKeyHash: guestKeyHash(token) };
       })();
 
     const result = await submitVisitOutcome(actor, parsedId.data, parsedBody.data);
     const response = NextResponse.json(result, { headers: privateHeaders });
-    if (mintVisitorToken) {
-      response.cookies.set(VISITOR_COOKIE_NAME, mintVisitorToken, {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: cookieSecure(),
-        path: '/',
-        maxAge: VISITOR_COOKIE_MAX_AGE,
-      });
-    }
+    if (mintVisitorToken) setVisitorCookie(response, mintVisitorToken);
     return response;
   } catch (error) {
     if (error instanceof VisitOutcomeError) {

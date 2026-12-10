@@ -19,6 +19,9 @@ export const visitOutcomes = pgTable('visit_outcomes', {
   visitorKeyHash: text('visitor_key_hash').notNull(),
   isVerified: boolean('is_verified').notNull(),
   hasVisitSignal: boolean('has_visit_signal').notNull().default(false),
+  // seller-rating §3.3: server visit signal fixed at submission; §3.5: open anomaly record holding this answer.
+  serverVisitSignal: boolean('server_visit_signal').notNull().default(false),
+  ratingHoldFlagId: uuid('rating_hold_flag_id'),
   reportId: uuid('report_id').references(() => offerReports.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
