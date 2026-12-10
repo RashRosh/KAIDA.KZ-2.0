@@ -257,8 +257,8 @@ function FeedRow({ row, busy, onOpen, onRemove, onRestore }: {
       </button>
       <div style={{ paddingLeft: 68 }}>
         {row.removal
-          ? <button type="button" className="btn btn-o sm" onClick={onRestore} disabled={busy}>Вернуть на витрину</button>
-          : <button type="button" className="btn btn-o sm" onClick={onRemove} disabled={busy} style={{ color: 'var(--danger)' }}><Ic name="eyeoff" className="sm" />Снять с витрины</button>}
+          ? <button type="button" className="btn btn-o" onClick={onRestore} disabled={busy}>Вернуть на витрину</button>
+          : <button type="button" className="btn btn-o" onClick={onRemove} disabled={busy} style={{ color: 'var(--danger)' }}><Ic name="eyeoff" className="sm" />Снять с витрины</button>}
       </div>
     </article>
   );

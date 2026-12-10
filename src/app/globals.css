@@ -132,5 +132,10 @@ h1, h2, p, dl, dd { margin: 0; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

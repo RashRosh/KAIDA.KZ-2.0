@@ -2,13 +2,14 @@
    Visual authority is docs/product/DESIGN_BASELINE.md; migrate through scoped slices. */
 /* KAIDA · AI-first seller concept — shared styles. Tokens = KAIDA design system (light theme). */
 .kaida{
-  --bg:#faf8fb;--surface:#ffffff;--raised:#ffffff;--sunken:#f4f1f6;--line:#e8e4eb;--line-control:#8b858e;
-  --ink:#19161b;--ink2:#615b64;--ink3:#6e6871;
+  --bg:#faf3fe;--surface:#fdfbff;--raised:#fdfbff;--sunken:#f4e9fb;--line:#e9d9f2;--line-control:#9073a0;
+  --ink:#1f1026;--ink2:#5b406a;--ink3:#745784;
   --primary:#9900cc;--primary-hover:#7a06a3;--primary-pressed:#5b0a7a;--on-primary:#ffffff;--primary-text:#9900cc;--primary-soft:#f8e5ff;--focus:#9900cc;
   --sun:#fec92f;--on-sun:#100d11;
-  --success:#007b2a;--success-soft:#eefbf0;--warning:#9c5a00;--warning-soft:#fff5e9;--danger:#c2272d;--danger-soft:#fff1ef;--info:#006ebf;--info-soft:#edf8ff;
+  --danger:#b21f41;--danger-soft:#ffeced;--warning:#9d4700;--warning-soft:#fff0e5;--success:#007950;--success-soft:#e7f9f0;
+  --info:#006ebf;--info-soft:#edf8ff;
   --scrim:#19161b8f;
-  --shadow-md:0 4px 12px #5b0a7a1a,0 2px 4px #19161b0f;--shadow-lg:0 12px 32px #5b0a7a24,0 4px 8px #19161b14;
+  --shadow-md:0 4px 12px #5b0a7a1a,0 2px 4px #19161b0f;--shadow-lg:0 12px 32px #5b0a7a29,0 4px 8px #1f102614;
   --sans:var(--font-medeo-sans);--display:var(--font-medeo-sans);
   --radius-tag:4px;--radius-control:6px;--radius-card:10px;--radius-sheet:14px;
 }
@@ -150,8 +151,10 @@
 .kaida .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:var(--radius-sheet,14px) var(--radius-sheet,14px) 0 0;box-shadow:var(--shadow-lg);padding:8px 16px 20px;display:flex;flex-direction:column;gap:12px;z-index:3}
 .kaida .sheet .grab{width:36px;height:4px;border-radius:2px;background:#d7d2da;align-self:center;margin-bottom:4px}
 .kaida .scrim{position:absolute;inset:0;background:var(--scrim);z-index:2}
-.kaida .toast{position:absolute;left:12px;right:12px;bottom:80px;background:#302c33;color:#fff;border-radius:var(--radius-card,10px);padding:12px 14px;display:flex;gap:10px;align-items:center;font:400 14px/20px var(--sans);box-shadow:var(--shadow-lg);z-index:4}
-.kaida .toast .btn-g{color:#e29dff;height:32px;padding:0 6px}
+.kaida .toast{position:absolute;left:12px;right:12px;bottom:80px;background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-card,10px);padding:12px 14px;display:flex;gap:10px;align-items:center;font:400 14px/20px var(--sans);box-shadow:var(--shadow-lg);z-index:4}
+.kaida .toast > .ic.i-check:first-child{color:var(--success)!important}
+.kaida .toast > .ic.i-alert:first-child{color:var(--warning)!important}
+.kaida .toast .btn-g{color:var(--primary-text);height:32px;padding:0 6px}
 /* list rows */
 .kaida .li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
 .kaida .li+.li{border-top:1px solid var(--line)}
@@ -310,8 +313,10 @@
 @keyframes m-glow{0%{box-shadow:0 0 0 0 #9900cc55}40%{box-shadow:0 0 0 6px #9900cc22}100%{box-shadow:0 0 0 0 #9900cc00}}
 /* press feedback: on pointer-down, instant, no delay */
 .kaida.motion :is(.btn,.ib,.ct,button.li,a.li,.chip,.nav a,.nav button){transition:transform 100ms var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out)}
-.kaida.motion :is(.btn,.ib,.ct,button.li,a.li,.chip,.nav a,.nav button):active{transform:scale(.97)}
-.kaida.motion .btn.dis:active, .kaida.motion .btn[disabled]:active{transform:none}
+@media (prefers-reduced-motion:no-preference){
+  .kaida.motion :is(.btn,.ib,.ct,button.li,a.li,.chip,.nav a,.nav button):active{transform:scale(.97)}
+  .kaida.motion .btn.dis:active, .kaida.motion .btn[disabled]:active{transform:none}
+}
 /* screen change: content rises 8px; header and nav stay put so chrome never flickers */
 .kaida.motion .ph>main.body, .kaida.motion .ph>.foot, .kaida.motion .ph>.vf{animation:m-enter var(--dur-base) var(--ease-out) both}
 /* overlays: scrim fades, sheet slides from its edge, content follows 60ms later */

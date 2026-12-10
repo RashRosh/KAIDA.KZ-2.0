@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, MouseEvent, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { normalizeKzPhone } from '@/modules/identity/phone/normalize-phone';
 import { announceSessionChange } from './session-change';
@@ -21,6 +21,13 @@ type AuthModalProps = {
   onAuthenticated: (user: User) => void;
   description?: string;
 };
+
+function getTabStops(dialog: HTMLElement) {
+  return Array.from(dialog.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]'))
+    .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled')
+      && !element.closest('[inert]') && element.getClientRects().length > 0
+      && getComputedStyle(element).visibility === 'visible');
+}
 
 // Live display grouping only; normalizeKzPhone already strips spaces/()/- server-side.
 function formatKzPhoneInput(raw: string): string {
@@ -52,6 +59,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
   const [announcedSourceWait, setAnnouncedSourceWait] = useState(0);
   const operation = useRef(0);
   const pending = useRef(false);
+  const dialogRef = useRef<HTMLElement>(null);
   const invalidateOperation = useCallback(() => { operation.current++; pending.current = false; }, []);
   let phoneKey = '';
   try { phoneKey = normalizeKzPhone(step === 'otp' ? canonicalPhone : phone); } catch { /* Existing input validation handles this. */ }
@@ -111,6 +119,32 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [open, resetAndClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    const containFocus = () => {
+      const dialog = dialogRef.current;
+      if (dialog && !dialog.contains(document.activeElement)) {
+        (getTabStops(dialog)[0] ?? dialog).focus();
+      }
+    };
+    containFocus();
+    document.addEventListener('focusin', containFocus);
+    return () => document.removeEventListener('focusin', containFocus);
+  }, [open]);
+
+  function handleDialogKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    const dialog = event.currentTarget;
+    const tabStops = getTabStops(dialog);
+    const active = document.activeElement;
+    const first = tabStops[0];
+    const last = tabStops.at(-1);
+    if ((event.shiftKey ? active === first : active === last) || !tabStops.some((element) => element === active)) {
+      event.preventDefault();
+      ((event.shiftKey ? last : first) ?? dialog).focus();
+    }
+  }
 
   function handleBackdrop(event: MouseEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget) resetAndClose();
@@ -234,7 +268,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
     <div className="kaida kaida-portal">
       <div className="portal-col">
         <div className="scrim" data-testid="auth-backdrop" onMouseDown={handleBackdrop} />
-        <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
+        <section ref={dialogRef} className="sheet" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description" tabIndex={-1} onKeyDown={handleDialogKeyDown}>
           <div className="grab" />
           <p className="vh" role="status" aria-live="polite">{sourceGuidance && announcedSourceWait > 0 && !loading
             ? wait === 0 ? t('auth.resendCode') : t('auth.resendWait', { seconds: announcedSourceWait }) : ''}</p>

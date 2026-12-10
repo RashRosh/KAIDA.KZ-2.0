@@ -79,7 +79,8 @@ function Gallery({ offer }: { offer: BuyerOfferPage }) {
     const element = track.current;
     if (!element) return;
     const next = Math.max(0, Math.min(count - 1, to));
-    element.scrollTo({ left: next * element.clientWidth, behavior: 'smooth' });
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    element.scrollTo({ left: next * element.clientWidth, behavior: reduced ? 'auto' : 'smooth' });
     setIndex(next);
   }
 
