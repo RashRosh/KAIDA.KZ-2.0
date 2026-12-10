@@ -1,23 +1,23 @@
-# Current state — post DR-1..DR-4 closure (2026-12-10)
+# Current state — post S-QUICK-PRICE-TOGGLE closure (2026-12-10)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest checkpoint tag:** `v0.0.118-design-system-refresh` at merge `6dfe78d` (PR #289, completion of `DR-1..DR-4`).
-- **Current main:** `6dfe78d7506fc5093bb6be121c565806b1da8f01`.
-- **Merged-main CI:** `KAIDA verify` `48601917056` PASS; `CodeQL` `48601914280` PASS.
+- **Latest checkpoint tag:** `v0.0.119-seller-quick-price-toggle` at merge `5bf83ae` (PR #291, `S-QUICK-PRICE-TOGGLE`).
+- **Current main:** `5bf83aebb7fb1f99d35a5e1bc3d9f112182750af`.
+- **Merged-main CI:** `KAIDA verify` `48617466065` PASS; `CodeQL` `48617466150` PASS.
 
 ## Current task & next action
 
-- **Current task:** `DR-1..DR-4` closed.
-- **Next action:** Этап 3 пути продавца `S-QUICK-PRICE-TOGGLE`; решения PO по 3 вопросам получены 2026-12-10. Реализация стартует после утверждения и прямой команды.
+- **Current task:** `S-QUICK-PRICE-TOGGLE` закрыт.
+- **Next action:** Этап 4 пути продавца `S-TEXT-BATCH-PUBLISH`; подготовить `SLICE_CONTRACT.md` на утверждение PO.
 - **No implementation starts** without direct PO instruction and an approved contract.
 
 ## Closed evidence
 
-- `DR-1` PR #286 / `217e6dc`; `DR-2` PR #287 / `c7a4c06`; `DR-3` PR #288 / `ec4dbdc`; `DR-4` PR #289 / `6dfe78d`.
-- Checkpoint tag `v0.0.118-design-system-refresh` completes the design refresh.
+- `S-QUICK-PRICE-TOGGLE` PR #291 / `5bf83ae` / `v0.0.119-seller-quick-price-toggle`.
+- `DR-1..DR-4` закрыты на `v0.0.118-design-system-refresh`.
 - Full closure history and queue are owned by `EXECUTION_PLAN.md`.
 
 ## Unclosed risks and constraints
