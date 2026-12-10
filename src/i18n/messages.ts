@@ -1330,7 +1330,7 @@ export const kk = {
   'language.kkShort': 'ҚАЗ',
   'nav.main': 'Негізгі навигация',
   'nav.search': 'Іздеу',
-  'nav.nearby': 'Жақын жерде',
+  'nav.nearby': 'Маңайда',
   'nav.seller': 'Сатушыға',
   'brand.home': 'KAIDA.KZ, басты бет',
   'menu.open': 'Мәзірді ашу',
