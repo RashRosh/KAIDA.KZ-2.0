@@ -198,7 +198,7 @@ export function OperatorApp({ reporting=false, initialCardId=null }: {reporting?
           <button type="button" className={`chip${tab === 'all' ? ' on' : ''}`} aria-pressed={tab === 'all'} onClick={() => setTab('all')}>Все</button>
         </div>
         {actionError && (
-          <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12 }}><p className="c" style={{ color: 'var(--ink)' }}>Не удалось выполнить действие. Повторите.</p></div>
+          <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 10 }}><p className="c" style={{ color: 'var(--ink)' }}>Не удалось выполнить действие. Повторите.</p></div>
         )}
         {state === 'loading' && <SkeletonRows />}
         {state === 'error' && <LoadError title="Не удалось загрузить ленту" onRetry={() => setAttempt((value) => value + 1)} />}
@@ -299,14 +299,14 @@ function OperatorCard({ cardId, busy, actionError, onBack, onRemove, onRestore }
             {card.photoIds.length > 0 ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                 {card.photoIds.map((id) => (
-                  <div key={id} className="img" style={{ height: 150, borderRadius: 14 }}>
+                  <div key={id} className="img" style={{ height: 150, borderRadius: 10 }}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- operator-only photo route */}
                     <img src={photoUrl(id, 'display')} alt="" />
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="img fb" style={{ height: 120, borderRadius: 16 }}><Ic name="logo" /></div>
+              <div className="img fb" style={{ height: 120, borderRadius: 10 }}><Ic name="logo" /></div>
             )}
             <h2 className="h3">{card.title}{card.packLabel ? ` · ${card.packLabel}` : ''}</h2>
             {card.removal && <RemovedLine removal={card.removal} />}
@@ -322,7 +322,7 @@ function OperatorCard({ cardId, busy, actionError, onBack, onRemove, onRestore }
               </div>
             ))}
             {actionError && (
-              <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12 }}><p className="c" style={{ color: 'var(--ink)' }}>Не удалось выполнить действие. Повторите.</p></div>
+              <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 10 }}><p className="c" style={{ color: 'var(--ink)' }}>Не удалось выполнить действие. Повторите.</p></div>
             )}
           </>
         )}
@@ -366,11 +366,11 @@ function RemoveScreen({ title, coverPhotoId, busy, actionError, onCancel, onConf
           <label className="fl" htmlFor="removal-comment">Комментарий продавцу <span className="req">· необязательно</span></label>
           <textarea id="removal-comment" className="inp ta" rows={3} maxLength={300} value={comment} onChange={(event) => setComment(event.target.value)} />
         </div>
-        <div className="banner gray" style={{ padding: 12, borderRadius: 14 }}>
+        <div className="banner gray" style={{ padding: 12, borderRadius: 10 }}>
           <p className="c c2">Продавец увидит «Снято оператором» и причину обычными словами. Карточка пропадёт у покупателей во всех точках сразу.</p>
         </div>
         {actionError && (
-          <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12 }}><p className="c" style={{ color: 'var(--ink)' }}>Не удалось снять карточку. Повторите.</p></div>
+          <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 10 }}><p className="c" style={{ color: 'var(--ink)' }}>Не удалось снять карточку. Повторите.</p></div>
         )}
       </main>
       <div className="foot" style={{ flexDirection: 'row' }}>

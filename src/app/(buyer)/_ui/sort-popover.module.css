@@ -55,7 +55,7 @@
   flex-direction: column;
   padding: 6px;
   border: 1px solid #e9d9f2;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--sort-surface);
   box-shadow: 0 4px 12px rgb(91 10 122 / 12%), 0 2px 4px rgb(31 16 38 / 7%);
   opacity: 1;
@@ -86,7 +86,7 @@
   min-height: 56px;
   padding: 0 10px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 6px;
   background: transparent;
   color: var(--sort-ink);
   font: 400 15px/22px Roboto, Geologica, system-ui, sans-serif;

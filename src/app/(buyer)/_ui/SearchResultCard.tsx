@@ -86,7 +86,7 @@ export function SearchResultSkeletons() {
     <div className={styles.cardFooter} style={{minHeight:53}}>
       {index<3 && <span className="sk" style={{width:36,height:36,borderRadius:'50%',marginLeft:4}} />}
       {index===0 && <span className="sk" style={{width:36,height:36,borderRadius:'50%',marginLeft:8}} />}
-      <span className="sk" style={{width:92,height:36,borderRadius:999,marginLeft:'auto'}} />
+      <span className="sk" style={{width:92,height:36,borderRadius:6,marginLeft:'auto'}} />
     </div>
   </div>)}</>;
 }

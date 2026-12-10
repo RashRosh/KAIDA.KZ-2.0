@@ -10,6 +10,7 @@
   --scrim:#19161b8f;
   --shadow-md:0 4px 12px #5b0a7a1a,0 2px 4px #19161b0f;--shadow-lg:0 12px 32px #5b0a7a24,0 4px 8px #19161b14;
   --sans:Roboto,Geologica,system-ui,-apple-system,"Segoe UI",sans-serif;--display:Geologica,Roboto,system-ui,sans-serif;
+  --radius-tag:4px;--radius-control:6px;--radius-card:10px;--radius-sheet:14px;
 }
 .kaida, .kaida *{box-sizing:border-box}
 .kaida{margin:0;font-family:var(--sans);color:var(--ink);background:#e9e5ec;-webkit-font-smoothing:antialiased}
@@ -17,7 +18,7 @@
 .kaida a{color:var(--primary-text)}
 .kaida a:hover{color:var(--primary-hover)}
 /* ---------- phone ---------- */
-.kaida .ph{width:360px;height:760px;background:var(--bg);border-radius:28px;border:1px solid #d7d2da;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 1px 2px #19161b14}
+.kaida .ph{width:360px;height:760px;background:var(--bg);border-radius:14px;border:1px solid #d7d2da;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 1px 2px #19161b14}
 .kaida .ph.tall{height:1180px}
 .kaida .bar{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px 0 4px;background:var(--surface);border-bottom:1px solid var(--line)}
 .kaida .bar.flat{background:var(--bg);border-bottom:0}
@@ -54,7 +55,7 @@
 .kaida .dn{color:var(--danger)}
 .kaida .ok{color:var(--success)}
 /* buttons */
-.kaida .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:14px;border:0;font:500 14px/20px var(--sans);letter-spacing:var(--track-body);text-decoration:none;cursor:pointer;white-space:nowrap}
+.kaida .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:var(--radius-control,6px);border:0;font:500 14px/20px var(--sans);letter-spacing:var(--track-body);text-decoration:none;cursor:pointer;white-space:nowrap}
 .kaida .btn-p{background:var(--primary);color:var(--on-primary)}
 .kaida .btn-p.lg{height:auto;min-height:52px;font-size:15px;white-space:normal;text-align:center;padding:8px 16px}
 .kaida .btn-o{background:var(--surface);color:var(--ink);border:1.5px solid var(--line-control)}
@@ -62,11 +63,11 @@
 .kaida .btn-d{background:var(--danger);color:#fff}
 .kaida .btn-do{background:var(--surface);color:var(--danger);border:1.5px solid var(--danger)}
 .kaida .btn.w{width:100%;white-space:normal;text-align:center;height:auto;min-height:44px}
-.kaida .btn.sm{height:36px;padding:0 12px;border-radius:10px}
+.kaida .btn.sm{height:36px;padding:0 12px;border-radius:var(--radius-control,6px)}
 .kaida .btn[disabled], .kaida .btn.dis{background:var(--sunken);color:var(--ink3);border-color:transparent;cursor:not-allowed}
 .kaida .btn.pressed{background:var(--primary-pressed)}
 .kaida .btn.focus{outline:2px solid var(--focus);outline-offset:2px}
-.kaida .ib{width:48px;height:48px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:24px;color:var(--ink);cursor:pointer;padding:0}
+.kaida .ib{width:48px;height:48px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:var(--radius-control,6px);color:var(--ink);cursor:pointer;padding:0}
 .kaida .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;display:inline-block;flex:none}
 /* icons (mask) */
 .kaida .ic{display:inline-block;width:24px;height:24px;flex:none;background-color:currentColor;-webkit-mask-image:var(--m);mask-image:var(--m);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
@@ -127,7 +128,7 @@
 .kaida .i-wave{--m:url(/kaida/icons/5e69662528b84badf50a12db8a09bc99.svg)}
 /* contact icon-only buttons (brand icons supplied by PO) */
 .kaida .cts{display:flex;gap:4px;align-items:center}
-.kaida .ct{text-decoration:none;width:44px;height:44px;border-radius:22px;border:1.5px solid var(--line-control);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0;color:var(--ink);cursor:pointer}
+.kaida .ct{text-decoration:none;width:44px;height:44px;border-radius:var(--radius-control,6px);border:1.5px solid var(--line-control);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0;color:var(--ink);cursor:pointer}
 .kaida .ct img{width:24px;height:24px;display:block}
 .kaida .ct.route{background:var(--primary);border-color:var(--primary);color:#fff;width:auto;padding:0 14px;gap:6px;font:500 14px/20px var(--sans)}
 .kaida .ct.focus{outline:2px solid var(--focus);outline-offset:2px}
@@ -135,10 +136,10 @@
 .kaida .ct.dis{opacity:1;background:var(--sunken);border-color:transparent}
 .kaida .ct.dis img{filter:grayscale(1);opacity:.45}
 /* surfaces */
-.kaida .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.kaida .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card,10px);padding:12px;display:flex;flex-direction:column;gap:8px}
 .kaida .card.p16{padding:16px}
 .kaida .card.hl{border:1.5px solid var(--primary);background:#fdf8ff}
-.kaida .banner{border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.kaida .banner{border-radius:var(--radius-card,10px);padding:16px;display:flex;flex-direction:column;gap:10px}
 .kaida .banner.soft{background:var(--primary-soft)}
 .kaida .banner.warn{background:var(--warning-soft);color:var(--ink)}
 .kaida .banner.info{background:var(--info-soft)}
@@ -146,20 +147,20 @@
 .kaida .banner.ok{background:var(--success-soft)}
 .kaida .banner.gray{background:var(--sunken)}
 .kaida .hr{height:1px;background:var(--line);flex:none}
-.kaida .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:28px 28px 0 0;box-shadow:var(--shadow-lg);padding:8px 16px 20px;display:flex;flex-direction:column;gap:12px;z-index:3}
+.kaida .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:var(--radius-sheet,14px) var(--radius-sheet,14px) 0 0;box-shadow:var(--shadow-lg);padding:8px 16px 20px;display:flex;flex-direction:column;gap:12px;z-index:3}
 .kaida .sheet .grab{width:36px;height:4px;border-radius:2px;background:#d7d2da;align-self:center;margin-bottom:4px}
 .kaida .scrim{position:absolute;inset:0;background:var(--scrim);z-index:2}
-.kaida .toast{position:absolute;left:12px;right:12px;bottom:80px;background:#302c33;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:400 14px/20px var(--sans);box-shadow:var(--shadow-lg);z-index:4}
+.kaida .toast{position:absolute;left:12px;right:12px;bottom:80px;background:#302c33;color:#fff;border-radius:var(--radius-card,10px);padding:12px 14px;display:flex;gap:10px;align-items:center;font:400 14px/20px var(--sans);box-shadow:var(--shadow-lg);z-index:4}
 .kaida .toast .btn-g{color:#e29dff;height:32px;padding:0 6px}
 /* list rows */
 .kaida .li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0}
 .kaida .li+.li{border-top:1px solid var(--line)}
 .kaida .li .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .kaida .li .mid .ts{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.kaida .lic{width:40px;height:40px;border-radius:12px;background:var(--sunken);display:flex;align-items:center;justify-content:center;flex:none;color:var(--ink2)}
+.kaida .lic{width:40px;height:40px;border-radius:var(--radius-control,6px);background:var(--sunken);display:flex;align-items:center;justify-content:center;flex:none;color:var(--ink2)}
 .kaida .lic.p{background:var(--primary-soft);color:var(--primary-text)}
 /* badges */
-.kaida .bd{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:6px;font:500 12px/16px var(--sans);letter-spacing:var(--track-small);white-space:nowrap;flex:none;align-self:flex-start}
+.kaida .bd{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:var(--radius-tag,4px);font:500 12px/16px var(--sans);letter-spacing:var(--track-small);white-space:nowrap;flex:none;align-self:flex-start}
 .kaida .bd .ic{width:14px;height:14px}
 .kaida .bd-ok{background:var(--success-soft);color:var(--success)}
 .kaida .bd-warn{background:var(--warning-soft);color:var(--warning)}
@@ -168,9 +169,9 @@
 .kaida .bd-n{background:var(--sunken);color:var(--ink2)}
 .kaida .bd-p{background:var(--primary-soft);color:var(--primary-text)}
 .kaida .bd-line{background:var(--surface);color:var(--ink2);border:1px solid var(--line-control)}
-.kaida .fresh{position:absolute;left:8px;top:8px;height:24px;padding:0 8px;border-radius:6px;background:#19161bc7;color:#fff;font:500 12px/24px var(--sans);letter-spacing:var(--track-small)}
+.kaida .fresh{position:absolute;left:8px;top:8px;height:24px;padding:0 8px;border-radius:var(--radius-tag,4px);background:#19161bc7;color:#fff;font:500 12px/24px var(--sans);letter-spacing:var(--track-small)}
 /* media */
-.kaida .img{position:relative;border-radius:14px;overflow:hidden;flex:none;display:flex;align-items:flex-end;justify-content:flex-start}
+.kaida .img{position:relative;border-radius:var(--radius-card,10px);overflow:hidden;flex:none;display:flex;align-items:flex-end;justify-content:flex-start}
 .kaida .img span.ph-l{font:500 10px/12px var(--sans);color:#19161b99;padding:6px;letter-spacing:var(--track-small)}
 .kaida .m1{background:#d8b9a0}
 .kaida .m2{background:#b7cf9c}
@@ -181,8 +182,8 @@
 .kaida .m7{background:#d9d0b5}
 .kaida .m8{background:#c4d9b4}
 .kaida .fb{background:var(--sunken);color:var(--ink3);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font:400 12px/16px var(--sans);letter-spacing:var(--track-small)}
-.kaida .mt{width:72px;height:72px;border-radius:10px;position:relative;flex:none;overflow:hidden}
-.kaida .mt .cv{position:absolute;left:4px;top:4px;height:18px;padding:0 5px;border-radius:5px;background:var(--primary);color:#fff;font:500 10px/18px var(--sans);letter-spacing:var(--track-small)}
+.kaida .mt{width:72px;height:72px;border-radius:var(--radius-control,6px);position:relative;flex:none;overflow:hidden}
+.kaida .mt .cv{position:absolute;left:4px;top:4px;height:18px;padding:0 5px;border-radius:var(--radius-tag,4px);background:var(--primary);color:#fff;font:500 10px/18px var(--sans);letter-spacing:var(--track-small)}
 .kaida .mt .x{position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#19161bb3;color:#fff;display:flex;align-items:center;justify-content:center}
 .kaida .mt .x .ic{width:14px;height:14px}
 .kaida .mt.add{border:1.5px dashed var(--line-control);background:var(--surface);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;color:var(--primary-text);font:500 11px/14px var(--sans);letter-spacing:var(--track-small)}
@@ -196,7 +197,7 @@
 .kaida .fld{display:flex;flex-direction:column;gap:6px}
 .kaida .fld label, .kaida .fld .fl{font:500 14px/20px var(--sans);color:var(--ink)}
 .kaida .fld .req{color:var(--ink3);font-weight:400}
-.kaida .inp{height:48px;border:1.5px solid var(--line-control);border-radius:10px;background:var(--surface);padding:0 12px;display:flex;align-items:center;gap:8px;font:400 16px/22px var(--sans);color:var(--ink);width:100%}
+.kaida .inp{height:48px;border:1.5px solid var(--line-control);border-radius:var(--radius-control,6px);background:var(--surface);padding:0 12px;display:flex;align-items:center;gap:8px;font:400 16px/22px var(--sans);color:var(--ink);width:100%}
 .kaida .inp.ph0{color:var(--ink3)}
 .kaida .inp.foc{border:2px solid var(--primary);outline:2px solid var(--primary-soft)}
 .kaida .inp.er{border:2px solid var(--danger)}
@@ -217,13 +218,13 @@
 .kaida .sw.on{background:var(--primary)}
 .kaida .sw.on::after{left:21px}
 .kaida .chips{display:flex;gap:8px;flex-wrap:wrap}
-.kaida .chip{height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line-control);background:var(--surface);display:inline-flex;align-items:center;gap:6px;font:500 14px/20px var(--sans);color:var(--ink);white-space:nowrap}
+.kaida .chip{height:36px;padding:0 14px;border-radius:var(--radius-control,6px);border:1.5px solid var(--line-control);background:var(--surface);display:inline-flex;align-items:center;gap:6px;font:500 14px/20px var(--sans);color:var(--ink);white-space:nowrap}
 .kaida .chip.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary-text)}
 .kaida .chip .ic{width:18px;height:18px}
-.kaida .seg{display:flex;background:var(--sunken);border-radius:12px;padding:3px;gap:3px}
-.kaida .seg span{flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:9px;font:500 14px/20px var(--sans);color:var(--ink2)}
+.kaida .seg{display:flex;background:var(--sunken);border-radius:var(--radius-card,10px);padding:3px;gap:3px}
+.kaida .seg span{flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-control,6px);font:500 14px/20px var(--sans);color:var(--ink2)}
 .kaida .seg span.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #19161b1f}
-.kaida .lang{display:inline-flex;border:1.5px solid var(--line-control);border-radius:999px;overflow:hidden;height:32px;flex:none}
+.kaida .lang{display:inline-flex;border:1.5px solid var(--line-control);border-radius:var(--radius-control,6px);overflow:hidden;height:32px;flex:none}
 .kaida .lang span{padding:0 10px;display:flex;align-items:center;font:500 12px/16px var(--sans);letter-spacing:var(--track-small);color:var(--ink2)}
 .kaida .lang span.on{background:var(--primary-soft);color:var(--primary-text)}
 /* progress & meters */
@@ -233,13 +234,13 @@
 .kaida .meter{display:flex;align-items:center;gap:3px;height:32px}
 .kaida .meter i{display:block;width:4px;border-radius:2px;background:var(--primary)}
 .kaida .meter i.off{background:#d7d2da}
-.kaida .sk{background:var(--sunken);border-radius:8px}
+.kaida .sk{background:var(--sunken);border-radius:var(--radius-control,6px)}
 /* camera viewfinder */
 .kaida .vf{background:#100d11;color:#fff;position:relative;flex:1;display:flex;flex-direction:column;overflow:hidden}
 .kaida .vf .scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px}
 .kaida .vf .blob{border-radius:50%}
 .kaida .vf .ovl{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px 12px}
-.kaida .vf .hintbox{background:#19161bcc;border-radius:14px;padding:10px 12px;font:400 14px/20px var(--sans);color:#fff}
+.kaida .vf .hintbox{background:#19161bcc;border-radius:var(--radius-card,10px);padding:10px 12px;font:400 14px/20px var(--sans);color:#fff}
 .kaida .recdot{width:10px;height:10px;border-radius:5px;background:#ff5a5f;flex:none}
 .kaida .shutter{width:72px;height:72px;border-radius:36px;border:4px solid #fff;display:flex;align-items:center;justify-content:center;background:transparent}
 .kaida .shutter i{display:block;width:28px;height:28px;border-radius:7px;background:#ff5a5f}
@@ -269,9 +270,9 @@
 .kaida .mt .cvb::before,.kaida .mt .del::before{content:"";position:absolute;inset:-8px}
 .kaida .mt.sel{overflow:visible;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--primary)}
 .kaida .mpop-wrap{position:relative;height:48px;margin-top:-2px}
-.kaida .mpop{position:absolute;top:8px;display:inline-flex;background:#302c33;border-radius:12px;box-shadow:var(--shadow-md);padding:2px}
+.kaida .mpop{position:absolute;top:8px;display:inline-flex;background:#302c33;border-radius:var(--radius-card,10px);box-shadow:var(--shadow-md);padding:2px}
 .kaida .mpop::before{content:"";position:absolute;top:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#302c33}
-.kaida .mpop button{width:44px;height:36px;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer}
+.kaida .mpop button{width:44px;height:36px;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-control,6px);cursor:pointer}
 .kaida .mpop button[disabled]{color:#ffffff59}
 .kaida .mpop .sep{width:1px;background:#ffffff26;margin:6px 0}
 .kaida button.li:not(.card){appearance:none;background:none;border:0;width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -280,7 +281,7 @@
 .kaida .i-logo{--m:url(/kaida/icons/85c2c17019d66712fb6de7f93aab0ca5.svg)}
 .kaida .fb .ic.i-logo{color:var(--ink3);opacity:.22;height:40%;width:auto;aspect-ratio:87/105;max-height:120px;min-height:24px}
 /* numeric counter badge: centred in row (comment 33b369c3) */
-.kaida .bd.cnt{align-self:center;min-width:24px;justify-content:center;padding:0 7px;border-radius:12px;font-variant-numeric:tabular-nums}
+.kaida .bd.cnt{align-self:center;min-width:24px;justify-content:center;padding:0 7px;border-radius:var(--radius-tag,4px);font-variant-numeric:tabular-nums}
 /* ================= MOTION (Proposed) =================
    Durations = KAIDA DS tokens duration-fast/base/slow (120/200/320 ms).
    Easing = proposed extension: the DS has no easing tokens yet.
@@ -350,10 +351,10 @@
 .kaida.motion .stagger>:nth-child(n+6){animation-delay:300ms}
 /* AI assembly: draft rows materialise one by one while processing */
 .kaida .assemble{display:flex;flex-direction:column;gap:10px}
-.kaida .asm-row{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
-.kaida .asm-row>.sk{width:44px;height:44px;border-radius:8px;flex:none}
+.kaida .asm-row{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card,10px);padding:10px}
+.kaida .asm-row>.sk{width:44px;height:44px;border-radius:var(--radius-control,6px);flex:none}
 .kaida .asm-row>span{flex:1;display:flex;flex-direction:column;gap:6px}
-.kaida .asm-row>span>.sk{height:10px;border-radius:5px}
+.kaida .asm-row>span>.sk{height:10px;border-radius:var(--radius-tag,4px)}
 .kaida .asm-row>span>.sk+.sk{width:55%}
 .kaida.motion .asm-row{animation:m-enter var(--dur-slow) var(--ease-out) both}
 .kaida.motion .asm-row:nth-child(2){animation-delay:400ms}

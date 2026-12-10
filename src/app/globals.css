@@ -82,10 +82,15 @@
   --space-12: 3rem;
   --space-16: 4rem;
 
-  --radius-sm: 0.5rem;
-  --radius: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
+  /* Шкала радиусов (ревизия PO 2026-12-10, DR-1; проверяется tests/unit/shape-radii.test.ts). */
+  --radius-tag: 4px;
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-sheet: 14px;
+  --radius-sm: var(--radius-tag);
+  --radius: var(--radius-control);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-sheet);
   --radius-full: 999px;
   --border-width: 1px;
 

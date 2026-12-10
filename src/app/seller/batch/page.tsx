@@ -53,9 +53,9 @@ export default function SellerBatchPage() {
       {state === 'anonymous' ? <LoginRequired /> : (
         <main className="body" style={{ gap: 14 }}>
           <p className="t c2">{t('batch.pageDescription')}</p>
-          {state === 'loading' && <div className="sk" style={{ height: 160, borderRadius: 14 }} aria-label={t('seller.loading')} />}
+          {state === 'loading' && <div className="sk" style={{ height: 160, borderRadius: 10 }} aria-label={t('seller.loading')} />}
           {state === 'ready' && error && (
-            <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12, flexDirection: 'row', gap: 10 }}>
+            <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 10, flexDirection: 'row', gap: 10 }}>
               <Ic name="alert" className="dn" /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{error}</p>
             </div>
           )}

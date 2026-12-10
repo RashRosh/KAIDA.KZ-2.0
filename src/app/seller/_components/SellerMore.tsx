@@ -57,7 +57,7 @@ export function SellerMore({ complaintsEnabled = false }: { complaintsEnabled?: 
       {phone === null ? <LoginRequired /> : (
         <main className={`body ${frame.list}`}>
           <div className={`card ${frame.moreProfileCard}`}>
-            <div className={frame.pointPin} style={{ borderRadius: 20 }} aria-hidden="true"><Ic name="user" /></div>
+            <div className={frame.pointPin} style={{ borderRadius: '50%' }} aria-hidden="true"><Ic name="user" /></div>
             <div className={frame.sourceBody}>
               {phone ? <div className={`ts num ${frame.sourceTitle}`}>{formatPhone(phone)}</div> : <div className="sk" style={{ height: 16, width: '60%' }} />}
               <p className={frame.cap}>{t('more.signedInWith')}</p>

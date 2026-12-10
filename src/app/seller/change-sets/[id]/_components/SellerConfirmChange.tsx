@@ -112,7 +112,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
         <Bar title={t('confirm.cardTitle')} />
         <main className="body" style={{ gap: 14 }} aria-busy="true">
           <span className="vh" role="status">{t('cabinet.loading')}</span>
-          <div className="sk" style={{ height: 160, borderRadius: 14 }} />
+          <div className="sk" style={{ height: 160, borderRadius: 10 }} />
           <div className="sk" style={{ height: 20, width: '60%' }} />
         </main>
       </Phone>

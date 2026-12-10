@@ -225,7 +225,7 @@ export function ErrorLine({ id, children }: { id?: string; children: React.React
 }
 
 // No-photo fallback: the translucent KAIDA sign (mockup comment 045a8fb4).
-export function Thumb({ photoUrl, size = 56, radius = 10 }: { photoUrl?: string | null; size?: number; radius?: number }) {
+export function Thumb({ photoUrl, size = 56, radius = 6 }: { photoUrl?: string | null; size?: number; radius?: number }) {
   return (
     <div className={`img${photoUrl ? '' : ' fb'}`} style={{ width: size, height: size, borderRadius: radius }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- owner-only photo route */}
@@ -260,7 +260,7 @@ export function LoginRequired() {
 export function LoadError({ title, text, onRetry }: { title: string; text?: string; onRetry: () => void }) {
   const { t } = useI18n();
   return (
-    <div className="banner err" role="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14 }}>
+    <div className="banner err" role="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10 }}>
       <Ic name="alert" className="dn" />
       <div style={{ flex: 1 }}><div className="ts">{title}</div><p className="c c2">{text ?? t('cabinet.unchanged')}</p></div>
       <button type="button" className="btn btn-o sm" onClick={onRetry}><Ic name="refresh" className="sm" />{t('cabinet.retry')}</button>
@@ -279,7 +279,7 @@ export function SkeletonRows({ rows = 3 }: { rows?: number }) {
         const [a, b, c] = widths[index % widths.length]!;
         return (
           <div key={index} className="card" style={{ flexDirection: 'row', gap: 12 }} aria-hidden="true">
-            <div className="sk" style={{ width: 64, height: 64, borderRadius: 10 }} />
+            <div className="sk" style={{ width: 64, height: 64, borderRadius: 6 }} />
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div className="sk" style={{ height: 14, width: `${a}%` }} />
               <div className="sk" style={{ height: 14, width: `${b}%` }} />

@@ -391,7 +391,7 @@ export function CardRow({ card, onOpen, onAddPhoto }: { card: SellerCard; onOpen
       aria-labelledby={`card-${card.cardId}`} data-testid={`seller-card-${card.cardId}`}
       data-state={isOnShowcase(card) ? 'published' : 'other'}>
       <button type="button" className={`${frame.row} rowbtn`} onClick={onOpen} aria-labelledby={`card-${card.cardId}`}>
-        <Thumb photoUrl={cover ? photoUrl(cover.id, 'thumb') : null} size={72} radius={14} />
+        <Thumb photoUrl={cover ? photoUrl(cover.id, 'thumb') : null} size={72} radius={6} />
         <div className={frame.info}>
           <div className={frame.title} id={`card-${card.cardId}`}>{lead.product.name}{lead.packLabel ? ` · ${lead.packLabel}` : ''}</div>
           {priceLine(card, t)}
@@ -439,7 +439,7 @@ export function DraftRow({ draft, onOpen }: { draft: OfferDraftView; onOpen: () 
   return (
     <article className={frame.card} aria-labelledby={`draft-${draft.id}`} data-testid={`seller-draft-${draft.id}`}>
       <button type="button" className={`${frame.row} rowbtn`} onClick={onOpen} aria-labelledby={`draft-${draft.id}`}>
-        <Thumb photoUrl={cover ? photoUrl(cover, 'thumb') : null} size={72} radius={14} />
+        <Thumb photoUrl={cover ? photoUrl(cover, 'thumb') : null} size={72} radius={6} />
         <div className={frame.info}>
           <div className={frame.title} id={`draft-${draft.id}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
           <p className={frame.cap}>{t('showcase.statusDraft')}</p>
@@ -599,7 +599,7 @@ function RemovedCardScreen({ card, title, backQuery, onClose, go }: { card: Sell
     <Phone>
       <Bar title={title} onBack={onClose} />
       <main className={`body ${frame.list}`}>
-        <div className={`img${cover ? '' : ' fb'}`} style={{ height: 150, borderRadius: 20, opacity: 0.6, flex: 'none' }}>
+        <div className={`img${cover ? '' : ' fb'}`} style={{ height: 150, borderRadius: 10, opacity: 0.6, flex: 'none' }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- owner-only photo route */}
           {cover ? <img src={photoUrl(cover.id, 'display')} alt="" /> : <Ic name="logo" />}
         </div>
@@ -721,7 +721,7 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
       <Phone>
         <Bar title={title} onBack={onClose} />
         <main className={`body ${frame.list}`}>
-          <div className={`img${cover ? '' : ' fb'}`} style={{ height: 170, borderRadius: 20, opacity: off ? 0.55 : undefined, flex: 'none' }}>
+          <div className={`img${cover ? '' : ' fb'}`} style={{ height: 170, borderRadius: 10, opacity: off ? 0.55 : undefined, flex: 'none' }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- owner-only photo route */}
             {cover ? <img src={photoUrl(cover.id, 'display')} alt="" /> : <Ic name="logo" />}
             <FreshPlaque card={card} />
@@ -787,7 +787,7 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh }: { card: Sell
     <Phone>
       <Bar title={title} onBack={onClose} />
       <main className={`body ${frame.list}`}>
-        <div className={`img${cover ? '' : ' fb'}`} style={{ height: 76, borderRadius: 16, flex: 'none' }}>
+        <div className={`img${cover ? '' : ' fb'}`} style={{ height: 76, borderRadius: 10, flex: 'none' }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- owner-only photo route */}
           {cover ? <img src={photoUrl(cover.id, 'display')} alt="" /> : <Ic name="logo" />}
           <FreshPlaque card={card} />

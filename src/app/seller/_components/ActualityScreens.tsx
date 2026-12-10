@@ -84,7 +84,7 @@ export function ActualityTask({ due, oneTap, busy, error, onCheck, onConfirmAll 
         </button>
       )}
       {error && (
-        <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 12 }}>
+        <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 10 }}>
           <p className="c" style={{ color: 'var(--ink)' }}>{t('actuality.confirmError')}</p>
         </div>
       )}
@@ -156,7 +156,7 @@ export function ActualityScreen({ due, oneTap, bulk, externalNotice, onClose, on
           return (
             <div key={card.cardId} className={`${frame.card}${hidden ? ` ${frame.cardMuted}` : ''}`} data-testid={`actuality-row-${card.cardId}`}>
               <div className={frame.row} style={{ cursor: 'default' }}>
-                <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={64} radius={14} />
+                <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={64} radius={6} />
                 <div className={frame.info}>
                   <div className={frame.title}>{name}</div>
                   <div className={frame.price}>{priceText(card, t)}</div>
@@ -221,7 +221,7 @@ export function ArchiveScreen({ cards, onClose, go }: { cards: SellerCard[]; onC
         )}
         {cards.map((card) => (
           <button key={card.cardId} type="button" className={frame.archiveRow} onClick={() => go(`card=${card.cardId}`)} data-testid={`archive-row-${card.cardId}`}>
-            <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={56} radius={14} />
+            <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={56} radius={6} />
             <div className={frame.info}>
               <div className={frame.label}>{card.lead.product.name}{card.lead.packLabel ? ` · ${card.lead.packLabel}` : ''}</div>
               <p className={frame.cap}>{t('archive.since', { date: format.format(new Date(card.actuality!.lastConfirmedAt)) })}</p>

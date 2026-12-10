@@ -69,7 +69,7 @@ export function SellerPointsSection({ textInputEnabled = false }: { textInputEna
               <span className="vh" role="status">{t('cabinet.loading')}</span>
               {[0, 1].map((index) => (
                 <div key={index} className="card" style={{ flexDirection: 'row', gap: 12 }} aria-hidden="true">
-                  <div className="sk" style={{ width: 40, height: 40, borderRadius: 12 }} />
+                  <div className="sk" style={{ width: 40, height: 40, borderRadius: 6 }} />
                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div className="sk" style={{ height: 14, width: '70%' }} /><div className="sk" style={{ height: 14, width: '45%' }} />
                   </div>
