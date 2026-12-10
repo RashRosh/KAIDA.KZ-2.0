@@ -1,6 +1,7 @@
 # DR-4 (`design-palette-polish`) — Единая палитра, focus-trap в `AuthModal`, motion-гигиена и `44 px` цели — Slice Contract
 
-**Статус: APPROVED — утверждён PO (2026-12-10).**  
+**Статус: CLOSED — реализация завершена.**
+**Закрыто: PR #289, merge `6dfe78d`, checkpoint `v0.0.118-design-system-refresh`, 2026-12-10.**
 **Base:** `main` (`ec4dbdc`, после мержа PR #288 `DR-3`).  
 **Основание:** Полное дизайн-ревью KAIDA.KZ 2.0 по `gemini-frontend-design` (финальный этап 4 из 4) + решение PO 2026-12-10 убрать автономный прыжок `?` в `KaidaWordmark`.  
 **Граница доставки:** mobile + русский ([PROJECT_RULES.md](../../PROJECT_RULES.md) §18.5); только presentation-слой и a11y-гигиена (`focus-trap`, `prefers-reduced-motion`, `44 px`), без изменений API, БД, auth/privacy-логики и роутинга (§18.2).
