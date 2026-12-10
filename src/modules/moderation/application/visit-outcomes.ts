@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { getDatabase, type Database } from '../../../db/client';
 import { lockCards } from '../infrastructure/card-lock';
 import { cardOfOffer, contextOf } from './offer-reports';
+import { applyAnomalyHolds, hasServerVisitSignal } from '../../seller-rating/application/rating-store';
 import {
   VISIT_OUTCOME_MATCHED_QUOTA_24H,
   VISIT_OUTCOME_PROBLEM_QUOTA_24H,
@@ -13,7 +14,8 @@ import {
 } from '../contracts/visit-outcome.contract';
 
 type Dependencies = { database?: Database; clock?: () => Date };
-export type VisitOutcomeActor = { kind: 'user'; userId: string } | { kind: 'guest'; anonymousKeyHash: string };
+// `browserKeyHash`: the signed-in buyer's anonymous browser key, if the browser has one — the only key the server visit signal is looked up by.
+export type VisitOutcomeActor = { kind: 'user'; userId: string; browserKeyHash?: string | null } | { kind: 'guest'; anonymousKeyHash: string };
 
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 
@@ -89,6 +91,18 @@ export async function submitVisitOutcome(
       throw new VisitOutcomeError('STALE_CONTEXT', 409);
     }
 
+    // seller-rating §3.3/§3.6: the server visit signal is fixed now (tap events expire before the 180-day rating window).
+    const serverSignal = () => hasServerVisitSignal(tx, sellerId,
+      actor.kind === 'user' ? (actor.browserKeyHash ? [actor.browserKeyHash] : []) : [visitorKeyHash], now);
+    // seller-rating §3.5: anomaly holds apply to verified answers of buyers other than the seller.
+    const afterVerifiedInsert = async (outcomeId: string) => {
+      if (actor.kind !== 'user') return;
+      const owner = await tx.execute<{ owner_user_id: string | null }>(sql`select owner_user_id from sellers where id=${sellerId}`);
+      const ownerUserId = owner.rows[0]?.owner_user_id ?? null;
+      if (ownerUserId === actor.userId) return;
+      await applyAnomalyHolds(tx, { outcomeId, sellerId, ownerUserId, now });
+    };
+
     const since = new Date(now.getTime() - 86_400_000);
     if (input.outcome === 'matched') {
       const quota = await tx.execute<{ n: number }>(
@@ -97,11 +111,12 @@ export async function submitVisitOutcome(
       if (quota.rows[0]!.n >= VISIT_OUTCOME_MATCHED_QUOTA_24H) throw new VisitOutcomeError('OUTCOME_QUOTA', 429);
 
       const inserted = await tx.execute<{ id: string }>(
-        sql`insert into visit_outcomes(offer_id, card_id, location_id, seller_id, card_version, outcome, reason, reporter_user_id, visitor_key_hash, is_verified, has_visit_signal, report_id, created_at)
-            values(${offerId}, ${cardId}, ${locationId}, ${sellerId}, ${input.version}, 'matched', null, ${actor.kind === 'user' ? actor.userId : null}, ${visitorKeyHash}, ${isVerified}, ${input.hasVisitSignal}, null, ${now})
+        sql`insert into visit_outcomes(offer_id, card_id, location_id, seller_id, card_version, outcome, reason, reporter_user_id, visitor_key_hash, is_verified, has_visit_signal, server_visit_signal, report_id, created_at)
+            values(${offerId}, ${cardId}, ${locationId}, ${sellerId}, ${input.version}, 'matched', null, ${actor.kind === 'user' ? actor.userId : null}, ${visitorKeyHash}, ${isVerified}, ${input.hasVisitSignal}, ${await serverSignal()}, null, ${now})
             returning id`,
       );
       const id = inserted.rows[0]!.id;
+      await afterVerifiedInsert(id);
       await tx.execute(
         sql`insert into visit_outcome_receipts(visitor_key_hash, submission_id, outcome_id, input_digest) values(${visitorKeyHash}, ${input.submissionId}, ${id}, ${inputDigest})`,
       );
@@ -148,11 +163,12 @@ export async function submitVisitOutcome(
     }
 
     const inserted = await tx.execute<{ id: string }>(
-      sql`insert into visit_outcomes(offer_id, card_id, location_id, seller_id, card_version, outcome, reason, reporter_user_id, visitor_key_hash, is_verified, has_visit_signal, report_id, created_at)
-          values(${offerId}, ${cardId}, ${locationId}, ${sellerId}, ${input.version}, 'problem', ${input.reason}, ${actor.kind === 'user' ? actor.userId : null}, ${visitorKeyHash}, ${isVerified}, ${input.hasVisitSignal}, ${reportId}, ${now})
+      sql`insert into visit_outcomes(offer_id, card_id, location_id, seller_id, card_version, outcome, reason, reporter_user_id, visitor_key_hash, is_verified, has_visit_signal, server_visit_signal, report_id, created_at)
+          values(${offerId}, ${cardId}, ${locationId}, ${sellerId}, ${input.version}, 'problem', ${input.reason}, ${actor.kind === 'user' ? actor.userId : null}, ${visitorKeyHash}, ${isVerified}, ${input.hasVisitSignal}, ${await serverSignal()}, ${reportId}, ${now})
           returning id`,
     );
     const id = inserted.rows[0]!.id;
+    await afterVerifiedInsert(id);
     await tx.execute(
       sql`insert into visit_outcome_receipts(visitor_key_hash, submission_id, outcome_id, input_digest) values(${visitorKeyHash}, ${input.submissionId}, ${id}, ${inputDigest})`,
     );

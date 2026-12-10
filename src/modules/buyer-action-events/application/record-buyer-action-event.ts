@@ -70,8 +70,11 @@ export async function recordBuyerActionEvent(
   offerId: string,
   event: BuyerActionEvent,
   options: {
-    // The signed-in user, if any — read only to leave out the Seller's own taps, never stored.
+    // The signed-in user, if any — read to leave out the Seller's own taps; the user id itself is never stored.
     resolveUserId?: () => Promise<string | null>;
+    // seller-rating §3.6: when set (visit outcomes enabled), the tap keeps an anonymous visitor key — the account key for a
+    // signed-in buyer, otherwise this browser key — only to derive the server visit signal of a later answer.
+    guestKeyHash?: string | null;
     database?: Database;
     config?: BuyerActionEventsConfig;
     now?: () => Date;
@@ -105,6 +108,8 @@ export async function recordBuyerActionEvent(
           channel: event.action === 'contact' ? event.channel : null,
           surface: event.surface,
           origin: config.origin,
+          // seller-rating §3.6 / buyer-action-events §3.2: only the anonymous browser key, never an account-derived key.
+          visitorKeyHash: options.guestKeyHash ?? null,
         });
         return 'written';
       });
