@@ -31,7 +31,7 @@ This file is a concise handoff, not the canonical queue. Queue and decisions: `d
 ## Current task & next action
 
 - **Current task:** seller rating slice 2a ([contract](../slices/seller-rating/SLICE_CONTRACT.md), PO amendment 10.12 «автоправила»): accepted by PO and KAIDA Controller APPROVED (2026-12-10), merging PR #274; then PR #275 (three-tier line height, PROJECT_RULES §18.4). Tags pending on the PO computer: `v0.0.110-seller-text-input-feedback` on `2160e08`, `v0.0.111-point-storefront` on `dc3dab8`, `v0.0.112-buyer-nav-unify` on `bcc7110`, then `v0.0.113-seller-rating-2a` and `v0.0.114-line-height-system` on their merge commits.
-- **Next action:** closure docs for #274/#275; slice 2b (rating line on B08 and `/points/[id]`); AI hint for disputes after launch.
+- **Next action:** closure docs for #274/#275; slice 2b (rating line on B08 and `/points/[id]`); AI hint for disputes after launch. Agreed PO 2026-12-10 seller workflow optimization track (6 stages: `S-INPUT-HUB` → `S-SHOWCASE-NAV` → `S-QUICK-PRICE-TOGGLE` → `S-TEXT-BATCH-PUBLISH` → `S-MANUAL-PRICE-LIST` → `S-TEXT-UNIFIED-CONFIRM`) is recorded in `docs/product/EXECUTION_PLAN.md` (§5.3, §7); start of each slice requires PO go-ahead and an approved `SLICE_CONTRACT.md`.
 
 ## Local constraints
 
