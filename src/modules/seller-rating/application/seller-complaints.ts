@@ -14,7 +14,7 @@ import { loadRatingAnswers } from './rating-store';
 type Dependencies = { database?: Database; clock?: () => Date };
 const DAY_MS = 86_400_000;
 
-type ComplaintRow = { outcome_id: string; report_id: string; created_at: Date; reason: ProblemReason; evidence: ReportEvidence };
+type ComplaintRow = { outcome_id: string; report_id: string; card_id: string | null; created_at: Date; reason: ProblemReason; evidence: ReportEvidence };
 
 // §3.4 / §3.7: the seller's complaints from verified buyers (the ones that can count), newest first, without buyer identity
 // or buyer comment; plus the seller's own current rating.
@@ -25,8 +25,10 @@ export async function listSellerComplaints(sellerId: string, deps: Dependencies 
   const byId = new Map(answers.map((a) => [a.id, a]));
   const from = new Date(now.getTime() - RATING_RULES.ratingWindowDays * DAY_MS);
   const rows = await db.execute<ComplaintRow>(sql`
-    select v.id as outcome_id, v.report_id, v.created_at, v.reason, o.evidence
-    from visit_outcomes v join offer_reports o on o.id=v.report_id
+    select v.id as outcome_id, v.report_id, off.card_id as card_id, v.created_at, v.reason, o.evidence
+    from visit_outcomes v
+    join offer_reports o on o.id=v.report_id
+    left join offers off on off.id=o.offer_id and off.seller_id=v.seller_id
     where v.seller_id=${sellerId} and v.is_verified and v.outcome='problem' and v.created_at >= ${from} and v.created_at <= ${now}
     order by v.created_at desc, v.id desc limit 100`);
   const complaints: SellerComplaint[] = [];
@@ -38,6 +40,7 @@ export async function listSellerComplaints(sellerId: string, deps: Dependencies 
     const point = row.evidence.points.find((p) => p.offerId === row.evidence.offerId);
     complaints.push({
       id: row.report_id,
+      cardId: row.card_id ?? null,
       at: new Date(row.created_at).toISOString(),
       reason: row.reason,
       title: row.evidence.title,

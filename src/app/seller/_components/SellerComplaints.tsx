@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SellerComplaint, SellerComplaintsView, SellerRating } from '../../../modules/seller-rating/contracts/seller-rating.contract';
 import type { MessageKey } from '../../../i18n/messages';
 import { useI18n } from '../../../i18n/I18nProvider';
-import { Bar, LoadError, LoginRequired, Phone, SkeletonRows } from '../_kaida/ui';
+import { Bar, LoadError, LoginRequired, Phone, SkeletonRows, Toast, TOAST_MS } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import css from './complaints.module.css';
@@ -89,6 +89,11 @@ function ComplaintItem({ complaint, onReplied }: { complaint: SellerComplaint; o
       <p className={css.kicker}>{t('complaints.reasonLabel')}</p>
       <p className={css.reason}><SellerIcon name="alert" size={16} />{t(`complaints.reason.${complaint.reason}` as MessageKey)}</p>
       <p className={css.meta}>{complaint.title}{complaint.locationName ? ` · ${complaint.locationName}` : ''} · {dateTime(complaint.at, locale)}</p>
+      {complaint.cardId && (
+        <Link className={css.openCard} href={`/seller?card=${complaint.cardId}&back=${encodeURIComponent('/seller/complaints')}`} data-testid="complaint-open-card">
+          <span>{t('complaints.openCard')}</span><SellerIcon name="right" size={18} />
+        </Link>
+      )}
       {status ? (
         <p className={`${css.status} ${status.tone}`}><SellerIcon name={status.icon} size={20} />{t(status.key)}</p>
       ) : (
@@ -122,7 +127,31 @@ function ComplaintItem({ complaint, onReplied }: { complaint: SellerComplaint; o
 export function SellerComplaints() {
   const { t } = useI18n();
   const router = useRouter();
+  const noticeKind = useSearchParams().get('notice');
   const { state, reload } = useComplaints();
+  const [notice, setNotice] = useState<MessageKey | null>(null);
+
+  useEffect(() => {
+    if (!noticeKind) return;
+    const timer = window.setTimeout(() => {
+      switch (noticeKind) {
+        case 'updated': setNotice('showcase.updated'); break;
+        case 'disabled': setNotice('notice.disabled'); break;
+        case 'enabled': setNotice('notice.enabled'); break;
+        default: setNotice('notice.updated');
+      }
+      router.replace('/seller/complaints', { scroll: false });
+      reload();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [noticeKind, reload, router]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   return (
     <Phone>
       <Bar title={t('complaints.title')} onBack={() => router.push('/seller')} />
@@ -159,6 +188,7 @@ export function SellerComplaints() {
           })()}
         </main>
       )}
+      {notice && <Toast>{t(notice)}</Toast>}
     </Phone>
   );
 }

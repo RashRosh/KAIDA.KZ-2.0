@@ -245,7 +245,16 @@ describe('seller rating slice 2a on PostgreSQL 18', () => {
     const ok = await complaintsRoute(new NextRequest('http://localhost/api/seller/complaints', { headers: { cookie: `${SESSION_COOKIE_NAME}=${sellerSession}` } }));
     expect(ok.status).toBe(200);
     const body = await ok.json() as { complaints: Array<Record<string, unknown>> };
-    expect(Object.keys(body.complaints[0]!).sort()).toEqual(['at', 'autoRejected', 'awaitingOperator', 'counted', 'deadline', 'id', 'locationName', 'reason', 'reply', 'state', 'title']);
+    expect(Object.keys(body.complaints[0]!).sort()).toEqual(['at', 'autoRejected', 'awaitingOperator', 'cardId', 'counted', 'deadline', 'id', 'locationName', 'reason', 'reply', 'state', 'title']);
+    const ownedCard = (await conn.pool.query('SELECT card_id FROM offers WHERE id=$1', [offer.offerId])).rows[0]?.card_id as string;
+    expect(body.complaints[0]!.cardId).toBe(ownedCard);
+    expect((await listSellerComplaints(otherSellerId, deps())).complaints).toEqual([]);
+    // If the offer no longer belongs to the seller, cardId falls back to null without leaking another seller's card.
+    const movedOffer = await publishOffer(sellerUser, locationId, 'Чужая карточка');
+    const movedProblem = await answer(buyers[1]!, movedOffer, 'problem', { ms: HOUR });
+    await conn.pool.query('UPDATE offers SET seller_id=$1, location_id=$2 WHERE id=$3', [otherSellerId, otherLocationId, movedOffer.offerId]);
+    const afterMove = await listSellerComplaints(sellerId, deps(2 * HOUR));
+    expect(afterMove.complaints.find((c) => c.id === movedProblem.reportId)?.cardId).toBeNull();
     const reply = (payload: unknown, origin?: string) => replyRoute(new NextRequest(`http://localhost/api/seller/complaints/${problem.reportId}/reply`, {
       method: 'POST', headers: { 'content-type': 'application/json', cookie: `${SESSION_COOKIE_NAME}=${sellerSession}`, ...(origin ? { origin } : {}) },
       body: JSON.stringify(payload),
