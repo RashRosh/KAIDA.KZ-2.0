@@ -1,6 +1,6 @@
 # Рейтинг продавца по исходу визита (visit-outcome, срез 2) — Slice Contract
 
-**Статус: APPROVED — PO 09.12.2026** («да на все»: Q1–Q7 приняты по рекомендации автора, §10). Реализация двумя срезами (Q7): 2а — учёт, ответ продавца, оператор; 2б — показ покупателю.
+**Статус: 2а CLOSED — PO 2026-12-10; 2б OPEN.** Оригинальное решение по объёму принято PO 09.12.2026 («да на все»: Q1–Q7, §10); реализация разделена на 2а — учёт, ответ продавца, оператор (закрыт PR #274) и 2б — показ покупателю (открыт и ждёт отдельного решения о старте).
 **Base:** `main` `96dd329` (Merge PR #270).
 **Основание:** [P1-14](../../product/CUSTOMER_JOURNEY_MAP.md#p1-14) и [P1-18](../../product/CUSTOMER_JOURNEY_MAP.md#p1-18), [X-03](../../product/CUSTOMER_JOURNEY_MAP.md#x-03), [решения PO 24.11.2026](../../product/CUSTOMER_JOURNEY_MAP.md#решения-от-24112026), очередь PO 29.11.2026 (шаг 4), закрытые [visit-outcome](../visit-outcome/SLICE_CONTRACT.md) (`v0.0.98`, §3.1), [buyer-action-events](../buyer-action-events/SLICE_CONTRACT.md) (`v0.0.99`, §13 п.2), [seller-feedback-summary](../seller-feedback-summary/SLICE_CONTRACT.md) (`v0.0.101`), строка `S-REVIEWS` в [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md).
 **Граница доставки:** mobile + русский (`PROJECT_RULES.md` §18.5; ключи в `ru` и `kk`, казахский предварительный). Только под флагом `BUYER_REPORTS_LOCAL_TESTING`, синтетические данные (§3.8).
@@ -154,6 +154,8 @@
 | [P2-17](../../product/CUSTOMER_JOURNEY_MAP.md#p2-17), [P2-18](../../product/CUSTOMER_JOURNEY_MAP.md#p2-18) | Продавец видит только счётчики. | Список жалоб и ответ без личности покупателя (P2-17.3). | **Согласен.** Сводка P2-18 не меняется. |
 
 ## 12. Срез 2а: как реализовано (ветка `slice/seller-rating-2a`)
+
+**Статус 2а: CLOSED.** PR #274 merged `f065a01`; final head `4a43336`; PO acceptance + KAIDA Controller APPROVED FOR MERGE 2026-12-10; merged-main `KAIDA verify` `48476471232` PASS, `CodeQL` `48476471225` PASS. Annotated tag `v0.0.113-seller-rating-2a` exists on `origin` at `f065a01`.
 
 - Миграция `0036_seller_rating.sql`: `buyer_action_events.visitor_key_hash` (необязательный), `visit_outcomes.server_visit_signal` и `rating_hold_flag_id`, таблицы `offer_report_seller_replies` (неизменяемая), `visit_outcome_rating_exclusions` (неизменяемая, журнал), `seller_rating_flags` (одна открытая запись на продавца и вид).
 - Признак визита фиксируется **в момент ответа** (`server_visit_signal`), потому что нажатия хранятся 90 дней, а окно рейтинга 180. Ключ — только анонимный ключ браузера (`kaida_visitor`), и у гостя, и у вошедшего покупателя; ключ аккаунта в `buyer_action_events` не пишется (§3.6, замечание Контролёра 09.12); ключ на нажатии пишется только при включённом `BUYER_REPORTS_LOCAL_TESTING`.
