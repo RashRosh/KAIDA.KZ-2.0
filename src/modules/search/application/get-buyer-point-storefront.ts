@@ -6,6 +6,9 @@ import {
 import { buyerActuality, readActualityPolicy } from '../../offers/actuality/actuality';
 import { calculateOfferCutoff, systemClock, type Clock } from '../../offers/lifecycle/offer-lifecycle';
 import type { Locale } from '../../../i18n/config';
+import { reportsEnabled } from '../../moderation/contracts/report.contract';
+import { sellerRatingOf } from '../../seller-rating/application/rating-store';
+import { toBuyerSellerRating, type BuyerSellerRating } from '../../seller-rating/contracts/seller-rating.contract';
 import type { SearchOffer } from '../contracts/search.contract';
 import { findBuyerVisibleOffersByLocationId } from '../infrastructure/search.repository';
 
@@ -17,13 +20,14 @@ export type BuyerPointStorefront = {
   routeAvailable: boolean;
   routeOfferId: string | null;
   offers: SearchOffer[];
+  sellerRating?: BuyerSellerRating;
 };
 
 // B-POINT-STOREFRONT: public read model of one trading point's storefront.
 // Returns null if the point does not exist or has zero currently buyer-visible offers (PO 2026-12-02).
 export async function getBuyerPointStorefront(
   locationId: string,
-  options: { database?: Database; clock?: Clock; validityPeriodHours?: number; locale?: Locale } = {},
+  options: { database?: Database; clock?: Clock; validityPeriodHours?: number; locale?: Locale; includeRating?: boolean } = {},
 ): Promise<BuyerPointStorefront | null> {
   const database = options.database ?? getDatabase();
   const locale = options.locale ?? 'ru';
@@ -51,11 +55,13 @@ export async function getBuyerPointStorefront(
   }));
 
   const first = projected[0]!;
+  const includeRating = options.includeRating ?? reportsEnabled();
   return {
     location: first.location,
     seller: first.seller,
     routeAvailable: first.routeAvailable,
     routeOfferId: first.routeAvailable ? first.id : null,
     offers: projected,
+    ...(includeRating && { sellerRating: toBuyerSellerRating(await sellerRatingOf(database, first.seller.id, now)) }),
   };
 }

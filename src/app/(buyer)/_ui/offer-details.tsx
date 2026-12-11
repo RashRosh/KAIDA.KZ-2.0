@@ -14,6 +14,7 @@ import { OpeningSchedule, OpeningStatusLine } from '../../_components/OpeningHou
 import { formatAmount } from '../../_components/format-amount';
 import { ConfirmationBadge } from './SearchResultCard';
 import { SearchIcon } from './SearchIcon';
+import { BuyerSellerRating } from './BuyerSellerRating';
 import styles from './offer.module.css';
 import { formatDistance, markBuyerOfferOpened } from './buyer-ui';
 import type { OfferDistance } from './offer-distance';
@@ -263,7 +264,7 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
           <SearchIcon name="user" />
           <div>
             <p className={styles.label} data-testid="offer-seller">{offer.seller.displayName}</p>
-            <p className={styles.caption}>{t('offer.sellerRole')}</p>
+            <BuyerSellerRating rating={offer.sellerRating} />
           </div>
         </div>
         <div className={styles.hoursGroup} data-testid="offer-hours-group">

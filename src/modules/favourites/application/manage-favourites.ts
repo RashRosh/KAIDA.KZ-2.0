@@ -27,7 +27,7 @@ export async function putFavourite(userId: string, offerId: string, pointId: str
   return (deps.database ?? getDatabase()).transaction(async tx => {
     await lockOwner(tx, userId);
     await lockTargets(tx, [offerId]);
-    const offer = await getBuyerOffer(offerId, { database: tx as unknown as Database, clock: deps.clock, locale: deps.locale });
+    const offer = await getBuyerOffer(offerId, { database: tx as unknown as Database, clock: deps.clock, locale: deps.locale, includeRating: false });
     if (!offer || offer.location.id !== pointId) throw new FavouriteUnavailable();
     await tx.insert(saved).values({ userId, offerId, locationId: pointId, savedAt: (deps.clock ?? systemClock)() }).onConflictDoNothing();
   });
@@ -58,7 +58,7 @@ export async function listFavourites(userId: string, deps: Dependencies = {}): P
       const current = metadata.rows[0];
       if (!current) continue;
       const reference = { id: ref.id, offerId: ref.offerId, locationId: ref.locationId, savedAt: ref.savedAt.toISOString() };
-      const offer = await getBuyerOffer(ref.offerId, { database: db, clock: () => now, locale: deps.locale });
+      const offer = await getBuyerOffer(ref.offerId, { database: db, clock: () => now, locale: deps.locale, includeRating: false });
       if (offer) { rows.push({ ...reference, state: 'available', offer }); continue; }
       if (current.status !== 'inactive' && !(current.status === 'active' && new Date(current.last_confirmed_at) <= cutoff)) continue;
       const row: Favourite = { ...reference, state: 'unavailable', title: current.title, sellerName: current.seller_name, pointName: current.point_name };
