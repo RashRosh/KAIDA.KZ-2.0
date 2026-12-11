@@ -5,17 +5,22 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { OfferDraftView } from '../../../modules/offers/drafts/offer-draft.contract';
 import type { SellerChangeSetView } from '../../../modules/seller-input/contracts/seller-change-set.contract';
-import type { SellerTextSubmissionView } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
+import {
+  TEXT_UNIFIED_ITEM_LIMIT,
+  type SellerTextSubmissionView,
+  type TextUnifiedChangedRows,
+  type TextUnifiedProposalBody,
+} from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
 import { useI18n } from '../../../i18n/I18nProvider';
 import type { MessageKey } from '../../../i18n/messages';
 import { formatAmount } from '../../_components/format-amount';
-import { Bar, Ic, LoadError, LoginRequired, Phone, Thumb } from '../_kaida/ui';
+import { Bar, Ic, LoadError, LoginRequired, Phone } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { missingDraftFields } from './card-model';
-import { availabilitySummary, SellerTextAvailability } from './SellerTextAvailability';
-import { SellerTextHeld } from './SellerTextHeld';
+import { availabilitySummary, defaultAvailabilityTicks, SellerTextAvailability } from './SellerTextAvailability';
+import { heldLineCanChange, heldOffer, SellerTextHeld } from './SellerTextHeld';
 import styles from './text-input.module.css';
 
 const REVIEW_STORAGE_PREFIX = 'kaida:text-input-review:';
@@ -61,15 +66,23 @@ export function textDraftPublishReturn(inputId: string, drafts: number, selected
 // seller-ai-text-real-parser §16: the review of one submission, recovered from the Seller's own server record (24 h)
 // after a reload, navigation away or in a new tab.
 export function SellerTextInputReviewScreen() {
+  const inputId = useSearchParams().get('input');
+  return <SellerTextInputReview key={inputId} inputId={inputId} />;
+}
+
+function SellerTextInputReview({ inputId }: { inputId: string | null }) {
   const { locale, t } = useI18n();
   const router = useRouter();
-  const inputId = useSearchParams().get('input');
   const [review, setReview] = useState<Review>({ kind: 'loading' });
   const [rawText, setRawText] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [selection, setSelection] = useState<Record<string, boolean>>({});
   const [publishing, setPublishing] = useState(false);
-  const [publishError, setPublishError] = useState<'textBatch.conflictError' | 'textBatch.genericError' | null>(null);
+  const [publishError, setPublishError] = useState<'textUnified.changed' | 'textUnified.error' | null>(null);
+  const [heldSelection, setHeldSelection] = useState(new Map<number, string | null>());
+  const [pickedPrice, setPickedPrice] = useState(new Map<number, string | null>());
+  const [availabilitySelection, setAvailabilitySelection] = useState(new Map<number, string[]>());
+  const [changedRows, setChangedRows] = useState<TextUnifiedChangedRows>({});
 
   useEffect(() => {
     let alive = true;
@@ -92,7 +105,6 @@ export function SellerTextInputReviewScreen() {
         }
         if (!alive) return;
         setRawText(readRawText(submission.inputId));
-        setPublishError(null);
         setReview({ kind: 'ready', submission, pointName });
       } catch {
         if (alive) setReview({ kind: 'error' });
@@ -159,41 +171,135 @@ export function SellerTextInputReviewScreen() {
     ? `${availabilityLine} · ${t('duplicates.summaryPart', { count: heldCount })}`
     : t('duplicates.summary', { drafts: submission.drafts.length, held: heldCount });
 
+  const pendingByDraft = new Map((submission.pendingDraftProposals ?? []).map(({ draftId, changeSetId }) => [draftId, changeSetId]));
   const rows = submission.drafts.map((draft) => {
     const missing = missingDraftFields(draft.payload);
     const uncertain = uncertainByDraft.get(draft.id);
     const price = draft.payload.price.trim();
     const choices = price ? undefined : choicesByDraft.get(draft.id);
     const selectionKey = `${draft.id}:${draft.updatedAt}`;
-    const state = draftSelection({ missing, choices, locationId: submission.locationId, uncertain: Boolean(uncertain) });
-    const isReady = state !== 'unavailable';
-    return { draft, missing, uncertain, price, choices, selectionKey, isReady,
+    const atReviewPoint = draft.payload.points.some(({ locationId }) => locationId === submission.locationId);
+    const state = draftSelection({ missing, choices, locationId: atReviewPoint ? submission.locationId : null, uncertain: Boolean(uncertain) });
+    const pending = pendingByDraft.get(draft.id);
+    const isReady = state !== 'unavailable' && !pending;
+    return { draft, missing, uncertain, price, choices, selectionKey, isReady, pending,
       checked: isReady && (selection[selectionKey] ?? (state === 'selected')) };
   });
   const ready = rows.filter((row) => row.isReady);
   const selected = ready.filter((row) => row.checked);
   const allSelected = ready.length === selected.length;
-  const otherPrimary = heldCount > 0 || submission.availability.length > 0;
+  const chosen = new Map(submission.held.map((line) => [
+    line.index, heldSelection.has(line.index) ? heldSelection.get(line.index)! : line.returnPreselect ?? line.pricePreselect,
+  ]));
+  const ticks = new Map(submission.availability.map((view) => [
+    view.index, (availabilitySelection.get(view.index) ?? defaultAvailabilityTicks(view))
+      .filter((id) => view.candidates.some((candidate) => candidate.offerId === id && candidate.selectable)),
+  ]));
+  const shown = (candidates: { offerId: string; revision: number }[]) => candidates.map(({ offerId, revision }) => ({ offerId, revision }));
+  const heldPicks = submission.held.flatMap((line) => {
+    const candidate = line.candidates.find(({ offerId }) => offerId === chosen.get(line.index));
+    const price = candidate ? heldOffer(line, candidate, pickedPrice.get(line.index)) : null;
+    return price !== null && candidate ? [{ line, candidate, price }] : [];
+  });
+  const pricesByOffer = new Map<string, Set<number>>();
+  for (const { candidate, price } of heldPicks) {
+    const prices = pricesByOffer.get(candidate.offerId) ?? new Set<number>();
+    prices.add(Number(price.replace(',', '.')));
+    pricesByOffer.set(candidate.offerId, prices);
+  }
+  const offOffers = new Set([...ticks.values()].flat());
+  const clashes = new Set(heldPicks.filter(({ candidate }) => pricesByOffer.get(candidate.offerId)!.size > 1).map(({ line }) => line.index));
+  const sharedOffers = new Set([...offOffers].filter((id) => pricesByOffer.has(id)));
+  const conflictQuotes = [
+    ...heldPicks.filter(({ candidate, line }) => sharedOffers.has(candidate.offerId) || clashes.has(line.index)).map(({ line }) => line.quote),
+    ...submission.availability.filter(({ index }) => ticks.get(index)!.some((id) => sharedOffers.has(id))).map((view) => view.sourceQuote ?? view.label),
+  ];
+  const count = selected.length + pricesByOffer.size + offOffers.size;
+  const selectionSummary = [
+    selected.length && t('textUnified.drafts', { count: selected.length }),
+    pricesByOffer.size && t('textUnified.held', { count: pricesByOffer.size }),
+    offOffers.size && t('textUnified.off', { count: offOffers.size }),
+  ].filter(Boolean).join(' · ');
+  const showPanel = ready.length > 0 || submission.held.some(heldLineCanChange) || availability.open > 0;
+  function confirmHref(changeSetId: string, next?: { drafts: string[]; held: number[]; off: Set<string> }) {
+    const draftsDone = new Set(next?.drafts ?? [...pendingByDraft].filter(([, id]) => id === changeSetId).map(([draftId]) => draftId));
+    const heldDone = new Set(next?.held ?? submission.held.filter((line) => line.priceProposal?.changeSetId === changeSetId).map(({ index }) => index));
+    const remainingHeld = submission.held.filter((line) => !heldDone.has(line.index) && (
+      heldLineCanChange(line) || line.priceProposal?.state === 'pending'
+      || (!line.draftId && line.priceProposal?.state !== 'applied' && line.outcome !== 'same' && line.outcome !== 'sameNoPrice')
+    )).length;
+    const remainingAvailability = submission.availability.filter((view) => view.candidates.some((candidate) =>
+      (candidate.selectable && !next?.off.has(candidate.offerId))
+      || (candidate.blocked?.kind === 'pending' && candidate.blocked.changeSetId !== changeSetId)
+    )).length;
+    const params = textDraftPublishReturn(submission.inputId, submission.drafts.length, draftsDone.size, remainingHeld, remainingAvailability);
+    return `/seller/change-sets/${encodeURIComponent(changeSetId)}?${params}`;
+  }
 
-  async function preparePublication() {
-    if (selected.length === 0 || publishing) return;
+  async function refreshAfterConflict(changed: TextUnifiedChangedRows) {
+    const response = await fetch(`/api/seller/text-input/${encodeURIComponent(submission.inputId)}?locale=${locale}`, {
+      cache: 'no-store',
+    });
+    if (response.status === 404) { setReview({ kind: 'unavailable' }); return; }
+    if (response.status === 401) { setReview({ kind: 'anonymous' }); return; }
+    if (!response.ok) throw new Error('text review reload');
+    const { submission: fresh } = await response.json() as { submission: SellerTextSubmissionView };
+    const draftVersions = new Map(submission.drafts.map(({ id, updatedAt }) => [id, updatedAt]));
+    const draftChanges = new Set(changed.drafts ?? []);
+    const heldChanges = new Set(changed.held ?? []);
+    const availabilityChanges = new Set(changed.availability ?? []);
+    const candidateKey = (candidates: { offerId: string; revision: number; blocked?: unknown }[]) =>
+      candidates.map((candidate) => `${candidate.offerId}:${candidate.revision}:${JSON.stringify(candidate.blocked)}`).sort().join('|');
+    for (const { id, updatedAt } of fresh.drafts) {
+      if (draftVersions.has(id) && draftVersions.get(id) !== updatedAt) draftChanges.add(id);
+    }
+    for (const line of fresh.held) {
+      const previous = submission.held.find(({ index }) => index === line.index);
+      if (previous && candidateKey(previous.candidates) !== candidateKey(line.candidates)) heldChanges.add(line.index);
+    }
+    for (const view of fresh.availability) {
+      const previous = submission.availability.find(({ index }) => index === view.index);
+      if (previous && candidateKey(previous.candidates) !== candidateKey(view.candidates)) availabilityChanges.add(view.index);
+    }
+    setSelection((current) => ({ ...current, ...Object.fromEntries(fresh.drafts
+      .filter(({ id }) => draftChanges.has(id)).map(({ id, updatedAt }) => [`${id}:${updatedAt}`, false])) }));
+    setHeldSelection((current) => new Map([...current, ...[...heldChanges].map((index) => [index, null] as const)]));
+    setPickedPrice((current) => new Map([...current, ...[...heldChanges].map((index) => [index, null] as const)]));
+    setAvailabilitySelection((current) => new Map([...current, ...[...availabilityChanges].map((index): [number, string[]] => [index, []])]));
+    setChangedRows({ drafts: [...draftChanges], held: [...heldChanges], availability: [...availabilityChanges] });
+    setPublishError('textUnified.changed');
+    setReview({ kind: 'ready', submission: fresh, pointName });
+  }
+
+  async function prepareProposal() {
+    if (!count || publishing || conflictQuotes.length || count > TEXT_UNIFIED_ITEM_LIMIT) return;
     setPublishing(true);
     setPublishError(null);
     try {
       const draftIds = selected.map(({ draft }) => draft.id);
-      const response = await fetch(`/api/seller/text-input/${encodeURIComponent(submission.inputId)}/drafts/publish?locale=${locale}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draftIds }),
+      const held = heldPicks.map(({ line, candidate, price }) => ({
+        index: line.index, offerId: candidate.offerId, shown: shown(line.candidates),
+        price: candidate.returnEligible && line.linePrice === null && !line.priceChoices ? null : price,
+        ...(candidate.returnEligible ? { action: 'activate_offer' as const } : {}),
+      }));
+      const statements = submission.availability.flatMap((view) => {
+        const selected = ticks.get(view.index)!;
+        return selected.length ? [{ index: view.index, shown: shown(view.candidates), selected }] : [];
+      });
+      const body: TextUnifiedProposalBody = { drafts: draftIds, held, availability: statements };
+      const response = await fetch(`/api/seller/text-input/${encodeURIComponent(submission.inputId)}/proposal?locale=${locale}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       if (response.status === 409) {
-        setPublishError('textBatch.conflictError');
+        const { changed } = await response.json() as { changed: TextUnifiedChangedRows };
+        await refreshAfterConflict(changed);
         return;
       }
-      if (!response.ok) throw new Error('batch publication proposal');
+      if (!response.ok) throw new Error('text proposal');
       const { changeSet } = await response.json() as { changeSet: SellerChangeSetView };
-      const params = textDraftPublishReturn(submission.inputId, submission.drafts.length, draftIds.length, heldCount, submission.availability.length);
-      router.push(`/seller/change-sets/${encodeURIComponent(changeSet.id)}?${params}`);
+      router.push(confirmHref(changeSet.id, { drafts: draftIds, held: held.map(({ index }) => index), off: offOffers }));
     } catch {
-      setPublishError('textBatch.genericError');
+      setPublishError('textUnified.error');
     } finally {
       setPublishing(false);
     }
@@ -203,29 +309,31 @@ export function SellerTextInputReviewScreen() {
     <Phone>
       {back}
       <main className={`body ${frame.list}`} data-testid="text-input-review">
-        {submission.drafts.length > 0 && <p className={styles.reviewHint}>{t('textInput.checkDrafts')}</p>}
-        {rawText ? (
-          <>
-            <div className={`c c2 ${styles.rawText}`} role="region" aria-label={t('textInput.label')} tabIndex={0} data-testid="text-review-raw">{rawText}</div>
-            {submission.parser === 'real' && (
-              <p className="c" role="note" data-testid="text-input-reminder">{t('textInput.reminder')}</p>
-            )}
-          </>
-        ) : (
-          <p className="c" role="note" data-testid="text-review-raw-unavailable">{t('textInput.rawTextUnavailable')}</p>
-        )}
-        {pointName && <p className="c c2" data-testid="text-review-point">{t('textInput.reviewFor', { name: pointName })}</p>}
-        {submission.publishedDrafts > 0 && (
-          <p className="c" role="status" data-testid="text-review-published">{t('textInput.publishedDrafts', { count: submission.publishedDrafts })}</p>
-        )}
-        {submission.deletedDrafts > 0 && (
-          <p className="c" role="status" data-testid="text-review-deleted">{t('textInput.deletedDrafts', { count: submission.deletedDrafts })}</p>
-        )}
-        {summary && (
-          <div className={`banner ${acted ? `ok ${frame.textSummaryOk}` : `gray ${frame.textSummaryNeutral}`}`} role="status" data-testid="text-review-summary">
-            <p className="c" style={{ color: 'var(--ink)' }}>{summary}</p>
-          </div>
-        )}
+        <div className={styles.reviewMeta}>
+          {pointName && <p className="c c2" data-testid="text-review-point">{t('textInput.reviewFor', { name: pointName })}</p>}
+          {summary && (
+            <p className={`${styles.reviewSummaryLine} ${acted ? styles.reviewSummaryOk : ''}`} role="status" data-testid="text-review-summary">
+              {summary}
+            </p>
+          )}
+          {submission.drafts.length > 0 && <p className={styles.reviewHint}>{t('textInput.checkDrafts')}</p>}
+          {rawText ? (
+            <>
+              <div className={`c c2 ${styles.rawText}`} role="region" aria-label={t('textInput.label')} tabIndex={0} data-testid="text-review-raw">{rawText}</div>
+              {submission.parser === 'real' && (
+                <p className="c" role="note" data-testid="text-input-reminder">{t('textInput.reminder')}</p>
+              )}
+            </>
+          ) : (
+            <p className="c" role="note" data-testid="text-review-raw-unavailable">{t('textInput.rawTextUnavailable')}</p>
+          )}
+          {submission.publishedDrafts > 0 && (
+            <p className="c" role="status" data-testid="text-review-published">{t('textInput.publishedDrafts', { count: submission.publishedDrafts })}</p>
+          )}
+          {submission.deletedDrafts > 0 && (
+            <p className="c" role="status" data-testid="text-review-deleted">{t('textInput.deletedDrafts', { count: submission.deletedDrafts })}</p>
+          )}
+        </div>
         {(submission.availability.length > 0 || heldCount > 0) && submission.drafts.length > 0 && (
           <div className={frame.sourceSectionLabel}>{t('availability.newTitle', { count: submission.drafts.length })}</div>
         )}
@@ -246,76 +354,85 @@ export function SellerTextInputReviewScreen() {
             </button>
           </div>
         )}
-        {rows.map(({ draft, missing, uncertain, price, choices, selectionKey, isReady, checked }) => {
-          const otherPacks = notesByDraft.get(draft.id);
-          const title = draft.payload.title.trim() || t('showcase.draftUntitled');
-          return (
-            <article key={draft.id} className={`card ${frame.confirmCard}`} data-testid={`text-draft-${draft.id}`}>
-              <div className={styles.draftRow}>
-                {isReady && (
-                  <label className={styles.draftSelectWrap}>
-                    <input type="checkbox" className={styles.draftSelect} checked={checked} disabled={publishing}
-                      onChange={({ target }) => {
-                        const nextChecked = target.checked;
-                        setSelection((current) => ({ ...current, [selectionKey]: nextChecked }));
-                      }}
-                      data-testid={`text-batch-select-${draft.id}`} aria-label={t('textBatch.selectLabel', { title })} />
-                  </label>
-                )}
-                <button type="button" className="rowbtn" disabled={publishing}
-                  onClick={() => router.push(`/seller?draft=${draft.id}&back=${encodeURIComponent(`/seller/text-input/review?input=${submission.inputId}`)}`)}>
-                  <Thumb photoUrl={null} />
-                  <div className={frame.sourceBody} style={{ textAlign: 'left' }}>
-                    <div className={`ts ${frame.sourceTitle}`}>{title}</div>
-                    {price && <p className={frame.cap}><b className={`num ${styles.emphasis}`}>{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
-                    {missing.length > 0 && <p className={styles.draftProblem}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
+        {rows.length > 0 && (
+          <div className={styles.listCard}>
+            {rows.map(({ draft, missing, uncertain, price, choices, selectionKey, isReady, checked, pending }) => {
+              const otherPacks = notesByDraft.get(draft.id);
+              const title = draft.payload.title.trim() || t('showcase.draftUntitled');
+              return (
+                <article key={draft.id} className={styles.listRow} data-testid={`text-draft-${draft.id}`}>
+                  <div className={styles.draftRow}>
+                    {isReady && (
+                      <label className={styles.draftSelectWrap}>
+                        <input type="checkbox" className={styles.draftSelect} checked={checked} disabled={publishing}
+                          onChange={({ target }) => {
+                            const nextChecked = target.checked;
+                            setSelection((current) => ({ ...current, [selectionKey]: nextChecked }));
+                          }}
+                          data-testid={`text-batch-select-${draft.id}`} aria-label={t('textBatch.selectLabel', { title })} />
+                      </label>
+                    )}
+                    <button type="button" className="rowbtn" disabled={publishing}
+                      onClick={() => router.push(`/seller?draft=${draft.id}&back=${encodeURIComponent(`/seller/text-input/review?input=${submission.inputId}`)}`)}>
+                      <div className={frame.sourceBody} style={{ textAlign: 'left' }}>
+                        <div className={`ts ${frame.sourceTitle}`}>{title}</div>
+                        {price && <p className={frame.cap}><b className={`num ${styles.emphasis}`}>{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
+                        {missing.length > 0 && <p className={styles.draftProblem}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
+                      </div>
+                      <span className="i-right" aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--ink2)' }}><SellerIcon name="right" /></span>
+                    </button>
                   </div>
-                  <span className="i-right" aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--ink2)' }}><SellerIcon name="right" /></span>
-                </button>
-              </div>
-              {choices && <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`} style={{ alignSelf: 'flex-start' }} data-testid="text-price-unready"><Ic name="alert" />{t('duplicates.unready')}</span>}
-              {uncertain && <p className={styles.draftProblem} role="status" data-testid="text-uncertain-notice">{uncertain.message}</p>}
-              {isReady && uncertain && !checked && <p className={`c c2 ${styles.batchMessage}`}>{t('textBatch.uncertainUnchecked')}</p>}
-              {choices && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="text-price-choices">
-                  <p className="c" style={{ color: 'var(--ink)' }}>{t('duplicates.choosePrice')}</p>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {choices.map((choice) => (
-                      <button key={choice} type="button" className={`chip ${frame.textChip}`} onClick={() => void choosePrice(draft, choice)}>
-                        {formatAmount(choice)} ₸{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {otherPacks && (
-                <p className="c c2" data-testid="text-other-pack">{t('duplicates.otherPack', {
-                  cards: otherPacks.map((other) => (other.packLabel ? `${other.title} · ${other.packLabel}` : other.title)).join(', '),
-                })}</p>
-              )}
-            </article>
-          );
-        })}
-        {ready.length > 0 && (
-          <>
-            {publishError && <p className={styles.draftProblem} role="alert">{t(publishError)}</p>}
-            {publishError === 'textBatch.conflictError' && (
-              <button type="button" className={`btn btn-g ${styles.batchButton}`} onClick={reload}>{t('textBatch.refresh')}</button>
-            )}
-            <button type="button" data-testid="text-drafts-batch-publish" className={`btn ${otherPrimary ? 'btn-o' : 'btn-p'} lg w ${styles.batchButton}`}
-              disabled={selected.length === 0 || publishing || publishError === 'textBatch.conflictError'}
-              aria-busy={publishing} onClick={() => void preparePublication()}>
-              {publishing ? t('textBatch.publishing') : selected.length > 0 ? t('textBatch.publish', { count: selected.length }) : t('textBatch.publishEmpty')}
-            </button>
-          </>
+                  {pending && (
+                    <div role="status" className={styles.pendingDraft}>
+                      <p className="c">{t('textUnified.draftPending')}</p>
+                      <Link className={`btn btn-o ${styles.batchButton}`} href={confirmHref(pending)}>{t('availability.openConfirm')}</Link>
+                    </div>
+                  )}
+                  {changedRows.drafts?.includes(draft.id) && <p className={styles.draftProblem}>{t('textUnified.changedDraft')}</p>}
+                  {choices && <p className={styles.draftProblem} data-testid="text-price-unready">{t('duplicates.unready')}</p>}
+                  {uncertain && <p className={styles.draftProblem} role="status" data-testid="text-uncertain-notice">{uncertain.message}</p>}
+                  {isReady && uncertain && !checked && <p className={`c c2 ${styles.batchMessage}`}>{t('textBatch.uncertainUnchecked')}</p>}
+                  {choices && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="text-price-choices">
+                      <p className="c" style={{ color: 'var(--ink)' }}>{t('duplicates.choosePrice')}</p>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        {choices.map((choice) => (
+                          <button key={choice} type="button" className={`chip ${frame.textChip}`} disabled={publishing} onClick={() => void choosePrice(draft, choice)}>
+                            {formatAmount(choice)} ₸{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {otherPacks && (
+                    <p className="c c2" data-testid="text-other-pack">{t('duplicates.otherPack', {
+                      cards: otherPacks.map((other) => (other.packLabel ? `${other.title} · ${other.packLabel}` : other.title)).join(', '),
+                    })}</p>
+                  )}
+                </article>
+              );
+            })}
+          </div>
         )}
         {heldCount > 0 && (
           <SellerTextHeld inputId={submission.inputId} held={submission.held} pendingChangeSetIds={submission.pricePendingChangeSetIds}
-            stickyAction={submission.availability.length === 0} onChanged={reload} onRefresh={() => setAttempt((value) => value + 1)} />
+            confirmHref={confirmHref} publishing={publishing} chosen={chosen} pickedPrice={pickedPrice}
+            changed={new Set(changedRows.held)} clashes={clashes}
+            onChoose={(index, offerId) => setHeldSelection((current) => new Map(current).set(index, offerId))}
+            onChoosePrice={(index, price) => {
+              setPickedPrice((current) => new Map(current).set(index, price));
+              setHeldSelection((current) => new Map(current).set(index, null));
+            }} onChanged={reload} />
         )}
         {submission.availability.length > 0 && (
-          <SellerTextAvailability inputId={submission.inputId} locationId={submission.locationId}
-            availability={submission.availability} pendingChangeSetIds={submission.pendingChangeSetIds} />
+          <SellerTextAvailability locationId={submission.locationId} availability={submission.availability}
+            pendingChangeSetIds={submission.pendingChangeSetIds} confirmHref={confirmHref} publishing={publishing}
+            changed={new Set(changedRows.availability)} ticks={ticks}
+            onToggle={(index, offerId, on) => {
+              const current = ticks.get(index) ?? [];
+              const selected = on ? [...current, offerId] : current.filter((id) => id !== offerId);
+              setAvailabilitySelection((choices) => new Map(choices).set(index, selected));
+            }} />
         )}
         {submission.skipped.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="text-skipped-block">
@@ -336,7 +453,25 @@ export function SellerTextInputReviewScreen() {
           </section>
         )}
         <Link className="btn btn-g w" href="/seller?tab=drafts">{t('textInput.toShowcase')}</Link>
+        {!showPanel && publishError && <p className={styles.draftProblem} role="alert">{t(publishError)}</p>}
       </main>
+      {showPanel && (
+        <div className={`foot ${styles.proposalBar}`} data-testid="text-proposal-bar">
+          <p className="c" role="status">{selectionSummary || t('textUnified.empty')}</p>
+          {conflictQuotes.length > 0 && (
+            <p className={styles.draftProblem} role="alert" data-testid="text-proposal-conflict">
+              {t('textUnified.conflict', { rows: [...new Set(conflictQuotes)].map((quote) => `«${quote}»`).join(', ') })}
+            </p>
+          )}
+          {count > TEXT_UNIFIED_ITEM_LIMIT && <p className={styles.draftProblem} role="alert">{t('textUnified.limit', { count: TEXT_UNIFIED_ITEM_LIMIT })}</p>}
+          {publishError && <p className={styles.draftProblem} role="alert">{t(publishError)}</p>}
+          <button type="button" className={`btn btn-p lg w ${styles.batchButton}`} data-testid="text-proposal-submit"
+            disabled={count === 0 || publishing || conflictQuotes.length > 0 || count > TEXT_UNIFIED_ITEM_LIMIT}
+            aria-busy={publishing || undefined} onClick={() => void prepareProposal()}>
+            {publishing ? t('textUnified.preparing') : count > 0 ? t('textUnified.submit', { count }) : t('textUnified.submitEmpty')}
+          </button>
+        </div>
+      )}
     </Phone>
   );
 }

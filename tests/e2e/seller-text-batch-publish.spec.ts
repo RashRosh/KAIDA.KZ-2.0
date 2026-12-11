@@ -130,11 +130,11 @@ test('mixed review publishes selected ready drafts and leaves unchecked and inco
     await expect(ready).toHaveCount(3);
     for (let i = 0; i < 3; i += 1) await expect(ready.nth(i)).toBeChecked();
     await expect(page.getByTestId('text-price-unready')).toBeVisible();
-    await expect(page.getByTestId('text-drafts-batch-publish')).toContainText('Проверить и опубликовать · 3');
+    await expect(page.getByTestId('text-proposal-submit')).toContainText('Проверить изменения · 3');
 
     await ready.nth(0).uncheck();
-    await expect(page.getByTestId('text-drafts-batch-publish')).toContainText('Проверить и опубликовать · 2');
-    await page.getByTestId('text-drafts-batch-publish').click();
+    await expect(page.getByTestId('text-proposal-submit')).toContainText('Проверить изменения · 2');
+    await page.getByTestId('text-proposal-submit').click();
 
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await expect(page.getByText('Пакетная брынза')).toBeVisible();
@@ -144,9 +144,9 @@ test('mixed review publishes selected ready drafts and leaves unchecked and inco
     await expect(page.getByTestId('text-review-published')).toContainText('Опубликовано');
     expect(await offerCount(sellerPhone)).toBe(2);
 
-    // Remaining single ready draft shows N=1 batch publish button.
+    // Remaining single ready draft shows N=1 review button.
     await expect(ready).toHaveCount(1);
-    await expect(page.getByTestId('text-drafts-batch-publish')).toContainText('Проверить и опубликовать · 1');
+    await expect(page.getByTestId('text-proposal-submit')).toContainText('Проверить изменения · 1');
 
     const buyer = await browser.newContext({ baseURL, viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
     try {
@@ -171,9 +171,9 @@ test('publishing all ready drafts returns to showcase with Add more action and r
     await expect(ready).toHaveCount(2);
     await expect(ready.nth(0)).toBeChecked();
     await expect(ready.nth(1)).toBeChecked();
-    await expect(page.getByTestId('text-drafts-batch-publish')).toContainText('Проверить и опубликовать · 2');
+    await expect(page.getByTestId('text-proposal-submit')).toContainText('Проверить изменения · 2');
 
-    await page.getByTestId('text-drafts-batch-publish').click();
+    await page.getByTestId('text-proposal-submit').click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     const confirm = page.getByRole('button', { name: 'Подтвердить и опубликовать' });
     await confirm.dblclick();

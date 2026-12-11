@@ -18,7 +18,7 @@ import { clearRemovals, lockActiveRemovals } from '../../moderation/infrastructu
 import { removeDraftById } from '../../offers/drafts/offer-drafts';
 import {
   deleteUnconfirmedDraftChangeSets,
-  findDraftPublishProposalByChangeSetId,
+  lockTextSubmissionForProposal,
   findSellerDraftsByIds,
   lockTextSubmissionForSingleDraftChangeSet,
   recordPublishedTextDraft,
@@ -117,8 +117,9 @@ export async function confirmSellerChangeSet(
     if (!seller) throw new SellerRequiredError();
 
     // Proposal creation, expiry and both draft confirmation paths take the submission lock first.
-    const batchDraftProposal = await findDraftPublishProposalByChangeSetId(tx, seller.id, changeSetId);
-    if (!batchDraftProposal) await lockTextSubmissionForSingleDraftChangeSet(tx, seller.id, changeSetId);
+    const textProposal = await lockTextSubmissionForProposal(tx, seller.id, changeSetId);
+    const batchDraftProposal = textProposal?.draftProposal;
+    if (!textProposal) await lockTextSubmissionForSingleDraftChangeSet(tx, seller.id, changeSetId);
     const changeSet = await lockChangeSetByIdAndSeller(tx, changeSetId, seller.id);
     if (!changeSet) throw new ChangeSetNotFoundError();
 
@@ -132,10 +133,11 @@ export async function confirmSellerChangeSet(
       return { view: await loadFinalView(tx, changeSet.id, seller.id), comments: [] as PublishedSellerComment[] };
     }
 
+    if (textProposal && textProposal.expiresAt.getTime() <= clock().getTime()) throw new OfferChangedError();
     if (batchDraftProposal) {
-      const { draftIds, draftUpdatedAts, expiresAt } = batchDraftProposal;
+      const { draftIds, draftUpdatedAts } = batchDraftProposal;
       const drafts = await findSellerDraftsByIds(tx, seller.id, draftIds, true);
-      if (expiresAt.getTime() <= clock().getTime() || drafts.length !== draftIds.length
+      if (drafts.length !== draftIds.length
         || drafts.some((draft) => draft.updatedAt.toISOString() !== draftUpdatedAts[draft.id])) {
         throw new OfferChangedError();
       }

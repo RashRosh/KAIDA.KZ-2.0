@@ -85,6 +85,7 @@ export type SellerTextInputResponse = {
   held: HeldLineView[];
   draftNotes: DraftNoteView[];
   priceChoices: { draftId: string; choices: string[] }[];
+  pendingDraftProposals?: { draftId: string; changeSetId: string }[];
   // text-price-update §3.5: price proposals of this review still waiting for confirmation.
   pricePendingChangeSetIds: string[];
 };
@@ -245,6 +246,37 @@ export const priceProposalBodySchema = z.object({
 }).strict();
 
 export type PriceProposalBody = z.infer<typeof priceProposalBodySchema>;
+
+export const TEXT_UNIFIED_ITEM_LIMIT = 50;
+
+export const textUnifiedProposalBodySchema = z.object({
+  drafts: draftPublishBodySchema.shape.draftIds.or(z.tuple([])).optional(),
+  held: priceProposalBodySchema.shape.lines.or(z.tuple([])).optional(),
+  availability: availabilityProposalBodySchema.shape.statements.or(z.tuple([])).optional(),
+}).strict().refine((body) => Boolean(body.drafts?.length || body.held?.length
+  || body.availability?.some((statement) => statement.selected.length > 0)));
+
+export type TextUnifiedProposalBody = z.infer<typeof textUnifiedProposalBodySchema>;
+
+export type TextUnifiedChangedRows = {
+  drafts?: string[];
+  held?: number[];
+  availability?: number[];
+};
+
+export class TextUnifiedConflictError extends Error {
+  readonly code = 'TEXT_UNIFIED_CONFLICT';
+  constructor(readonly changed: TextUnifiedChangedRows) {
+    super('Строки предлагают несовместимые изменения для одной карточки.');
+    this.name = 'TextUnifiedConflictError';
+  }
+}
+
+export class TextUnifiedDraftChangedError extends DraftPublishStaleError {
+  constructor(readonly draftIds: string[]) {
+    super();
+  }
+}
 
 // The cards changed since they were shown (or no longer pass §3.1): nothing created, the review is reloaded.
 export class TextPriceChangedError extends Error {

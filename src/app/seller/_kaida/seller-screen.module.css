@@ -372,6 +372,14 @@
 .detailActions > :global(div.li:first-child) { border-top:0; }
 .moreProfileCard { display:flex !important; flex-direction:row !important; flex-wrap:wrap; align-items:center !important; gap:12px; padding:14px !important; border:1px solid var(--glass-card-border); border-radius:var(--radius-card, 12px); background:var(--glass-card-bg); box-shadow:var(--glass-card-shine), var(--glass-card-shadow); backdrop-filter:blur(var(--glass-card-blur)); -webkit-backdrop-filter:blur(var(--glass-card-blur)); }
 .textCandidateRow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; min-height:56px; }
+.textConfirmGroup { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.textConfirmGroup h2 { margin:0; overflow-wrap:anywhere; }
+.textConfirmSheet { display:flex; flex-direction:column; border:1px solid var(--glass-card-border); border-radius:var(--radius-card, 12px); background:var(--glass-card-bg); box-shadow:var(--glass-card-shine), var(--glass-card-shadow); backdrop-filter:blur(var(--glass-card-blur)); -webkit-backdrop-filter:blur(var(--glass-card-blur)); overflow:hidden; }
+.textConfirmRow { container-type:inline-size; display:flex; flex-direction:column; gap:6px; padding:12px 14px; }
+.textConfirmRow + .textConfirmRow { border-top:1px solid var(--line); }
+@media (prefers-reduced-transparency: reduce) {
+  .textConfirmSheet { background:var(--glass-card-fallback); backdrop-filter:none; -webkit-backdrop-filter:none; }
+}
 .textSummaryOk { padding:12px 14px !important; border-radius:var(--radius-card, 12px) !important; background:var(--success-soft) !important; color:var(--ink); }
 .textSummaryNeutral { padding:12px 14px !important; border-radius:var(--radius-card, 12px) !important; background:var(--sunken) !important; color:var(--ink); }
 .textChip { min-height:44px !important; }
