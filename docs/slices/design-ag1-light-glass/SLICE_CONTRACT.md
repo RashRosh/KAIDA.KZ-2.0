@@ -2,7 +2,7 @@
 
 **Статус:** APPROVED — утверждён PO (2026-12-11).
 **Base:** `main` (`v0.0.121-seller-manual-price-list`).
-**Основание:** Решение PO 2026-12-11 — пересмотр визуального стандарта KAIDA.KZ 2.0 на «Светлое атмосферное стекло» (`atmospheric-glass` + `gemini-frontend-design`), шаг 1 из 4 (`AG-1 → AG-2 → AG-3 → AG-4`, [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md)).
+**Основание:** Решение PO 2026-12-11 — пересмотр визуального стандарта KAIDA.KZ 2.0 на «Светлое атмосферное стекло» (`atmospheric-glass` + дисциплина чистого фронтенд-дизайна), шаг 1 из 4 (`AG-1 → AG-2 → AG-3 → AG-4`, [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md)).
 **Граница доставки:** mobile + русский ([PROJECT_RULES.md](../../PROJECT_RULES.md) §18.5); **ноль изменений API, БД, бизнес-логики, маршрутов и текстов**.
 
 ---
@@ -16,7 +16,7 @@
 ## 2. Объём изменений `AG-1`
 
 1. **Обновление `docs/product/DESIGN_BASELINE.md`:**
-   - Фиксирует решение PO 2026-12-11: «Светлое атмосферное стекло» (статичный светлый градиентный холст, 3 уровня полупрозрачных стеклянных слоёв + `@media (prefers-reduced-transparency: reduce)` fallback, усиленный контраст `#1B0D22` / `#523A61` / `#6C517C`, `Medeo Sans`, `#9900CC`, собранная шкала `4 / 8 / 12 / 16 px`, `0 px` underline-вкладки, дисциплина `gemini-frontend-design`).
+   - Фиксирует решение PO 2026-12-11: «Светлое атмосферное стекло» (статичный светлый градиентный холст, 3 уровня полупрозрачных стеклянных слоёв + `@media (prefers-reduced-transparency: reduce)` fallback, усиленный контраст `#1B0D22` / `#523A61` / `#6C517C`, `Medeo Sans`, `#9900CC`, собранная шкала `4 / 8 / 12 / 16 px`, `0 px` underline-вкладки, дисциплина чистого фронтенд-дизайна).
 2. **Токены и стеклянные слои (`src/app/globals.css`, `src/app/seller/kaida.css`, `src/app/seller/kaida-app.css`, `src/app/seller/_kaida/seller-screen.module.css` и смежные CSS-модули `src/app/**/*.css`):**
    - Шкала радиусов: `--radius-tag: 4px`, `--radius-control: 8px`, `--radius-card: 12px`, `--radius-sheet: 16px` (`0 px` для underline-вкладок, `50%`/`999px` только для кругов).
    - Статичный светлый атмосферный градиент `--glass-canvas` и 3 уровня стеклянных слоёв (`--glass-card-*`, `--glass-bar-*`, `--glass-sheet-*`) + обязательный плотный fallback при `prefers-reduced-transparency: reduce`.
