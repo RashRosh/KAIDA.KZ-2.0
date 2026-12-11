@@ -55,7 +55,7 @@
   padding: 10px 12px;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: var(--radius-card, 10px);
+  border-radius: var(--radius-card, 12px);
   background: linear-gradient(105deg, #f2eeff, #faf3fe 52%, #fcebf7) padding-box, var(--parse-gradient) border-box;
   color: var(--ink);
   font: 500 .875rem/calc(1.2em + 3.2px) var(--sans);
@@ -91,7 +91,7 @@
   display: grid;
   gap: 8px;
   border-color: var(--danger);
-  border-radius: var(--radius-card, 10px);
+  border-radius: var(--radius-card, 12px);
 }
 
 .errorActions {

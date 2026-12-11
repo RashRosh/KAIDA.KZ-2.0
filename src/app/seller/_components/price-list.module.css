@@ -48,7 +48,7 @@
   padding-inline: 8px;
   border: 1px solid var(--line-control);
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: var(--glass-card-bg);
 }
 
 .price input {

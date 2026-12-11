@@ -1,14 +1,14 @@
 /* The mockup draws a 360×760 phone; in the app the same phone is the whole screen (mobile first; on wide screens the
    same column is centred — desktop has no frames in the mockup yet). Only frame, scrolling and real-control rules
    live here. Legacy kaida.css remains runtime support; new visual authority is docs/product/DESIGN_BASELINE.md. */
-.kaida.kaida-app{min-height:100dvh;background:var(--bg)}
-.kaida.kaida-app>.ph{width:100%;max-width:480px;height:100dvh;margin:0 auto;border:0;border-radius:0;box-shadow:none}
+.kaida.kaida-app{min-height:100dvh;background:var(--glass-canvas, var(--bg))}
+.kaida.kaida-app>.ph{width:100%;max-width:480px;height:100dvh;margin:0 auto;border:0;border-radius:0;box-shadow:none;background:transparent}
 .kaida.kaida-app>.ph>main.body{overflow-y:auto}
 .kaida button.card,.kaida button.li,.kaida button.inp{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
-.kaida button.card{background:var(--surface)}
-.kaida button.card.hl{background:#fdf8ff}
+.kaida button.card{background:var(--glass-card-bg)}
+.kaida button.card.hl{background:rgba(253, 248, 255, 0.86)}
 /* seller-ai-text-real-parser §19: every card on the showcase — subtle violet, thin border; status also in words. */
-.kaida .card.pub{background:#fcf6ff;border:1px solid #dcb0f0}
+.kaida .card.pub{background:rgba(252, 246, 255, 0.82);border:1px solid rgba(153, 0, 204, 0.22)}
 .kaida input.inp,.kaida textarea.inp{outline:none}
 .kaida textarea.inp{resize:none;display:block;font:400 16px/22px var(--sans)}
 .kaida .inp:focus-visible,.kaida .inp:focus-within,.kaida input.inp:focus,.kaida textarea.inp:focus{border:2px solid var(--primary);outline:2px solid var(--primary-soft)}
@@ -25,16 +25,16 @@
 .kaida .lang-row button[aria-pressed="true"]{font-weight:700}
 .kaida .lang-row button::after{content:"";position:absolute;inset:-6px 0}
 /* Visible overflow lets the touch areas extend past the control. */
-.kaida .lang.lang-row{overflow:visible;border-radius:var(--radius-control, 6px)}
+.kaida .lang.lang-row{overflow:visible;border-radius:var(--radius-control, 8px)}
 .kaida .lang button{appearance:none;border:0;background:transparent;padding:0 10px;display:flex;align-items:center;font:500 12px/16px var(--sans);letter-spacing:var(--track-small);color:var(--ink2);cursor:pointer}
 .kaida .lang button[aria-pressed="true"]{background:var(--primary-soft);color:var(--primary-text)}
 .kaida .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .kaida label.cbw{display:contents}
 .kaida .img>img,.kaida .mt>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .kaida .sheet{max-height:92%;overflow-y:auto}
-.kaida .rowbtn{appearance:none;border:0;background:transparent;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;gap:12px;width:100%;border-radius:var(--radius-control, 6px)}
+.kaida .rowbtn{appearance:none;border:0;background:transparent;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;gap:12px;width:100%;border-radius:var(--radius-control, 8px)}
 .kaida .rowbtn:focus-visible{outline:2px solid var(--focus);outline-offset:4px}
-.kaida .photo-shortcut{appearance:none;position:absolute;z-index:1;left:12px;top:12px;width:56px;height:56px;border:1.5px dashed var(--line-control);border-radius:var(--radius-control, 6px);background:var(--sunken);color:var(--primary-text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.kaida .photo-shortcut{appearance:none;position:absolute;z-index:1;left:12px;top:12px;width:56px;height:56px;border:1.5px dashed var(--line-control);border-radius:var(--radius-control, 8px);background:var(--sunken);color:var(--primary-text);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .kaida .photo-shortcut:focus-visible,.kaida .mt.add:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 .kaida .photo-shortcut .ic{width:28px;height:28px}
 .kaida a.chip{text-decoration:none}
@@ -46,7 +46,7 @@
 .kaida .mt .cvb::before{inset:-4px -10px -18px -4px}
 .kaida .mt .del::before{inset:-4px -4px -18px -10px}
 .kaida .mpop button::before{content:"";position:absolute;inset:-4px 0}
-.kaida .mpop button{position:relative;border-radius:var(--radius-control, 6px)}
+.kaida .mpop button{position:relative;border-radius:var(--radius-control, 8px)}
 .kaida .mt .tap{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:none;color:inherit;cursor:pointer}
 .kaida .mt .pb,.kaida .mt .erl{pointer-events:none}
 .kaida .mt .tap:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -54,7 +54,7 @@
 .kaida .mt.lift{z-index:3;box-shadow:0 12px 24px -6px #19161b55}
 .kaida .mrow>li{position:relative;list-style:none}
 .kaida .mpop-wrap{flex-basis:100%;width:100%;list-style:none}
-.kaida .mpop{border-radius:var(--radius-card, 10px);transition:left 200ms cubic-bezier(.34,1.56,.64,1)}
+.kaida .mpop{border-radius:var(--radius-card, 12px);transition:left 200ms cubic-bezier(.34,1.56,.64,1)}
 @media (prefers-reduced-motion:reduce){.kaida .mpop{transition:none}}
 /* A native select drawn as the mockup's «.inp + i-down c2» control. */
 .kaida select.inp{appearance:none;font:400 16px/22px var(--sans);cursor:pointer;padding-right:40px;background:var(--surface) url(/kaida/select-down.svg) no-repeat right 12px center/24px 24px}
@@ -62,7 +62,7 @@
 .kaida .cbx{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);margin:0;opacity:0;cursor:pointer}
 .kaida .cbx:disabled{cursor:default}
 .kaida span:has(>.cbx:focus-visible)>.cb{outline:2px solid var(--focus);outline-offset:2px}
-.kaida label.li:has(>.cbx:focus-visible){outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius-control, 6px)}
+.kaida label.li:has(>.cbx:focus-visible){outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius-control, 8px)}
 /* Motion page, app side: a loading placeholder does not play the screen entrance, so the real screen enters exactly
    once (when the busy flag goes away or the real screen mounts). */
 .kaida.motion .ph>main.body[aria-busy="true"]{animation:none}
@@ -113,7 +113,7 @@
 .kaida a.act{text-decoration:underline}
 .kaida .act .ic{flex:none;text-decoration:none}
 .kaida .act:disabled{color:var(--ink3);cursor:default}
-.kaida .act:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius-control, 6px)}
+.kaida .act:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius-control, 8px)}
 
 /* Offer favourites: PO-approved detail presentation; text and targets wrap without shrinking. */
 .kaida .offer-heading{display:flex;align-items:flex-start;gap:12px}

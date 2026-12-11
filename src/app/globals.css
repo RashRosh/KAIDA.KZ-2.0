@@ -82,17 +82,34 @@
   --space-12: 3rem;
   --space-16: 4rem;
 
-  /* Шкала радиусов (ревизия PO 2026-12-10, DR-1; проверяется tests/unit/shape-radii.test.ts). */
+  /* Собранная шкала радиусов (ревизия PO 2026-12-11, AG-1; проверяется tests/unit/shape-radii.test.ts). */
   --radius-tag: 4px;
-  --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-sheet: 14px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-sheet: 16px;
   --radius-sm: var(--radius-tag);
   --radius: var(--radius-control);
   --radius-lg: var(--radius-card);
   --radius-xl: var(--radius-sheet);
   --radius-full: 999px;
   --border-width: 1px;
+
+  /* Светлое атмосферное стекло (ревизия PO 2026-12-11, AG-1). */
+  --glass-canvas:
+    radial-gradient(circle at 12% 8%, rgba(214, 178, 255, 0.24) 0%, transparent 46%),
+    radial-gradient(circle at 88% 12%, rgba(244, 184, 224, 0.18) 0%, transparent 44%),
+    radial-gradient(circle at 50% 94%, rgba(186, 214, 255, 0.16) 0%, transparent 50%),
+    #f9f4fd;
+  --glass-card-bg: rgba(255, 255, 255, 0.78);
+  --glass-card-border: rgba(124, 77, 152, 0.14);
+  --glass-card-shine: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --glass-card-shadow: 0 4px 20px rgba(31, 16, 38, 0.05);
+  --glass-card-blur: 16px;
+  --glass-bar-bg: rgba(253, 251, 255, 0.84);
+  --glass-bar-blur: 24px;
+  --glass-sheet-bg: rgba(253, 251, 255, 0.92);
+  --glass-sheet-blur: 32px;
+  --glass-sheet-shadow: 0 16px 48px rgba(31, 16, 38, 0.14);
 
   --shadow-card: 0 1px 2px rgba(37, 29, 51, 0.06);
   --shadow-sticky: 0 -2px 12px rgba(37, 29, 51, 0.08);
@@ -130,6 +147,17 @@ button { cursor: pointer; }
 a { color: inherit; }
 h1, h2, p, dl, dd { margin: 0; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-card-bg: #ffffff;
+    --glass-bar-bg: #fdfbff;
+    --glass-sheet-bg: #fdfbff;
+    --glass-card-blur: 0px;
+    --glass-bar-blur: 0px;
+    --glass-sheet-blur: 0px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

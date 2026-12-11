@@ -55,7 +55,7 @@ test('B03/B04 source parity: four cards, real age labels, one favourites load, 4
       addressSize:getComputedStyle(card.querySelector('[data-testid="card-place"]')!).fontSize,
       radius:getComputedStyle(card).borderRadius};
   });
-  expect(metrics).toEqual({photo:[104,104],heartTop:0,heartRight:0,price:'22px',pointWeight:'500',addressSize:'13px',radius:'10px'});
+  expect(metrics).toEqual({photo:[104,104],heartTop:0,heartRight:0,price:'22px',pointWeight:'500',addressSize:'13px',radius:'12px'});
   const distanceNote = page.getByText('Расстояния указаны по прямой', { exact: true });
   await expect(distanceNote).toHaveCount(1);
   await expect(distanceNote).toBeVisible();

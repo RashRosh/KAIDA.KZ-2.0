@@ -101,7 +101,7 @@ test('B08.ST01–ST03: top bar, gallery 1 / 3, price, freshness, point card, con
     };
   });
   expect(await page.evaluate(() => getComputedStyle([...document.querySelectorAll('a')].find((a) => a.href.includes('/route'))!).color)).toBe('rgb(255, 255, 255)');
-  expect(m).toEqual({ top: 68, back: 48, frame: [328, 328, '10px'], title: ['22px', '28px'], price: ['32px', '700'], heart: 44, route: 52, overflow: false });
+  expect(m).toEqual({ top: 68, back: 48, frame: [328, 328, '12px'], title: ['22px', '28px'], price: ['32px', '700'], heart: 44, route: 52, overflow: false });
   await shot(page, info, 'B08-ST01-photos-360');
   await page.getByRole('button', { name: 'Следующее фото' }).click();
   await expect(page.getByText('2 / 3')).toBeVisible();

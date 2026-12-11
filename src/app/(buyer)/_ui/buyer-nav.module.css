@@ -1,16 +1,17 @@
 /* buyer-nav-unify (PO 2026-12-09): the D2 four-item bottom navigation, the same on migrated and legacy buyer screens.
    Tokens are set on the navigation itself, so a legacy screen's .kaida tokens do not change its look. */
 :global(.kaida) nav.nav {
-  --surface:#fdfbff; --line:#e9d9f2; --ink:#1f1026; --ink2:#5b406a; --primary:#9900cc; --primary-soft:#f8e5ff;
+  --surface:#fdfbff; --line:#e9d9f2; --ink:#1b0d22; --ink2:#523a61; --primary:#9900cc; --primary-soft:#f8e5ff;
   --ease-out:cubic-bezier(.33,1,.68,1);
   grid-template-columns:repeat(4,minmax(0,1fr)); height:calc(64px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom);
-  background:var(--surface); border-top:1px solid var(--line);
+  background:var(--glass-bar-bg, var(--surface)); border-top:1px solid var(--glass-card-border, var(--line));
+  backdrop-filter:blur(var(--glass-bar-blur, 24px)) saturate(140%); -webkit-backdrop-filter:blur(var(--glass-bar-blur, 24px)) saturate(140%);
 }
 :global(.kaida) nav.nav > a { color:var(--ink2); }
 :global(.kaida) nav.nav > a:global(.on) { color:var(--ink); font-weight:600; }
 @media (max-width:359px) { :global(.kaida) nav.nav { grid-template-columns:minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.3fr) minmax(0,.9fr); } }
 :global(.kaida) nav.nav > a:global(.on)::before { display:none; }
-.nav [data-part='nav-pill'] { width:56px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:6px; transition:background-color 100ms var(--ease-out),color 100ms var(--ease-out),transform 100ms var(--ease-out); }
+.nav [data-part='nav-pill'] { width:56px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:var(--radius-control, 8px); transition:background-color 100ms var(--ease-out),color 100ms var(--ease-out),transform 100ms var(--ease-out); }
 .nav > a:global(.on) [data-part='nav-pill'] { background:var(--primary-soft); color:var(--primary); }
 :global(.kaida.motion) nav.nav > a:active { transform:none; }
 @media (prefers-reduced-motion:no-preference) { .nav > a:active [data-part='nav-pill'] { transform:scale(.94); } }
