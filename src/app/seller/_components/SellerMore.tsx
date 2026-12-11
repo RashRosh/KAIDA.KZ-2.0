@@ -63,16 +63,13 @@ export function SellerMore({ complaintsEnabled = false }: { complaintsEnabled?: 
               <p className={frame.cap}>{t('more.signedInWith')}</p>
             </div>
           </div>
-          <div className={`card ${frame.detailActions}`}>
-            <Link className={`li ${frame.detailActionRow}`} href="/seller/batch">
-              <SellerIcon name="layers" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cabinet.batch')}</div></div><SellerIcon name="right" />
-            </Link>
-            {complaintsEnabled && (
+          {complaintsEnabled && (
+            <div className={`card ${frame.detailActions}`}>
               <Link className={`li ${frame.detailActionRow}`} href="/seller/complaints" data-testid="more-complaints">
                 <SellerIcon name="alert" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('complaints.more')}</div></div><SellerIcon name="right" />
               </Link>
-            )}
-          </div>
+            </div>
+          )}
           <PushToggle variant="row" />
           <div className={`card ${frame.detailActions}`}>
             <InlineLanguage />

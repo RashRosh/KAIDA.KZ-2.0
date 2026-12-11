@@ -1,0 +1,171 @@
+.screen,
+.foot {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.screen .row,
+.screen .empty {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+}
+
+.screen .row {
+  border-inline-start: 3px solid transparent;
+}
+
+.screen .row[data-changed] {
+  border-inline-start-color: var(--primary);
+}
+
+.rowHeader,
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.rowDetails {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.controls {
+  align-items: stretch;
+}
+
+.price {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  min-width: 0;
+  padding-inline: 8px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.price input {
+  flex: 1 1 3rem;
+  width: 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.price > span {
+  max-width: 100%;
+  padding-block: 4px;
+}
+
+.price:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.price input:focus {
+  outline: none;
+}
+
+.price[data-invalid] {
+  border-color: var(--danger);
+}
+
+.price[data-inactive] {
+  background: var(--sunken);
+  border-color: var(--line);
+  color: var(--ink3);
+}
+
+.controls .toggle,
+.screen .action,
+.foot .action {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.controls .toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: min(100%, 142px);
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--sunken);
+  color: var(--ink2);
+  text-align: start;
+}
+
+.controls .toggle[aria-checked='true'] {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.track {
+  display: flex;
+  flex: 0 0 26px;
+  align-items: center;
+  height: 16px;
+  padding-inline: 2px;
+  border-radius: var(--radius-card);
+  background: currentColor;
+}
+
+.track::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.toggle[aria-checked='true'] .track::after {
+  margin-inline-start: auto;
+}
+
+.screen .action,
+.foot .action {
+  justify-self: start;
+  padding: 4px 8px;
+  color: var(--primary-text);
+}
+
+.action:focus-visible,
+.toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.action:disabled,
+.toggle:disabled {
+  cursor: default;
+}
+
+.foot .submit {
+  min-height: 52px;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+
+.submitError {
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--danger-soft);
+  color: var(--danger);
+}

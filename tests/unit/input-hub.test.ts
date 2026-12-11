@@ -17,6 +17,12 @@ describe('S-INPUT-HUB helper', () => {
     expect(availableSellerInputMethods(true)).toEqual(['manual', 'text']);
   });
 
+  it('offers the price list when the showcase has an editable offer', () => {
+    expect(availableSellerInputMethods(false, { hasEditableOffers: true })).toEqual(['manual', 'price-list']);
+    expect(availableSellerInputMethods(true, { hasEditableOffers: true })).toEqual(['manual', 'text', 'price-list']);
+    expect(availableSellerInputMethods(true, { hasEditableOffers: false })).toEqual(['manual', 'text']);
+  });
+
   it('orders methods with the remembered choice first and ignores unavailable/unknown choices', () => {
     expect(orderSellerInputMethods(['manual', 'text'], null)).toEqual({
       methods: ['manual', 'text'],
@@ -47,6 +53,8 @@ describe('S-INPUT-HUB helper', () => {
     saveLastSellerInputMethod('text', fakeStorage);
     expect(store.get(SELLER_INPUT_METHOD_KEY)).toBe('text');
     expect(readLastSellerInputMethod(fakeStorage)).toBe('text');
+    saveLastSellerInputMethod('price-list', fakeStorage);
+    expect(readLastSellerInputMethod(fakeStorage)).toBe('price-list');
 
     store.set(SELLER_INPUT_METHOD_KEY, 'voice');
     expect(readLastSellerInputMethod(fakeStorage)).toBeNull();

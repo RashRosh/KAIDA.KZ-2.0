@@ -1,18 +1,18 @@
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
 import { resolveProduct } from '../../catalog/application/resolve-product';
-import { currentCardFields, newCatalogCard, perOfferUpdateCardFields } from './card-fields';
+import { newCatalogCard, perOfferUpdateCardFields } from './card-fields';
+import { CardRemovedByOperatorError } from '../../moderation/contracts/moderation.contract';
 import { findOwnedOfferForManagement } from '../../offers/infrastructure/offers.repository';
 import type { PriceUnit } from '../../offers/price-unit/price-unit';
 import { findSellerByOwner } from '../../sellers/infrastructure/sellers.repository';
-import { offerUpdateIsNoOp } from './create-offer-management-change-set';
+import { offerUpdateIsNoOp, prepareAvailabilityChange } from './create-offer-management-change-set';
 import {
   BatchOfferConflictError,
   LocationNotFoundError,
   OfferAlreadyInactiveError,
   OfferChangedError,
   OfferNotFoundError,
-  OfferPriceRequiredError,
   OfferUpdateNoChangesError,
   ProductAmbiguousError,
   ProductNotFoundError,
@@ -35,34 +35,6 @@ function normalizeNullableText(value: string | null): string | null {
   if (value === null) return null;
   const normalized = value.trim();
   return normalized === '' ? null : normalized;
-}
-
-function normalizedCurrentPrice(offer: {
-  priceAmount: string | null;
-  priceCurrency: string | null;
-  priceUnit: PriceUnit | null;
-  wholesale: unknown;
-}) {
-  if (offer.priceAmount === null) {
-    if (offer.priceCurrency !== null) {
-      throw new SellerInputInvariantError('Target Offer содержит некорректную форму цены.');
-    }
-    if (offer.wholesale !== null) {
-      return { amount: null, currency: null, unit: offer.priceUnit };
-    }
-    if (offer.priceUnit !== null) {
-      throw new SellerInputInvariantError('Target Offer содержит некорректную форму цены.');
-    }
-    return null;
-  }
-  if (offer.priceCurrency !== 'KZT') {
-    throw new SellerInputInvariantError('Цена target Offer имеет неподдерживаемую валюту.');
-  }
-  return {
-    amount: offer.priceAmount,
-    currency: 'KZT' as const,
-    unit: offer.priceUnit,
-  };
 }
 
 export function assertNoBatchOfferConflicts(items: SellerBatchChangeItemInput[]) {
@@ -97,9 +69,10 @@ type PreparedManagementItem = {
 };
 
 type PreparedItem = PreparedCreateItem | PreparedManagementItem;
+type ManagementDb = Parameters<typeof prepareAvailabilityChange>[0];
 
 async function prepareItem(
-  database: Parameters<typeof findOwnedLocation>[0],
+  database: ManagementDb,
   sellerId: string,
   input: SellerBatchChangeItemInput,
 ): Promise<PreparedItem> {
@@ -148,21 +121,10 @@ async function prepareItem(
     };
   }
 
-  if (input.action === 'deactivate_offer' && offer.status === 'inactive') {
-    throw new OfferAlreadyInactiveError();
-  }
-
-  const currentPrice = normalizedCurrentPrice(offer);
-  if (!currentPrice) throw new OfferPriceRequiredError();
-
   return {
     action: input.action,
-    card: currentCardFields(offer),
+    ...await prepareAvailabilityChange(database, offer, input),
     locationId: offer.locationId,
-    priceAmount: currentPrice.amount,
-    priceCurrency: currentPrice.currency,
-    priceUnit: currentPrice.unit,
-    sellerComment: normalizeNullableText(offer.sellerComment),
     targetOfferId: offer.id,
     expectedOfferRevision: offer.revision,
   };
@@ -172,7 +134,7 @@ async function prepareItem(
 // transaction. Each item expects the revision the Seller saw; an offer that changed since then is refused here, and the
 // existing confirm guard refuses any later change. No row is locked: nothing stronger is needed for a correct confirm.
 export async function createDeactivationChangeSet(
-  tx: Parameters<typeof findOwnedLocation>[0],
+  tx: ManagementDb,
   sellerId: string,
   targets: { offerId: string; expectedRevision: number }[],
 ): Promise<string> {
@@ -213,7 +175,7 @@ export async function createDeactivationChangeSet(
 // card's offers); each item expects the revision the Seller saw, and an offer that changed, was switched off or already
 // has that price is refused here. Confirmation stays the existing guarded step.
 export async function createPriceUpdateChangeSet(
-  tx: Parameters<typeof findOwnedLocation>[0],
+  tx: ManagementDb,
   sellerId: string,
   targets: { offerId: string; expectedRevision: number; price: string; action?: 'update_offer' | 'activate_offer' }[],
 ): Promise<string> {
@@ -226,19 +188,12 @@ export async function createPriceUpdateChangeSet(
     if (!offer || offer.priceAmount === null || offer.status !== (action === 'activate_offer' ? 'inactive' : 'active') || offer.revision !== target.expectedRevision) throw new OfferChangedError();
     let next: PreparedItem;
     try {
-      if (action === 'activate_offer') {
-        next = await prepareItem(tx, sellerId, { action, offerId: offer.id });
-        next = { ...next, priceAmount: target.price, priceCurrency: 'KZT', card: Number(target.price) === Number(offer.priceAmount)
-          ? currentCardFields(offer)
-          : await perOfferUpdateCardFields(tx, offer, { price: target.price, unit: offer.priceUnit, sellerComment: offer.sellerComment, photosChanged: false }) };
-      } else next = await prepareItem(tx, sellerId, {
-        action: 'update_offer',
-        offerId: offer.id,
-        price: { amount: target.price, unit: offer.priceUnit },
-        sellerComment: normalizeNullableText(offer.sellerComment),
-      });
+      const price = { amount: target.price, unit: offer.priceUnit };
+      next = await prepareItem(tx, sellerId, action === 'activate_offer'
+        ? { action, offerId: offer.id, price }
+        : { action, offerId: offer.id, price, sellerComment: normalizeNullableText(offer.sellerComment) });
     } catch (error) {
-      if (error instanceof OfferUpdateNoChangesError) throw new OfferChangedError();
+      if (error instanceof OfferUpdateNoChangesError || error instanceof CardRemovedByOperatorError) throw new OfferChangedError();
       throw error;
     }
     if (next.action !== action || next.expectedOfferRevision !== target.expectedRevision) throw new OfferChangedError();

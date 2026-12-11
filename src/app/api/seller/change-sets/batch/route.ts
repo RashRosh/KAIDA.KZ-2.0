@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
+import { CardRemovedByOperatorError } from '@/modules/moderation/contracts/moderation.contract';
 import { createBatchSellerChangeSet } from '@/modules/seller-input/application/create-batch-seller-change-set';
 import { CardSharedFieldsError, WholesaleReviewRequiredError } from '@/modules/seller-input/contracts/seller-card.contract';
 import {
@@ -53,6 +54,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       || error instanceof OfferPriceRequiredError
       || error instanceof BatchOfferConflictError
       || error instanceof CardSharedFieldsError
+      || error instanceof CardRemovedByOperatorError
       || error instanceof WholesaleReviewRequiredError
     ) {
       return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 409, headers: noStore });

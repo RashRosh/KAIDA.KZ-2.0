@@ -288,7 +288,7 @@ test('a change made on another device is caught at review; «Обновить» 
   }
 });
 
-test('in Kazakh at 320 px the showcase and the editor fit; old addresses lead to the showcase; «Ещё» has the list input', async ({ page, context, baseURL }, testInfo) => {
+test('in Kazakh at 320 px the showcase and the editor fit; old addresses lead to the showcase; «Ещё» omits list input', async ({ page, context, baseURL }, testInfo) => {
   const phone = phoneFor(testInfo.project.name, 5);
   const tag = testInfo.project.name;
   try {
@@ -315,7 +315,8 @@ test('in Kazakh at 320 px the showcase and the editor fit; old addresses lead to
     if (testInfo.project.name === 'mobile') {
       await page.goto('/seller');
       await page.getByRole('link', { name: 'Тағы' }).click();
-      await expect(page.getByRole('link', { name: 'Тізіммен қосу' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Мен сатып алушымын — тауар іздеу' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Тізіммен қосу' })).toHaveCount(0);
     }
   } finally {
     await cleanup(phone);

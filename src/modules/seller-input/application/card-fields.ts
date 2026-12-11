@@ -41,7 +41,7 @@ export async function perOfferUpdateCardFields(
     throw new WholesaleReviewRequiredError();
   }
   const card = await lockCardOffers(database, offer.cardId, offer.sellerId);
-  if (card.length <= 1) return currentCardFields(offer);
+  if (card.length <= 1) return { ...currentCardFields(offer), priceOwn: false };
   const sharedChanged = !samePriceUnit(offer.priceUnit, next.unit)
     || (offer.sellerComment?.trim() || null) !== next.sellerComment
     || next.photosChanged;

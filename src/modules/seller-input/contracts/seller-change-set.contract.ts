@@ -45,7 +45,7 @@ export const sellerOfferChangeBodySchema = z.discriminatedUnion('action', [
     photoIds: photoIdsSchema.optional(),
   }).strict(),
   z.object({ action: z.literal('deactivate_offer') }).strict(),
-  z.object({ action: z.literal('activate_offer') }).strict(),
+  z.object({ action: z.literal('activate_offer'), price: priceSchema.optional() }).strict(),
 ]);
 
 const sellerBatchChangeItemSchema = z.discriminatedUnion('action', [
@@ -69,6 +69,7 @@ const sellerBatchChangeItemSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('activate_offer'),
     offerId: z.string().uuid(),
+    price: priceSchema.optional(),
   }).strict(),
 ]);
 

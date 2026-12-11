@@ -210,11 +210,16 @@ export async function applyOfferActivation(database: OfferWriteDb, values: {
   offerId: string;
   expectedRevision: number;
   confirmationTime: Date;
-  newPrice?: { amount: string; priceOwn: boolean };
+  newPrice?: { amount: string; unit: PriceUnit | null; priceOwn: boolean };
 }) {
   return database.update(offers).set({
     status: 'active',
-    ...(values.newPrice ? { priceAmount: values.newPrice.amount, priceOwn: values.newPrice.priceOwn } : {}),
+    ...(values.newPrice ? {
+      priceAmount: values.newPrice.amount,
+      priceCurrency: 'KZT',
+      ...priceUnitToColumns(values.newPrice.unit),
+      priceOwn: values.newPrice.priceOwn,
+    } : {}),
     lastConfirmedAt: values.confirmationTime,
     updatedAt: values.confirmationTime,
     revision: sql`${offers.revision} + 1`,

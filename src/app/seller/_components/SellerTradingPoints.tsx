@@ -734,7 +734,7 @@ export function AddProductsSheet({ location, methods, onSelect, onClose }: {
 export function InputMethodCards({ methods, onSelect, testIds }: {
   methods: readonly SellerInputMethod[];
   onSelect: (method: SellerInputMethod) => void;
-  testIds: Record<SellerInputMethod, string>;
+  testIds: Partial<Record<SellerInputMethod, string>>;
 }) {
   const { t } = useI18n();
   const [lastMethod] = useState(readLastSellerInputMethod);
@@ -746,10 +746,12 @@ export function InputMethodCards({ methods, onSelect, testIds }: {
         saveLastSellerInputMethod(method);
         onSelect(method);
       }}>
-      <span className={frame.sourceIcon} aria-hidden="true"><SellerIcon name={method === 'manual' ? 'pencil' : 'list'} size={20} /></span>
+      <span className={frame.sourceIcon} aria-hidden="true">
+        <SellerIcon name={method === 'price-list' ? 'layers' : method === 'manual' ? 'pencil' : 'list'} size={20} />
+      </span>
       <span className={frame.sourceBody}>
-        <span className={frame.sourceTitle}>{t(`source.${method}`)}</span>
-        <span className={frame.sourceHint}>{t(`source.${method}Hint`)}</span>
+        <span className={frame.sourceTitle}>{t(method === 'price-list' ? 'source.priceList' : `source.${method}`)}</span>
+        <span className={frame.sourceHint}>{t(method === 'price-list' ? 'source.priceListHint' : `source.${method}Hint`)}</span>
         {ordered.remembered === method && (
           <span className={frame.sourceLastChoice} data-testid="source-last-choice">{t('source.lastChoice')}</span>
         )}
