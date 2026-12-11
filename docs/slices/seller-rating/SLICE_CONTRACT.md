@@ -1,6 +1,6 @@
 # Рейтинг продавца по исходу визита (visit-outcome, срез 2) — Slice Contract
 
-**Статус: 2а CLOSED — PO 2026-12-10; 2б OPEN.** Оригинальное решение по объёму принято PO 09.12.2026 («да на все»: Q1–Q7, §10); реализация разделена на 2а — учёт, ответ продавца, оператор (закрыт PR #274) и 2б — показ покупателю (открыт и ждёт отдельного решения о старте).
+**Статус: 2а CLOSED — PO 2026-12-10; 2б CLOSED — PO 2026-12-11.** Оригинальное решение по объёму принято PO 09.12.2026 («да на все»: Q1–Q7, §10); реализация разделена на 2а — учёт, ответ продавца, оператор (закрыт PR #274, `v0.0.113-seller-rating-2a`) и 2б — показ покупателю (закрыт PR #304, `v0.0.127-seller-rating-2b`).
 **Base:** `main` `96dd329` (Merge PR #270).
 **Основание:** [P1-14](../../product/CUSTOMER_JOURNEY_MAP.md#p1-14) и [P1-18](../../product/CUSTOMER_JOURNEY_MAP.md#p1-18), [X-03](../../product/CUSTOMER_JOURNEY_MAP.md#x-03), [решения PO 24.11.2026](../../product/CUSTOMER_JOURNEY_MAP.md#решения-от-24112026), очередь PO 29.11.2026 (шаг 4), закрытые [visit-outcome](../visit-outcome/SLICE_CONTRACT.md) (`v0.0.98`, §3.1), [buyer-action-events](../buyer-action-events/SLICE_CONTRACT.md) (`v0.0.99`, §13 п.2), [seller-feedback-summary](../seller-feedback-summary/SLICE_CONTRACT.md) (`v0.0.101`), строка `S-REVIEWS` в [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md).
 **Граница доставки:** mobile + русский (`PROJECT_RULES.md` §18.5; ключи в `ru` и `kk`, казахский предварительный). Только под флагом `BUYER_REPORTS_LOCAL_TESTING`, синтетические данные (§3.8).
@@ -166,7 +166,7 @@
 
 ## 13. Срез 2б: показ покупателю
 
-**Статус: APPROVED PO 2026-12-11 (1 A, 2 A).** База `e258c7f`, последний checkpoint `v0.0.126-seller-text-unified-confirm`.
+**Статус 2б: CLOSED — PO 2026-12-11 (1 A, 2 A).** База `e258c7f`; PR #304 (`slice/seller-rating-2b`, final head `2346290`) merged `aff085a`; PO visual acceptance + KAIDA Controller PASS; merged-main `KAIDA verify` `48847121908` PASS, `CodeQL` `48847121837` PASS; annotated checkpoint `v0.0.127-seller-rating-2b` exists on `origin` at `aff085a`.
 
 Покупатель может оценить надёжность продавца в контексте товара или точки. Используется агрегат среза 2а из трёх полей (`shown`, `sharePercent`, `count`) без миграций, новых API, доступа к ответам и персональным данным. Поиск, «Рядом», «Сохранённое» и сортировка остаются вне среза (Q6).
 
