@@ -54,6 +54,13 @@
   backdrop-filter: blur(var(--glass-card-blur));
   -webkit-backdrop-filter: blur(var(--glass-card-blur));
   color: var(--ink);
+  transition: border-color 120ms var(--ease-out, ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .offerCard:hover {
+    border-color: var(--line-control);
+  }
 }
 
 .photo {
