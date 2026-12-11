@@ -26,7 +26,9 @@ export async function purgeExpiredSubmissions(db: Database, now: Date): Promise<
     const rows = await tx.select({ result: sellerTextSubmissions.result }).from(sellerTextSubmissions)
       .where(expired)
       .orderBy(asc(sellerTextSubmissions.sellerId), asc(sellerTextSubmissions.requestId)).for('update');
-    const ids = rows.flatMap((row) => row.result?.draftPublishProposals?.map((proposal) => proposal.changeSetId) ?? []);
+    const ids = [...new Set(rows.flatMap(({ result }) => [
+      ...(result?.draftPublishProposals ?? []), ...(result?.unifiedProposals ?? []),
+    ].map(({ changeSetId }) => changeSetId)))];
     // Drop pending proposals before their draft snapshots expire so that they cannot confirm as ordinary create sets.
     if (ids.length) await deletePendingChangeSets(tx, inArray(sellerChangeSets.id, ids));
     await tx.delete(sellerTextSubmissions).where(expired);
@@ -130,14 +132,17 @@ export async function recordDraftPublishProposal(db: Pick<Database, 'execute'>, 
     WHERE seller_id = ${key.sellerId} AND request_id = ${key.requestId} AND status = 'succeeded'`);
 }
 
-export async function findDraftPublishProposalByChangeSetId(db: Pick<Db, 'select'>, sellerId: string, changeSetId: string) {
+export async function lockTextSubmissionForProposal(db: Pick<Db, 'select'>, sellerId: string, changeSetId: string) {
+  const target = JSON.stringify([{ changeSetId }]);
   const [row] = await db.select({ result: sellerTextSubmissions.result, expiresAt: sellerTextSubmissions.expiresAt })
     .from(sellerTextSubmissions)
     .where(and(eq(sellerTextSubmissions.sellerId, sellerId), eq(sellerTextSubmissions.status, 'succeeded'),
-      sql`${sellerTextSubmissions.result}->'draftPublishProposals' @> ${JSON.stringify([{ changeSetId }])}::jsonb`))
+      sql`(${sellerTextSubmissions.result}->'draftPublishProposals' @> ${target}::jsonb
+        OR ${sellerTextSubmissions.result}->'unifiedProposals' @> ${target}::jsonb)`))
     .limit(1).for('update');
-  const proposal = row?.result?.draftPublishProposals?.find((entry) => entry.changeSetId === changeSetId);
-  return row && proposal ? { ...proposal, expiresAt: row.expiresAt } : null;
+  if (!row) return null;
+  const proposal = row.result?.draftPublishProposals?.find((entry) => entry.changeSetId === changeSetId);
+  return { expiresAt: row.expiresAt, draftProposal: proposal };
 }
 
 export async function lockTextSubmissionForSingleDraftChangeSet(db: Pick<Db, 'select'>, sellerId: string, changeSetId: string) {

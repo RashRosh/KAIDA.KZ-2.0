@@ -212,9 +212,9 @@ test('E8 SellerTextInput (/seller/text-input) and Review (/seller/text-input/rev
   const openH = await openLink.evaluate((el) => el.getBoundingClientRect().height);
   expect(Math.round(openH)).toBeGreaterThanOrEqual(44);
 
-  const availSubmit = page.getByTestId('availability-submit');
-  const availH = await availSubmit.evaluate((el) => el.getBoundingClientRect().height);
-  expect(Math.round(availH)).toBeGreaterThanOrEqual(52);
+  const proposalSubmit = page.getByTestId('text-proposal-submit');
+  const proposalH = await proposalSubmit.evaluate((el) => el.getBoundingClientRect().height);
+  expect(Math.round(proposalH)).toBeGreaterThanOrEqual(52);
 
   await assertNoClipping(page);
   await capture(page, info, 'e8-text-review-360');

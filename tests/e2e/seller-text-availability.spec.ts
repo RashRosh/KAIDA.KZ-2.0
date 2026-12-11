@@ -3,7 +3,7 @@ import { Pool } from 'pg';
 import { testDatabaseUrl } from '../integration/database';
 
 // text-availability (docs/slices/text-availability/SLICE_CONTRACT.md §10) on the default server (fake parser), mobile RU:
-// «нет в наличии» → candidates at the selected point → «Выключить отмеченные» → existing confirm → statuses on return.
+// «нет в наличии» → candidates at the selected point → «Проверить изменения» → existing confirm → statuses on return.
 function phoneFor(slot: number) {
   // Band 499: free among the E2E phone bands (493–498 are taken by other text-input specs).
   return `+7700004990${slot}`;
@@ -96,8 +96,9 @@ test.describe('«нет в наличии» from the text list', () => {
     await expect(page.getByTestId(`availability-row-${ids.syr}`).getByRole('checkbox')).toHaveCount(0);
     await expect(page.getByTestId('availability-3')).toContainText('Нет такой карточки в этой точке.');
 
+    await page.locator('[data-testid^="text-batch-select-"]').uncheck();
     await page.getByTestId(`availability-row-${ids.pelm05}`).getByRole('checkbox').check();
-    await page.getByRole('button', { name: 'Выключить отмеченные · 2' }).click();
+    await page.getByRole('button', { name: 'Проверить изменения · 2' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await expect(page.getByText('Фасовка').first()).toBeVisible();
     await expect(page.getByText('500 г')).toBeVisible();
@@ -140,7 +141,7 @@ test.describe('«нет в наличии» from the text list', () => {
     await submitList(page, ids.pointA, 'Сметаны нет.');
     await expect(page.getByTestId(`availability-row-${ids.smetanaA}`).getByRole('checkbox')).toBeChecked();
     await withPool((pool) => pool.query("UPDATE offers SET price_amount='1300', revision=revision+1 WHERE id=$1", [ids.smetanaA]));
-    await page.getByRole('button', { name: 'Выключить отмеченные · 1' }).click();
+    await page.getByRole('button', { name: 'Проверить изменения · 1' }).click();
     await expect(page.getByTestId('availability-0')).toContainText('Карточки изменились — отметьте заново.');
     await expect(page.getByTestId(`availability-row-${ids.smetanaA}`)).toContainText('1 300 ₸');
     await expect(page.getByTestId(`availability-row-${ids.smetanaA}`).getByRole('checkbox')).not.toBeChecked();
@@ -149,7 +150,7 @@ test.describe('«нет в наличии» from the text list', () => {
     )).rows[0].n))).toBe(0);
 
     await page.getByTestId(`availability-row-${ids.smetanaA}`).getByRole('checkbox').check();
-    await page.getByRole('button', { name: 'Выключить отмеченные · 1' }).click();
+    await page.getByRole('button', { name: 'Проверить изменения · 1' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await page.goBack();
     await page.reload();

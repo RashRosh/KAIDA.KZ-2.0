@@ -18,6 +18,7 @@ export type SellerTextSubmissionResult = {
   locationId?: string | null;
   publishedDraftIds?: string[];
   draftPublishProposals?: DraftPublishProposal[];
+  unifiedProposals?: { key: string; requestKey: string; changeSetId: string }[];
   // text-availability §4.1 items 3 and 5: the «нет в наличии» statements (candidates are recomputed from current data on
   // every read) and the switch-off proposals created from this review (bookkeeping only).
   unavailable?: UnavailableStatement[];

@@ -137,6 +137,7 @@ export async function createDeactivationChangeSet(
   tx: ManagementDb,
   sellerId: string,
   targets: { offerId: string; expectedRevision: number }[],
+  existingChangeSetId?: string,
 ): Promise<string> {
   const items = targets.map((target) => ({ action: 'deactivate_offer' as const, offerId: target.offerId }));
   assertNoBatchOfferConflicts(items);
@@ -152,10 +153,10 @@ export async function createDeactivationChangeSet(
     if (next.action === 'create_offer' || next.expectedOfferRevision !== targets[index]!.expectedRevision) throw new OfferChangedError();
     prepared.push(next);
   }
-  const changeSet = await createChangeSet(tx, sellerId);
+  const changeSetId = existingChangeSetId ?? (await createChangeSet(tx, sellerId)).id;
   for (const item of prepared) {
     await createOfferManagementChangeItem(tx, {
-      changeSetId: changeSet.id,
+      changeSetId,
       action: item.action,
       card: item.card,
       locationId: item.locationId,
@@ -167,7 +168,7 @@ export async function createDeactivationChangeSet(
       expectedOfferRevision: item.expectedOfferRevision,
     });
   }
-  return changeSet.id;
+  return changeSetId;
 }
 
 // text-price-update §3.5: one proposal of `update_offer` items setting a new price on the chosen offers, inside the
@@ -178,6 +179,7 @@ export async function createPriceUpdateChangeSet(
   tx: ManagementDb,
   sellerId: string,
   targets: { offerId: string; expectedRevision: number; price: string; action?: 'update_offer' | 'activate_offer' }[],
+  existingChangeSetId?: string,
 ): Promise<string> {
   assertNoBatchOfferConflicts(targets.map((target) => ({ action: 'update_offer' as const, offerId: target.offerId,
     price: { amount: target.price, unit: null }, sellerComment: null })));
@@ -199,10 +201,10 @@ export async function createPriceUpdateChangeSet(
     if (next.action !== action || next.expectedOfferRevision !== target.expectedRevision) throw new OfferChangedError();
     prepared.push(next);
   }
-  const changeSet = await createChangeSet(tx, sellerId);
+  const changeSetId = existingChangeSetId ?? (await createChangeSet(tx, sellerId)).id;
   for (const item of prepared) {
     await createOfferManagementChangeItem(tx, {
-      changeSetId: changeSet.id,
+      changeSetId,
       action: item.action,
       card: item.card,
       locationId: item.locationId,
@@ -214,7 +216,7 @@ export async function createPriceUpdateChangeSet(
       expectedOfferRevision: item.expectedOfferRevision,
     });
   }
-  return changeSet.id;
+  return changeSetId;
 }
 
 export async function createBatchSellerChangeSet(

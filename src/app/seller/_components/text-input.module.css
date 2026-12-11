@@ -107,8 +107,79 @@
 
 .reviewHint {
   margin: 0;
+  color: var(--ink2);
+  font: 400 .875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing: var(--track-body);
+}
+
+.reviewMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.reviewSummaryLine {
+  margin: 0;
   color: var(--ink);
-  font: 400 1rem/calc(1.35em + 0.4px) var(--sans);
+  font: 500 .875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing: var(--track-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.reviewSummaryOk {
+  color: var(--success);
+}
+
+.listCard {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  backdrop-filter: blur(var(--glass-card-blur));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  overflow: hidden;
+}
+
+.listRow {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.listRow + .listRow {
+  border-top: 1px solid var(--line);
+}
+
+.statusLive,
+.statusOff,
+.statusWarn {
+  margin: 0;
+  font: 500 .8125rem/calc(1.2em + 2.4px) var(--sans);
+  letter-spacing: var(--track-body);
+}
+
+.statusLive { color: var(--success); }
+.statusOff { color: var(--ink2); }
+.statusWarn { color: var(--warning); }
+
+.rowFooterAction {
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .listCard {
+    background: var(--glass-card-fallback);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .rawText:global(.c) {
@@ -119,8 +190,6 @@
   font-size: .875rem;
   line-height: calc(1.35em + 1.1px);
 }
-
-.rawText:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .emphasis { font-weight: 500; font-variant-numeric: tabular-nums; }
 
@@ -190,4 +259,35 @@
   margin: 0;
   accent-color: var(--primary);
   cursor: pointer;
+}
+
+.proposalBar:global(.foot) {
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
+  max-height: 55dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+}
+
+.proposalBar p { margin: 0; }
+
+.pendingDraft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.availabilityCheck {
+  display: grid;
+  flex: 0 0 44px;
+  min-height: 44px;
+  place-items: center;
+}
+
+.availabilityCheck > span :global(.cbx) {
+  inset: 50% auto auto 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
 }

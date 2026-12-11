@@ -4,7 +4,7 @@ import { offerEditor, publishButton } from './offer-editor-helpers';
 import { testDatabaseUrl } from '../integration/database';
 
 // text-price-update (docs/slices/text-price-update/SLICE_CONTRACT.md §9) on the default server (fake parser), mobile RU:
-// a clear match is pre-selected → «Обновить цены» → existing confirm with point, pack, unit and old → new price →
+// a clear match is pre-selected → «Проверить изменения» → existing confirm with point, pack, unit and old → new price →
 // applied only at the selected point; a double tap and a reload reopen the same pending proposal.
 function phoneFor(slot: number) {
   // Band 4997: free among the E2E phone bands.
@@ -94,22 +94,26 @@ test.describe('text return through confirmation',()=>{
  test('mixed list, pending reload, selected point, no-price return',async({page})=>{
   const ids=await returns(page,phoneFor(1));
   await submitList(page,ids.pointA,'Сыр 2900 за упаковку 400 г. Творог 1200 за упаковку 500 г. Пельмени 1500 за упаковку 500 г. Сметана нет. Сметана 1400 за упаковку 400 г. Картошка 250 за кг.');
-  await expect(page.getByTestId('price-submit')).toHaveText('Применить изменения · 3');
+  await page.locator('[data-testid^="text-batch-select-"]').uncheck();
+  await expect(page.getByTestId('text-proposal-submit')).toHaveText('Проверить изменения · 3');
   await expect(page.getByTestId('availability-0')).toContainText('и «нет», и предложение');
   await expect(page.getByTestId('availability-0').getByRole('checkbox')).toHaveCount(0);
-  await page.getByTestId('price-submit').dblclick();await expect(page).toHaveURL(/change-sets/);expect(await changeSets(phoneFor(1))).toBe(1);
+  await page.getByTestId('text-proposal-submit').dblclick();await expect(page).toHaveURL(/change-sets/);expect(await changeSets(phoneFor(1))).toBe(1);
   await expect(page.getByText('Выключено → На витрине')).toHaveCount(2);await expect(page.getByText('1 100 ₸ → 1 200 ₸')).toBeVisible();
   await page.getByRole('link',{name:'Отмена',exact:true}).click();await expect(page).toHaveURL(/text-input\/review\?input=/);await page.reload();await expect(page.getByTestId('price-pending')).toBeVisible();
   await page.getByTestId('price-pending').getByRole('link').click();await page.getByRole('button',{name:'Подтвердить',exact:true}).click();
   await expect(page.getByText('На витрине: 2 900 ₸')).toBeVisible();await expect(page.getByTestId('held-candidate-'+ids.syr.id).getByRole('radio')).toHaveCount(0);expect([await priceOf(ids.tvorog.id),await priceOf(ids.tvorogB.id)]).toEqual(['1200','1100']);
-  await submitList(page,ids.pointA,'[fixture:switch-on-no-price]');await expect(page.getByTestId('price-submit')).toHaveText('Вернуть на витрину · 1');await expect(page.getByTestId('held-block')).toContainText('по цене карточки');
-  await page.getByTestId('price-submit').click();await expect(page.getByText('600 ₸ · по цене карточки',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Подтвердить',exact:true}).click();await expect(page.getByText('На витрине: 600 ₸')).toBeVisible();
+  await submitList(page,ids.pointA,'[fixture:switch-on-no-price]');await expect(page.getByTestId('text-proposal-submit')).toHaveText('Проверить изменения · 1');await expect(page.getByTestId('held-block')).toContainText('по цене карточки');
+  const reviewUrl = page.url();
+  await page.getByTestId('text-proposal-submit').click();await expect(page.getByText('600 ₸ · по цене карточки',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Подтвердить',exact:true}).click();await expect(page).toHaveURL(/\/seller\?notice=enabled/);
+  await page.goto(reviewUrl);
+  await expect(page.getByText('На витрине: 600 ₸')).toBeVisible();
  });
  test('second tab ordinary editor makes the proposal stale, cancel and reload never reselect',async({page,context})=>{
   const ids=await returns(page,phoneFor(2));await submitList(page,ids.pointA,'Сыр 3000 за упаковку 400 г.');
-  await page.getByTestId('price-submit').click();await expect(page).toHaveURL(/change-sets/);
+  await page.getByTestId('text-proposal-submit').click();await expect(page).toHaveURL(/change-sets/);
   const second=await context.newPage();await second.goto('/seller?edit='+ids.syr.card_id);const editor=offerEditor(second);await editor.getByRole('textbox',{name:'Цена',exact:true}).fill('2950');await editor.getByRole('button',{name:'Проверить и сохранить'}).click();await second.getByRole('button',{name:publishButton}).click();
   await page.getByRole('button',{name:'Подтвердить',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'Предложение уже изменилось'})).toBeVisible();await page.getByRole('button',{name:'Отмена',exact:true}).click();await expect(page).toHaveURL(/text-input\/review\?input=/);await page.reload();
-  await expect(page.getByTestId('held-0').getByRole('radio')).toHaveAttribute('aria-checked','false');await expect(page.getByTestId('price-submit')).toBeDisabled();expect(await priceOf(ids.syr.id)).toBe('2950');await second.close();
+  await expect(page.getByTestId('held-0').getByRole('radio')).toHaveAttribute('aria-checked','false');await expect(page.getByTestId('text-proposal-submit')).toBeDisabled();expect(await priceOf(ids.syr.id)).toBe('2950');await second.close();
  });
 });

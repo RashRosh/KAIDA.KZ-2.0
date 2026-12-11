@@ -1,4 +1,5 @@
 import { findActiveRemovalsBySeller } from '../../moderation/infrastructure/moderation.repository';
+import { lockCards } from '../../moderation/infrastructure/card-lock';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
@@ -19,7 +20,8 @@ import type { AvailabilityStatementView } from '../../seller-input/contracts/ava
 import { assertPhotosOwnedBy } from '../../seller-input/application/assert-photos-owned';
 import { cardCreateBodySchema, type CardCreateInput } from '../../seller-input/contracts/seller-card.contract';
 import {
-  OfferChangedError, PhotoNotFoundError, SellerInputInvariantError, SellerRequiredError, type SellerChangeSetView,
+  OfferChangedError, OfferNotFoundError, OfferPriceRequiredError, PhotoNotFoundError, SellerInputInvariantError,
+  SellerRequiredError, type SellerChangeSetView,
 } from '../../seller-input/contracts/seller-change-set.contract';
 import {
   createChangeItem, createChangeSet, findChangeSetViewByIdAndSeller, findDeactivationItems, findOwnedLocation,
@@ -33,6 +35,11 @@ import {
   type AvailabilityProposalBody,
   type HeldLineView,
   type PriceProposalBody,
+  TEXT_UNIFIED_ITEM_LIMIT,
+  TextUnifiedConflictError,
+  TextUnifiedDraftChangedError,
+  textUnifiedProposalBodySchema,
+  type TextUnifiedProposalBody,
   TextPriceChangedError,
   TextPriceRejectedError,
   type ParsedTextLine,
@@ -122,12 +129,15 @@ function logOutcome(fields: Record<string, string | number | boolean | null>) {
 
 // text-availability §4.1 items 3–5: the statements of a submission with candidates from current data, and the
 // proposals of this review that still wait for confirmation.
-async function availabilityOf(database: Database, ownerUserId: string, row: SubmissionRow, locale?: Locale) {
+async function availabilityOf(database: Database, ownerUserId: string, row: SubmissionRow, locale?: Locale,
+  knownUnifiedStates?: Map<string, PriceProposalState>) {
   const result = row.result!;
-  const tracked = await findDeactivationItems(database, row.sellerId, result.availabilityChangeSetIds ?? []);
+  const unifiedStates = knownUnifiedStates ?? await unifiedProposalStates(database, row.sellerId, result);
+  const tracked = (await findDeactivationItems(database, row.sellerId, result.availabilityChangeSetIds ?? []))
+    .filter((item) => unifiedStates.get(item.changeSetId) !== 'stale');
   const availability = await matchAvailability(ownerUserId, result.locationId ?? null, result.unavailable ?? [], tracked,
     { database, locale });
-  const blocks = await reviewBlocks(database, ownerUserId, row.sellerId, result, locale);
+  const blocks = await reviewBlocks(database, ownerUserId, row.sellerId, result, locale, unifiedStates);
   for (const view of availability) for (const candidate of view.candidates) {
     candidate.blocked = blocks.get(candidate.offerId);
     if (candidate.blocked) candidate.selectable = false;
@@ -154,16 +164,18 @@ function duplicateInput(line: ParsedTextLine): DuplicateLineInput {
 // text-duplicates §4.1, §4.5: held lines with candidates and differences from current data, notes on drafts that have
 // the same product in another pack, and the price choices of drafts whose price is still not chosen.
 async function duplicatesOf(database: Database, ownerUserId: string, result: SellerTextSubmissionResult,
-  drafts: OfferDraftView[], locale?: Locale) {
+  drafts: OfferDraftView[], locale?: Locale, knownUnifiedStates?: Map<string, PriceProposalState>) {
   const locationId = result.locationId ?? null;
   const heldLines = result.held ?? [];
   const present = new Set(drafts.map((draft) => draft.id));
   const heldChecks = await checkDuplicates(ownerUserId, locationId, heldLines.map((held) => duplicateInput(held.line)), { database, locale });
   const sellerId = drafts.length > 0 || heldLines.length > 0 ? (await findSellerByOwner(database, ownerUserId))?.id ?? null : null;
-  const states = sellerId ? await priceProposalStates(database, sellerId, result.priceProposals ?? []) : new Map<string, PriceProposalState>();
+  const unifiedStates = knownUnifiedStates ?? (sellerId ? await unifiedProposalStates(database, sellerId, result) : new Map<string, PriceProposalState>());
+  const standalone = (result.priceProposals ?? []).filter(({ changeSetId }) => !unifiedStates.has(changeSetId));
+  const states = sellerId ? await priceProposalStates(database, sellerId, standalone) : new Map<string, PriceProposalState>();
   // The latest proposal that includes the line is the one the row shows.
   const latestByLine = new Map<number, { changeSetId: string; offerId: string; price: string; action?: 'update_offer' | 'activate_offer' }>();
-  const blocks = sellerId ? await reviewBlocks(database, ownerUserId, sellerId, result, locale) : new Map();
+  const blocks = sellerId ? await reviewBlocks(database, ownerUserId, sellerId, result, locale, unifiedStates) : new Map();
   for (const check of heldChecks) for (const candidate of check.candidates) {
     candidate.blocked = blocks.get(candidate.offerId);
     if (candidate.blocked) { candidate.priceEligible = false; candidate.returnEligible = false; }
@@ -173,7 +185,7 @@ async function duplicatesOf(database: Database, ownerUserId: string, result: Sel
   }
   const held: HeldLineView[] = heldLines.map((entry, index) => {
     const latest = latestByLine.get(index);
-    const priceProposal = latest ? { ...latest, state: states.get(latest.changeSetId) ?? 'stale' as const } : null;
+    const priceProposal = latest ? { ...latest, state: unifiedStates.get(latest.changeSetId) ?? states.get(latest.changeSetId) ?? 'stale' as const } : null;
     return {
       index,
       quote: entry.line.sourceQuote ?? entry.line.title,
@@ -210,6 +222,7 @@ async function storedResult(database: Database, row: SubmissionRow, ownerUserId:
   const published = new Set(result.publishedDraftIds ?? []);
   const missing = result.draftIds.filter((id) => !found.has(id));
   const publishedDrafts = missing.filter((id) => published.has(id)).length;
+  const unifiedStates = await unifiedProposalStates(database, row.sellerId, result);
   return {
     inputId: row.requestId,
     parser: row.parser,
@@ -220,8 +233,11 @@ async function storedResult(database: Database, row: SubmissionRow, ownerUserId:
     unavailableDrafts: missing.length,
     publishedDrafts,
     deletedDrafts: missing.length - publishedDrafts,
-    ...await availabilityOf(database, ownerUserId, row, locale),
-    ...await duplicatesOf(database, ownerUserId, result, drafts, locale),
+    pendingDraftProposals: (result.draftPublishProposals ?? [])
+      .filter(({ changeSetId }) => unifiedStates.get(changeSetId) === 'pending')
+      .flatMap(({ changeSetId, draftIds }) => draftIds.map((draftId) => ({ draftId, changeSetId }))),
+    ...await availabilityOf(database, ownerUserId, row, locale, unifiedStates),
+    ...await duplicatesOf(database, ownerUserId, result, drafts, locale, unifiedStates),
   };
 }
 
@@ -271,6 +287,29 @@ function cardForTextDraft(payload: OfferDraftView['payload'], locationId: string
   return card.data;
 }
 
+
+async function insertDraftChangeItems(tx: Parameters<typeof createChangeItem>[0], changeSetId: string, locationId: string, cards: CardCreateInput[]) {
+  for (const card of cards) {
+    let productId = card.productId;
+    if (productId) {
+      if (!await findCatalogProductById(tx, productId)) throw new DraftPublishInvalidError();
+    } else {
+      const resolution = await resolveProduct(tx, card.title);
+      productId = resolution.status === 'resolved' ? resolution.product.id : null;
+    }
+    const item = await createChangeItem(tx, {
+      changeSetId,
+      card: { title: card.title, productId, cardId: randomUUID(), priceOwn: false, pack: card.pack, wholesale: card.wholesale },
+      locationId,
+      priceAmount: card.price,
+      priceCurrency: 'KZT',
+      priceUnit: card.unit,
+      sellerComment: card.sellerComment,
+    });
+    await insertItemPhotos(tx, item.id, card.photoIds);
+  }
+}
+
 export async function proposeTextDraftsPublish(
   ownerUserId: string,
   inputId: string,
@@ -317,25 +356,7 @@ export async function proposeTextDraftsPublish(
     }
 
     const changeSet = await createChangeSet(tx, seller.id, null);
-    for (const card of cards) {
-      let productId = card.productId;
-      if (productId) {
-        if (!await findCatalogProductById(tx, productId)) throw new DraftPublishInvalidError();
-      } else {
-        const resolution = await resolveProduct(tx, card.title);
-        productId = resolution.status === 'resolved' ? resolution.product.id : null;
-      }
-      const item = await createChangeItem(tx, {
-        changeSetId: changeSet.id,
-        card: { title: card.title, productId, cardId: randomUUID(), priceOwn: false, pack: card.pack, wholesale: card.wholesale },
-        locationId,
-        priceAmount: card.price,
-        priceCurrency: 'KZT',
-        priceUnit: card.unit,
-        sellerComment: card.sellerComment,
-      });
-      await insertItemPhotos(tx, item.id, card.photoIds);
-    }
+    await insertDraftChangeItems(tx, changeSet.id, locationId, cards);
     await recordDraftPublishProposal(tx, submissionKey, { key, changeSetId: changeSet.id, draftIds, draftUpdatedAts });
     const view = await findChangeSetViewByIdAndSeller(tx, changeSet.id, seller.id, dependencies.locale);
     if (!view || view.items.length !== draftIds.length) throw new SellerInputInvariantError('Incomplete text draft publication proposal');
@@ -517,6 +538,26 @@ async function commitDrafts(tx: Database, input: {
 // decides the match or the choice changed, create one switch-off proposal expecting the revisions the Seller saw.
 // No row is locked: a card added after this comparison does not affect the chosen offers, and the existing confirm guard
 // refuses any later change of them.
+
+function selectAvailabilityTargets(fresh: AvailabilityStatementView[], statements: AvailabilityProposalBody['statements']) {
+  const changed: number[] = [];
+  const targets = new Map<string, number>();
+  for (const statement of statements) {
+    const view: AvailabilityStatementView | undefined = fresh[statement.index];
+    if (!view) { changed.push(statement.index); continue; }
+    const shown = new Set(statement.shown.map((c) => `${c.offerId}:${c.revision}`));
+    const present = new Set(view.candidates.map((c) => `${c.offerId}:${c.revision}`));
+    const selectable = new Map(view.candidates.filter((c) => c.selectable).map((c) => [c.offerId, c.revision]));
+    if (shown.size !== present.size || [...shown].some((k) => !present.has(k)) || statement.selected.some((id) => !selectable.has(id))) {
+      changed.push(statement.index);
+      continue;
+    }
+    for (const id of statement.selected) targets.set(id, selectable.get(id)!);
+  }
+  if (changed.length > 0) throw new TextAvailabilityChangedError(fresh, changed);
+  return targets;
+}
+
 export async function proposeTextAvailability(
   ownerUserId: string,
   inputId: string,
@@ -530,26 +571,12 @@ export async function proposeTextAvailability(
     const seller = await findSellerByOwner(tx, ownerUserId);
     if (!seller) throw new TextInputReviewUnavailableError();
     const key: SubmissionKey = { sellerId: seller.id, requestId: inputId };
-    const row = await findSubmission(tx, key);
+    const row = await findSubmission(tx, key, true);
     if (!row || row.status !== 'succeeded' || row.expiresAt.getTime() <= now.getTime()) throw new TextInputReviewUnavailableError();
     const current = async () => (await availabilityOf(tx, ownerUserId, row, dependencies.locale)).availability;
     const fresh = await current();
 
-    const changed: number[] = [];
-    const targets = new Map<string, number>();
-    for (const statement of body.statements) {
-      const view: AvailabilityStatementView | undefined = fresh[statement.index];
-      if (!view) { changed.push(statement.index); continue; }
-      const shown = new Set(statement.shown.map((c) => `${c.offerId}:${c.revision}`));
-      const present = new Set(view.candidates.map((c) => `${c.offerId}:${c.revision}`));
-      const selectable = new Map(view.candidates.filter((c) => c.selectable).map((c) => [c.offerId, c.revision]));
-      if (shown.size !== present.size || [...shown].some((k) => !present.has(k)) || statement.selected.some((id) => !selectable.has(id))) {
-        changed.push(statement.index);
-        continue;
-      }
-      for (const id of statement.selected) targets.set(id, selectable.get(id)!);
-    }
-    if (changed.length > 0) throw new TextAvailabilityChangedError(fresh, changed);
+    const targets = selectAvailabilityTargets(fresh, body.statements);
 
     let changeSetId: string;
     try {
@@ -639,7 +666,7 @@ export async function createDraftFromHeldLine(
 // text-price-update §3.5: pending — still `proposed` and every offer at its expected revision; applied — confirmed;
 // stale — refused, superseded or no longer confirmable.
 async function priceProposalStates(database: Database, sellerId: string,
-  proposals: NonNullable<SellerTextSubmissionResult['priceProposals']>): Promise<Map<string, PriceProposalState>> {
+  proposals: { changeSetId: string }[]): Promise<Map<string, PriceProposalState>> {
   const states = new Map<string, PriceProposalState>();
   if (proposals.length === 0) return states;
   const items = await findPriceUpdateItems(database, sellerId, proposals.map((proposal) => proposal.changeSetId));
@@ -651,17 +678,44 @@ async function priceProposalStates(database: Database, sellerId: string,
     let pending = true;
     for (const item of own) {
       const offer = await findOwnedOfferForManagement(database, item.offerId, sellerId);
+      const removal = offer && removals.get(offer.cardId);
       if (!offer || offer.revision !== item.expectedRevision || offer.status !== (item.action === 'activate_offer' ? 'inactive' : 'active')
-        || (item.action === 'activate_offer' && removals.has(offer.cardId))) pending = false;
+        || (removal && (item.action === 'activate_offer' || (item.action === 'update_offer' && removal.removedAt >= item.proposedAt)))) {
+        pending = false;
+      }
     }
     states.set(proposal.changeSetId, pending ? 'pending' : 'stale');
   }
   return states;
 }
 
+async function unifiedProposalStates(database: Database, sellerId: string, result: SellerTextSubmissionResult) {
+  const unified = result.unifiedProposals ?? [];
+  const draftProposals = new Map((result.draftPublishProposals ?? []).map((proposal) => [proposal.changeSetId, proposal]));
+  const management = new Set([
+    ...(result.priceProposals ?? []).map((proposal) => proposal.changeSetId),
+    ...(result.availabilityChangeSetIds ?? []),
+  ]);
+  const states = await priceProposalStates(database, sellerId, unified.filter(({ changeSetId }) => management.has(changeSetId)));
+  for (const { changeSetId } of unified) {
+    if (!management.has(changeSetId)) {
+      const view = await findChangeSetViewByIdAndSeller(database, changeSetId, sellerId);
+      states.set(changeSetId, view?.status === 'confirmed' ? 'applied' : view?.status === 'proposed' ? 'pending' : 'stale');
+    }
+    const draftProposal = draftProposals.get(changeSetId);
+    if (!draftProposal || states.get(changeSetId) !== 'pending') continue;
+    const drafts = await findSellerDraftsByIds(database, sellerId, draftProposal.draftIds);
+    if (drafts.length !== draftProposal.draftIds.length
+      || drafts.some((draft) => draft.updatedAt.toISOString() !== draftProposal.draftUpdatedAts[draft.id])) {
+      states.set(changeSetId, 'stale');
+    }
+  }
+  return states;
+}
+
 // All sections share the submission lock at proposal time. A blocked target rejects the entire request.
 async function reviewBlocks(database: Database, ownerUserId: string, sellerId: string,
-  result: SellerTextSubmissionResult, locale?: Locale) {
+  result: SellerTextSubmissionResult, locale?: Locale, knownUnifiedStates?: Map<string, PriceProposalState>) {
   type Block = NonNullable<HeldLineView['candidates'][number]['blocked']>;
   const blocks = new Map<string, Block>();
   const checks = await checkDuplicates(ownerUserId, result.locationId ?? null,
@@ -670,18 +724,77 @@ async function reviewBlocks(database: Database, ownerUserId: string, sellerId: s
   const absent = await matchAvailability(ownerUserId, result.locationId ?? null, result.unavailable ?? [], [], { database, locale });
   for (const c of absent.flatMap((v) => v.candidates)) if (offered.has(c.offerId)) blocks.set(c.offerId, { kind: 'contradiction' });
   const proposals = result.priceProposals ?? [];
-  const states = await priceProposalStates(database, sellerId, [...proposals,
-    ...(result.availabilityChangeSetIds ?? []).map((changeSetId) => ({ changeSetId, key: '', items: [] }))]);
-  const tracked = await findPriceUpdateItems(database, sellerId, [...proposals.map((p) => p.changeSetId), ...(result.availabilityChangeSetIds ?? [])]);
+  const unifiedStates = knownUnifiedStates ?? await unifiedProposalStates(database, sellerId, result);
+  const ids = [...new Set([...proposals.map((p) => p.changeSetId), ...(result.availabilityChangeSetIds ?? [])])];
+  const states = await priceProposalStates(database, sellerId, ids.filter((id) => !unifiedStates.has(id)).map((changeSetId) => ({ changeSetId })));
+  const tracked = await findPriceUpdateItems(database, sellerId, ids);
   for (const item of tracked) {
     if (item.changeSetStatus !== 'proposed') continue;
-    const pending = states.get(item.changeSetId) === 'pending';
+    const pending = (unifiedStates.get(item.changeSetId) ?? states.get(item.changeSetId)) === 'pending';
     if (pending && !blocks.has(item.offerId)) blocks.set(item.offerId, { kind: 'pending', changeSetId: item.changeSetId, action: item.action });
   }
   return blocks;
 }
 
 const canonicalPrice = (price: string) => String(Number(price.replace(',', '.')));
+
+
+async function validateHeldPrices(tx: Database, sellerId: string, result: SellerTextSubmissionResult, lines: PriceProposalBody['lines']) {
+  // Condition 1: the price must be this line's own (its bound price or one of its conflict choices).
+  const notAllowed: number[] = [];
+  for (const line of lines) {
+    const heldLine = result.held?.[line.index]?.line;
+    const input = heldLine ? duplicateInput(heldLine) : null;
+    const noPriceReturn = line.action === 'activate_offer' && heldLine && (heldLine.price === null || heldLine.price.trim() === '') && !heldLine.priceChoices;
+    if (noPriceReturn && line.price === null) continue;
+    const allowed = !heldLine || !input ? [] : (heldLine.priceChoices && heldLine.priceChoices.length > 1)
+      ? heldLine.priceChoices
+      : (heldLine.price && !input.uncertain.includes('price') ? [heldLine.price] : []);
+    if (line.price === null || !allowed.map(canonicalPrice).includes(canonicalPrice(line.price))) notAllowed.push(line.index);
+  }
+  if (notAllowed.length > 0) throw new TextPriceRejectedError('TEXT_PRICE_NOT_ALLOWED', notAllowed);
+
+  // §3.4: at most one price per card.
+  const byOffer = new Map<string, Set<string>>();
+  for (const line of lines) {
+    const price = line.price ?? (await findOwnedOfferForManagement(tx, line.offerId, sellerId))?.priceAmount ?? 'card';
+    byOffer.set(line.offerId, (byOffer.get(line.offerId) ?? new Set()).add(price === 'card' ? price : canonicalPrice(price)));
+  }
+  const byLine = new Map<number, Set<string>>();
+  for (const line of lines) byLine.set(line.index, (byLine.get(line.index) ?? new Set()).add(line.offerId));
+  const multiple = [...byLine].filter(([, offers]) => offers.size > 1).map(([index]) => index);
+  if (multiple.length > 0) throw new TextPriceRejectedError('TEXT_PRICE_LINE_CONFLICT', multiple);
+  const clashing = lines.filter((line) => byOffer.get(line.offerId)!.size > 1).map((line) => line.index);
+  if (clashing.length > 0) throw new TextPriceRejectedError('TEXT_PRICE_SAME_CARD_CONFLICT', clashing);
+}
+
+
+async function selectHeldTargets(tx: Database, ownerUserId: string, sellerId: string, result: SellerTextSubmissionResult,
+  selection: PriceProposalBody['lines'], locale?: Locale, knownUnifiedStates?: Map<string, PriceProposalState>) {
+  const targets = new Map<string, { offerId: string; cardId: string; expectedRevision: number; price: string; action?: 'update_offer' | 'activate_offer' }>();
+  if (selection.length === 0) return targets;
+  // §3.1 against the current cards of the point, and what the Seller saw.
+  const lines = selection.map((line) => duplicateInput(result.held![line.index]!.line));
+  const checks = await checkDuplicates(ownerUserId, result.locationId ?? null, lines, { database: tx, locale });
+  const changed: number[] = [];
+  const blocks = await reviewBlocks(tx, ownerUserId, sellerId, result, locale, knownUnifiedStates);
+  selection.forEach((line, k) => {
+    const candidates = checks[k]!.candidates;
+    const shown = new Set(line.shown.map((c) => `${c.offerId}:${c.revision}`));
+    const present = new Set(candidates.map((c) => `${c.offerId}:${c.revision}`));
+    const chosen = candidates.find((c) => c.offerId === line.offerId);
+    const same = shown.size === present.size && [...shown].every((entry) => present.has(entry));
+    const returning = line.action === 'activate_offer';
+    if (!same || !chosen || blocks.has(line.offerId) || (returning ? !chosen.returnEligible : (!chosen.priceEligible || line.price === null || !priceDiffers(line.price, chosen)))) {
+      changed.push(line.index);
+      return;
+    }
+    targets.set(chosen.offerId, { offerId: chosen.offerId, cardId: chosen.cardId, expectedRevision: chosen.revision,
+      price: line.price === null ? chosen.price!.amount : canonicalPrice(line.price), action: line.action });
+  });
+  if (changed.length > 0) throw new TextPriceChangedError(changed);
+  return targets;
+}
 
 // text-price-update §3.5 and implementation conditions 1–3: the server decides what may change. Under the submission row
 // lock: the same set of changes returns its recorded proposal (reopened while pending; once confirmed, returned and
@@ -704,32 +817,7 @@ export async function proposeTextPrices(
     if (!row || row.status !== 'succeeded' || row.expiresAt.getTime() <= now.getTime()) throw new TextInputReviewUnavailableError();
     const result = row.result!;
 
-    // Condition 1: the price must be this line's own (its bound price or one of its conflict choices).
-    const notAllowed: number[] = [];
-    for (const line of body.lines) {
-      const heldLine = result.held?.[line.index]?.line;
-      const input = heldLine ? duplicateInput(heldLine) : null;
-      const noPriceReturn = line.action === 'activate_offer' && heldLine && (heldLine.price === null || heldLine.price.trim() === '') && !heldLine.priceChoices;
-      if (noPriceReturn && line.price === null) continue;
-      const allowed = !heldLine || !input ? [] : (heldLine.priceChoices && heldLine.priceChoices.length > 1)
-        ? heldLine.priceChoices
-        : (heldLine.price && !input.uncertain.includes('price') ? [heldLine.price] : []);
-      if (line.price === null || !allowed.map(canonicalPrice).includes(canonicalPrice(line.price))) notAllowed.push(line.index);
-    }
-    if (notAllowed.length > 0) throw new TextPriceRejectedError('TEXT_PRICE_NOT_ALLOWED', notAllowed);
-
-    // §3.4: at most one price per card.
-    const byOffer = new Map<string, Set<string>>();
-    for (const line of body.lines) {
-      const price = line.price ?? (await findOwnedOfferForManagement(tx, line.offerId, seller.id))?.priceAmount ?? 'card';
-      byOffer.set(line.offerId, (byOffer.get(line.offerId) ?? new Set()).add(price === 'card' ? price : canonicalPrice(price)));
-    }
-    const byLine = new Map<number, Set<string>>();
-    for (const line of body.lines) byLine.set(line.index, (byLine.get(line.index) ?? new Set()).add(line.offerId));
-    const multiple = [...byLine].filter(([, offers]) => offers.size > 1).map(([index]) => index);
-    if (multiple.length > 0) throw new TextPriceRejectedError('TEXT_PRICE_LINE_CONFLICT', multiple);
-    const clashing = body.lines.filter((line) => byOffer.get(line.offerId)!.size > 1).map((line) => line.index);
-    if (clashing.length > 0) throw new TextPriceRejectedError('TEXT_PRICE_SAME_CARD_CONFLICT', clashing);
+    await validateHeldPrices(tx, seller.id, result, body.lines);
 
     // Condition 2: the exact set of (line, offer, price) is the idempotency key; a different set is its own proposal.
     const items = [...new Map(body.lines.map((line) => [`${line.index}:${line.offerId}`, { index: line.index, offerId: line.offerId, price: line.price === null ? 'card' : canonicalPrice(line.price), ...(line.action === 'activate_offer' ? { action: line.action } : {}) }])).values()]
@@ -742,26 +830,7 @@ export async function proposeTextPrices(
       if (state === 'applied' || state === 'pending') return { changeSetId: recorded.changeSetId, state, created: false };
     }
 
-    // §3.1 against the current cards of the point, and what the Seller saw.
-    const lines = body.lines.map((line) => duplicateInput(result.held![line.index]!.line));
-    const checks = await checkDuplicates(ownerUserId, result.locationId ?? null, lines, { database: tx, locale: dependencies.locale });
-    const changed: number[] = [];
-    const targets = new Map<string, { offerId: string; expectedRevision: number; price: string; action?: 'update_offer' | 'activate_offer' }>();
-    const blocks = await reviewBlocks(tx, ownerUserId, seller.id, result, dependencies.locale);
-    body.lines.forEach((line, k) => {
-      const candidates = checks[k]!.candidates;
-      const shown = new Set(line.shown.map((c) => `${c.offerId}:${c.revision}`));
-      const present = new Set(candidates.map((c) => `${c.offerId}:${c.revision}`));
-      const chosen = candidates.find((c) => c.offerId === line.offerId);
-      const same = shown.size === present.size && [...shown].every((entry) => present.has(entry));
-      const returning = line.action === 'activate_offer';
-      if (!same || !chosen || blocks.has(line.offerId) || (returning ? !chosen.returnEligible : (!chosen.priceEligible || line.price === null || !priceDiffers(line.price, chosen)))) {
-        changed.push(line.index);
-        return;
-      }
-      targets.set(chosen.offerId, { offerId: chosen.offerId, expectedRevision: chosen.revision, price: line.price === null ? chosen.price!.amount : canonicalPrice(line.price), action: line.action });
-    });
-    if (changed.length > 0) throw new TextPriceChangedError(changed);
+    const targets = await selectHeldTargets(tx, ownerUserId, seller.id, result, body.lines, dependencies.locale);
 
     let changeSetId: string;
     try {
@@ -777,18 +846,156 @@ export async function proposeTextPrices(
     logOutcome({ inputId, outcome: 'price_proposed', offers: targets.size });
     return { changeSetId, state: 'pending' as const, created: true };
   }).catch(async (error: unknown) => {
-    // The failed proposal is fully rolled back; only the need for an explicit choice is remembered separately.
-    if (error instanceof TextPriceChangedError) {
-      await database.transaction(async (transaction) => {
-        const tx = transaction as unknown as Database;
-        const seller = await findSellerByOwner(tx, ownerUserId);
-        if (!seller) return;
-        const key = { sellerId: seller.id, requestId: inputId };
-        const row = await findSubmission(tx, key, true);
-        if (row?.result) await replaceSubmissionResult(tx, key, { ...row.result,
-          unselectedHeldIndices: [...new Set([...(row.result.unselectedHeldIndices ?? []), ...error.changed])] });
-      });
+    if (error instanceof TextPriceChangedError) await rememberChangedHeld(database, ownerUserId, inputId, error.changed);
+    throw error;
+  });
+}
+
+// The failed proposal rolls back; only the need for an explicit choice is remembered separately.
+async function rememberChangedHeld(database: Database, ownerUserId: string, inputId: string, changed: number[]) {
+  await database.transaction(async (tx) => {
+    const seller = await findSellerByOwner(tx, ownerUserId);
+    if (!seller) return;
+    const key = { sellerId: seller.id, requestId: inputId };
+    const row = await findSubmission(tx, key, true);
+    if (row?.result) await replaceSubmissionResult(tx, key, { ...row.result,
+      unselectedHeldIndices: [...new Set([...(row.result.unselectedHeldIndices ?? []), ...changed])] });
+  });
+}
+
+export async function proposeTextUnified(
+  ownerUserId: string,
+  inputId: string,
+  body: TextUnifiedProposalBody,
+  dependencies: { database?: Database; clock?: () => Date; locale?: Locale } = {},
+): Promise<{ changeSet: SellerChangeSetView; created: boolean }> {
+  const selection = textUnifiedProposalBodySchema.safeParse(body);
+  if (!selection.success) throw new DraftPublishInvalidError();
+  const draftIds = (selection.data.drafts ?? []).map((id) => id.toLowerCase()).sort();
+  const normalizeShown = (shown: PriceProposalBody['lines'][number]['shown']) =>
+    shown.map(({ offerId, revision }) => ({ offerId: offerId.toLowerCase(), revision }));
+  const held = (selection.data.held ?? []).map((line) => ({
+    ...line, offerId: line.offerId.toLowerCase(), shown: normalizeShown(line.shown),
+  }));
+  const availability = (selection.data.availability ?? []).filter(({ selected }) => selected.length > 0)
+    .map((statement) => ({
+      ...statement, shown: normalizeShown(statement.shown), selected: statement.selected.map((id) => id.toLowerCase()),
+    }));
+  const database = dependencies.database ?? getDatabase();
+  const now = (dependencies.clock ?? (() => new Date()))();
+  const locale = dependencies.locale;
+  const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  const ordered = (values: string[]) => [...new Set(values)].sort();
+  const shownKey = (shown: PriceProposalBody['lines'][number]['shown']) => ordered(shown.map(({ offerId, revision }) => `${offerId}:${revision}`));
+  const requestKey = hash([
+    draftIds,
+    ordered(held.map((line) => JSON.stringify([line.index, line.offerId, line.action ?? 'update_offer',
+      line.price === null ? null : canonicalPrice(line.price), shownKey(line.shown)]))),
+    ordered(availability.map((statement) => JSON.stringify([statement.index, ordered(statement.selected), shownKey(statement.shown)]))),
+  ]);
+
+  return database.transaction(async (transaction) => {
+    const tx = transaction as unknown as Database;
+    const seller = await findSellerByOwner(tx, ownerUserId);
+    if (!seller) throw new TextInputReviewUnavailableError();
+    const submissionKey = { sellerId: seller.id, requestId: inputId };
+    const row = await findSubmission(tx, submissionKey, true);
+    if (row?.status !== 'succeeded' || !row.result || row.expiresAt <= now) throw new TextInputReviewUnavailableError();
+    const result = row.result;
+    const proposals = result.unifiedProposals ?? [];
+    const prior = proposals.findLast((entry) => entry.requestKey === requestKey);
+    const existing = prior ? await findChangeSetViewByIdAndSeller(tx, prior.changeSetId, seller.id, locale) : null;
+    // A confirmed request can be retried after its draft rows have been consumed.
+    if (existing?.status === 'confirmed') return { changeSet: existing, created: false };
+
+    const heldOffers = new Set(held.map(({ offerId }) => offerId));
+    const shared = new Set(availability.flatMap(({ selected }) => selected).filter((id) => heldOffers.has(id)));
+    if (shared.size > 0) throw new TextUnifiedConflictError({
+      held: held.filter(({ offerId }) => shared.has(offerId)).map(({ index }) => index),
+      availability: availability.filter(({ selected }) => selected.some((id) => shared.has(id))).map(({ index }) => index),
+    });
+    const distinctOffers = new Set([...heldOffers, ...availability.flatMap(({ selected }) => selected)]);
+    if (draftIds.length + distinctOffers.size > TEXT_UNIFIED_ITEM_LIMIT) throw new DraftPublishInvalidError();
+
+    const locationId = result.locationId;
+    if (!locationId || !await findOwnedLocation(tx, locationId, seller.id)) throw new DraftPublishLocationMissingError();
+    if (draftIds.some((id) => !result.draftIds.includes(id))) throw new DraftPublishInvalidError();
+    const drafts = await findSellerDraftsByIds(tx, seller.id, draftIds, true);
+    const foundDraftIds = new Set(drafts.map(({ id }) => id));
+    const changedDrafts = [
+      ...draftIds.filter((id) => !foundDraftIds.has(id) || result.publishedDraftIds?.includes(id)),
+      ...drafts.filter(({ payload }) => !payload.points.some((point) => point.locationId === locationId)).map(({ id }) => id),
+    ];
+    if (changedDrafts.length) throw new TextUnifiedDraftChangedError([...new Set(changedDrafts)]);
+    const draftUpdatedAts = Object.fromEntries(drafts.map((draft) => [draft.id, draft.updatedAt.toISOString()]));
+    const key = hash([requestKey, draftIds.map((id) => [id, draftUpdatedAts[id]])]);
+    const states = await unifiedProposalStates(tx, seller.id, result);
+    if (existing?.status === 'proposed' && prior?.key === key && states.get(existing.id) === 'pending') {
+      return { changeSet: existing, created: false };
     }
+    const pendingDraftIds = new Set((result.draftPublishProposals ?? [])
+      .filter((proposal) => states.get(proposal.changeSetId) === 'pending').flatMap((proposal) => proposal.draftIds));
+    const blockedDrafts = draftIds.filter((id) => pendingDraftIds.has(id));
+    if (blockedDrafts.length) throw new TextUnifiedDraftChangedError(blockedDrafts);
+    // An unresolved price choice has an empty draft price, which the same card validator rejects.
+    const cards = drafts.map(({ payload }) => cardForTextDraft(payload, locationId));
+    try {
+      await assertPhotosOwnedBy(tx, [...new Set(cards.flatMap((card) => card.photoIds))], ownerUserId);
+    } catch (error) {
+      if (error instanceof PhotoNotFoundError) throw new DraftPublishInvalidError();
+      throw error;
+    }
+
+    await validateHeldPrices(tx, seller.id, result, held);
+    const heldTargets = await selectHeldTargets(tx, ownerUserId, seller.id, result, held, locale, states);
+    const availabilityTargets = availability.length
+      ? selectAvailabilityTargets((await availabilityOf(tx, ownerUserId, row, locale, states)).availability, availability)
+      : new Map<string, number>();
+
+    await lockCards(tx, [...heldTargets.values()].map(({ cardId }) => cardId));
+    const { id: changeSetId } = await createChangeSet(tx, seller.id);
+    await insertDraftChangeItems(tx, changeSetId, locationId, cards);
+    for (const offerId of [...heldTargets.keys()].sort()) {
+      try {
+        await createPriceUpdateChangeSet(tx, seller.id, [heldTargets.get(offerId)!], changeSetId);
+      } catch (error) {
+        if (error instanceof OfferChangedError || error instanceof OfferNotFoundError || error instanceof OfferPriceRequiredError) {
+          throw new TextPriceChangedError(held.filter((line) => line.offerId === offerId).map(({ index }) => index));
+        }
+        throw error;
+      }
+    }
+    for (const [offerId, expectedRevision] of availabilityTargets) {
+      try {
+        await createDeactivationChangeSet(tx, seller.id, [{ offerId, expectedRevision }], changeSetId);
+      } catch (error) {
+        if (error instanceof OfferChangedError || error instanceof OfferNotFoundError || error instanceof OfferPriceRequiredError) throw new TextAvailabilityChangedError(
+          (await availabilityOf(tx, ownerUserId, row, locale)).availability,
+          availability.filter(({ selected }) => selected.includes(offerId)).map(({ index }) => index),
+        );
+        throw error;
+      }
+    }
+    const storedKey = `unified:${key}`;
+    const priceItems = [...new Map(held.map(({ index, offerId, action }) => [
+      `${index}:${offerId}`, { index, offerId, action, price: heldTargets.get(offerId)!.price },
+    ])).values()];
+    await replaceSubmissionResult(tx, submissionKey, {
+      ...result,
+      unifiedProposals: [...proposals, { key, requestKey, changeSetId }],
+      ...(drafts.length > 0 ? { draftPublishProposals: [...(result.draftPublishProposals ?? []),
+        { key: storedKey, changeSetId, draftIds, draftUpdatedAts }] } : {}),
+      ...(held.length > 0 ? { priceProposals: [...(result.priceProposals ?? []),
+        { key: storedKey, changeSetId, items: priceItems }] } : {}),
+      ...(availabilityTargets.size > 0 ? { availabilityChangeSetIds: [...(result.availabilityChangeSetIds ?? []), changeSetId] } : {}),
+    });
+    const changeSet = await findChangeSetViewByIdAndSeller(tx, changeSetId, seller.id, locale);
+    if (!changeSet || changeSet.items.length !== drafts.length + heldTargets.size + availabilityTargets.size) {
+      throw new SellerInputInvariantError('Incomplete text proposal');
+    }
+    return { changeSet, created: true };
+  }).catch(async (error: unknown) => {
+    if (error instanceof TextPriceChangedError) await rememberChangedHeld(database, ownerUserId, inputId, error.changed);
     throw error;
   });
 }

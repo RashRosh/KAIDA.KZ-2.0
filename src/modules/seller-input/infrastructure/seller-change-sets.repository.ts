@@ -386,7 +386,7 @@ export async function findPriceUpdateItems(
   database: Pick<Database, 'select'>,
   sellerId: string,
   changeSetIds: string[],
-): Promise<(TrackedAvailabilityItem & { priceAmount: string | null; action: 'update_offer' | 'activate_offer' | 'deactivate_offer' })[]> {
+): Promise<(TrackedAvailabilityItem & { priceAmount: string | null; action: 'update_offer' | 'activate_offer' | 'deactivate_offer'; proposedAt: Date })[]> {
   if (changeSetIds.length === 0) return [];
   const rows = await database.select({
     changeSetId: sellerChangeItems.changeSetId,
@@ -395,6 +395,7 @@ export async function findPriceUpdateItems(
     expectedRevision: sellerChangeItems.expectedOfferRevision,
     priceAmount: sellerChangeItems.priceAmount,
     action: sellerChangeItems.action,
+    proposedAt: sellerChangeSets.createdAt,
   }).from(sellerChangeItems)
     .innerJoin(sellerChangeSets, eq(sellerChangeSets.id, sellerChangeItems.changeSetId))
     .where(and(
@@ -403,6 +404,6 @@ export async function findPriceUpdateItems(
       inArray(sellerChangeItems.action, ['update_offer', 'activate_offer', 'deactivate_offer']),
     ));
   return rows.flatMap((row) => (row.offerId !== null && row.expectedRevision !== null
-    ? [{ changeSetId: row.changeSetId, changeSetStatus: row.changeSetStatus, offerId: row.offerId, expectedRevision: row.expectedRevision, priceAmount: row.priceAmount, action: row.action as 'update_offer' | 'activate_offer' | 'deactivate_offer' }]
+    ? [{ ...row, offerId: row.offerId, expectedRevision: row.expectedRevision, action: row.action as 'update_offer' | 'activate_offer' | 'deactivate_offer' }]
     : []));
 }

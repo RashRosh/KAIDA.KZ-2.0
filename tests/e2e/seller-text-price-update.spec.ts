@@ -3,7 +3,7 @@ import { Pool } from 'pg';
 import { testDatabaseUrl } from '../integration/database';
 
 // text-price-update (docs/slices/text-price-update/SLICE_CONTRACT.md §9) on the default server (fake parser), mobile RU:
-// a clear match is pre-selected → «Обновить цены» → existing confirm with point, pack, unit and old → new price →
+// a clear match is pre-selected → «Проверить изменения» → existing confirm with point, pack, unit and old → new price →
 // applied only at the selected point; a double tap and a reload reopen the same pending proposal.
 function phoneFor(slot: number) {
   // Band 4996: free among the E2E phone bands.
@@ -94,7 +94,7 @@ test.describe('a new price from the text list', () => {
     await expect(page.getByTestId('held-1').getByRole('radio')).toHaveCount(2);
     for (const radio of await page.getByTestId('held-1').getByRole('radio').all()) await expect(radio).toHaveAttribute('aria-checked', 'false');
 
-    await page.getByTestId('price-submit').click();
+    await page.getByTestId('text-proposal-submit').click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await expect(page.getByText('Торговая точка')).toBeVisible();
     await expect(page.getByText('Фасовка')).toBeVisible();
@@ -114,7 +114,7 @@ test.describe('a new price from the text list', () => {
     const ids = await seed(page, phone);
     await submitList(page, ids.pointA, 'Сметана 1400 за упаковку 400 г.');
     await page.getByTestId(`held-candidate-${ids.prosto}`).getByRole('radio').click();
-    await page.getByTestId('price-submit').dblclick();
+    await page.getByTestId('text-proposal-submit').dblclick();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     const first = page.url();
     expect(await changeSets(phone)).toBe(1);
@@ -132,7 +132,7 @@ test.describe('a new price from the text list', () => {
     const phone = phoneFor(3);
     const ids = await seed(page, phone);
     await submitList(page, ids.pointA, 'Пельмени 1600 за упаковку 500 г.');
-    await page.getByTestId('price-submit').click();
+    await page.getByTestId('text-proposal-submit').click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await withPool((pool) => pool.query("UPDATE offers SET price_amount='1570', revision=revision+1 WHERE id=$1", [ids.pelmA]));
     await page.getByRole('button', { name: 'Подтвердить' }).click();
@@ -141,11 +141,11 @@ test.describe('a new price from the text list', () => {
     await expect(page).toHaveURL(/text-input\/review\?input=/);
     await expect(page.getByTestId('price-changed')).toBeVisible();
     await expect(page.getByTestId(`held-candidate-${ids.pelmA}`).getByRole('radio')).toHaveAttribute('aria-checked', 'false');
-    await expect(page.getByTestId('price-submit')).toBeDisabled();
+    await expect(page.getByTestId('text-proposal-submit')).toBeDisabled();
     expect([await priceOf(ids.pelmA), await changeSets(phone)]).toEqual(['1570', 1]);
 
     await page.getByTestId(`held-candidate-${ids.pelmA}`).getByRole('radio').click();
-    await page.getByTestId('price-submit').click();
+    await page.getByTestId('text-proposal-submit').click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await expect(page.getByText('1 570 ₸ → 1 600 ₸')).toBeVisible();
     expect(await changeSets(phone)).toBe(2);
