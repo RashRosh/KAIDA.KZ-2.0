@@ -14,6 +14,7 @@ import { OpeningSchedule, OpeningStatusLine } from '../../../_components/Opening
 import { BuyerScreen, cameFromList, markBuyerOfferOpened } from '../../_ui/buyer-ui';
 import { ConfirmationBadge } from '../../_ui/SearchResultCard';
 import { SearchIcon } from '../../_ui/SearchIcon';
+import { BuyerSellerRating } from '../../_ui/BuyerSellerRating';
 import { WholesaleLine } from '../../_ui/WholesaleLine';
 import { useFavourites } from '../../_ui/use-favourites';
 import offerStyles from '../../_ui/offer.module.css';
@@ -96,7 +97,7 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                 <p className={offerStyles.label} data-testid="point-storefront-seller">
                   {storefront.seller.displayName}
                 </p>
-                <p className={offerStyles.caption}>{t('offer.sellerRole')}</p>
+                <BuyerSellerRating rating={storefront.sellerRating} />
               </div>
             </div>
             <div className={offerStyles.hoursGroup} data-testid="point-storefront-hours">

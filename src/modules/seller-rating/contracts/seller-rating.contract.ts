@@ -4,6 +4,12 @@ import type { SellerRating } from '../domain/seller-rating';
 
 export type { SellerRating };
 
+export type BuyerSellerRating = Pick<SellerRating, 'shown' | 'sharePercent' | 'count'>;
+
+export function toBuyerSellerRating({ shown, sharePercent, count }: SellerRating): BuyerSellerRating {
+  return { shown, sharePercent, count };
+}
+
 export const sellerReplySchema = z.object({
   reply: z.enum(['fixed', 'disagree']),
   comment: z.string().trim().max(300).default(''),

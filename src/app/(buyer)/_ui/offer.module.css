@@ -1,4 +1,4 @@
-/* D3: current B08/B15 source (Claude canvas), scoped to the Offer page and the body it shares with the Seller's preview. */
+/* D3: current B08/B15 baseline, scoped to the Offer page and the body it shares with the Seller's preview. */
 .tokens, .screen :global(.kaida) {
   --bg:#faf3fe; --surface:#fdfbff; --raised:#fdfbff; --sunken:#f4e9fb;
   --line:#e9d9f2; --line-control:#9073a0; --ink:#1b0d22; --ink2:#523a61; --ink3:#6c517c;
@@ -80,6 +80,9 @@
 .pointLink > span { min-width:0; overflow-wrap:anywhere; }
 .pointLink > svg { flex:none; width:18px; height:18px; }
 .caption { margin:0; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); font-variant-numeric:tabular-nums; color:var(--ink2); overflow-wrap:anywhere; }
+.ratingLine { margin:0; font:400 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); font-variant-numeric:tabular-nums; color:var(--ink); overflow-wrap:anywhere; }
+.ratingShare { font-weight:600; }
+.ratingCount { color:var(--ink2); white-space:nowrap; }
 
 .section { display:flex; flex-direction:column; gap:8px; }
 .section[data-gap='4'] { gap:4px; }

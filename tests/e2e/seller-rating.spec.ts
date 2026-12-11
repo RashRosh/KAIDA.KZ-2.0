@@ -73,6 +73,7 @@ test('seller sees complaints without buyer identity, replies «Не соглас
   await page.goto('/seller/complaints');
   const screen = page.getByTestId('seller-complaints');
   await expect(screen.getByTestId('seller-rating-value')).toHaveText('Всё совпало у 89% покупателей · оценок: 7');
+  await expect(screen.getByText('Покупатели видят рейтинг на странице товара и витрине точки. Учитываются ответы с подтверждённого номера за 180 дней.')).toBeVisible();
   await expect(screen.getByText('Ждут ответа · 2')).toBeVisible();
   await expect(screen.getByText('Покупатель вам не виден. Его комментарий читает только оператор KAIDA.')).toBeVisible();
   await expect(page.getByTestId(`complaint-${id(3)}`)).toContainText('Вы ответили: исправил карточку · учтена в рейтинге');
