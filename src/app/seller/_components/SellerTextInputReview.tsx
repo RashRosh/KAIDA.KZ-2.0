@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { OfferDraftView } from '../../../modules/offers/drafts/offer-draft.contract';
+import type { SellerChangeSetView } from '../../../modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerTextSubmissionView } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
 import { useI18n } from '../../../i18n/I18nProvider';
+import type { MessageKey } from '../../../i18n/messages';
 import { formatAmount } from '../../_components/format-amount';
 import { Bar, Ic, LoadError, LoginRequired, Phone, Thumb } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
@@ -42,6 +44,20 @@ function unitShort(unit: OfferDraftView['payload']['unit']): string {
   return ({ kg: 'кг', liter: 'л', piece: 'шт.', package: 'упак.' } as const)[unit.code] ?? '';
 }
 
+export function draftSelection({ missing, choices, locationId, uncertain }: {
+  missing: MessageKey[]; choices: string[] | undefined; locationId: string | null; uncertain: boolean;
+}) {
+  const isReady = missing.length === 0 && !choices && Boolean(locationId);
+  if (!isReady) return 'unavailable';
+  return uncertain ? 'unselected' : 'selected';
+}
+
+export function textDraftPublishReturn(inputId: string, drafts: number, selected: number, held: number, availability: number) {
+  const review = `/seller/text-input/review?input=${encodeURIComponent(inputId)}`;
+  const hasRemaining = drafts > selected || held > 0 || availability > 0;
+  return new URLSearchParams(hasRemaining ? { back: review } : { back: '/seller', review });
+}
+
 // seller-ai-text-real-parser §16: the review of one submission, recovered from the Seller's own server record (24 h)
 // after a reload, navigation away or in a new tab.
 export function SellerTextInputReviewScreen() {
@@ -51,6 +67,9 @@ export function SellerTextInputReviewScreen() {
   const [review, setReview] = useState<Review>({ kind: 'loading' });
   const [rawText, setRawText] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [selection, setSelection] = useState<Record<string, boolean>>({});
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<'textBatch.conflictError' | 'textBatch.genericError' | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -73,6 +92,7 @@ export function SellerTextInputReviewScreen() {
         }
         if (!alive) return;
         setRawText(readRawText(submission.inputId));
+        setPublishError(null);
         setReview({ kind: 'ready', submission, pointName });
       } catch {
         if (alive) setReview({ kind: 'error' });
@@ -81,7 +101,7 @@ export function SellerTextInputReviewScreen() {
     return () => { alive = false; };
   }, [inputId, locale, attempt]);
 
-  const back = <Bar title={t('textInput.reviewTitle')} onBack={() => router.push('/seller')} />;
+  const back = <Bar title={t('textInput.reviewTitle')} onBack={() => router.push('/seller')} backDisabled={publishing} />;
   if (review.kind === 'anonymous') return <Phone>{back}<LoginRequired /></Phone>;
   if (review.kind === 'loading') {
     return <Phone>{back}<main className="body" aria-busy="true"><p className="c c2">{t('textInput.loading')}</p></main></Phone>;
@@ -139,6 +159,46 @@ export function SellerTextInputReviewScreen() {
     ? `${availabilityLine} · ${t('duplicates.summaryPart', { count: heldCount })}`
     : t('duplicates.summary', { drafts: submission.drafts.length, held: heldCount });
 
+  const rows = submission.drafts.map((draft) => {
+    const missing = missingDraftFields(draft.payload);
+    const uncertain = uncertainByDraft.get(draft.id);
+    const price = draft.payload.price.trim();
+    const choices = price ? undefined : choicesByDraft.get(draft.id);
+    const selectionKey = `${draft.id}:${draft.updatedAt}`;
+    const state = draftSelection({ missing, choices, locationId: submission.locationId, uncertain: Boolean(uncertain) });
+    const isReady = state !== 'unavailable';
+    return { draft, missing, uncertain, price, choices, selectionKey, isReady,
+      checked: isReady && (selection[selectionKey] ?? (state === 'selected')) };
+  });
+  const ready = rows.filter((row) => row.isReady);
+  const selected = ready.filter((row) => row.checked);
+  const allSelected = ready.length === selected.length;
+  const otherPrimary = heldCount > 0 || submission.availability.length > 0;
+
+  async function preparePublication() {
+    if (selected.length === 0 || publishing) return;
+    setPublishing(true);
+    setPublishError(null);
+    try {
+      const draftIds = selected.map(({ draft }) => draft.id);
+      const response = await fetch(`/api/seller/text-input/${encodeURIComponent(submission.inputId)}/drafts/publish?locale=${locale}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draftIds }),
+      });
+      if (response.status === 409) {
+        setPublishError('textBatch.conflictError');
+        return;
+      }
+      if (!response.ok) throw new Error('batch publication proposal');
+      const { changeSet } = await response.json() as { changeSet: SellerChangeSetView };
+      const params = textDraftPublishReturn(submission.inputId, submission.drafts.length, draftIds.length, heldCount, submission.availability.length);
+      router.push(`/seller/change-sets/${encodeURIComponent(changeSet.id)}?${params}`);
+    } catch {
+      setPublishError('textBatch.genericError');
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   return (
     <Phone>
       {back}
@@ -177,25 +237,45 @@ export function SellerTextInputReviewScreen() {
             <Link className={`btn btn-o w ${frame.pointAddBtn}`} href="/seller?new=1">{t('source.manual')}</Link>
           </div>
         )}
-        {submission.drafts.map((draft) => {
-          const missing = missingDraftFields(draft.payload);
-          const uncertain = uncertainByDraft.get(draft.id);
-          const price = draft.payload.price.trim();
-          const choices = price ? undefined : choicesByDraft.get(draft.id);
+        {ready.length > 0 && (
+          <div className={styles.selectionBar}>
+            <p className={`c c2 ${styles.selectionCount}`} role="status">{t('textBatch.selected', { count: selected.length, total: ready.length })}</p>
+            <button type="button" className={`btn btn-g ${styles.batchButton}`} disabled={publishing}
+              onClick={() => setSelection(Object.fromEntries(ready.map(({ selectionKey }) => [selectionKey, !allSelected])))}>
+              {t(allSelected ? 'textBatch.deselectAll' : 'textBatch.selectAll')}
+            </button>
+          </div>
+        )}
+        {rows.map(({ draft, missing, uncertain, price, choices, selectionKey, isReady, checked }) => {
           const otherPacks = notesByDraft.get(draft.id);
+          const title = draft.payload.title.trim() || t('showcase.draftUntitled');
           return (
             <article key={draft.id} className={`card ${frame.confirmCard}`} data-testid={`text-draft-${draft.id}`}>
-              <button type="button" className="rowbtn" onClick={() => router.push(`/seller?draft=${draft.id}&back=${encodeURIComponent(`/seller/text-input/review?input=${submission.inputId}`)}`)}>
-                <Thumb photoUrl={null} />
-                <div className={frame.sourceBody} style={{ textAlign: 'left' }}>
-                  <div className={`ts ${frame.sourceTitle}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
-                  {price && <p className={frame.cap}><b className={`num ${styles.emphasis}`}>{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
-                  {missing.length > 0 && <p className={styles.draftProblem}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
-                </div>
-                <span className="i-right" aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--ink2)' }}><SellerIcon name="right" /></span>
-              </button>
+              <div className={styles.draftRow}>
+                {isReady && (
+                  <label className={styles.draftSelectWrap}>
+                    <input type="checkbox" className={styles.draftSelect} checked={checked} disabled={publishing}
+                      onChange={({ target }) => {
+                        const nextChecked = target.checked;
+                        setSelection((current) => ({ ...current, [selectionKey]: nextChecked }));
+                      }}
+                      data-testid={`text-batch-select-${draft.id}`} aria-label={t('textBatch.selectLabel', { title })} />
+                  </label>
+                )}
+                <button type="button" className="rowbtn" disabled={publishing}
+                  onClick={() => router.push(`/seller?draft=${draft.id}&back=${encodeURIComponent(`/seller/text-input/review?input=${submission.inputId}`)}`)}>
+                  <Thumb photoUrl={null} />
+                  <div className={frame.sourceBody} style={{ textAlign: 'left' }}>
+                    <div className={`ts ${frame.sourceTitle}`}>{title}</div>
+                    {price && <p className={frame.cap}><b className={`num ${styles.emphasis}`}>{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
+                    {missing.length > 0 && <p className={styles.draftProblem}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
+                  </div>
+                  <span className="i-right" aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--ink2)' }}><SellerIcon name="right" /></span>
+                </button>
+              </div>
               {choices && <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`} style={{ alignSelf: 'flex-start' }} data-testid="text-price-unready"><Ic name="alert" />{t('duplicates.unready')}</span>}
               {uncertain && <p className={styles.draftProblem} role="status" data-testid="text-uncertain-notice">{uncertain.message}</p>}
+              {isReady && uncertain && !checked && <p className={`c c2 ${styles.batchMessage}`}>{t('textBatch.uncertainUnchecked')}</p>}
               {choices && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="text-price-choices">
                   <p className="c" style={{ color: 'var(--ink)' }}>{t('duplicates.choosePrice')}</p>
@@ -216,6 +296,19 @@ export function SellerTextInputReviewScreen() {
             </article>
           );
         })}
+        {ready.length > 0 && (
+          <>
+            {publishError && <p className={styles.draftProblem} role="alert">{t(publishError)}</p>}
+            {publishError === 'textBatch.conflictError' && (
+              <button type="button" className={`btn btn-g ${styles.batchButton}`} onClick={reload}>{t('textBatch.refresh')}</button>
+            )}
+            <button type="button" data-testid="text-drafts-batch-publish" className={`btn ${otherPrimary ? 'btn-o' : 'btn-p'} lg w ${styles.batchButton}`}
+              disabled={selected.length === 0 || publishing || publishError === 'textBatch.conflictError'}
+              aria-busy={publishing} onClick={() => void preparePublication()}>
+              {publishing ? t('textBatch.publishing') : selected.length > 0 ? t('textBatch.publish', { count: selected.length }) : t('textBatch.publishEmpty')}
+            </button>
+          </>
+        )}
         {heldCount > 0 && (
           <SellerTextHeld inputId={submission.inputId} held={submission.held} pendingChangeSetIds={submission.pricePendingChangeSetIds}
             stickyAction={submission.availability.length === 0} onChanged={reload} onRefresh={() => setAttempt((value) => value + 1)} />

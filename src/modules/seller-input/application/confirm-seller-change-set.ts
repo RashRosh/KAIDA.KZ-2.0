@@ -16,7 +16,13 @@ import { assertPhotosOwnedBy } from './assert-photos-owned';
 import { CardRemovedByOperatorError } from '../../moderation/contracts/moderation.contract';
 import { clearRemovals, lockActiveRemovals } from '../../moderation/infrastructure/moderation.repository';
 import { removeDraftById } from '../../offers/drafts/offer-drafts';
-import { recordPublishedTextDraft } from '../../seller-text-input/infrastructure/text-submissions.repository';
+import {
+  deleteUnconfirmedDraftChangeSets,
+  findDraftPublishProposalByChangeSetId,
+  findSellerDraftsByIds,
+  lockTextSubmissionForSingleDraftChangeSet,
+  recordPublishedTextDraft,
+} from '../../seller-text-input/infrastructure/text-submissions.repository';
 import { systemClock, type Clock } from '../../offers/lifecycle/offer-lifecycle';
 import {
   disabledSellerCommentTranslationScheduler,
@@ -109,6 +115,9 @@ export async function confirmSellerChangeSet(
     const seller = await findSellerByOwner(tx, ownerUserId);
     if (!seller) throw new SellerRequiredError();
 
+    // Proposal creation, expiry and both draft confirmation paths take the submission lock first.
+    const batchDraftProposal = await findDraftPublishProposalByChangeSetId(tx, seller.id, changeSetId);
+    if (!batchDraftProposal) await lockTextSubmissionForSingleDraftChangeSet(tx, seller.id, changeSetId);
     const changeSet = await lockChangeSetByIdAndSeller(tx, changeSetId, seller.id);
     if (!changeSet) throw new ChangeSetNotFoundError();
 
@@ -120,6 +129,15 @@ export async function confirmSellerChangeSet(
     if (changeSet.status === 'confirmed') {
       await validateConfirmedItems(tx, seller.id, items);
       return { view: await loadFinalView(tx, changeSet.id, seller.id), comments: [] as PublishedSellerComment[] };
+    }
+
+    if (batchDraftProposal) {
+      const { draftIds, draftUpdatedAts, expiresAt } = batchDraftProposal;
+      const drafts = await findSellerDraftsByIds(tx, seller.id, draftIds, true);
+      if (expiresAt.getTime() <= clock().getTime() || drafts.length !== draftIds.length
+        || drafts.some((draft) => draft.updatedAt.toISOString() !== draftUpdatedAts[draft.id])) {
+        throw new OfferChangedError();
+      }
     }
 
     await lockCards(tx, items.map(item => item.cardId));
@@ -326,7 +344,14 @@ export async function confirmSellerChangeSet(
 
     const confirmed = await markChangeSetConfirmed(tx, changeSet.id, confirmationTime);
     if (confirmed.length !== 1) throw new SellerInputInvariantError('Change Set не удалось перевести в confirmed.');
-    if (changeSet.draftId) {
+    if (batchDraftProposal) {
+      // Consuming a draft must not leave an older individual proposal confirmable after its draft_id is cleared.
+      await deleteUnconfirmedDraftChangeSets(tx, seller.id, batchDraftProposal.draftIds);
+      for (const draftId of batchDraftProposal.draftIds) {
+        await recordPublishedTextDraft(tx, seller.id, draftId);
+        await removeDraftById(tx, draftId, seller.id);
+      }
+    } else if (changeSet.draftId) {
       // seller-ai-text-real-parser §16: a text-input review can tell a published draft from a deleted one.
       await recordPublishedTextDraft(tx, seller.id, changeSet.draftId);
       await removeDraftById(tx, changeSet.draftId, seller.id);

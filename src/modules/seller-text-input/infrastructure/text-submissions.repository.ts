@@ -1,7 +1,11 @@
-import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, lt, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { offerDrafts } from '../../offers/db/offer-drafts.table';
+import { sellerChangeItemPhotos } from '../../seller-input/db/seller-change-item-photos.table';
+import { sellerChangeItems } from '../../seller-input/db/seller-change-items.table';
+import { sellerChangeSets } from '../../seller-input/db/seller-change-sets.table';
 import {
+  type DraftPublishProposal,
   type SellerTextSubmissionResult,
   type SellerTextSubmissionStatus,
   sellerTextSubmissions,
@@ -16,8 +20,32 @@ const byKey = (key: SubmissionKey) => and(
   eq(sellerTextSubmissions.requestId, key.requestId),
 );
 
-export async function purgeExpiredSubmissions(db: Db, now: Date): Promise<void> {
-  await db.delete(sellerTextSubmissions).where(lt(sellerTextSubmissions.expiresAt, now));
+export async function purgeExpiredSubmissions(db: Database, now: Date): Promise<void> {
+  const expired = lt(sellerTextSubmissions.expiresAt, now);
+  await db.transaction(async (tx) => {
+    const rows = await tx.select({ result: sellerTextSubmissions.result }).from(sellerTextSubmissions)
+      .where(expired)
+      .orderBy(asc(sellerTextSubmissions.sellerId), asc(sellerTextSubmissions.requestId)).for('update');
+    const ids = rows.flatMap((row) => row.result?.draftPublishProposals?.map((proposal) => proposal.changeSetId) ?? []);
+    // Drop pending proposals before their draft snapshots expire so that they cannot confirm as ordinary create sets.
+    if (ids.length) await deletePendingChangeSets(tx, inArray(sellerChangeSets.id, ids));
+    await tx.delete(sellerTextSubmissions).where(expired);
+  });
+}
+
+async function deletePendingChangeSets(db: Pick<Db, 'select' | 'delete'>, matches: SQL | undefined): Promise<void> {
+  const rows = await db.select({ id: sellerChangeSets.id }).from(sellerChangeSets)
+    .where(and(matches, eq(sellerChangeSets.status, 'proposed'))).orderBy(asc(sellerChangeSets.id)).for('update');
+  const ids = rows.map(({ id }) => id);
+  if (!ids.length) return;
+  const itemIds = db.select({ id: sellerChangeItems.id }).from(sellerChangeItems).where(inArray(sellerChangeItems.changeSetId, ids));
+  await db.delete(sellerChangeItemPhotos).where(inArray(sellerChangeItemPhotos.itemId, itemIds));
+  await db.delete(sellerChangeItems).where(inArray(sellerChangeItems.changeSetId, ids));
+  await db.delete(sellerChangeSets).where(inArray(sellerChangeSets.id, ids));
+}
+
+export async function deleteUnconfirmedDraftChangeSets(db: Pick<Db, 'select' | 'delete'>, sellerId: string, draftIds: string[]): Promise<void> {
+  await deletePendingChangeSets(db, and(eq(sellerChangeSets.sellerId, sellerId), inArray(sellerChangeSets.draftId, draftIds)));
 }
 
 // Rule 6: the database decides the single winner of a race for a new key.
@@ -67,9 +95,10 @@ export async function markSubmissionSucceeded(db: Db, key: SubmissionKey, result
     .where(byKey(key));
 }
 
-export async function findSellerDraftsByIds(db: Db, sellerId: string, ids: string[]) {
+export async function findSellerDraftsByIds(db: Pick<Db, 'select'>, sellerId: string, ids: string[], lock = false) {
   if (ids.length === 0) return [];
-  return db.select().from(offerDrafts).where(and(eq(offerDrafts.sellerId, sellerId), inArray(offerDrafts.id, ids)));
+  const query = db.select().from(offerDrafts).where(and(eq(offerDrafts.sellerId, sellerId), inArray(offerDrafts.id, ids)));
+  return lock ? query.orderBy(asc(offerDrafts.id)).for('update') : query;
 }
 
 // Connected journey (contract §16): the Seller's submissions still inside the retry period, newest first.
@@ -91,6 +120,32 @@ export async function recordAvailabilityChangeSet(db: Pick<Database, 'execute'>,
     UPDATE seller_text_submissions
     SET result = jsonb_set(result, '{availabilityChangeSetIds}', COALESCE(result->'availabilityChangeSetIds', '[]'::jsonb) || to_jsonb(${changeSetId}::text))
     WHERE seller_id = ${key.sellerId} AND request_id = ${key.requestId} AND status = 'succeeded'`);
+}
+
+export async function recordDraftPublishProposal(db: Pick<Database, 'execute'>, key: SubmissionKey, proposal: DraftPublishProposal): Promise<void> {
+  await db.execute(sql`
+    UPDATE seller_text_submissions
+    SET result = jsonb_set(result, '{draftPublishProposals}',
+      COALESCE(result->'draftPublishProposals', '[]'::jsonb) || ${JSON.stringify([proposal])}::jsonb)
+    WHERE seller_id = ${key.sellerId} AND request_id = ${key.requestId} AND status = 'succeeded'`);
+}
+
+export async function findDraftPublishProposalByChangeSetId(db: Pick<Db, 'select'>, sellerId: string, changeSetId: string) {
+  const [row] = await db.select({ result: sellerTextSubmissions.result, expiresAt: sellerTextSubmissions.expiresAt })
+    .from(sellerTextSubmissions)
+    .where(and(eq(sellerTextSubmissions.sellerId, sellerId), eq(sellerTextSubmissions.status, 'succeeded'),
+      sql`${sellerTextSubmissions.result}->'draftPublishProposals' @> ${JSON.stringify([{ changeSetId }])}::jsonb`))
+    .limit(1).for('update');
+  const proposal = row?.result?.draftPublishProposals?.find((entry) => entry.changeSetId === changeSetId);
+  return row && proposal ? { ...proposal, expiresAt: row.expiresAt } : null;
+}
+
+export async function lockTextSubmissionForSingleDraftChangeSet(db: Pick<Db, 'select'>, sellerId: string, changeSetId: string) {
+  await db.select({ requestId: sellerTextSubmissions.requestId }).from(sellerTextSubmissions)
+    .innerJoin(sellerChangeSets, and(eq(sellerChangeSets.id, changeSetId), eq(sellerChangeSets.sellerId, sellerId),
+      sql`${sellerTextSubmissions.result}->'draftIds' ? ${sellerChangeSets.draftId}::text`))
+    .where(and(eq(sellerTextSubmissions.sellerId, sellerId), eq(sellerTextSubmissions.status, 'succeeded')))
+    .orderBy(asc(sellerTextSubmissions.requestId)).for('update', { of: sellerTextSubmissions });
 }
 
 // Called by the confirm step before it removes a published draft: bookkeeping only, publication is unchanged.

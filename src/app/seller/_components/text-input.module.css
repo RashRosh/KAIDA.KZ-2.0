@@ -130,3 +130,64 @@
   font: 500 .8125rem/calc(1.2em + 2.4px) var(--sans);
   overflow-wrap: anywhere;
 }
+
+.selectionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.selectionCount {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.batchButton:global(.btn) {
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.batchButton:global(.lg) {
+  min-height: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+.batchMessage { overflow-wrap: anywhere; }
+
+.draftRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.draftRow > :global(.rowbtn) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.draftSelectWrap {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.draftSelect {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}

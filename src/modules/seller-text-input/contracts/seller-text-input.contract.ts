@@ -122,6 +122,35 @@ export const availabilityProposalBodySchema = z.object({
 export type AvailabilityProposalBody = z.infer<typeof availabilityProposalBodySchema>;
 
 // Another Seller's, an expired or an unknown review: the same answer as review recovery (seller-ai-text-real-parser §16).
+export const draftPublishBodySchema = z.object({
+  draftIds: z.array(z.uuid()).min(1).max(50)
+    .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length, 'Draft ids must be unique'),
+}).strict();
+
+export class DraftPublishInvalidError extends Error {
+  readonly code = 'DRAFT_PUBLISH_INVALID';
+  constructor() {
+    super('Выберите готовые карточки из этого списка.');
+    this.name = 'DraftPublishInvalidError';
+  }
+}
+
+export class DraftPublishLocationMissingError extends Error {
+  readonly code = 'DRAFT_PUBLISH_LOCATION_MISSING';
+  constructor() {
+    super('Точка этого списка больше недоступна.');
+    this.name = 'DraftPublishLocationMissingError';
+  }
+}
+
+export class DraftPublishStaleError extends Error {
+  readonly code = 'DRAFT_PUBLISH_STALE';
+  constructor() {
+    super('Часть черновиков изменилась или уже опубликована. Обновите список и проверьте снова.');
+    this.name = 'DraftPublishStaleError';
+  }
+}
+
 export class TextInputReviewUnavailableError extends Error {
   readonly code = 'TEXT_INPUT_REVIEW_UNAVAILABLE' as const;
   constructor() {

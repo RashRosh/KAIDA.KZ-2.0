@@ -5,6 +5,8 @@ import type { ParsedTextLine, SkippedTextLine, UncertainDraftNotice, Unavailable
 
 export type SellerTextSubmissionStatus = 'processing' | 'succeeded' | 'failed';
 
+export type DraftPublishProposal = { key: string; changeSetId: string; draftIds: string[]; draftUpdatedAts: Record<string, string> };
+
 // What a replay needs: the drafts this submission created (in order) and what the Seller was told about the text.
 export type SellerTextSubmissionResult = {
   draftIds: string[];
@@ -15,6 +17,7 @@ export type SellerTextSubmissionResult = {
   // that were later published (recorded by the confirm step) — so a missing draft is told apart as published or deleted.
   locationId?: string | null;
   publishedDraftIds?: string[];
+  draftPublishProposals?: DraftPublishProposal[];
   // text-availability §4.1 items 3 and 5: the «нет в наличии» statements (candidates are recomputed from current data on
   // every read) and the switch-off proposals created from this review (bookkeeping only).
   unavailable?: UnavailableStatement[];
