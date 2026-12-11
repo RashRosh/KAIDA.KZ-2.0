@@ -105,7 +105,7 @@ test('S01.ST04–ST08: frame, task with one tap, tabs, every card state, nav', a
     const title = getComputedStyle(el.querySelector('[id^="card-"]')!);
     return { thumb: [Math.round(thumb.width), Math.round(thumb.height)], title: title.fontSize, radius: getComputedStyle(el).borderRadius };
   });
-  expect(m).toEqual({ thumb: [72, 72], title: '16px', radius: '10px' });
+  expect(m).toEqual({ thumb: [72, 72], title: '16px', radius: '12px' });
   const navBox = await nav.getByRole('link', { name: 'Точки' }).boundingBox();
   expect(navBox!.height).toBeGreaterThanOrEqual(44);
   await noOverflow(page);

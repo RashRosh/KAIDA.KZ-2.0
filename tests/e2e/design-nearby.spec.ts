@@ -135,7 +135,7 @@ test('B07.ST03: a two-column grid with photo, name, heart, price, freshness and 
       capColor: getComputedStyle(cap).color,
     };
   });
-  expect(sizes).toEqual({ thumbRatio: 1, priceFont: '20px', badgeBg: 'rgb(0, 121, 80)', capColor: 'rgb(91, 64, 106)' });
+  expect(sizes).toEqual({ thumbRatio: 1, priceFont: '20px', badgeBg: 'rgb(0, 121, 80)', capColor: 'rgb(82, 58, 97)' });
   const heart = await first.getByRole('button', { name: 'Сохранить предложение' }).evaluate((el) => {
     const box = el.getBoundingClientRect();
     const css = getComputedStyle(el);

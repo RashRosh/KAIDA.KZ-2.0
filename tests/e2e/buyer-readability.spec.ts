@@ -13,8 +13,9 @@ import { resultCard, setLocaleCookie } from './buyer-helpers';
 // at 200 % 14/20 → 28/36.8 and 13/18 → 26/33.6 (≈ 1.3) instead of doubling the gap.
 
 const INK2 = 'rgb(97, 91, 100)';
-const SELLER_INK3 = 'rgb(116, 87, 132)';
-const SEARCH_INK2 = 'rgb(91, 64, 106)'; // New baseline (Search, Offer, Favourites).
+const SELLER_INK3 = 'rgb(108, 81, 124)';
+const SEARCH_INK = 'rgb(27, 13, 34)'; // Light Atmospheric Glass baseline (--ink).
+const SEARCH_INK2 = 'rgb(82, 58, 97)'; // Light Atmospheric Glass baseline (Search, Offer, Favourites --ink2).
 const LONG_POINT = 'Павильон «Мясо, молочные продукты и мёд от фермерского хозяйства Жаксылык»';
 const LONG_ADDRESS = 'Алматы, ул. Райымбека батыра, 351/1, торговый центр «Алтын Орда», второй этаж, павильон 12, ряд 4, место 31';
 const LONG_SELLER = 'Ержан Абдрахманович Жаксылыков и сыновья';
@@ -95,7 +96,7 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
     const place = card.getByTestId('card-place');
     await expect(point).toHaveText(LONG_POINT);
     await expect(place).toHaveText(LONG_ADDRESS + ' · ' + LONG_SELLER);
-    await expectReadable(point, '14px', '20px', 'rgb(31, 16, 38)');
+    await expectReadable(point, '14px', '20px', SEARCH_INK);
     await expectReadable(place, '13px', '18px', SEARCH_INK2);
     // D2 replaces Search presentation; scalable where-lines and opening-hours remain unchanged.
     expect((await textStyle(card.getByRole('heading', { level: 3 }))).size).toBe('15px');
@@ -117,7 +118,7 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
     // ---- 200 % root text: the lines grow, the card may grow, nothing is clipped, actions stay usable ----
     await page.setViewportSize({ width: 360, height: 800 });
     await page.addStyleTag({ content: 'html{font-size:200% !important}' });
-    await expectReadable(point, '28px', '36.8px', 'rgb(31, 16, 38)');
+    await expectReadable(point, '28px', '36.8px', SEARCH_INK);
     await expectReadable(place, '26px', '33.6px', SEARCH_INK2);
     for (const width of [360, 320]) {
       await page.setViewportSize({ width, height: 800 });
@@ -134,14 +135,14 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
     await expect(seller).toHaveText(LONG_SELLER);
     // D3 · B08: the address is the 13/18 caption and the seller the 14/20 label of the new baseline, both in rem.
     await expectReadable(address, '13px', '18px', SEARCH_INK2);
-    await expectReadable(seller, '14px', '20px', 'rgb(31, 16, 38)');
+    await expectReadable(seller, '14px', '20px', SEARCH_INK);
     expect(await page.getByTestId('opening-hours').evaluate((element) => getComputedStyle(element).fontSize)).toBe('13px');
     await expectUsable(page);
     await address.scrollIntoViewIfNeeded();
     await shot('offer-360-ru');
     await page.addStyleTag({ content: 'html{font-size:200% !important}' });
     await expectReadable(address, '26px', '33.6px', SEARCH_INK2);
-    await expectReadable(seller, '28px', '36.8px', 'rgb(31, 16, 38)');
+    await expectReadable(seller, '28px', '36.8px', SEARCH_INK);
     for (const width of [360, 320]) {
       await page.setViewportSize({ width, height: 800 });
       await expectUsable(page);
@@ -158,7 +159,7 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
     await page.addStyleTag({ content: 'html{font-size:200% !important}' });
     await expectUsable(page);
     await page.goto(`/offers/${offerId}`);
-    await expectReadable(page.getByTestId('offer-seller'), '14px', '20px', 'rgb(31, 16, 38)');
+    await expectReadable(page.getByTestId('offer-seller'), '14px', '20px', SEARCH_INK);
     await expectUsable(page);
     await setLocaleCookie(page.context(), 'ru');
 
@@ -172,7 +173,7 @@ test('buyer point, address and seller lines: 14/20 px --ink2, long text, ru and 
     const unavailable = page.getByTestId('unavailable-line');
     // D4 · B10: the state line (13/18 ink) and «seller · point» (13/18 ink2) of the new baseline, both in rem.
     await expect(unavailable).toHaveCount(2);
-    await expectReadable(unavailable.nth(0), '13px', '18px', 'rgb(31, 16, 38)');
+    await expectReadable(unavailable.nth(0), '13px', '18px', SEARCH_INK);
     await expectReadable(unavailable.nth(1), '13px', '18px', SEARCH_INK2);
     await expectUsable(page);
     await shot('favourites-unavailable-360-ru');

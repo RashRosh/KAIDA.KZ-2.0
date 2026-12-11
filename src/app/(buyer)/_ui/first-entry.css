@@ -10,7 +10,7 @@
 .kaida .fe-sub{margin:0;font:400 16px/23px var(--sans);color:var(--ink2);max-width:330px}
 
 /* search field (a real input) */
-.kaida .fe-search{height:60px;border-radius:6px;border:1.5px solid var(--line-control);background:var(--surface);display:flex;align-items:center;gap:10px;padding:0 16px;flex:none;position:relative;overflow:hidden}
+.kaida .fe-search{height:60px;border-radius:var(--radius-control,8px);border:1.5px solid var(--line-control);background:var(--glass-card-bg);box-shadow:var(--glass-card-shine), var(--glass-card-shadow);display:flex;align-items:center;gap:10px;padding:0 16px;flex:none;position:relative;overflow:hidden}
 .kaida .fe-search:focus-within{border:2px solid var(--primary);box-shadow:0 0 0 4px var(--primary-soft)}
 .kaida .fe-search>.ic{color:var(--ink2);flex:none}
 .kaida .fe-search .fe-field{flex:1;min-width:0;position:relative;height:100%;display:flex;align-items:center}
@@ -28,7 +28,7 @@
 /* the example (two AI-B01 cards in the state «Пример») */
 .kaida .fe-res{display:flex;flex-direction:column;gap:10px}
 .kaida .fe-offer{position:relative;gap:12px;padding:12px;cursor:text}
-.kaida .fe-photo{width:92px;height:92px;border-radius:10px;overflow:hidden;position:relative;flex:none}
+.kaida .fe-photo{width:92px;height:92px;border-radius:var(--radius-control,8px);overflow:hidden;position:relative;flex:none}
 .kaida .fe-photo svg{display:block;width:100%;height:100%;position:absolute;inset:0}
 .kaida .fe-photo .fresh{z-index:2}
 .kaida .fe-dist{display:flex;align-items:center;gap:6px;font:500 14px/20px var(--sans);color:var(--ink)}
@@ -69,7 +69,7 @@
 .kaida .fe-live .fe-res .k1 .fresh{animation-delay:2900ms}.kaida .fe-live .fe-res .k2 .fresh{animation-delay:3150ms}
 .kaida .fe-live .fe-sell{animation:fe-fadein 300ms var(--ease-out) 600ms both}
 @media (prefers-reduced-motion:reduce){.kaida .fe-live *,.kaida .fe-live *::before,.kaida .fe-live *::after{animation:none!important}.kaida .fe-live .tp{width:var(--w)}.kaida .fe-live .ph-rest{display:none}}
-.kaida .fe-search .go{width:44px;height:44px;border-radius:6px;border:0;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;margin-right:-8px}
+.kaida .fe-search .go{width:44px;height:44px;border-radius:var(--radius-control,8px);border:0;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;margin-right:-8px}
 .kaida .fe-seller.fe-live{animation:fe-fadein 300ms var(--ease-out) 600ms both}
 
 /* stage 6B: the header language switch of the mockup keeps a 44 px touch target (PROJECT_RULES.md §18.4). */

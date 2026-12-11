@@ -47,9 +47,12 @@
   align-items: flex-start;
   gap: 12px;
   padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  backdrop-filter: blur(var(--glass-card-blur));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
   color: var(--ink);
 }
 
@@ -58,7 +61,7 @@
   flex: none;
   width: 96px;
   height: 96px;
-  border-radius: 6px;
+  border-radius: var(--radius-control, 8px);
   overflow: hidden;
   background: var(--sunken);
   display: flex;
@@ -129,7 +132,7 @@
   margin: -10px -10px -10px 0;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control, 8px);
   background: transparent;
   color: var(--ink);
   cursor: pointer;
