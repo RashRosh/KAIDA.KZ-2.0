@@ -220,7 +220,7 @@
 .kaida .fld .emsg{font:400 13px/18px var(--sans);color:var(--danger);display:flex;gap:6px;align-items:flex-start}
 .kaida .fld .emsg .ic{width:16px;height:16px;margin-top:1px}
 .kaida input.inp{outline:none}
-.kaida .cb{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--line-control);background:var(--surface);flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.kaida .cb{width:24px;height:24px;border-radius:var(--radius-tag,4px);border:1.5px solid var(--line-control);background:var(--surface);flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff}
 .kaida .cb.on{background:var(--primary);border-color:var(--primary)}
 .kaida .cb .ic{width:18px;height:18px}
 .kaida .rd{width:24px;height:24px;border-radius:12px;border:1.5px solid var(--line-control);flex:none;background:var(--surface);position:relative}
