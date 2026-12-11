@@ -21,7 +21,8 @@
 .confirm { display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:var(--radius-card, 12px); background:var(--sunken); }
 .confirm p { margin:0; font:400 0.875rem/calc(1.35em + 2.1px) var(--sans); color:var(--ink); }
 .confirm label { font:500 0.875rem/calc(1.2em + 4.2px) var(--sans); color:var(--ink); }
-.confirm textarea { min-height:88px; width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid var(--line-control); border-radius:var(--radius-control, 8px); background:var(--glass-card-bg); color:var(--ink); font:400 1rem/calc(1.35em + 2.4px) var(--sans); resize:vertical; }
+.confirm textarea { min-height:88px; width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid var(--glass-card-border); border-radius:var(--radius-control, 8px); background:var(--glass-card-bg); color:var(--ink); font:400 1rem/calc(1.35em + 2.4px) var(--sans); resize:vertical; }
+.confirm textarea:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .taskLine { margin:0; font:400 0.875rem/calc(1.2em + 4.2px) var(--sans); color:var(--ink2); }
 
 .taskCard { position:relative; padding-right:52px; }

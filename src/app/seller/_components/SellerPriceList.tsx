@@ -157,7 +157,6 @@ export function SellerPriceList() {
             </section>
           ) : (
             <>
-              <p className="t c2">{t('priceList.subtitle')}</p>
               {(rows.length >= 2 || locations.length >= 2) && (
                 <div className={frame.showcaseFilters}>
                   {rows.length >= 2 && (
@@ -191,11 +190,15 @@ export function SellerPriceList() {
                   <button type="button" className={styles.action} onClick={resetFilters}>{t('priceList.resetFilters')}</button>
                 </div>
               )}
-              {visible.map(({ row, draft, change }) => (
-                <PriceListItem key={row.offerId} row={row} draft={draft} multiPoint={locations.length >= 2}
-                  invalid={change.kind === 'invalid'} changed={change.kind !== 'unchanged'} busy={busy}
-                  onChange={(next) => changeDraft(row.offerId, next)} />
-              ))}
+              {visible.length > 0 && (
+                <div className={styles.listCard}>
+                  {visible.map(({ row, draft, change }) => (
+                    <PriceListItem key={row.offerId} row={row} draft={draft} multiPoint={locations.length >= 2}
+                      invalid={change.kind === 'invalid'} changed={change.kind !== 'unchanged'} busy={busy}
+                      onChange={(next) => changeDraft(row.offerId, next)} />
+                  ))}
+                </div>
+              )}
             </>
           ))}
         </main>
@@ -239,10 +242,10 @@ function PriceListItem({ row, draft, multiPoint, changed, invalid, busy, onChang
   const errorId = `price-list-error-${row.offerId}`;
   const unit = row.priceUnitLabel ?? (locale === 'ru' ? 'ед.' : PRICE_UNIT_LABELS.kk.piece);
   return (
-    <article className={`card ${styles.row}`} data-changed={changed || undefined} data-testid={`price-list-row-${row.offerId}`}>
+    <article className={styles.row} data-changed={changed || undefined} data-testid={`price-list-row-${row.offerId}`}>
       <div className={styles.rowHeader}>
         <div className={styles.rowDetails}>
-          <h2 className="h3">{row.title}</h2>
+          <h2>{row.title}</h2>
           {info && <p className="c c2">{info}</p>}
         </div>
       </div>
