@@ -1,8 +1,8 @@
 # S-TEXT-BATCH-PUBLISH — Пакетная публикация готовых черновиков из списка (Этап 4 пути продавца) — Slice Contract
 
-**Статус:** APPROVED — утверждён PO (2026-12-11).  
-**Base:** `main` (`v0.0.119-seller-quick-price-toggle`).  
-**Основание:** План оптимизации пути продавца (PR #279, Этап 4 из 6, [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md)), CJM [`P2-07`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-07) и [`P2-11`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-11).  
+**Статус:** CLOSED — PR #293, merge `c496d68`, checkpoint `v0.0.120-seller-text-batch-publish` (merged-main CI: `KAIDA verify` `48705419659` PASS, `CodeQL` `48705419680` PASS).
+**Base:** `main` (`v0.0.119-seller-quick-price-toggle`).
+**Основание:** План оптимизации пути продавца (PR #279, Этап 4 из 6, [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md)), CJM [`P2-07`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-07) и [`P2-11`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-11).
 **Граница доставки:** mobile + русский ([PROJECT_RULES.md](../../PROJECT_RULES.md) §18.5); **без миграций БД и без новых колонок в `seller_change_items`** (строго по правилу PO 2026-12-03 в `EXECUTION_PLAN.md` §7).
 
 ---
