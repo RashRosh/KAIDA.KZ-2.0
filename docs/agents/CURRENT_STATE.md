@@ -1,21 +1,22 @@
-# Current state — post S-TEXT-BATCH-PUBLISH closure (2026-12-11)
+# Current state — post S-MANUAL-PRICE-LIST closure (2026-12-11)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest checkpoint tag:** `v0.0.120-seller-text-batch-publish` at merge `c496d68` (PR #293, `S-TEXT-BATCH-PUBLISH`).
-- **Current main:** `c496d68f9b1b2ff43c1fa6503d49005bde8e87ba`.
-- **Merged-main CI:** `KAIDA verify` `48705419659` PASS; `CodeQL` `48705419680` PASS.
+- **Latest checkpoint tag:** `v0.0.121-seller-manual-price-list` at merge `7daf721` (PR #295, `S-MANUAL-PRICE-LIST`).
+- **Current main:** `7daf7219ab2286478518b94d323235644da522b6`.
+- **Merged-main CI:** `KAIDA verify` `48719055289` PASS; `CodeQL` `48719055282` PASS.
 
 ## Current task & next action
 
-- **Current task:** `S-TEXT-BATCH-PUBLISH` закрыт; утверждён контракт Этапа 5 пути продавца `S-MANUAL-PRICE-LIST` (`1 A`, `2 A`, `3 A`, PO 2026-12-11).
-- **Next action:** реализация Этапа 5 пути продавца `S-MANUAL-PRICE-LIST` в ветке `slice/seller-manual-price-list`.
+- **Current task:** `S-MANUAL-PRICE-LIST` закрыт; утверждён пересмотр визуального стандарта на «Светлое атмосферное стекло» (`4/8/12/16 px` + `Medeo Sans` + `gemini-frontend-design`) в последовательности `AG-1 → AG-2 → AG-3 → AG-4`, затем Этап 6 `S-TEXT-UNIFIED-CONFIRM` (PO 2026-12-11).
+- **Next action:** реализация `AG-1` (фундамент светлого стекла и собранных радиусов `4/8/12/16 px`) в ветке `slice/design-ag1-light-glass`.
 - **No implementation starts** without direct PO instruction and an approved contract.
 
 ## Closed evidence
 
+- `S-MANUAL-PRICE-LIST` PR #295 / `7daf721` / `v0.0.121-seller-manual-price-list`.
 - `S-TEXT-BATCH-PUBLISH` PR #293 / `c496d68` / `v0.0.120-seller-text-batch-publish`.
 - `S-QUICK-PRICE-TOGGLE` PR #291 / `5bf83ae` / `v0.0.119-seller-quick-price-toggle`.
 - `DR-1..DR-4` закрыты на `v0.0.118-design-system-refresh`.
