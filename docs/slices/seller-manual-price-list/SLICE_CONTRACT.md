@@ -1,6 +1,6 @@
 # S-MANUAL-PRICE-LIST — Ручной «Быстрый прайс-лист» в общей точке входа (Этап 5 пути продавца) — Slice Contract
 
-**Статус:** APPROVED — утверждён PO (2026-12-11, решения `1 A`, `2 A`, `3 A`).
+**Статус:** CLOSED — PR #295, merge `7daf721`, checkpoint `v0.0.121-seller-manual-price-list` (merged-main CI: `KAIDA verify` `48719055289` PASS, `CodeQL` `48719055282` PASS).
 **Base:** `main` (`v0.0.120-seller-text-batch-publish`).
 **Основание:** План оптимизации пути продавца (PR #279, Этап 5 из 6, [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md)), CJM [`P2-05`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-05) и [`P2-13`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-13).
 **Граница доставки:** mobile + русский ([PROJECT_RULES.md](../../PROJECT_RULES.md) §18.5); **без миграций БД и без новых колонок в `seller_change_items`**.
