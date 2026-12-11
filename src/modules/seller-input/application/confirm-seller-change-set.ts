@@ -30,6 +30,7 @@ import {
   type ScheduleSellerCommentTranslations,
 } from '../../offers/translation/seller-comment-translator';
 import { readActualityPolicy } from '../../offers/actuality/actuality';
+import { samePriceUnit } from '../../offers/price-unit/price-unit';
 import { findSellerByOwner } from '../../sellers/infrastructure/sellers.repository';
 import {
   ChangeSetNotFoundError,
@@ -316,8 +317,10 @@ export async function confirmSellerChangeSet(
           offerId: targetOffer.id,
           expectedRevision: item.expectedOfferRevision!,
           confirmationTime,
-          ...(item.priceAmount !== null && targetOffer.priceAmount !== null && Number(item.priceAmount) !== Number(targetOffer.priceAmount)
-            ? { newPrice: { amount: item.priceAmount, priceOwn: item.priceOwn } } : {}),
+          ...(item.priceAmount !== null && (targetOffer.priceAmount === null
+            || Number(item.priceAmount) !== Number(targetOffer.priceAmount)
+            || !samePriceUnit(item.priceUnit, targetOffer.priceUnit))
+            ? { newPrice: { amount: item.priceAmount, unit: item.priceUnit, priceOwn: item.priceOwn } } : {}),
         });
       }
 

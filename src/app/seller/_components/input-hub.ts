@@ -1,4 +1,4 @@
-export type SellerInputMethod = 'manual' | 'text';
+export type SellerInputMethod = 'manual' | 'text' | 'price-list';
 
 export const SELLER_INPUT_METHOD_KEY = 'kaida_seller_input_method';
 
@@ -14,15 +14,21 @@ function defaultStorage(): Storage | null {
   }
 }
 
-export function availableSellerInputMethods(textInputEnabled: boolean): SellerInputMethod[] {
-  return textInputEnabled ? ['manual', 'text'] : ['manual'];
+export function availableSellerInputMethods(
+  textInputEnabled: boolean,
+  options?: { hasEditableOffers?: boolean },
+): SellerInputMethod[] {
+  const methods: SellerInputMethod[] = ['manual'];
+  if (textInputEnabled) methods.push('text');
+  if (options?.hasEditableOffers) methods.push('price-list');
+  return methods;
 }
 
 export function readLastSellerInputMethod(storage?: StorageReader | null): SellerInputMethod | null {
   try {
     const target = storage === undefined ? defaultStorage() : storage;
     const raw = target?.getItem(SELLER_INPUT_METHOD_KEY);
-    return raw === 'manual' || raw === 'text' ? raw : null;
+    return raw === 'manual' || raw === 'text' || raw === 'price-list' ? raw : null;
   } catch {
     return null;
   }

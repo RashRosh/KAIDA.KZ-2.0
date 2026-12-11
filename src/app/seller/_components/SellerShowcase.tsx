@@ -164,7 +164,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const tab = params.get('tab') === 'drafts' ? 'drafts' : 'all';
-  const methods = availableSellerInputMethods(textInputEnabled);
+  const hasEditableOffers = data.kind === 'ready' && data.offers.some((offer) => !offer.removal);
+  const methods = availableSellerInputMethods(textInputEnabled, { hasEditableOffers });
   const canChooseMethod = methods.length > 1;
 
   // Messages from the review page (`notice=`, `offer=`) are read once, then removed from the address.
@@ -230,7 +231,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
           onSelect={(method) => {
             setSourceOpen(false);
             if (method === 'manual') go('new=1');
-            else navigate('/seller/text-input');
+            else navigate(method === 'price-list' ? '/seller/price-list' : '/seller/text-input');
           }}
         />
       )}
@@ -581,7 +582,11 @@ function SourceSheet({ methods, onClose, onSelect }: {
   return (
     <Sheet title={t('source.title')} hideTitle onClose={onClose} closeLabel={t('showcase.closeNotice')}>
       <div className={frame.sourceList}>
-        <InputMethodCards methods={methods} onSelect={onSelect} testIds={{ manual: 'source-manual-input', text: 'source-text-input' }} />
+        <InputMethodCards methods={methods} onSelect={onSelect} testIds={{
+          manual: 'source-manual-input',
+          text: 'source-text-input',
+          'price-list': 'source-price-list',
+        }} />
       </div>
     </Sheet>
   );

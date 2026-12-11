@@ -1,9 +1,10 @@
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
-import { findOfferPhotoIds, findOwnedOfferForManagement } from '../../offers/infrastructure/offers.repository';
+import { findOfferPhotoIds, findOwnedOfferForManagement, type OfferWriteDb } from '../../offers/infrastructure/offers.repository';
 import { CardRemovedByOperatorError } from '../../moderation/contracts/moderation.contract';
 import { findActiveRemovals } from '../../moderation/infrastructure/moderation.repository';
 import { samePriceUnit, type PriceUnit } from '../../offers/price-unit/price-unit';
+import { canonicalDecimal } from '../../offers/wholesale/wholesale';
 import { findSellerByOwner } from '../../sellers/infrastructure/sellers.repository';
 import { assertPhotosOwnedBy } from './assert-photos-owned';
 import { currentCardFields, perOfferUpdateCardFields } from './card-fields';
@@ -28,13 +29,6 @@ function normalizeNullableText(value: string | null): string | null {
   if (value === null) return null;
   const normalized = value.trim();
   return normalized === '' ? null : normalized;
-}
-
-function canonicalDecimal(value: string): string {
-  const [rawWhole, rawFraction = ''] = value.split('.');
-  const whole = rawWhole.replace(/^0+(?=\d)/, '') || '0';
-  const fraction = rawFraction.replace(/0+$/, '');
-  return fraction === '' ? whole : `${whole}.${fraction}`;
 }
 
 export function offerUpdateIsNoOp(
@@ -86,6 +80,36 @@ function normalizedCurrentPrice(offer: {
   };
 }
 
+type ManagedOffer = NonNullable<Awaited<ReturnType<typeof findOwnedOfferForManagement>>>;
+
+export async function prepareAvailabilityChange(
+  tx: OfferWriteDb & Pick<Database, 'execute'>,
+  offer: ManagedOffer,
+  input: Extract<SellerOfferChangeInput, { action: 'activate_offer' | 'deactivate_offer' }>,
+) {
+  if (input.action === 'deactivate_offer' && offer.status === 'inactive') throw new OfferAlreadyInactiveError();
+  if (input.action === 'activate_offer' && (await findActiveRemovals(tx, [offer.cardId])).has(offer.cardId)) {
+    throw new CardRemovedByOperatorError();
+  }
+  const current = normalizedCurrentPrice(offer);
+  if (!current) throw new OfferPriceRequiredError();
+  const price = input.action === 'activate_offer' ? input.price : undefined;
+  const sellerComment = normalizeNullableText(offer.sellerComment);
+  const changed = price !== undefined && (current.amount === null
+    || canonicalDecimal(price.amount) !== canonicalDecimal(current.amount)
+    || !samePriceUnit(price.unit, current.unit));
+  const card = changed
+    ? await perOfferUpdateCardFields(tx, offer, { price: price.amount, unit: price.unit, sellerComment, photosChanged: false })
+    : currentCardFields(offer);
+  return {
+    card,
+    priceAmount: price ? price.amount : current.amount,
+    priceCurrency: price ? 'KZT' as const : current.currency,
+    priceUnit: price ? price.unit : current.unit,
+    sellerComment,
+  };
+}
+
 export async function createOfferManagementChangeSet(
   ownerUserId: string,
   offerId: string,
@@ -112,6 +136,7 @@ export async function createOfferManagementChangeSet(
     let priceUnit: PriceUnit | null;
     let sellerComment: string | null;
     let photoIds: string[] | undefined;
+    let card;
 
     if (input.action === 'update_offer') {
       if (offerUpdateIsNoOp(offer, input, await findOfferPhotoIds(tx, offer.id))) throw new OfferUpdateNoChangesError();
@@ -121,34 +146,21 @@ export async function createOfferManagementChangeSet(
       priceCurrency = 'KZT';
       priceUnit = input.price.unit;
       sellerComment = input.sellerComment;
+      card = await perOfferUpdateCardFields(tx, offer, {
+        price: priceAmount,
+        unit: priceUnit,
+        sellerComment,
+        photosChanged: photoIds !== undefined && photoIds.join() !== (await findOfferPhotoIds(tx, offer.id)).join(),
+      });
     } else {
-      if (input.action === 'deactivate_offer' && offer.status === 'inactive') {
-        throw new OfferAlreadyInactiveError();
-      }
-      // operator-post-check: a removed card comes back only through «Исправить и опубликовать снова».
-      if (input.action === 'activate_offer' && (await findActiveRemovals(tx, [offer.cardId])).size > 0) {
-        throw new CardRemovedByOperatorError();
-      }
-      const currentPrice = normalizedCurrentPrice(offer);
-      if (!currentPrice) throw new OfferPriceRequiredError();
-      priceAmount = currentPrice.amount;
-      priceCurrency = currentPrice.currency;
-      priceUnit = currentPrice.unit;
-      sellerComment = normalizeNullableText(offer.sellerComment);
+      ({ card, priceAmount, priceCurrency, priceUnit, sellerComment } = await prepareAvailabilityChange(tx, offer, input));
     }
 
     const changeSet = await createChangeSet(tx, seller.id);
     const item = await createOfferManagementChangeItem(tx, {
       changeSetId: changeSet.id,
       action: input.action,
-      card: input.action === 'update_offer'
-        ? await perOfferUpdateCardFields(tx, offer, {
-          price: priceAmount!,
-          unit: priceUnit,
-          sellerComment,
-          photosChanged: photoIds !== undefined && photoIds.join() !== (await findOfferPhotoIds(tx, offer.id)).join(),
-        })
-        : currentCardFields(offer),
+      card,
       locationId: offer.locationId,
       priceAmount,
       priceCurrency,

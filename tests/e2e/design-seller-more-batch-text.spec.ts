@@ -157,9 +157,10 @@ test('E8 SellerMore (/seller/more) and SellerBatch (/seller/batch): action rows 
   await mockSellerE8(page);
 
   await page.goto('/seller/more');
-  const batchLink = page.getByRole('link', { name: 'Добавить списком' });
-  await expect(batchLink).toBeVisible();
-  const rowH = await batchLink.evaluate((el) => el.getBoundingClientRect().height);
+  await expect(page.getByText('Добавить списком', { exact: true })).toHaveCount(0);
+  const action = page.getByRole('link', { name: 'Я покупатель — поиск товаров' });
+  await expect(action).toBeVisible();
+  const rowH = await action.evaluate((el) => el.getBoundingClientRect().height);
   expect(Math.round(rowH)).toBeGreaterThanOrEqual(52);
   await assertNoClipping(page);
   await capture(page, info, 'e8-more-360');

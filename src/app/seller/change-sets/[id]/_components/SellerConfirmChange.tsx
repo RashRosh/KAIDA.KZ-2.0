@@ -71,6 +71,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
   const back = safeSellerBack(params.get('back'), '/seller');
   const textReview = back.startsWith('/seller/text-input/review?');
   const review = safeSellerBack(params.get('review'), '/seller');
+  const priceListReview = back === '/seller' && review === '/seller/price-list';
   const [changeSet, setChangeSet] = useState<SellerChangeSetView | null>(null);
   const [owned, setOwned] = useState<SellerOfferView[] | null>(null);
   const [load, setLoad] = useState<'loading' | 'anonymous' | 'error' | 'ready'>('loading');
@@ -96,7 +97,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
         }
         const data = await response.json() as ApiResponse;
         if (!response.ok || !data.changeSet) throw new Error('load');
-        const offers = data.changeSet.status === 'proposed' && (targetOfferId || textReview) ? await readOwnedOffers() : null;
+        const offers = data.changeSet.status === 'proposed' && (targetOfferId || textReview || priceListReview) ? await readOwnedOffers() : null;
         if (!alive) return;
         setChangeSet(data.changeSet);
         setOwned(offers);
@@ -106,7 +107,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       }
     })();
     return () => { alive = false; };
-  }, [changeSetId, locale, targetOfferId, textReview, readOwnedOffers, attempt]);
+  }, [changeSetId, locale, targetOfferId, textReview, priceListReview, readOwnedOffers, attempt]);
 
   if (load === 'loading') {
     return (
@@ -124,11 +125,11 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
   if (load === 'error' || !changeSet) {
     return (
       <Phone>
-        <Bar title={t('confirm.cardTitle')} onBack={() => router.push('/seller')} />
+        <Bar title={t('confirm.cardTitle')} onBack={() => router.push(priceListReview ? review : '/seller')} />
         <main className="body" style={{ gap: 14 }}>
           <LoadError title={t('review.loadError')} onRetry={() => { setLoad('loading'); setAttempt((value) => value + 1); }} />
         </main>
-        <div className="foot"><Link className="btn btn-g w" href="/seller">{t('confirm.toOffers')}</Link></div>
+        <div className="foot"><Link className="btn btn-g w" href={priceListReview ? review : '/seller'}>{t(priceListReview ? 'confirm.backToEdit' : 'confirm.toOffers')}</Link></div>
       </Phone>
     );
   }
@@ -139,14 +140,14 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
   const isCreate = !isBatch && first.action === 'create_offer';
   const reviewForCancel = textReview ? back : back === '/seller' && review.startsWith('/seller/text-input/review?') ? review : null;
   const textDraftBatch = reviewForCancel !== null && items.every((item) => item.action === 'create_offer');
-  const publishes = textDraftBatch || (!isBatch && (first.action === 'create_offer' || first.action === 'update_offer' || first.action === 'activate_offer'));
+  const publishes = priceListReview || textDraftBatch || (!isBatch && (first.action === 'create_offer' || first.action === 'update_offer' || first.action === 'activate_offer'));
   const fromTextReview = textReview || textDraftBatch;
-  const cancelBack = textDraftBatch ? reviewForCancel : back;
+  const cancelBack = priceListReview ? review : textDraftBatch ? reviewForCancel : back;
   // seller-showcase-editor: the card editor passes the query that reopens it with this proposal's values.
   const reopen = params.get('reopen');
   const cardMode = items.every((item) => (item.action === 'create_offer' || item.action === 'update_offer') && item.cardId === first.cardId)
-    && (reopen !== null || !isBatch) && !fromTextReview;
-  const editHref = buildConfirmEditHref({
+    && (reopen !== null || !isBatch) && !fromTextReview && !priceListReview;
+  const editHref = priceListReview ? review : buildConfirmEditHref({
     reopen,
     changeSetId,
     back: cancelBack,
@@ -161,7 +162,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
   const resultingPhotoIds = (item: SellerChangeSetItemView) => item.photos
     ? item.photos.map((photo) => photo.id)
     : item.action === 'create_offer' ? [] : (current?.photos ?? []).map((photo) => photo.id);
-  const withoutPhotos = !textDraftBatch && !isBatch && (first.action === 'create_offer' || first.action === 'update_offer')
+  const withoutPhotos = !priceListReview && !textDraftBatch && !isBatch && (first.action === 'create_offer' || first.action === 'update_offer')
     && (first.action === 'create_offer' || first.photos !== undefined || current !== undefined)
     && resultingPhotoIds(first).length === 0;
 
@@ -179,15 +180,15 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
         // A card in several points is one publish for the Seller, not a batch.
         const kind = cardMode
           ? (items.every((item) => item.action === 'create_offer') ? 'created' : 'updated')
-          : isBatch || textDraftBatch ? 'batch' : noticeFor[first.action];
+          : isBatch || textDraftBatch ? 'batch' : priceListReview ? 'updated' : noticeFor[first.action];
         const query = new URLSearchParams({ notice: kind });
-        if (resultId && !textDraftBatch && (cardMode || !isBatch)) query.set('offer', resultId);
+        if (resultId && !priceListReview && !textDraftBatch && (cardMode || !isBatch)) query.set('offer', resultId);
         // Replace, not push: Back from the list must not reopen an actionable review.
         router.replace(`${back}${back.includes('?') ? '&' : '?'}${query.toString()}`);
         return;
       }
-      if (data.error?.code === 'OFFER_CHANGED') {
-        if (!textDraftBatch) setOwned(await readOwnedOffers());
+      if (data.error?.code === 'OFFER_CHANGED' || (priceListReview && response.status === 409)) {
+        if (!textDraftBatch && !priceListReview) setOwned(await readOwnedOffers());
         setPhase('conflict');
         return;
       }
@@ -201,7 +202,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
 
   // Re-propose the Seller's own values on top of the current Offer, then review again.
   async function refresh() {
-    if (fromTextReview) {
+    if (fromTextReview || priceListReview) {
       router.replace(cancelBack);
       return;
     }
@@ -272,9 +273,14 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
     : <Link className="btn btn-g w" href={editHref}>{label}</Link>;
 
   function describe(item: SellerChangeSetItemView, withOld: boolean) {
-    const old = withOld && current && item.action === 'update_offer' ? current : undefined;
+    const oldPriceList = priceListReview && withOld
+      ? owned?.find((offer) => offer.cardId === item.cardId && offer.location.id === item.location.id)
+      : undefined;
+    const old = oldPriceList ?? (withOld && current && item.action === 'update_offer' ? current : undefined);
+    const statusChange = item.action === 'activate_offer' || item.action === 'deactivate_offer';
+    const nextStatus = item.action === 'activate_offer' ? 'priceList.statusOn' : 'priceList.statusOff';
     // A price change from a text review keeps the comment and photos; only the price rows are shown (text-price-update §3.6).
-    const editsCard = textDraftBatch || ((item.action === 'create_offer' || item.action === 'update_offer') && !fromTextReview);
+    const editsCard = textDraftBatch || ((item.action === 'create_offer' || item.action === 'update_offer') && !fromTextReview && !priceListReview);
     return (
       <div key={item.id} className={frame.confirmCard}>
         <div className={frame.fieldHead}>
@@ -284,6 +290,10 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
         <div className={frame.sourceDivider} />
         {(item.action === 'deactivate_offer' || textDraftBatch) && item.packLabel && <Kv label={t('confirm.pack')} value={item.packLabel} />}
         <Kv label={t('confirm.point')} value={item.location.name} />
+        {priceListReview && statusChange && (
+          <Kv label={t('switchOn.status')} value={t(nextStatus)}
+            old={t((oldPriceList ? oldPriceList.status === 'active' : item.action === 'deactivate_offer') ? 'priceList.statusOn' : 'priceList.statusOff')} />
+        )}
         {/* text-price-update §3.6: point, product, pack, unit and old → new price for a price change from a text review. */}
         {fromTextReview && (item.action === 'update_offer' || item.action === 'activate_offer') ? (
           <>
@@ -298,7 +308,10 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
             )}
           </>
         ) : (
-          <Kv label={t('confirm.price')} value={priceText(item.price) ?? (item.wholesale ? `${wholesaleText(item.wholesale, item)} (${t('wholesale.onlyLabel')})` : t('review.noPrice'))} old={old ? (priceText(old.price) ?? (old.wholesale ? t('wholesale.onlyLabel') : null)) : null} />
+          <Kv label={t('confirm.price')} value={priceText(item.price) ?? (item.wholesale ? `${wholesaleText(item.wholesale, item)} (${t('wholesale.onlyLabel')})` : t('review.noPrice'))}
+            old={old?.price ? priceText(old.price) : priceListReview && withOld && item.price && item.previousPriceAmount
+              ? priceText({ ...item.price, amount: item.previousPriceAmount })
+              : old?.wholesale && (!priceListReview || item.price) ? t('wholesale.onlyLabel') : null} />
         )}
         {editsCard && (item.wholesale || item.previousWholesale) && (
           <Kv label={t('wholesale.title')} value={wholesaleText(item.wholesale, item) ?? t('wholesale.none')}
@@ -435,13 +448,13 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       : fromTextReview ? t('confirm.confirm')
       : withoutPhotos ? t('confirm.publishWithoutPhoto')
         : publishes ? t('confirm.publish') : t('confirm.confirm');
-  const secondary = fromTextReview ? t('confirm.cancel') : isCreate || first.action === 'update_offer' ? t('confirm.backToEdit') : t('confirm.cancel');
+  const secondary = fromTextReview || priceListReview ? t('confirm.cancel') : isCreate || first.action === 'update_offer' ? t('confirm.backToEdit') : t('confirm.cancel');
 
   if (phase === 'conflict') {
     return shell(t('confirm.title'), (
       <>
-        {conflictBanner(t('confirm.conflictTitle'), t(textDraftBatch ? 'textBatch.conflictError' : 'confirm.conflictText'))}
-        {!textDraftBatch && items.map((item) => {
+        {conflictBanner(t('confirm.conflictTitle'), t(priceListReview ? 'priceList.conflictError' : textDraftBatch ? 'textBatch.conflictError' : 'confirm.conflictText'))}
+        {!textDraftBatch && !priceListReview && items.map((item) => {
           const now = current;
           const showsStatus = item.action === 'activate_offer' || item.action === 'deactivate_offer';
           const mine = showsStatus
@@ -463,7 +476,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       </>
     ), (
       <>
-        <button type="button" className="btn btn-p lg w" onClick={() => void refresh()} disabled={busy}><SellerIcon name="refresh" size={20} />{t(textDraftBatch ? 'textBatch.refresh' : 'confirm.refresh')}</button>
+        <button type="button" className="btn btn-p lg w" onClick={() => void refresh()} disabled={busy}><SellerIcon name="refresh" size={20} />{t(priceListReview ? 'priceList.refresh' : textDraftBatch ? 'textBatch.refresh' : 'confirm.refresh')}</button>
         <button type="button" className="btn btn-g w" onClick={() => router.replace(cancelBack)} disabled={busy}>{t('confirm.cancel')}</button>
       </>
     ));
