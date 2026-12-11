@@ -1,29 +1,29 @@
-# Current state — post AG-1..AG-4 Light Atmospheric Glass closure (2026-12-11)
+# Current state — post Stage 6 S-TEXT-UNIFIED-CONFIRM closure (2026-12-11)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest checkpoint tag:** `v0.0.125-design-ag4-auth-operator-glass` at merge `eb344b9` (PR #300, `AG-4`).
-- **Current main:** `eb344b909bffbe2b7f2086f01ec4513b1d4c9f05`.
-- **Merged-main CI:** `KAIDA verify` `48772319682` PASS; `CodeQL` `48772319474` PASS.
+- **Latest checkpoint tag:** `v0.0.126-seller-text-unified-confirm` at merge `439e35d` (PR #302, `S-TEXT-UNIFIED-CONFIRM`).
+- **Current main:** `439e35d3d2446e2c2de984bf3851c8ca89bf1586`.
+- **Merged-main CI:** `KAIDA verify` `48792994492` PASS; `CodeQL` `48792994773` PASS.
 
 ## Current task & next action
 
-- **Current task:** трек визуального стандарта «Светлое атмосферное стекло» (`4/8/12/16 px` + `Medeo Sans` + дисциплина чистого фронтенд-дизайна) полностью закрыт (`AG-1 → AG-2 → AG-3 → AG-4`, `v0.0.122..v0.0.125`). PO 2026-12-11 утвердил финальный **Этап 6 пути продавца (`S-TEXT-UNIFIED-CONFIRM`, решения `1 A, 2 A, 3 A`)**.
-- **Next action:** реализация и проверка `S-TEXT-UNIFIED-CONFIRM` (единое подтверждение смешанного текстового списка без миграций БД) с последующей визуальной приёмкой PO.
-- **No implementation starts** for subsequent slices without direct PO instruction and an approved contract.
+- **Current task:** вся 6-этапная программа оптимизации пути продавца (`S-INPUT-HUB` → `S-SHOWCASE-NAV` → `S-QUICK-PRICE-TOGGLE` → `S-TEXT-BATCH-PUBLISH` → `S-MANUAL-PRICE-LIST` → `S-TEXT-UNIFIED-CONFIRM`) и трек визуального стандарта «Светлое атмосферное стекло» (`AG-1..AG-4`) полностью закрыты на `main`.
+- **Next action:** ожидается выбор следующего направления от PO (кандидаты — в `docs/product/EXECUTION_PLAN.md`; в §5.2 также зафиксирована предпилотная заметка `O-CONCURRENCY-AUDIT` про локальный аудит гонок через `anomalyco/tear`).
+- **No implementation starts** without direct PO instruction and an approved contract.
 
 ## Closed evidence
 
-- `AG-4` PR #300 / `eb344b9` / `v0.0.125-design-ag4-auth-operator-glass` (`KAIDA verify` `48772319682`, `CodeQL` `48772319474`).
-- `AG-3` PR #299 / `8da91d8` / `v0.0.124-design-ag3-seller-glass` (`KAIDA verify` `48767209400`, `CodeQL` `48767209402`).
-- `AG-2` PR #298 / `f7039ee` / `v0.0.123-design-ag2-buyer-glass` (`KAIDA verify` `48755398459`, `CodeQL` `48755398479`).
-- `AG-1` PR #297 / `ab17c8f` / `v0.0.122-design-ag1-light-glass` (`KAIDA verify` `48734377115`, `CodeQL` `48734377222`).
+- `S-TEXT-UNIFIED-CONFIRM` PR #302 / `439e35d` / `v0.0.126-seller-text-unified-confirm` (`KAIDA verify` `48792994492`, `CodeQL` `48792994773`).
+- `AG-1..AG-4` PR #297–#300 / `ab17c8f`..`eb344b9` / `v0.0.122..v0.0.125`.
 - `S-MANUAL-PRICE-LIST` PR #295 / `7daf721` / `v0.0.121-seller-manual-price-list`.
 - `S-TEXT-BATCH-PUBLISH` PR #293 / `c496d68` / `v0.0.120-seller-text-batch-publish`.
 - `S-QUICK-PRICE-TOGGLE` PR #291 / `5bf83ae` / `v0.0.119-seller-quick-price-toggle`.
 - `DR-1..DR-4` закрыты на `v0.0.118-design-system-refresh`.
+- `S-SHOWCASE-NAV` PR #284 / `ece9857` / `v0.0.117-seller-showcase-nav`.
+- `S-INPUT-HUB` PR #282 / `55043a1` / `v0.0.116-seller-input-hub`.
 - Full closure history and queue are owned by `EXECUTION_PLAN.md`.
 
 ## Unclosed risks and constraints
