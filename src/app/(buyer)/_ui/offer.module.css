@@ -76,7 +76,7 @@
 .scheduleDisclosure { margin:0; }
 .scheduleSummary { min-height:44px; display:flex; align-items:center; cursor:pointer; }
 .label { margin:0; font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); color:var(--ink); overflow-wrap:anywhere; }
-.pointLink { display:inline-flex; align-items:center; gap:4px; min-height:44px; max-width:100%; margin:-10px 0 -8px -6px; padding:10px 6px; border-radius:var(--radius-control, 8px); color:var(--primary); font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+.pointLink { display:inline-flex; align-items:center; gap:4px; min-width:44px; min-height:44px; max-width:100%; margin:-10px 0 -8px -6px; padding:10px 6px; border-radius:var(--radius-control, 8px); color:var(--primary); font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
 .pointLink > span { min-width:0; overflow-wrap:anywhere; }
 .pointLink > svg { flex:none; width:18px; height:18px; }
 .caption { margin:0; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); font-variant-numeric:tabular-nums; color:var(--ink2); overflow-wrap:anywhere; }

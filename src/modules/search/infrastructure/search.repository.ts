@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, max, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { sellers } from '../../sellers/db/sellers.table';
 import { findVerifiedPhonesBySellers } from '../../locations/details/point-details.repository';
@@ -92,6 +92,28 @@ export async function findBuyerVisibleOffersByLocationId(
   commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
 ): Promise<SearchRankingCandidate[]> {
   return findBuyerVisibleOffers(db, { locationId }, cutoff, locale, commentTranslationEnabled);
+}
+
+export function findBuyerVisibleSellerPoints(db: Database, sellerId: string, cutoff: Date) {
+  return db.select({
+    seller: { id: sellers.id, displayName: sellers.displayName },
+    point: {
+      id: locations.id,
+      name: locations.name,
+      addressText: locations.addressText,
+      openingHours: locations.openingHours,
+      activeOffersCount: count(),
+      latestConfirmedAt: max(offers.lastConfirmedAt).mapWith(offers.lastConfirmedAt),
+    },
+  }).from(offers)
+    .innerJoin(sellers, eq(sellers.id, offers.sellerId))
+    .innerJoin(locations, eq(locations.id, offers.locationId))
+    .where(and(
+      eq(offers.sellerId, sellerId),
+      eq(locations.sellerId, sellerId),
+      buyerVisibleOffersPredicate(cutoff),
+    ))
+    .groupBy(locations.id, sellers.id);
 }
 
 async function findBuyerVisibleOffers(

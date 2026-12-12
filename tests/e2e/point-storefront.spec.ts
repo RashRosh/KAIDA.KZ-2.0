@@ -108,8 +108,7 @@ test('B08 point link opens /points/[id] storefront, isolates point offers, navig
   const linkBox = await pointLink.boundingBox();
   expect(linkBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
-  // Seller name remains plain text (slice 2 B-SELLER-POINTS is separate)
-  await expect(page.getByTestId('offer-seller').locator('a')).toHaveCount(0);
+  await expect(page.getByTestId('offer-seller')).toHaveAttribute('href', `/sellers/${ids.seller}`);
 
   if (captureDir) {
     await page.screenshot({ path: `${captureDir}/b08-point-link-360.png`, fullPage: true });
@@ -165,6 +164,8 @@ test('B08 point link opens /points/[id] storefront, isolates point offers, navig
   // Seller post-publication preview keeps point name non-interactive
   await page.goto(`/offers/${ids.offer1}?preview=1&return=/seller`);
   await expect(page.getByTestId('offer-point-link')).toHaveCount(0);
+  await expect(page.getByTestId('offer-seller')).toHaveJSProperty('tagName', 'P');
+  await expect(page.getByTestId('offer-seller')).toHaveText('Ферма Алматы');
   await expect(page.locator('body')).toContainText('Павильон 14 · Зелёный базар');
 });
 
