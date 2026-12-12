@@ -28,18 +28,20 @@ test.describe('the start page', () => {
     // First visit: the typed word runs in the placeholder while the field stays empty, and the example is there.
     await expect(page.locator('.fe-live')).not.toHaveCount(0);
     await expect(page.getByRole('searchbox', { name: 'Какой товар ищете?' })).toHaveValue('');
-    await expect(page.getByText('Пример · так выглядит результат')).toBeVisible();
+    await expect(page.getByTestId('welcome-demo-card')).toBeVisible();
+    await expect(page.getByText(/Пример/)).toHaveCount(0);
+    await expect(page.locator('[data-contact-channel="telegram"], [aria-label*="Telegram" i], img[src*="24ad95a4b3664ef668a9dad80a7f425a"]')).toHaveCount(0);
     expect(await page.evaluate(() => window.localStorage.getItem('kaida_fe_demo_seen'))).toBe('1');
 
     // Second visit: the final frame, no motion classes; the field stops the example.
     await page.reload();
-    await expect(page.getByText('Пример · так выглядит результат')).toBeVisible();
+    await expect(page.getByTestId('welcome-demo-card')).toBeVisible();
     await expect(page.locator('.fe-live')).toHaveCount(0);
     const field = page.getByRole('searchbox', { name: 'Какой товар ищете?' });
     await expect(field).toHaveAttribute('placeholder', 'Что ищете?');
     await expect(page.getByRole('button', { name: 'Искать' })).toHaveCount(0);
     await field.focus();
-    await expect(page.getByText('Пример · так выглядит результат')).toHaveCount(0);
+    await expect(page.getByTestId('welcome-demo-card')).toHaveCount(0);
     await field.fill('мёд');
     await expect(page.getByRole('button', { name: 'Искать' })).toBeVisible();
     await field.fill('  ');

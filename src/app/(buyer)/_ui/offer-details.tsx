@@ -14,6 +14,7 @@ import { OpeningSchedule, OpeningStatusLine } from '../../_components/OpeningHou
 import { formatAmount } from '../../_components/format-amount';
 import { ConfirmationBadge } from './SearchResultCard';
 import { SearchIcon } from './SearchIcon';
+import { KaidaMark } from './KaidaMark';
 import { BuyerSellerRating } from './BuyerSellerRating';
 import styles from './offer.module.css';
 import { formatDistance, markBuyerOfferOpened } from './buyer-ui';
@@ -24,14 +25,6 @@ import type { OfferDistance } from './offer-distance';
 // comment. The buyer's Offer page and the Seller's private pre-publication preview (pre-publication-buyer-preview §3.3)
 // both draw it, so the preview cannot drift from the real page. `inert` draws contacts and the route as they look but
 // without any action (a preview); on the buyer page the route is the page's bottom bar instead.
-
-export function KaidaMark({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 18.23 27.17" aria-hidden="true">
-      <path d="M5.69 11.09c0.71,1.24 0.29,2.81 -0.95,3.53 -1.24,0.71 -2.82,0.29 -3.53,-0.94 -0.81,-1.41 -1.22,-2.98 -1.22,-4.56 0,-2.33 0.89,-4.67 2.67,-6.44 1.78,-1.78 4.11,-2.67 6.45,-2.67 2.33,0 4.67,0.89 6.44,2.67 1.78,1.78 2.67,4.11 2.67,6.45 0,2.33 -0.89,4.67 -2.67,6.44 -2.15,2.15 -4.3,4.3 -6.45,6.45l-1.83 -1.83c-1.01,-1.01 -1.01,-2.64 0,-3.65l4.62 -4.62c0.77,-0.77 1.16,-1.78 1.16,-2.79 0,-1.01 -0.39,-2.02 -1.16,-2.79 -0.77,-0.77 -1.78,-1.16 -2.79,-1.16 -1.01,0 -2.02,0.39 -2.79,1.16 -0.77,0.77 -1.16,1.78 -1.16,2.79 0,0.68 0.18,1.37 0.53,1.97zm3.42 16.08c1.43,0 2.58,-1.16 2.58,-2.58 0,-1.43 -1.16,-2.58 -2.58,-2.58 -1.43,0 -2.58,1.16 -2.58,2.58 0,1.43 1.16,2.58 2.58,2.58z" />
-    </svg>
-  );
-}
 
 function GalleryPhoto({ photoId, alt }: { photoId: string; alt: string }) {
   const { t } = useI18n();
