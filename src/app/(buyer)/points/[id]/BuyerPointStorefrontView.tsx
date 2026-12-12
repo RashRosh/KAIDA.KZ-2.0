@@ -94,9 +94,16 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
             <div className={offerStyles.kv}>
               <SearchIcon name="user" />
               <div>
-                <p className={offerStyles.label} data-testid="point-storefront-seller">
-                  {storefront.seller.displayName}
-                </p>
+                <Link
+                  href={`/sellers/${storefront.seller.id}`}
+                  className={offerStyles.pointLink}
+                  data-testid="point-storefront-seller"
+                  aria-label={t('sellerPoints.openAria', { name: storefront.seller.displayName })}
+                  onNavigate={() => markBuyerOfferOpened()}
+                >
+                  <span>{storefront.seller.displayName}</span>
+                  <SearchIcon name="right" />
+                </Link>
                 <BuyerSellerRating rating={storefront.sellerRating} />
               </div>
             </div>

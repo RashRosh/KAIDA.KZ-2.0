@@ -263,7 +263,20 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
         <div className={styles.kv}>
           <SearchIcon name="user" />
           <div>
-            <p className={styles.label} data-testid="offer-seller">{offer.seller.displayName}</p>
+            {showPointLink ? (
+              <Link
+                href={`/sellers/${offer.seller.id}`}
+                className={styles.pointLink}
+                data-testid="offer-seller"
+                aria-label={t('sellerPoints.openAria', { name: offer.seller.displayName })}
+                onNavigate={() => markBuyerOfferOpened()}
+              >
+                <span>{offer.seller.displayName}</span>
+                <SearchIcon name="right" />
+              </Link>
+            ) : (
+              <p className={styles.label} data-testid="offer-seller">{offer.seller.displayName}</p>
+            )}
             <BuyerSellerRating rating={offer.sellerRating} />
           </div>
         </div>
