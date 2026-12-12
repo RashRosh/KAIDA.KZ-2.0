@@ -1,6 +1,6 @@
 # B-SELLER-POINTS — Публичный список точек продавца (Issue #217, slice 2)
 
-- **Статус:** `APPROVED` (PO 2026-12-12: «утверждаю, все А» — `D-1 = A`, `D-2 = A`, `D-3 = A`)
+- **Статус:** `CLOSED` (PO 2026-12-12); утверждён PO 2026-12-12 («утверждаю, все А» — `D-1 = A`, `D-2 = A`, `D-3 = A`). Свидетельство — [§8](#8-закрытие).
 - **База:** `main` `31b76b5` (`v0.0.127-seller-rating-2b`)
 - **Источники:** Issue #217 (решение PO 2026-11-12), [B-POINT-STOREFRONT](../point-storefront/SLICE_CONTRACT.md) (`v0.0.111`, решение PO 2026-12-02 о разбиении на 2 slices и скрытии пустых точек), [CUSTOMER_JOURNEY_MAP.md](../../product/CUSTOMER_JOURNEY_MAP.md) (`P1-15.2`), [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) («Светлое атмосферное стекло» + дисциплина чистого фронтенд-дизайна), [seller-rating](../seller-rating/SLICE_CONTRACT.md) (`v0.0.127`).
 - **Граница доставки:** mobile + русский (`PROJECT_RULES.md` §18.5; полный набор ключей `ru` и `kk`, казахский предварительный).
@@ -112,3 +112,14 @@
 - **Unit + Integration тесты:** `getBuyerSellerPoints` — изоляция по `sellerId`, исключение точек с 0 актуальных/просроченных/выключенных/снятых/черновых Offers, точный подсчёт `activeOffersCount`, порядок сортировки, `null` для продавца без активных точек и несуществующего UUID, отсутствие приватных полей `sellers` и координат, корректный `sellerRating` (вкл/выкл флаг).
 - **E2E (Playwright mobile):** `B08` → `/sellers/[id]` → `/points/[id]` → `/sellers/[id]` → другая точка; Back и прямой заход; состояние «Продавец недоступен»; `preview=1` без ссылки на продавца; RU и KK; проверка `360 px` и `320 px + 200%` (`0 px` overflow, цели ≥ 44 px).
 - **Визуальная приёмка PO (§18.4):** 2x скриншоты (`360 px` и `320 px + 200%`) для B08 (ссылка на продавца), `/points/[id]` (ссылка на продавца), `/sellers/[id]` (2+ точки с рейтингом) и состояния «Продавец недоступен», затем независимый аудит **KAIDA Controller**, зелёный branch CI, merge, merged-main CI и чекпоинт-тег.
+
+---
+
+## 8. Закрытие
+
+- **Приёмка PO (2026-12-12):** 10 2x-скриншотов (`360 px` и `320 px + 200%`, RU + KK: B08, `/points/[id]`, `/sellers/[id]`, «Продавец недоступен») — «ок. принято».
+- **Независимый KAIDA Controller:** `PASS WITH NOTE` на `3b5573d` (`ctx_2455219d5dc2`) и повторно `PASS WITH NOTE` на финальном `654e370` (`ctx_6c9c2fd4c9e9`, тестовый фикс `buyer-readability` и desktop-рамки `330 px` без правок продакшн-кода).
+- **Branch CI (PR #306, head `654e370`):** `KAIDA verify` (`48972113447` и `48972109637`), `CodeQL`, `Analyze JavaScript / TypeScript` (`48972113458`), `Review dependency changes` (`48972113459`) — 5/5 PASS.
+- **Merge:** PR #306 (`slice/buyer-seller-points`) слит в `main` (`5538148d1486d2a1eefcd25d2570f7675764f08e`).
+- **Merged-main CI (`5538148`):** `KAIDA verify` `48974676011` PASS, `CodeQL` `48974675778` PASS.
+- **Checkpoint и Issue:** аннотированный тег `v0.0.128-buyer-seller-points` на `5538148` отправлен на `origin`; **Issue #217 закрыт** (оба среза поставлены).
