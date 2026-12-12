@@ -1,0 +1,58 @@
+.top .title {
+  font-size: 1.0625rem;
+  letter-spacing: var(--track-body);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 16px 24px;
+}
+
+.sheet {
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  backdrop-filter: blur(var(--glass-card-blur));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+}
+
+.sheet section {
+  padding: 16px;
+}
+
+.sheet section + section {
+  border-top: 1px solid var(--glass-card-border);
+}
+
+.sheet h2 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font: 600 1rem/calc(1.1em + 4.4px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+.sheet p {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--ink2);
+  font: 400 0.9375rem/max(1.5em, calc(1.35em + 1.75px)) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .top, .sheet {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .content {
+    padding-inline: 24px;
+  }
+}

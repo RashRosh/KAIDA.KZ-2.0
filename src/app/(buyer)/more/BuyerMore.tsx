@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { announceSessionChange } from '../../_components/session-change';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -102,6 +103,9 @@ export function BuyerMore() {
           <a className="li" href="/seller" onClick={(event) => void seller.enter(event)} style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}>
             <Ic name="store" className="c2" /><div className="mid"><div className="ts">{t('buyer.sellerEntry')}</div></div><Ic name="right" className="c2" />
           </a>
+          <Link href="/more/help" className="li" data-testid="buyer-more-help" style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}>
+            <Ic name="info" className="c2" /><div className="mid"><div className="ts">{t('help.entry')}</div></div><Ic name="right" className="c2" />
+          </Link>
         </div>
         <p className="c" style={{ color: 'var(--ink3)' }}>{t('common.disclaimer')}</p>
       </main>
