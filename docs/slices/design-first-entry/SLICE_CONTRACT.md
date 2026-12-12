@@ -1,6 +1,6 @@
 # D1 — Стартовый экран `/welcome` в стиле «Светлое атмосферное стекло»
 
-- **Статус:** `APPROVED` (PO 2026-12-12: `D-1 = A`, `D-2` с правками PO — сценарий 3,6 с с фирменным индикатором `KaidaPulseLoader`, без кнопки «Повторить», без подписи «Пример», специфический товар + реальное фото)
+- **Статус:** `CLOSED` (PO 2026-12-12/13: `D-1 = A`, `D-2` с правками PO — сценарий с фирменным индикатором `KaidaPulseLoader`, без кнопки «Повторить», без подписи «Пример», специфический товар + реальное фото; PR #311, `v0.0.131-design-welcome-d1`)
 - **База:** `main` `91ebc71` (`v0.0.130-buyer-help`)
 - **Источники:** [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) («Светлое атмосферное стекло» + дисциплина чистого фронтенд-дизайна), [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md) (`D1`, `B-TG-PROMISE`), решения PO 2026-11-05 (стрелка при вводе), [buyer-nav-unify](../buyer-nav-unify/SLICE_CONTRACT.md) (`v0.0.112`), [CUSTOMER_JOURNEY_MAP.md](../../product/CUSTOMER_JOURNEY_MAP.md#p1-01) (`P1-01`).
 - **Граница доставки:** mobile + русский (`PROJECT_RULES.md` §18.5; полный набор ключей `ru` и `kk`, казахский предварительный).
@@ -77,3 +77,14 @@
 
 - **Риски:** 0 миграций БД, 0 новых API, 0 внешних медиа-запросов (локальный `.webp`), auth/D0/маркер не меняются.
 - **Приёмка:** `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (включая `type-tracking` и `shape-radii`), `pnpm build`, все E2E по `/welcome` на `mobile + desktop` (`first-entry-correction`, `buyer-screens`, `buyer-nav-unify`, `localization`, `seller-entry-contextual-auth`, `search-events`), 2x скриншоты ключевых кадров сцены (`360 px` и `320 px + 200%`, RU + KK: фаза радара `KaidaPulseLoader` + финальный кадр карточки), визуальная приёмка PO, независимый **KAIDA Controller**, CI, merge и чекпоинт-тег.
+
+---
+
+## 5. Закрытие
+
+- **PR:** #311 (`slice/design-welcome-d1`, финальный head `582cf1ccc9db563d6b78f1426218e7906074e480`), слит в `main` коммитом `aa78bf6103d65ce281a10ae0065ad9dc2d20ef68`.
+- **Branch CI на финальном head (`582cf1c`):** 5/5 PASS (`KAIDA verify` push `49015792755`, PR `49015797608`; `Analyze JavaScript / TypeScript` `49015797492`; `CodeQL` `150765974593`; `Review dependency changes` `49015797574`).
+- **Merged-main CI (`aa78bf6`):** `KAIDA verify` `49017842539` PASS; `CodeQL` `49017842549` PASS.
+- **Приёмка и контроль:** визуальная и анимационная приёмка PO (`ладно пойдет пока` + утверждение финальных кадров `360 px` и `320 px + 200%`); независимый **KAIDA Controller** `PASS WITH NOTE` на `582cf1c`.
+- **Чекпоинт-тег:** `v0.0.131-design-welcome-d1` на `aa78bf6103d65ce281a10ae0065ad9dc2d20ef68`.
+- **Закрытые пункты:** `D1` (`/welcome` в стиле «Светлое атмосферное стекло», `KaidaPulseLoader`, единый наклонный знак `?` `viewBox="0 0 30.87 45.64"` на всех поверхностях покупателя и продавца) и `B-TG-PROMISE` (убран знак Telegram из демо и неиспользуемый ключ `home.description`). `src/app/seller/kaida.css` не изменялся.

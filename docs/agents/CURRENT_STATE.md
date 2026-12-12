@@ -1,21 +1,23 @@
-# Current state — post B-SHARE-OFFER & B-HELP closure (2026-12-12)
+# Current state — post D1 & D-H1-ITALIC closure (2026-12-13)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest checkpoint tag:** `v0.0.130-buyer-help` at merge `91ebc71` (PR #309, `B-HELP`); previous `v0.0.129-buyer-share-offer` at merge `9c9a16f` (PR #308, `B-SHARE-OFFER`).
-- **Current main:** `91ebc714d6e6c21073c57f95ca5da17a5205332d`.
-- **Merged-main CI:** `KAIDA verify` `48994178920` PASS; `CodeQL` `48994178822` PASS.
+- **Latest checkpoint tag:** `v0.0.132-design-h1-italic` at merge `adf3e42` (PR #312, `D-H1-ITALIC`); previous `v0.0.131-design-welcome-d1` at merge `aa78bf6` (PR #311, `D1` + `B-TG-PROMISE`).
+- **Current main:** `adf3e4202133c73f9b6a05be0b4a3c93e8bcc6ac`.
+- **Merged-main CI:** `KAIDA verify` `49035310688` PASS; `CodeQL` `49035310696` PASS.
 
 ## Current task & next action
 
-- **Current task:** закрыты `B-SHARE-OFFER` (`v0.0.129-buyer-share-offer`), `B-HELP` (`v0.0.130-buyer-help`) и подтверждена полная поставка `B-CONFIRM-TIME` на всех 5 экранах покупателя.
-- **Next action:** ожидается подтверждение PO по `D-1 / D-2` для 4-го среза блока 1 — `/welcome` (`D1` в стиле «Светлое атмосферное стекло» + закрытие `B-TG-PROMISE`).
+- **Current task:** закрыты `D1` (`/welcome` + `KaidaPulseLoader` + наклонный знак `?` + `B-TG-PROMISE`, `v0.0.131-design-welcome-d1`) и `D-H1-ITALIC` (плотный курсив `Medeo Sans` на H1-шапках экранов, `v0.0.132-design-h1-italic`); весь дизайн-блок поверхностей покупателя, продавца и `/welcome` завершён.
+- **Next action:** ожидается выбор PO следующего направления по `EXECUTION_PLAN.md` (кандидаты: пакет техподготовки к пилоту `O-PERF-SEARCH-GEO` → `O-PERF-PHOTOS` → `O-PERF-I18N` → `O-CONCURRENCY-AUDIT` или другой приоритет PO).
 - **No implementation starts** without direct PO instruction and an approved contract.
 
 ## Closed evidence
 
+- `D-H1-ITALIC` PR #312 / `adf3e42` / `v0.0.132-design-h1-italic` (`KAIDA verify` `49035310688`, `CodeQL` `49035310696`).
+- `D1` + `B-TG-PROMISE` PR #311 / `aa78bf6` / `v0.0.131-design-welcome-d1` (`KAIDA verify` `49017842539`, `CodeQL` `49017842549`).
 - `B-HELP` PR #309 / `91ebc71` / `v0.0.130-buyer-help` (`KAIDA verify` `48994178920`, `CodeQL` `48994178822`).
 - `B-SHARE-OFFER` PR #308 / `9c9a16f` / `v0.0.129-buyer-share-offer` (`KAIDA verify` `48989902369`, `CodeQL` `48989902377`).
 - `B-SELLER-POINTS` (Issue #217 slice 2) PR #306 / `5538148` / `v0.0.128-buyer-seller-points` (`KAIDA verify` `48974676011`, `CodeQL` `48974675778`); Issue #217 closed.

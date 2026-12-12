@@ -1,6 +1,6 @@
 # D-H1-ITALIC — Фирменный плотный курсив `Medeo Sans` на H1-шапках экранов
 
-- **Статус:** `APPROVED` (поручение PO 2026-12-13 после визуальной пробы Варианта Б и приёмки `D1`)
+- **Статус:** `CLOSED` (PO 2026-12-13: визуальная приёмка и решения `А` по `/more` и единым `<Bar>`-шапкам; PR #312, `v0.0.132-design-h1-italic`)
 - **База:** `main` `aa78bf6` (`PR #311`, `D1`)
 - **Источники:** [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) (`Medeo Sans`, `medeo-font@1.1.0`, встроенный `MedeoSansVariable-Italic.woff2`), [CUSTOMER_JOURNEY_MAP.md](../../product/CUSTOMER_JOURNEY_MAP.md).
 
@@ -36,3 +36,13 @@
 - `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (включая `type-tracking.test.ts` и `shape-radii.test.ts`), `pnpm build`.
 - `tests/e2e/design-h1-italic.spec.ts` (`mobile` + `desktop`): проверяет `fontStyle === 'italic'` и `Number(fontWeight) >= 650` на H1-шапках экранов, `fontStyle === 'normal'` на названиях товаров и ценах, и `0 px` горизонтального переполнения на `360 px` и `320 px + 200%`.
 - Визуальная приёмка PO по 2× скриншотам (`360 px` + `320 px 200%`), независимый KAIDA Controller, branch CI, merge и checkpoint tag.
+
+---
+
+## 4. Закрытие
+
+- **PR:** #312 (`slice/design-h1-italic`, финальный head `faf06b26a1bb1503105de9ca87d2291327575d85`), слит в `main` коммитом `adf3e4202133c73f9b6a05be0b4a3c93e8bcc6ac`.
+- **Branch CI на финальном head (`faf06b2`):** 5/5 PASS (`KAIDA verify` push `49033527864`, PR `49033531487`; `Analyze JavaScript / TypeScript` `49033531444`; `CodeQL` `150823371024`; `Review dependency changes` `49033531445`).
+- **Merged-main CI (`adf3e42`):** `KAIDA verify` `49035310688` PASS; `CodeQL` `49035310696` PASS.
+- **Приёмка и контроль:** визуальная приёмка PO по 9 2×-скриншотам (`360 px` и `320 px + 200%`, `принято`), явные решения PO `А` по масштабируемой шапке `/more` (`1.625rem / 1.25`) и единому курсиву `650–700 italic` на всех `<Bar>`-шапках экранов; независимый **KAIDA Controller** `PASS WITH NOTE` на `faf06b2` (без блокеров по коду; `src/app/seller/kaida.css` не изменялся).
+- **Чекпоинт-тег:** `v0.0.132-design-h1-italic` на `adf3e4202133c73f9b6a05be0b4a3c93e8bcc6ac`.
