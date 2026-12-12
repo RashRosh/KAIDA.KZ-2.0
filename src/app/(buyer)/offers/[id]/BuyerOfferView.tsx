@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BuyerReportFlow } from './BuyerReportFlow';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { safePreviewReturn } from '@/modules/offers/preview/preview-link';
@@ -14,6 +14,8 @@ import { Ic } from '../../../seller/_kaida/ui';
 import { BuyerScreen, cameFromList } from '../../_ui/buyer-ui';
 import { OfferDetails, OfferRoute, readVisitSignal } from '../../_ui/offer-details';
 import { SearchIcon } from '../../_ui/SearchIcon';
+import { ShareButton } from '../../_ui/ShareButton';
+import { buildOfferShareTitle } from '../../_ui/share-link';
 import styles from '../../_ui/offer.module.css';
 import { useFavourites } from '../../_ui/use-favourites';
 import { favouritesReturn } from '@/modules/favourites/safe-return';
@@ -73,13 +75,13 @@ function BackLink({ returnTo }: { returnTo: string | null }) {
   );
 }
 
-// D3 · B08 top bar: back 48 + «Предложение»; no share, no bottom navigation.
-function OfferTop({ returnTo }: { returnTo: string | null }) {
+function OfferTop({ returnTo, children }: { returnTo: string | null; children?: ReactNode }) {
   const { t } = useI18n();
   return (
     <header className={`${styles.tokens} ${styles.top}`}>
       <BackLink returnTo={returnTo} />
       <h1>{t('offer.title')}</h1>
+      {children}
     </header>
   );
 }
@@ -155,7 +157,11 @@ export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOffer
   if (reportOpen) return <BuyerReportFlow offerId={offer.id} onClose={() => { setReportOpen(false); requestAnimationFrame(() => document.getElementById('outcome-problem')?.focus()); }} />;
   const showReport = reporting && !preview;
   return (
-    <BuyerScreen section="search" className={styles.screen} nav={false} top={<OfferTop returnTo={returnTo} />} overlay={<>{interest.modal}{fav.modal}</>}>
+    <BuyerScreen section="search" className={styles.screen} nav={false} top={
+      <OfferTop returnTo={returnTo}>
+        {!preview && <ShareButton path={`/offers/${offer.id}`} title={buildOfferShareTitle(offer)} />}
+      </OfferTop>
+    } overlay={<>{interest.modal}{fav.modal}</>}>
       <main className={`body np ${styles.body}`}>
         {previewReturn !== null && <PreviewNote returnTo={previewReturn} />}
         <OfferDetails

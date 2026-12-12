@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { pluralForm } from '@/i18n/format';
 import type { BuyerSellerPoints } from '@/modules/search/application/get-buyer-seller-points';
@@ -10,10 +10,11 @@ import { OpeningStatusLine } from '../../../_components/OpeningHoursLine';
 import { BuyerSellerRating } from '../../_ui/BuyerSellerRating';
 import { BuyerScreen, cameFromList, markBuyerOfferOpened } from '../../_ui/buyer-ui';
 import { SearchIcon } from '../../_ui/SearchIcon';
+import { ShareButton } from '../../_ui/ShareButton';
 import offerStyles from '../../_ui/offer.module.css';
 import styles from './seller-points.module.css';
 
-function SellerPointsTop() {
+function SellerPointsTop({ children }: { children?: ReactNode }) {
   const { t } = useI18n();
   const router = useRouter();
 
@@ -35,6 +36,7 @@ function SellerPointsTop() {
         <SearchIcon name="left" />
       </Link>
       <h1>{t('sellerPoints.title')}</h1>
+      {children}
     </header>
   );
 }
@@ -43,7 +45,11 @@ export function BuyerSellerPointsView({ sellerPoints }: { sellerPoints: BuyerSel
   const { t } = useI18n();
 
   return (
-    <BuyerScreen section="search" className={offerStyles.screen} nav={false} top={<SellerPointsTop />}>
+    <BuyerScreen section="search" className={offerStyles.screen} nav={false} top={
+      <SellerPointsTop>
+        <ShareButton path={`/sellers/${sellerPoints.seller.id}`} title={sellerPoints.seller.displayName} />
+      </SellerPointsTop>
+    }>
       <main className={`body np ${offerStyles.body}`}>
         <div className={`${offerStyles.tokens} ${styles.wrap}`}>
           <section className={offerStyles.card} aria-labelledby="seller-points-name" data-testid="seller-points-card">

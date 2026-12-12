@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
 import { testDatabaseUrl } from '../integration/database';
@@ -18,7 +18,8 @@ const TITLE = 'Помидоры розовые тепличные';
 
 test.beforeAll(async () => {
   await withPool(async (pool) => {
-    await pool.query("INSERT INTO users (id,phone_e164,created_at) VALUES ($1,$2,now())", [ids.user, `+7700009${String(Date.now()).slice(-4)}`]);
+    const phone = `+770${randomInt(10 ** 8).toString().padStart(8, '0')}`;
+    await pool.query("INSERT INTO users (id,phone_e164,created_at) VALUES ($1,$2,now())", [ids.user, phone]);
     await pool.query('INSERT INTO sellers (id,display_name) VALUES ($1,$2)', [ids.seller, 'Айгерим К.']);
     await pool.query('INSERT INTO seller_verified_phones (seller_id,phone_e164,verified_at) VALUES ($1,$2,now())', [ids.seller, '+77001234567']);
     await pool.query(
@@ -67,8 +68,7 @@ async function shot(page: Page, info: { outputPath: (name: string) => string }, 
   if (fullPage) await page.setViewportSize(size);
 }
 
-test.beforeEach(async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile', 'Source viewport driven explicitly.');
+test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
 });
 
@@ -77,7 +77,7 @@ test('B08.ST01–ST03: top bar, gallery 1 / 3, price, freshness, point card, con
   await page.goto(`/offers/${ids.photos}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Предложение' })).toBeVisible();
   await expect(page.getByRole('navigation')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Поделиться/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Поделиться' })).toHaveCount(1);
   await expect(page.locator('#offer-title')).toHaveText(TITLE);
   await expect(page.getByText('1 / 3')).toBeVisible();
   await expect(page.getByText('От продавца')).toBeVisible();
@@ -92,6 +92,7 @@ test('B08.ST01–ST03: top bar, gallery 1 / 3, price, freshness, point card, con
     const route = [...document.querySelectorAll('a')].find((a) => a.href.includes('/route'))!;
     return {
       top: Math.round(box('header').height), back: Math.round(box('header a').width),
+      galleryWidth: document.querySelector('main')!.clientWidth - 32,
       frame: [Math.round(frame.getBoundingClientRect().width), Math.round(frame.getBoundingClientRect().height), getComputedStyle(frame).borderRadius],
       title: [style('#offer-title').fontSize, style('#offer-title').lineHeight],
       price: [getComputedStyle(document.querySelector('#offer-title + div b')!).fontSize, getComputedStyle(document.querySelector('#offer-title + div b')!).fontWeight],
@@ -101,7 +102,10 @@ test('B08.ST01–ST03: top bar, gallery 1 / 3, price, freshness, point card, con
     };
   });
   expect(await page.evaluate(() => getComputedStyle([...document.querySelectorAll('a')].find((a) => a.href.includes('/route'))!).color)).toBe('rgb(255, 255, 255)');
-  expect(m).toEqual({ top: 68, back: 48, frame: [328, 328, '12px'], title: ['22px', '28px'], price: ['32px', '700'], heart: 44, route: 52, overflow: false });
+  const { galleryWidth, ...layout } = m;
+  // Desktop scrollbars reserve space on both edges; the original mobile source fills the full viewport.
+  const frameSize = info.project.name === 'mobile' ? 328 : galleryWidth;
+  expect(layout).toEqual({ top: 68, back: 48, frame: [frameSize, frameSize, '12px'], title: ['22px', '28px'], price: ['32px', '700'], heart: 44, route: 52, overflow: false });
   await shot(page, info, 'B08-ST01-photos-360');
   await page.getByRole('button', { name: 'Следующее фото' }).click();
   await expect(page.getByText('2 / 3')).toBeVisible();
@@ -109,6 +113,9 @@ test('B08.ST01–ST03: top bar, gallery 1 / 3, price, freshness, point card, con
     await page.setViewportSize({ width, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   }
+  await page.goto(`/offers/${ids.photos}?preview=1&return=/seller`);
+  await expect(page.locator('#offer-title')).toHaveText(TITLE);
+  await expect(page.getByTestId('buyer-share-button')).toHaveCount(0);
 });
 
 test('B08.ST04/ST05: no photo and a failed photo keep the data; Retry reloads it', async ({ page }, info) => {
