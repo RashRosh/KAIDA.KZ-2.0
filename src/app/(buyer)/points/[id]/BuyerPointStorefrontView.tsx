@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, Fragment } from 'react';
+import { useState, Fragment, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { BuyerPointStorefront } from '@/modules/search/application/get-buyer-point-storefront';
 import { photoUrl } from '@/modules/media/contracts/photo.contract';
@@ -14,13 +14,14 @@ import { OpeningSchedule, OpeningStatusLine } from '../../../_components/Opening
 import { BuyerScreen, cameFromList, markBuyerOfferOpened } from '../../_ui/buyer-ui';
 import { ConfirmationBadge } from '../../_ui/SearchResultCard';
 import { SearchIcon } from '../../_ui/SearchIcon';
+import { ShareButton } from '../../_ui/ShareButton';
 import { BuyerSellerRating } from '../../_ui/BuyerSellerRating';
 import { WholesaleLine } from '../../_ui/WholesaleLine';
 import { useFavourites } from '../../_ui/use-favourites';
 import offerStyles from '../../_ui/offer.module.css';
 import styles from './point-storefront.module.css';
 
-function PointTop() {
+function PointTop({ children }: { children?: ReactNode }) {
   const { t } = useI18n();
   const router = useRouter();
   return (
@@ -40,6 +41,7 @@ function PointTop() {
         <SearchIcon name="left" />
       </Link>
       <h1>{t('pointStorefront.title')}</h1>
+      {children}
     </header>
   );
 }
@@ -68,7 +70,11 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
       section="search"
       className={offerStyles.screen}
       nav={false}
-      top={<PointTop />}
+      top={
+        <PointTop>
+          <ShareButton path={`/points/${storefront.location.id}`} title={storefront.location.name} />
+        </PointTop>
+      }
       overlay={favourites.modal}
     >
       <main className={`body np ${offerStyles.body}`}>
