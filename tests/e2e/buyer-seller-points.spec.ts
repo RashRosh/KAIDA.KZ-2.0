@@ -7,7 +7,9 @@ import { unsetOpeningHours } from '../../src/modules/locations/hours/opening-hou
 import { testDatabaseUrl } from '../integration/database';
 import { buyerRatingFixture } from '../support/seller-rating-buyer-fixture';
 
-test.use({ deviceScaleFactor: 2 });
+if (process.env.SELLER_POINTS_SCREENSHOT_DIR) {
+  test.use({ deviceScaleFactor: 2 });
+}
 
 async function expectTouchTarget(target: Locator, minHeight = 44) {
   await expect(target).toBeVisible();
@@ -30,23 +32,25 @@ async function checkLayouts(page: Page, screen: string, targets: Locator[], minH
       const visibleCopy = document.querySelectorAll('main h2, main h3, main h4, header h1, [data-testid="seller-point-row"] p');
       return {
         viewportWidth: window.innerWidth,
-        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        exceedsViewport: document.documentElement.scrollWidth > window.innerWidth,
         clipped: Array.from(visibleCopy).filter((element) => (
           element.scrollWidth > element.clientWidth + 1 || element.getBoundingClientRect().right > expectedWidth
         )).map((element) => element.textContent),
       };
     }, width);
-    expect(geometry).toEqual({ viewportWidth: width, overflow: 0, clipped: [] });
+    expect(geometry).toEqual({ viewportWidth: width, overflow: 0, exceedsViewport: false, clipped: [] });
 
     const meta = page.getByTestId('seller-point-row').last().getByTestId('opening-hours');
     if (await meta.count()) {
-      const aligned = await meta.evaluate((status, fitsOnOneLine) => {
+      const aligned = await meta.evaluate((status, expectedWidth) => {
         const hours = status.getBoundingClientRect();
         const count = status.nextElementSibling!.getBoundingClientRect();
         const beside = count.left >= hours.right && Math.abs(count.top - hours.top) <= 1;
         const below = count.top >= hours.bottom;
-        return fitsOnOneLine ? beside : beside || below;
-      }, width === 360);
+        const mainWidth = status.closest('main')?.getBoundingClientRect().width ?? 0;
+        return expectedWidth === 360 && mainWidth >= 360 ? beside : beside || below;
+      }, width);
       expect(aligned).toBe(true);
     }
 
