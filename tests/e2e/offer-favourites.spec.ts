@@ -95,7 +95,7 @@ test('private favourites: guest intent, two points, current price, unavailable/r
     const unavailable=await(await page.request.get('/api/favourites')).json();for(const row of unavailable.favourites){expect(row).not.toHaveProperty('price');expect(row).not.toHaveProperty('offer');}
     expect(unavailable.favourites.find((r:{offerId:string})=>r.offerId===ids.offer2)).not.toHaveProperty('coverPhotoId');
     await info.attach('favourites-unavailable',{body:await page.screenshot(),contentType:'image/png'});
-    await page.route(`**/media/photos/${ids.photo}/thumb`,route=>route.abort());await page.reload();await expect(first.locator('img')).toHaveCount(0);await expect(first.locator('svg[viewBox="0 0 18.23 27.17"]')).toHaveCount(1);await page.unroute(`**/media/photos/${ids.photo}/thumb`);
+    await page.route(`**/media/photos/${ids.photo}/thumb`,route=>route.abort());await page.reload();await expect(first.locator('img')).toHaveCount(0);await expect(first.locator('svg[viewBox="0 0 30.87 45.64"]')).toHaveCount(1);await page.unroute(`**/media/photos/${ids.photo}/thumb`);
     await page.goto(`/offers/${ids.offer}?return=%2Ffavourites`);await page.getByRole('link',{name:'Назад в сохранённое'}).click();await expect(page).toHaveURL(/\/favourites$/);
     // Existing public media authorization passes for expired-active, never through a favourite grant.
     expect((await page.request.get(`/media/photos/${ids.photo}/thumb`)).status()).toBe(200);
