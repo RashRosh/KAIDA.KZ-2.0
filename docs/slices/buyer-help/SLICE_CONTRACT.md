@@ -1,6 +1,6 @@
 # B-HELP — Справка «Как работает KAIDA» (в разделе «Ещё»)
 
-- **Статус:** `APPROVED` (PO 2026-12-12: `D-1 = A`)
+- **Статус:** `CLOSED` (PO 2026-12-12); утверждён PO 2026-12-12 (`D-1 = A`). Свидетельство — [§6](#6-закрытие).
 - **База:** `main` `9c9a16f` (PR #308 `B-SHARE-OFFER`)
 - **Источники:** [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md) (`B-HELP`, §5.7), [FEATURE_MAP.md](../../product/FEATURE_MAP.md#buyer-interface-decisions-po-2026-11-03), [BUYER_HELP_DRAFT_RU.md](../../product/BUYER_HELP_DRAFT_RU.md), [CUSTOMER_JOURNEY_MAP.md](../../product/CUSTOMER_JOURNEY_MAP.md) (`P1-01`, `P1-06`, `P1-16`), [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) («Светлое атмосферное стекло» + дисциплина чистого фронтенд-дизайна).
 - **Граница доставки:** mobile + русский (`PROJECT_RULES.md` §18.5; полный набор ключей `ru` и `kk`, казахский предварительный).
@@ -72,3 +72,14 @@
 3. Гость и вошедший пользователь видят справку одинаково; смена языка RU/KK переводит и пункт в `/more`, и всю страницу `/more/help`.
 4. `0 px` горизонтального переполнения на `360 px` и `320 px + 200%`; `src/app/seller/kaida.css` не затронут.
 5. Playwright E2E (`mobile` + `desktop`) + 2x скриншоты (`360 px` и `320 px + 200%`) для `/more` и `/more/help`, затем приёмка PO, независимый KAIDA Controller, CI, merge и чекпоинт-тег.
+
+---
+
+## 6. Закрытие
+
+- **Приёмка PO (2026-12-12):** 6 2x-скриншотов (`360 px` и `320 px + 200%`, RU + KK: `/more` и `/more/help`) — «ок. принял. давай дальше».
+- **Независимый KAIDA Controller:** `PASS WITH NOTE` на `df75fe8` (`ctx_794610f72efc`).
+- **Branch CI (PR #309, head `df75fe8`):** `KAIDA verify` (`48992601269` и `48992596124`), `CodeQL`, `Analyze JavaScript / TypeScript` (`48992601252`), `Review dependency changes` (`48992601371`) — 5/5 PASS.
+- **Merge:** PR #309 (`slice/buyer-help`) слит в `main` (`91ebc714d6e6c21073c57f95ca5da17a5205332d`).
+- **Merged-main CI (`91ebc71`):** `KAIDA verify` `48994178920` PASS, `CodeQL` `48994178822` PASS.
+- **Checkpoint:** аннотированный тег `v0.0.130-buyer-help` на `91ebc71` отправлен на `origin`.

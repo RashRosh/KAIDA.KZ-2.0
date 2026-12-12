@@ -1,6 +1,6 @@
 # B-SHARE-OFFER — Поделиться публичной ссылкой (CJM `P1-08`)
 
-- **Статус:** `APPROVED` (PO 2026-12-12: «оба А» — `D-1 = A`, `D-2 = A`)
+- **Статус:** `CLOSED` (PO 2026-12-12); утверждён PO 2026-12-12 («оба А» — `D-1 = A`, `D-2 = A`). Свидетельство — [§8](#8-закрытие).
 - **База:** `main` `8787d05` (`v0.0.128-buyer-seller-points`)
 - **Источники:** [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md) (`B-SHARE-OFFER`, §5.7), [FEATURE_MAP.md](../../product/FEATURE_MAP.md#buyer-interface-decisions-po-2026-11-03), [CUSTOMER_JOURNEY_MAP.md](../../product/CUSTOMER_JOURNEY_MAP.md#p1-08) (`P1-08.1–P1-08.3`), [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) («Светлое атмосферное стекло» + дисциплина чистого фронтенд-дизайна), [D3 design-offer](../design-offer/SLICE_CONTRACT.md) (`v0.0.88`), [B-POINT-STOREFRONT](../point-storefront/SLICE_CONTRACT.md) (`v0.0.111`), [B-SELLER-POINTS](../buyer-seller-points/SLICE_CONTRACT.md) (`v0.0.128`).
 - **Граница доставки:** mobile + русский (`PROJECT_RULES.md` §18.5; полный набор ключей `ru` и `kk`, казахский предварительный).
@@ -110,3 +110,14 @@
 - **Unit тесты:** чистый helper формирования канонической ссылки, `title` и каскада `share` → `clipboard` → `manual` (включая `AbortError`, non-Abort error, clipboard rejection).
 - **E2E (Playwright mobile + desktop):** нативный `navigator.share` (успех и `AbortError`), `clipboard.writeText` (подтверждение «Ссылка скопирована»), отказ буфера (диалог с `readonly input` и `Escape`), отсутствие кнопки на `preview=1` и «Недоступно», гостевое открытие скопированной ссылки на активном и недоступном предложении, RU и KK, `360 px` и `320 px + 200%`.
 - **Визуальная приёмка PO (§18.4):** 2x скриншоты (`360 px` и `320 px + 200%`) для шапки с кнопкой, состояния «Ссылка скопирована» и диалога ручного копирования, затем независимый **KAIDA Controller**, зелёный branch CI, merge, merged-main CI и чекпоинт-тег.
+
+---
+
+## 8. Закрытие
+
+- **Приёмка PO (2026-12-12):** 16 2x-скриншотов (`360 px` и `320 px + 200%`, RU + KK: шапка B08 и `/points/[id]`, тост «Ссылка скопирована» в тёмно-сливовом стекле, диалог ручного копирования) — «ок. принято».
+- **Независимый KAIDA Controller:** `PASS WITH NOTE` на `502ef11` (`ctx_51bba23b1992`).
+- **Branch CI (PR #308, head `502ef11`):** `KAIDA verify` (`48988295735` и `48988290021`), `CodeQL`, `Analyze JavaScript / TypeScript` (`48988295778`), `Review dependency changes` (`48988295780`) — 5/5 PASS.
+- **Merge:** PR #308 (`slice/buyer-share-offer`) слит в `main` (`9c9a16fe1705a67de179b2632e39505e5180dda1`).
+- **Merged-main CI (`9c9a16f`):** `KAIDA verify` `48989902369` PASS, `CodeQL` `48989902377` PASS.
+- **Checkpoint:** аннотированный тег `v0.0.129-buyer-share-offer` на `9c9a16f` отправлен на `origin`.
