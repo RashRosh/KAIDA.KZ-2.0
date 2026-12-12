@@ -11,6 +11,7 @@ import { Bar, Ic } from '../../seller/_kaida/ui';
 import { InlineLanguage } from '../../seller/_kaida/InlineLanguage';
 import { BuyerScreen } from '../_ui/buyer-ui';
 import { useSellerEntry } from '../_ui/seller-entry';
+import styles from './buyer-more.module.css';
 
 // buyer-screens-mockup · buyer «Ещё» (no frame; built like the seller's AI-S19): sign-in or the signed-in phone with
 // sign-out, the language (an inline choice of two, applied at once) and the way to the seller cabinet.
@@ -77,7 +78,7 @@ export function BuyerMore() {
   );
 
   return (
-    <BuyerScreen section="more" top={<Bar title={t('buyer.more')} />} overlay={overlay}>
+    <BuyerScreen section="more" className={styles.screen} top={<Bar title={t('buyer.more')} />} overlay={overlay}>
       <main className="body" style={{ gap: 12 }}>
         <div className="card" style={{ gap: 0, padding: '0 12px' }}>
           {phone ? (
