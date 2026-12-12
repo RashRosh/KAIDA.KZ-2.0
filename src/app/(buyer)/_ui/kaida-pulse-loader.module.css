@@ -1,0 +1,185 @@
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  inline-size: 144px;
+  block-size: 144px;
+  color: var(--primary);
+  border-radius: var(--radius-sheet, 16px);
+}
+
+.surface {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 50% 66%, rgba(153, 0, 204, 0.16) 0%, rgba(153, 0, 204, 0.05) 48%, transparent 74%),
+    var(--glass-card-bg);
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--glass-card-border));
+  box-shadow: var(--glass-card-shine), 0 10px 30px rgba(108, 42, 148, 0.14);
+  backdrop-filter: blur(var(--glass-card-blur));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  transition: opacity 320ms ease-out 240ms;
+  pointer-events: none;
+}
+
+.dissolve .surface {
+  opacity: 0;
+}
+
+.glow {
+  position: absolute;
+  top: calc(50% + 34px);
+  left: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, rgba(153, 0, 204, 0.4) 0%, rgba(153, 0, 204, 0) 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mark {
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+  width: 58.2px;
+  height: 86px;
+  fill: currentColor;
+  transform-origin: 50% 50%;
+}
+
+.welcome .mark {
+  transform: skewX(7.35deg);
+}
+
+.arc {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.ring {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% + 34px);
+  left: 50%;
+  width: 116px;
+  height: 116px;
+  margin: -58px 0 0 -58px;
+  border-radius: var(--radius-full);
+  border: 2px solid rgba(153, 0, 204, 0.46);
+  box-shadow: 0 0 18px rgba(153, 0, 204, 0.22), inset 0 0 12px rgba(153, 0, 204, 0.14);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loop .ring {
+  animation: radarWaveCompact 1.25s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
+.welcome .ring {
+  animation: radarWaveWide 1.35s cubic-bezier(0.05, 0.7, 0.1, 1) infinite;
+}
+
+.loop .ring:nth-of-type(4),
+.welcome .ring:nth-of-type(4) {
+  animation-delay: 420ms;
+}
+
+.loop .ring:nth-of-type(5),
+.welcome .ring:nth-of-type(5) {
+  animation-delay: 840ms;
+}
+
+.loop .glow,
+.welcome .glow {
+  animation: dotGlow 1.35s ease-in-out infinite;
+}
+
+.loop .arc,
+.welcome .arc {
+  animation: breathe 1.35s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.quiet .ring,
+.quiet .glow {
+  animation: none;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+.quiet .arc {
+  animation: none;
+}
+
+@keyframes radarWaveCompact {
+  0% {
+    transform: scale(0.16);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.88;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes radarWaveWide {
+  0% {
+    transform: scale(0.18);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  58% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(3.55);
+    opacity: 0;
+  }
+}
+
+@keyframes dotGlow {
+  0%, 100% {
+    transform: scale(0.75);
+    opacity: 0.28;
+  }
+  35% {
+    transform: scale(1.45);
+    opacity: 0.9;
+  }
+}
+
+@keyframes breathe {
+  0%, 100% {
+    transform: none;
+  }
+  40% {
+    transform: rotate(-11deg) translateY(-2px) scale(1.08, 0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage .ring,
+  .stage .glow,
+  .stage .arc {
+    animation: none;
+  }
+  .welcome .mark {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

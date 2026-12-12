@@ -2,6 +2,11 @@
    same column is centred — desktop has no frames in the mockup yet). Only frame, scrolling and real-control rules
    live here. Legacy kaida.css remains runtime support; new visual authority is docs/product/DESIGN_BASELINE.md. */
 .kaida.kaida-app{min-height:100dvh;background:var(--glass-canvas, var(--bg))}
+.kaida {
+  --kaida-mark-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30.87 45.64'%3E%3Cpath d='M9.27 18.63c0.93,2.07 -0.12,4.73 -2.35,5.93 -2.23,1.2 -4.79,0.49 -5.72,-1.59 -1.06,-2.36 -1.41,-5.01 -1.07,-7.66 0.5,-3.92 2.5,-7.84 5.87,-10.82 3.37,-2.99 7.48,-4.48 11.4,-4.48 3.92,0 7.64,1.49 10.25,4.48 2.61,2.99 3.6,6.91 3.09,10.83 -0.5,3.92 -2.5,7.84 -5.87,10.82 -4.07,3.61 -8.14,7.22 -12.22,10.83l-2.67 -3.07c-1.48,-1.69 -1.12,-4.44 0.79,-6.14l8.75 -7.76c1.46,-1.29 2.33,-2.99 2.54,-4.69 0.22,-1.7 -0.21,-3.39 -1.34,-4.69 -1.13,-1.3 -2.74,-1.94 -4.44,-1.94 -1.7,0 -3.48,0.65 -4.94,1.94 -1.46,1.3 -2.33,2.99 -2.54,4.69 -0.15,1.15 0,2.29 0.46,3.32z'/%3E%3Cpath d='M11.54 45.64c2.4,0 4.59,-1.94 4.9,-4.34 0.31,-2.4 -1.38,-4.34 -3.78,-4.34 -2.4,0 -4.59,1.94 -4.9,4.34 -0.31,2.4 1.38,4.34 3.78,4.34z'/%3E%3C/svg%3E");
+}
+.kaida .ic.i-logo { --m: var(--kaida-mark-mask); }
+.kaida .fb .ic.i-logo { aspect-ratio: 30.87 / 45.64; }
 .kaida.kaida-app>.ph{width:100%;max-width:480px;height:100dvh;margin:0 auto;border:0;border-radius:0;box-shadow:none;background:transparent}
 .kaida.kaida-app>.ph>main.body{overflow-y:auto}
 .kaida button.card,.kaida button.li,.kaida button.inp{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}

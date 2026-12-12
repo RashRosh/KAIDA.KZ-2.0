@@ -13,7 +13,7 @@ import { WholesaleLine } from '../_ui/WholesaleLine';
 import { formatAmount } from '../../_components/format-amount';
 import { watchSessionChanges } from '../../_components/session-change';
 import { BuyerScreen, markBuyerOfferOpened } from '../_ui/buyer-ui';
-import { KaidaMark } from '../_ui/offer-details';
+import { KaidaMark } from '../_ui/KaidaMark';
 import { ConfirmationBadge } from '../_ui/SearchResultCard';
 import { SearchIcon } from '../_ui/SearchIcon';
 import design from '../_ui/search-results.module.css';

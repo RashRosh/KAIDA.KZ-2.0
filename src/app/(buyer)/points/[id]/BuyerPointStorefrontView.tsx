@@ -14,6 +14,7 @@ import { OpeningSchedule, OpeningStatusLine } from '../../../_components/Opening
 import { BuyerScreen, cameFromList, markBuyerOfferOpened } from '../../_ui/buyer-ui';
 import { ConfirmationBadge } from '../../_ui/SearchResultCard';
 import { SearchIcon } from '../../_ui/SearchIcon';
+import { KaidaMark } from '../../_ui/KaidaMark';
 import { ShareButton } from '../../_ui/ShareButton';
 import { BuyerSellerRating } from '../../_ui/BuyerSellerRating';
 import { WholesaleLine } from '../../_ui/WholesaleLine';
@@ -180,9 +181,7 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                       data-testid="point-storefront-offer"
                     >
                       <div className={styles.photo}>
-                        <svg viewBox="0 0 112 180" className={styles.photoLogo} aria-hidden="true">
-                          <path d="M24 58c0-20 14-34 34-34s34 12 34 29c0 13-7 21-19 28-11 7-15 12-15 23v8H42v-10c0-17 7-26 20-34 9-5 13-10 13-17 0-9-7-15-17-15-11 0-18 7-18 20H24zm26 78c6.6 0 12 5.4 12 12s-5.4 12-12 12-12-5.4-12-12 5.4-12 12-12z" />
-                        </svg>
+                        <KaidaMark className={styles.photoLogo} />
                         {offer.coverPhotoId && (
                           /* eslint-disable-next-line @next/next/no-img-element -- existing immutable public photo route */
                           <img

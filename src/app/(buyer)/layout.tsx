@@ -1,6 +1,5 @@
 import '../seller/kaida.css';
 import '../seller/kaida-app.css';
-import './_ui/first-entry.css';
 
 // Shared legacy runtime support; new visual authority is docs/product/DESIGN_BASELINE.md, migrated per slice.
 // No language screen intercepts a route: the language is the saved choice, else the

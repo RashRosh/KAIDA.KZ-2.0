@@ -10,7 +10,7 @@ import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
 import { BuyerScreen, NEARBY_NAV_INTENT_KEY, formatDistance, markBuyerOfferOpened } from '../_ui/buyer-ui';
 import { ConfirmationBadge } from '../_ui/SearchResultCard';
 import { WholesaleLine } from '../_ui/WholesaleLine';
-import { KaidaMark } from '../_ui/offer-details';
+import { KaidaMark } from '../_ui/KaidaMark';
 import { SearchIcon } from '../_ui/SearchIcon';
 import { useFavourites } from '../_ui/use-favourites';
 import { clearOfferDistance, displayedDistance, rememberOfferDistance } from '../_ui/offer-distance';
