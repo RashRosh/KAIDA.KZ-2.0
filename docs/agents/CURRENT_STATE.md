@@ -1,21 +1,22 @@
-# Current state — post seller-rating slice 2b closure (2026-12-11)
+# Current state — post B-SELLER-POINTS closure (2026-12-12)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest checkpoint tag:** `v0.0.127-seller-rating-2b` at merge `aff085a` (PR #304, `seller-rating` slice 2b).
-- **Current main:** `aff085a7a2af6c9d282141d7ab5a4d7b2f1243dc`.
-- **Merged-main CI:** `KAIDA verify` `48847121908` PASS; `CodeQL` `48847121837` PASS.
+- **Latest checkpoint tag:** `v0.0.128-buyer-seller-points` at merge `5538148` (PR #306, `B-SELLER-POINTS`, Issue #217 slice 2 — Issue #217 closed).
+- **Current main:** `5538148d1486d2a1eefcd25d2570f7675764f08e`.
+- **Merged-main CI:** `KAIDA verify` `48974676011` PASS; `CodeQL` `48974675778` PASS.
 
 ## Current task & next action
 
-- **Current task:** срез 2б `seller-rating` (покупательский показ рейтинга продавца на B08 `/offers/[id]` и `/points/[id]`, решения PO `1 A, 2 A`), вся 6-этапная программа оптимизации пути продавца (`S-INPUT-HUB` → `S-TEXT-UNIFIED-CONFIRM`) и трек «Светлое атмосферное стекло» (`AG-1..AG-4`) полностью закрыты на `main`.
-- **Next action:** ожидается выбор следующего направления от PO (кандидаты — в `docs/product/EXECUTION_PLAN.md`, включая `B-SELLER-POINTS`, голосовой/фото/видео AI-ввод и предпилотную подготовку `O-PERF-*` / `O-CONCURRENCY-AUDIT`).
+- **Current task:** slice `B-SELLER-POINTS` (Issue #217, срез 2 — публичный список точек продавца `/sellers/[id]` + кликабельное имя продавца на B08 и `/points/[id]`, решения PO `D-1 = A`, `D-2 = A`, `D-3 = A`) полностью закрыт на `main`; Issue #217 закрыт.
+- **Next action:** ожидается выбор следующего среза от PO (например, `B-SHARE-OFFER`, `B-HELP`, `B-CONFIRM-TIME`, `/welcome` или предпилотный пакет `O-PERF-*` / `O-CONCURRENCY-AUDIT` из `docs/product/EXECUTION_PLAN.md`).
 - **No implementation starts** without direct PO instruction and an approved contract.
 
 ## Closed evidence
 
+- `B-SELLER-POINTS` (Issue #217 slice 2) PR #306 / `5538148` / `v0.0.128-buyer-seller-points` (`KAIDA verify` `48974676011`, `CodeQL` `48974675778`); Issue #217 closed.
 - `seller-rating` slice 2b PR #304 / `aff085a` / `v0.0.127-seller-rating-2b` (`KAIDA verify` `48847121908`, `CodeQL` `48847121837`).
 - `S-TEXT-UNIFIED-CONFIRM` PR #302 / `439e35d` / `v0.0.126-seller-text-unified-confirm` (`KAIDA verify` `48792994492`, `CodeQL` `48792994773`).
 - `AG-1..AG-4` PR #297–#300 / `ab17c8f`..`eb344b9` / `v0.0.122..v0.0.125`.
