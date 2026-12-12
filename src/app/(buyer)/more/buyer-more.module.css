@@ -1,3 +1,12 @@
-/* D-H1-ITALIC (PO decision A): align buyer L1 /more header with /nearby and /favourites (26/32 bold italic). */
+/* D-H1-ITALIC (PO decision A): align buyer L1 /more header with /nearby and /favourites (26px bold italic at 16px root, scales cleanly at 200%). */
 .screen :global(.bar) { height: auto; min-height: 64px; padding: 12px 16px 8px; }
-.screen :global(.bar-t) { padding-left: 0; padding-inline-end: 2px; font: 700 26px/32px var(--display); font-style: italic; letter-spacing: var(--track-headline); }
+.screen :global(.bar-t) {
+  padding-left: 0;
+  padding-inline-end: 2px;
+  font: 700 1.625rem/1.25 var(--display);
+  font-style: italic;
+  letter-spacing: var(--track-headline);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}

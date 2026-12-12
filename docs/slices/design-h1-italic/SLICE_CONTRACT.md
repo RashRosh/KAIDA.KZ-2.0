@@ -14,13 +14,13 @@
 1. `src/app/(buyer)/_ui/search-home.module.css` — `.title` (главная поиска `/` «Что ищете?»): `700 italic` (`26 px`).
 2. `src/app/(buyer)/nearby/nearby.module.css` — `.screen .top h1` (`/nearby` «Рядом с вами»): `700 italic` (`26 px`).
 3. `src/app/(buyer)/favourites/favourites.module.css` — `.top h1` (`/favourites` «Сохранённое»): `700 italic` (`26 px`).
-4. `src/app/(buyer)/more/buyer-more.module.css` + `BuyerMore.tsx` — решение PO «А»: шапка L1 `/more` («Ещё») выровнена с остальными главными разделами покупателя в `700 italic` (`26/32 px`, `--track-headline`).
+4. `src/app/(buyer)/more/buyer-more.module.css` + `BuyerMore.tsx` — решение PO «А» (2026-12-13): шапка L1 `/more` («Ещё») выровнена с остальными главными разделами покупателя в `700 italic` (`1.625rem` = `26 px` при базе `16 px`, масштабируется при 200%, `--track-headline`).
 5. `src/app/(buyer)/_ui/offer.module.css` — `.top h1` (`/offers/[id]`, `/points/[id]`, `/sellers/[id]`, `/more/help`, жалоба): `650 italic` (`17 px`) + `padding-inline-end: 2px`. Заголовок товара `.heading h1, .heading h2` (`#offer-title`) остаётся строго прямым.
 6. `src/app/seller/_kaida/seller-screen.module.css` — `.screen :global(.bar-t)` (`700 italic` `21 px` для L1, `650 italic` `17 px` для L2 с кнопкой «Назад») и убран сброс `.h1` до `400`.
 7. `src/app/seller/kaida-app.css` — `.kaida .h1` (`700 italic`) и `.kaida .bar-t` (`650 italic` для `/operator/**`).
 
 ### Вне границ slice
-- Контентные названия товаров в карточках выдачи, избранного, витрины точки и на странице предложения (`article h3`, `#offer-title`, `.title` списков), все цены (`tabular-nums`), кнопки, формы, подзаголовки `h2`/`h3` и диалоги (`AuthModal` / `Sheet`) — остаются строго прямыми. При этом навигационная шапка `<Bar>` (`h1.bar-t`) оформляется единым шапочным стилем `650–700 italic` на всех экранах, включая динамические заголовки шапки на экранах продавца и оператора.
+- Контентные названия товаров в карточках выдачи, избранного, витрины точки и на странице предложения (`article h3`, `#offer-title`, `.title` списков), все цены (`tabular-nums`), кнопки, формы, подзаголовки `h2`/`h3` и диалоги (`AuthModal` / `Sheet`) — остаются строго прямыми. **Явное решение PO «А» (2026-12-13):** единое правило для всех верхних `<h1>`-шапок (`<Bar>`, `h1.bar-t`) на всех экранах, включая динамические заголовки шапки на экранах редактора продавца и оператора — везде плотный курсив `650–700 italic`.
 - `src/app/seller/kaida.css` не изменяется.
 - 0 миграций БД, 0 изменений API/бизнес-логики.
 

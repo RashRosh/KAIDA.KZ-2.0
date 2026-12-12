@@ -94,7 +94,13 @@ test('buyer H1 screen headers use bold/semibold italic while product titles and 
   }
 });
 
-test('italic H1 screen headers fit 360px and 320px at 200% text scaling with zero horizontal overflow', async ({ page }, testInfo) => {
+async function expectNoH1Clipping(page: import('@playwright/test').Page) {
+  const h1 = page.locator('h1').first();
+  const box = await h1.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth + 1);
+}
+
+test('italic H1 screen headers fit 360px and 320px at 200% text scaling with zero horizontal overflow or H1 clipping', async ({ page }, testInfo) => {
   await setLocaleCookie(page.context(), 'ru');
   for (const [route, file] of [
     ['/nearby', 'h1-nearby-ru-320-200pct.png'],
@@ -104,12 +110,14 @@ test('italic H1 screen headers fit 360px and 320px at 200% text scaling with zer
     await page.setViewportSize({ width: 360, height: 844 });
     await page.goto(route);
     await expectBoldItalicH1(page, 650);
+    await expectNoH1Clipping(page);
     const overflow360 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow360).toBeLessThanOrEqual(0);
 
     await page.setViewportSize({ width: 320, height: 640 });
     await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
     await expectBoldItalicH1(page, 650);
+    await expectNoH1Clipping(page);
     const overflow320 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow320).toBeLessThanOrEqual(0);
     if (file && captureDir && testInfo.project.name === 'mobile') {
