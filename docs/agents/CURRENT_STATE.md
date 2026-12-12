@@ -1,21 +1,23 @@
-# Current state — post B-SELLER-POINTS closure (2026-12-12)
+# Current state — post B-SHARE-OFFER & B-HELP closure (2026-12-12)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest checkpoint tag:** `v0.0.128-buyer-seller-points` at merge `5538148` (PR #306, `B-SELLER-POINTS`, Issue #217 slice 2 — Issue #217 closed).
-- **Current main:** `5538148d1486d2a1eefcd25d2570f7675764f08e`.
-- **Merged-main CI:** `KAIDA verify` `48974676011` PASS; `CodeQL` `48974675778` PASS.
+- **Latest checkpoint tag:** `v0.0.130-buyer-help` at merge `91ebc71` (PR #309, `B-HELP`); previous `v0.0.129-buyer-share-offer` at merge `9c9a16f` (PR #308, `B-SHARE-OFFER`).
+- **Current main:** `91ebc714d6e6c21073c57f95ca5da17a5205332d`.
+- **Merged-main CI:** `KAIDA verify` `48994178920` PASS; `CodeQL` `48994178822` PASS.
 
 ## Current task & next action
 
-- **Current task:** slice `B-SELLER-POINTS` (Issue #217, срез 2 — публичный список точек продавца `/sellers/[id]` + кликабельное имя продавца на B08 и `/points/[id]`, решения PO `D-1 = A`, `D-2 = A`, `D-3 = A`) полностью закрыт на `main`; Issue #217 закрыт.
-- **Next action:** ожидается выбор следующего среза от PO (например, `B-SHARE-OFFER`, `B-HELP`, `B-CONFIRM-TIME`, `/welcome` или предпилотный пакет `O-PERF-*` / `O-CONCURRENCY-AUDIT` из `docs/product/EXECUTION_PLAN.md`).
+- **Current task:** закрыты `B-SHARE-OFFER` (`v0.0.129-buyer-share-offer`), `B-HELP` (`v0.0.130-buyer-help`) и подтверждена полная поставка `B-CONFIRM-TIME` на всех 5 экранах покупателя.
+- **Next action:** ожидается подтверждение PO по `D-1 / D-2` для 4-го среза блока 1 — `/welcome` (`D1` в стиле «Светлое атмосферное стекло» + закрытие `B-TG-PROMISE`).
 - **No implementation starts** without direct PO instruction and an approved contract.
 
 ## Closed evidence
 
+- `B-HELP` PR #309 / `91ebc71` / `v0.0.130-buyer-help` (`KAIDA verify` `48994178920`, `CodeQL` `48994178822`).
+- `B-SHARE-OFFER` PR #308 / `9c9a16f` / `v0.0.129-buyer-share-offer` (`KAIDA verify` `48989902369`, `CodeQL` `48989902377`).
 - `B-SELLER-POINTS` (Issue #217 slice 2) PR #306 / `5538148` / `v0.0.128-buyer-seller-points` (`KAIDA verify` `48974676011`, `CodeQL` `48974675778`); Issue #217 closed.
 - `seller-rating` slice 2b PR #304 / `aff085a` / `v0.0.127-seller-rating-2b` (`KAIDA verify` `48847121908`, `CodeQL` `48847121837`).
 - `S-TEXT-UNIFIED-CONFIRM` PR #302 / `439e35d` / `v0.0.126-seller-text-unified-confirm` (`KAIDA verify` `48792994492`, `CodeQL` `48792994773`).
