@@ -79,7 +79,9 @@ test.beforeEach(async ({ page }, info) => {
 test('S01.ST04–ST08: frame, task with one tap, tabs, every card state, nav', async ({ page }, info) => {
   await mock(page);
   await page.goto('/seller');
-  await expect(page.getByRole('heading', { level: 1, name: 'Моя витрина' })).toBeVisible();
+  const title = page.getByRole('heading', { level: 1, name: 'Моя витрина' });
+  await expect(title).toBeVisible();
+  await expect(title).toHaveCSS('font-size', '22px');
   const nav = page.getByRole('navigation', { name: 'Разделы кабинета' });
   await expect(nav.getByRole('link')).toHaveCount(3);
   await expect(nav.getByRole('link', { name: 'Витрина' })).toHaveAttribute('aria-current', 'page');
@@ -206,9 +208,11 @@ test('frame on unmigrated seller screens: points and more get the new nav', asyn
   await mock(page);
   await page.route('**/api/seller/locations**', (route) => route.fulfill({ json: { locations: [] } }));
   await page.goto('/seller/more');
+  await expect(page.getByRole('heading', { level: 1, name: 'Ещё' })).toHaveCSS('font-size', '22px');
   await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Ещё' })).toHaveAttribute('aria-current', 'page');
   await shot(page, info, 'frame-more-360', false);
   await page.goto('/seller/points');
+  await expect(page.getByRole('heading', { level: 1, name: 'Мои точки' })).toHaveCSS('font-size', '22px');
   await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Точки' })).toHaveAttribute('aria-current', 'page');
   await shot(page, info, 'frame-points-360', false);
 });
