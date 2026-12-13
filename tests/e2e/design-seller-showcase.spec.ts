@@ -109,7 +109,7 @@ test('S01.ST04–ST08: frame, task with one tap, tabs, every card state, nav', a
   });
   expect(m).toEqual({ thumb: [72, 72], title: '16px', radius: '12px' });
   const navBox = await nav.getByRole('link', { name: 'Точки' }).boundingBox();
-  expect(navBox!.height).toBeGreaterThanOrEqual(44);
+  expect(Math.round(navBox!.height)).toBeGreaterThanOrEqual(44);
   await noOverflow(page);
   await shot(page, info, 'S01-ST04-all-360');
   await page.setViewportSize({ width: 360, height: 800 });

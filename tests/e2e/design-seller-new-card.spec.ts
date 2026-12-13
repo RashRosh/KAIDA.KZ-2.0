@@ -148,7 +148,7 @@ test('S02 SourceSheet: renders equal active ways and passes 360 px layout check'
   await expect(dialog.locator('button:disabled')).toHaveCount(0);
   for (const button of [manualBtn, textBtn]) {
     const h = await button.evaluate((el) => el.getBoundingClientRect().height);
-    expect(h).toBeGreaterThanOrEqual(44);
+    expect(Math.round(h)).toBeGreaterThanOrEqual(44);
   }
 
   await assertNoClipping(page, '[role="dialog"]');

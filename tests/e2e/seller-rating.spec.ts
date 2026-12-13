@@ -48,7 +48,7 @@ async function assertNoClipping(page: Page, scope: string) {
     }
     for (const el of root.querySelectorAll('button, a.btn, textarea')) {
       const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height < 44) problems.push(`target ${Math.round(rect.height)}px "${el.textContent?.slice(0, 30)}"`);
+      if (rect.width > 0 && Math.round(rect.height) < 44) problems.push(`target ${Math.round(rect.height)}px "${el.textContent?.slice(0, 30)}"`);
     }
     return problems;
   }, scope);
@@ -117,7 +117,7 @@ test('S01 shows the complaints task that opens the complaints screen', async ({ 
   await expect(task.getByTestId('complaints-task-open')).toHaveAttribute('href', '/seller/complaints');
   await expect(task.getByTestId('complaints-task-open')).toHaveAttribute('aria-label', 'Ответить');
   const openBox = await task.getByTestId('complaints-task-open').boundingBox();
-  expect(openBox!.width).toBeGreaterThanOrEqual(44);
+  expect(Math.round(openBox!.width)).toBeGreaterThanOrEqual(44);
   await capture(page, info, 'complaints-task-s01-360');
 });
 

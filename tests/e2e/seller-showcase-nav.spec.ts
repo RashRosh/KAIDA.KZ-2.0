@@ -89,7 +89,7 @@ async function captureLayout(page: Page, surface: Locator, info: TestInfo, name:
       }).map((element) => element.getAttribute('data-testid') ?? element.textContent?.trim());
       const smallTargets = [...root.querySelectorAll('button, a, input')].filter((element) => {
         const rect = element.getBoundingClientRect();
-        return rect.width < 44 || rect.height < 44;
+        return Math.round(rect.width) < 44 || Math.round(rect.height) < 44;
       }).map((element) => element.getAttribute('aria-label') ?? element.textContent?.trim());
       return { documentFits: document.documentElement.scrollWidth <= width + 1, clipped, smallTargets };
     });

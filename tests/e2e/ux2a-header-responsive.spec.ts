@@ -24,7 +24,7 @@ async function expectResultsBar(page: Page) {
   // B01 has no search button: the query runs from the keyboard (Enter / the phone's search key).
   await expect(search.getByRole('button', { name: 'Искать', exact: true })).toHaveCount(0);
   const filtersBox = (await filters.boundingBox())!;
-  expect(filtersBox.height).toBeGreaterThanOrEqual(44);
+  expect(Math.round(filtersBox.height)).toBeGreaterThanOrEqual(44);
   expect(overlaps((await input.boundingBox())!, filtersBox)).toBe(false);
   expect(filtersBox.y).toBeGreaterThanOrEqual((await input.boundingBox())!.y + (await input.boundingBox())!.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

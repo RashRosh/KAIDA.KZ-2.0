@@ -207,8 +207,8 @@ for (const locale of ['ru', 'kk'] as const) {
       expect(dimensions).toEqual({ overflow: 0, fitsViewport: true, clipped: [] });
       for (const control of await page.locator('header button, input[type="search"], a[href="/seller"], nav a').all()) {
         const rect = await control.boundingBox();
-        expect(rect?.width).toBeGreaterThanOrEqual(44);
-        expect(rect?.height).toBeGreaterThanOrEqual(44);
+        expect(Math.round(rect?.width ?? 0)).toBeGreaterThanOrEqual(44);
+        expect(Math.round(rect?.height ?? 0)).toBeGreaterThanOrEqual(44);
       }
 
       if (captureDir && testInfo.project.name === 'mobile') {

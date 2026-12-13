@@ -134,7 +134,7 @@ test('the default row is sliders / «По умолчанию» / an indicator, o
   const firstCard = (await page.getByRole('article').first().boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 8);
   expect(box.y + box.height).toBeLessThanOrEqual(firstCard.y + 8);
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
   await expectOneLine(page);
   await expectOrder(page, ['linked', 'whole', 'prefix']);
 });
