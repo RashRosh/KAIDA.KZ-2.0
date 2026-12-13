@@ -1,6 +1,6 @@
 # D-H1-SCALE — Единый размер заголовков первого уровня
 
-**Статус:** APPROVED — PO 2026-12-13 («h1 (26 -> 22 px) — согласен»). База `main` — `593d2f9`.
+**Статус:** CLOSED — PO 2026-12-13 (PR #318, `v0.0.136-design-h1-scale`; «h1 (26 -> 22 px) — согласен»). База `main` — `593d2f9`.
 
 Покупатель и продавец узнают заголовки основных разделов по одинаковой типографике. Это точечная ревизия размера шапок из [D-H1-ITALIC](../design-h1-italic/SLICE_CONTRACT.md), [D4](../design-favourites/SLICE_CONTRACT.md), [D5](../design-nearby/SLICE_CONTRACT.md), [D6](../design-search-home/SLICE_CONTRACT.md) и [E1](../design-seller-showcase/SLICE_CONTRACT.md). На проверенной базе заголовки покупателя имеют размер до 26 px, шапки продавца — 21 px, отдельный заголовок гостевого экрана — 26 px.
 
@@ -23,3 +23,11 @@
 - `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (включая трекинг и радиусы), `pnpm build`.
 - E2E на production build в mobile и desktop. Проверяются вычисленные стили шапок, прямое начертание товаров и цен, ширина документа и границы заголовков по обеим осям после загрузки шрифта. Регрессия охватывает поиск, «Рядом», сохранённое, витрину и First Entry, а также «Ещё» и справку на RU и KK.
 - Визуальная приёмка PO по русским снимкам 2× при 360 px и при 320 px с текстом 200%. Сравнить шапки основных разделов, проверить иерархию со справкой и переносы при увеличении текста.
+
+## Закрытие
+
+- **PR:** #318 (`slice/design-h1-scale`, финальный head `02a8eddd6d1d04f0e6f8d58e7f41042620f61e3d`), слит в `main` коммитом `5f3a1ceb029374358e16c15f26afe03ec132e61a`.
+- **Branch CI (`02a8eddd`):** 4/4 PASS (`KAIDA verify` PR `49106790296` и push `49106787278`, `CodeQL` `49106790182`, `Dependency review` `49106790190`).
+- **Merged-main CI (`5f3a1ce`):** `KAIDA verify` `49108313717` PASS; `CodeQL` `49108313677` PASS.
+- **Приёмка и контроль:** визуальная приёмка PO по 2×-скриншотам (`360 px` и `320 px + 200%`, «принято, в PR»); независимый **KAIDA Controller** `PASS WITH NOTE — APPROVED FOR MERGE` на `02a8eddd` (`src/app/seller/kaida.css` не изменялся, 0 миграций).
+- **Чекпоинт-тег:** `v0.0.136-design-h1-scale` на `5f3a1ceb029374358e16c15f26afe03ec132e61a`.
