@@ -4,6 +4,7 @@ import { testDatabaseUrl } from './tests/integration/database';
 import { returningVisitorState } from './tests/e2e/browser-state';
 import { REAL_PARSER_E2E_PHONES, REPLAY_STUB_PORT } from './tests/e2e/real-parser-e2e';
 import { VOICE_E2E_PHONES } from './tests/e2e/voice-input-e2e';
+import { PHOTO_E2E_PHONES } from './tests/e2e/photo-input-e2e';
 
 const identityTestSecret = '1111111111111111111111111111111111111111111111111111111111111111';
 // seller-ai-text-real-parser: test-only key of the loopback replay stub (never used outside E2E).
@@ -54,6 +55,11 @@ export default defineConfig({
         SELLER_VOICE_INPUT_ALLOWLIST: VOICE_E2E_PHONES.join(','),
         SELLER_VOICE_FAKE_DELAY_MS: '700',
         SELLER_VOICE_STT_CONCURRENCY: '4',
+        // seller-photo-input: the same for photos — deterministic `fake` recognition only for the photo test phones.
+        SELLER_PHOTO_INPUT: 'fake',
+        SELLER_PHOTO_INPUT_ALLOWLIST: PHOTO_E2E_PHONES.join(','),
+        SELLER_PHOTO_FAKE_DELAY_MS: '700',
+        SELLER_PHOTO_OCR_CONCURRENCY: '4',
       }),
       DATABASE_URL: testDatabaseUrl(),
       NEARBY_RADIUS_METERS: String(NEARBY_RADIUS_METERS_DEFAULT),

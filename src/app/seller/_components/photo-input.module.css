@@ -1,0 +1,273 @@
+/* seller-photo-input (S19, P2-10): «Сфотографировать прайс» in Light Atmospheric Glass (DESIGN_BASELINE AG-1–AG-4). */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  backdrop-filter: blur(var(--glass-card-blur));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  text-align: center;
+  min-width: 0;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-sheet, 16px);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.stageStatus {
+  margin: 0;
+  color: var(--ink);
+  font: 500 .9375rem/calc(1.1em + 5.5px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+.languageNote {
+  margin: 0;
+  color: var(--ink2);
+  font: 400 .8125rem/calc(1.2em + 2.4px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+.privacy {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  align-self: stretch;
+  margin: 0;
+  color: var(--ink2);
+  font: 400 .8125rem/calc(1.2em + 2.4px) var(--sans);
+  letter-spacing: var(--track-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.privacy > svg { flex: none; margin-top: 1px; }
+
+.pick:global(.btn) {
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.previews {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--sunken);
+}
+
+.preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A 44 px target in the corner; only the small chip inside it is drawn, so the photo stays visible. */
+.remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.removeChip {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-control, 8px);
+  background: rgba(253, 251, 255, .92);
+  box-shadow: 0 1px 4px rgba(31, 16, 38, .14);
+}
+
+.remove:focus-visible {
+  outline: none;
+}
+
+.remove:focus-visible .removeChip {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.counter {
+  margin: 0;
+  color: var(--ink2);
+  font: 500 .875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing: var(--track-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.loader {
+  max-width: 100%;
+  transform: scale(.75);
+  margin: -18px 0;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.actions :global(.btn) {
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.actions :global(.btn.lg) { min-height: 52px; }
+
+.error {
+  display: grid;
+  gap: 8px;
+  border-radius: var(--radius-card, 12px);
+}
+
+.error p { overflow-wrap: anywhere; }
+
+.leaveActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.leaveActions :global(.btn) {
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+}
+
+/* Review strip on «Черновики из текста» when the list came from photos. */
+.photoSource {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-card-shine);
+  backdrop-filter: blur(var(--glass-card-blur));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  min-width: 0;
+}
+
+.photoSourceTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--primary-text);
+  font: 500 .875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing: var(--track-body);
+}
+
+.photoSourceTitle > svg { flex: none; }
+
+.photoReminder {
+  margin: 0;
+  color: var(--ink);
+  font: 400 .875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+.view:global(.btn) {
+  align-self: flex-start;
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* The viewer sheet: the photos scroll inside it, the close button stays reachable. */
+.viewerNote {
+  margin: 0;
+  color: var(--ink2);
+  font: 400 .8125rem/calc(1.2em + 2.4px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+.viewerList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(64dvh, 560px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.viewerList:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.viewerList img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--sunken);
+}
+
+.viewerClose:global(.btn) {
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .stage,
+  .photoSource {
+    background: var(--glass-card-fallback);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

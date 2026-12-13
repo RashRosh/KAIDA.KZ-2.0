@@ -10,9 +10,10 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Current task:** закрыты `D-H1-SCALE` (`v0.0.136`) и первая часть Шага 2 — голосовой ввод продавца `S18` (`v0.0.137`).
-- **Next action:** согласовать с PO Slice Contract по второй части Шага 2 — **фото прайса / ценников → черновики (`S19`, `P2-10`)**. После `S19` → Шаг 3 (техподготовка к пилоту `O-PERF-SEARCH-GEO` → `O-PERF-PHOTOS` → `O-PERF-I18N` → `O-CONCURRENCY-AUDIT`) → Шаг 4 (launch-ворота).
-- **No implementation starts** without direct PO instruction and an approved contract.
+- **Current task:** Шаг 2, часть 2 — фото-ввод продавца (`S19`, `P2-10`), [Slice Contract](../slices/seller-photo-input/SLICE_CONTRACT.md) APPROVED PO 2026-12-13 («все А», `D-1..D-3 = A`); ветка `slice/seller-photo-input` от `85d19e8`, локальный коммит, без push/PR.
+- **Last completed:** реализация по контракту; локально зелёные lint, typecheck, unit, integration, build и E2E (`seller-photo-input` + регресс §9 контракта); 5 снимков 2× для PO.
+- **Next action:** координатор показывает снимки PO; после согласия — push, PR, branch CI, ручная приёмка PO и KAIDA Controller. Seams — §9 контракта.
+- **No further implementation** beyond the approved photo contract without a direct PO instruction.
 
 ## Closed evidence
 
@@ -24,7 +25,7 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Unclosed risks and constraints
 
-- Production text parser (`SELLER_TEXT_INPUT`) and voice input (`SELLER_VOICE_INPUT`) remain `off`; buyer rating display remains gated behind `BUYER_REPORTS_LOCAL_TESTING=1` until launch gates (KZ server/LLM, real OTP, anti-abuse, retention).
+- Production text parser (`SELLER_TEXT_INPUT`), voice input (`SELLER_VOICE_INPUT`) and photo input (`SELLER_PHOTO_INPUT`) remain `off`; buyer rating display remains gated behind `BUYER_REPORTS_LOCAL_TESTING=1` until launch gates (KZ server/LLM, real OTP, anti-abuse, retention).
 - `B-SUPPORT-TG` remains paused until PO provides a real Telegram `@username`.
 - Cloud DB/E2E requires Docker and deterministic setup: `docker compose up -d --wait`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:test:prepare`; E2E runs on production build (`pnpm build`, then `pnpm test:e2e`).
 - Never commit `tmp/`, `scripts/`, `.vscode/`, the personal PO review file or model identifiers.

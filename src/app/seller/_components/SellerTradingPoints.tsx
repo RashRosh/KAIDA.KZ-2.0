@@ -55,12 +55,13 @@ type Props = {
   onLocationCreated?: (location: LocationView) => void;
   textInputEnabled?: boolean;
   voiceInputEnabled?: boolean;
+  photoInputEnabled?: boolean;
   // seller-card-point-link: the editor of one existing point opens at once (from a card) and hands back to the caller.
   editLocationId?: string;
   onClose?: (result: 'saved' | 'cancelled') => void;
 };
 
-export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = false, onLocationCreated, textInputEnabled = false, voiceInputEnabled = false, editLocationId, onClose }: Props) {
+export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = false, onLocationCreated, textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, editLocationId, onClose }: Props) {
   const { t } = useI18n();
   const router = useRouter();
   // The point products are about to be added to, and whether it was created just now.
@@ -68,7 +69,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
   // manual entry or a text list opens as a sheet only when asked for.
   const [createdPoint, setCreatedPoint] = useState<LocationView | null>(null);
   const [addTarget, setAddTarget] = useState<LocationView | null>(null);
-  const inputMethods = availableSellerInputMethods(textInputEnabled, { voiceInputEnabled });
+  const inputMethods = availableSellerInputMethods(textInputEnabled, { voiceInputEnabled, photoInputEnabled });
   const canChooseMethod = inputMethods.length > 1;
   const ids = useId();
   const locations = seller?.locations ?? [];
@@ -471,6 +472,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
         setAddTarget(null);
         if (method === 'manual') openManualInput(addTarget.id);
         else if (method === 'voice') router.push(`/seller/voice-input?point=${addTarget.id}&back=${encodeURIComponent('/seller/points')}`);
+        else if (method === 'photo') router.push(`/seller/photo-input?point=${addTarget.id}&back=${encodeURIComponent('/seller/points')}`);
         else router.push(`/seller/text-input?point=${addTarget.id}`);
       }}
       onClose={() => setAddTarget(null)}
@@ -726,7 +728,7 @@ export function AddProductsSheet({ location, methods, onSelect, onClose }: {
             <p className={frame.sourceHint}>{location.addressText}</p>
           </div>
         </div>
-        <InputMethodCards methods={methods} onSelect={onSelect} testIds={{ manual: 'add-products-manual', text: 'add-products-text', voice: 'add-products-voice' }} />
+        <InputMethodCards methods={methods} onSelect={onSelect} testIds={{ manual: 'add-products-manual', text: 'add-products-text', voice: 'add-products-voice', photo: 'add-products-photo' }} />
         <button type="button" className="btn btn-g w" onClick={onClose}>{t('points.addLater')}</button>
       </div>
     </Sheet>
@@ -749,7 +751,7 @@ export function InputMethodCards({ methods, onSelect, testIds }: {
         onSelect(method);
       }}>
       <span className={frame.sourceIcon} aria-hidden="true">
-        <SellerIcon name={method === 'price-list' ? 'layers' : method === 'manual' ? 'pencil' : method === 'voice' ? 'mic' : 'list'} size={20} />
+        <SellerIcon name={method === 'price-list' ? 'layers' : method === 'manual' ? 'pencil' : method === 'voice' ? 'mic' : method === 'photo' ? 'camera' : 'list'} size={20} />
       </span>
       <span className={frame.sourceBody}>
         <span className={frame.sourceTitle}>{t(method === 'price-list' ? 'source.priceList' : `source.${method}`)}</span>
