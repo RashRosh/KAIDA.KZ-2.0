@@ -29,7 +29,7 @@
 .stageStatus {
   margin: 0;
   color: var(--ink);
-  font: 500 .9375rem/calc(1.1em + 5.5px) var(--sans);
+  font: 500 .9375rem/calc(1.2em + 4px) var(--sans);
   letter-spacing: var(--track-body);
   overflow-wrap: anywhere;
 }
@@ -49,7 +49,7 @@
   align-self: stretch;
   margin: 0;
   color: var(--ink2);
-  font: 400 .8125rem/calc(1.2em + 2.4px) var(--sans);
+  font: 400 .8125rem/calc(1.35em + 0.45px) var(--sans);
   letter-spacing: var(--track-body);
   text-align: left;
   overflow-wrap: anywhere;
@@ -209,7 +209,7 @@
 .photoReminder {
   margin: 0;
   color: var(--ink);
-  font: 400 .875rem/calc(1.2em + 3.2px) var(--sans);
+  font: 400 .875rem/calc(1.35em + 1.1px) var(--sans);
   letter-spacing: var(--track-body);
   overflow-wrap: anywhere;
 }
@@ -226,7 +226,7 @@
 .viewerNote {
   margin: 0;
   color: var(--ink2);
-  font: 400 .8125rem/calc(1.2em + 2.4px) var(--sans);
+  font: 400 .8125rem/calc(1.35em + 0.45px) var(--sans);
   letter-spacing: var(--track-body);
   overflow-wrap: anywhere;
 }
@@ -266,7 +266,8 @@
 @media (prefers-reduced-transparency: reduce) {
   .stage,
   .photoSource {
-    background: var(--glass-card-fallback);
+    /* An opaque surface whatever the glass tokens are set to. */
+    background: var(--surface, #ffffff);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }

@@ -315,8 +315,15 @@ test.describe('seller photo input', () => {
   test('a failed drafting step keeps the text: retry or open it as a text list', async ({ page }, info) => {
     test.setTimeout(60_000);
     await withSeller(page, photoPhone(info.project.name, 4), async (pointId) => {
+      let extractions = 0;
+      const drafts: Array<{ text: string; requestId: string; locationId: string }> = [];
+      await page.route('**/api/seller/photo-input/extractions', async (route) => {
+        extractions += 1;
+        await route.continue();
+      });
       await page.route('**/api/seller/text-input', async (route) => {
         if (route.request().method() !== 'POST') return route.continue();
+        drafts.push(route.request().postDataJSON() as { text: string; requestId: string; locationId: string });
         await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'TEXT_INPUT_FAILED', message: 'x' } }) });
       });
       await page.goto(`/seller/photo-input?point=${pointId}`);
@@ -331,6 +338,16 @@ test.describe('seller photo input', () => {
       await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(1);
       await expect(page.getByTestId('photo-error')).toHaveAttribute('data-failure', 'parseFailed');
       await expect(page.getByTestId('photo-retry-parse')).toBeEnabled();
+      expect({ extractions, drafts: drafts.length }).toEqual({ extractions: 1, drafts: 1 });
+      expect(drafts[0]).toMatchObject({ text: PHOTO_FAKE_TRANSCRIPT, locationId: pointId });
+
+      // «Повторить разбор» drafts the same text again under the same request id, without recognising the photos again.
+      await page.getByTestId('photo-retry-parse').click();
+      await expect.poll(() => drafts.length).toBe(2);
+      await expect(page.getByTestId('photo-error')).toHaveAttribute('data-failure', 'parseFailed');
+      expect(drafts[1]).toEqual(drafts[0]);
+      expect(extractions).toBe(1);
+
       await page.getByTestId('photo-open-as-text').click();
       await expect(page).toHaveURL(new RegExp(`/seller/text-input\\?point=${pointId}$`));
       await expect(page.getByLabel('Список товаров')).toHaveValue(PHOTO_FAKE_TRANSCRIPT);
