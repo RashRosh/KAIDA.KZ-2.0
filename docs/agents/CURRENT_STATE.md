@@ -1,22 +1,22 @@
-# Current state — post D-H1-SCALE & S18 Voice Input closure (`v0.0.136`–`v0.0.137`, 2026-12-13)
+# Current state — post S19 Photo Input closure (`v0.0.138`, 2026-12-13)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest checkpoint tag:** `v0.0.137-seller-voice-input` at merge `c1f8d29` (PR #320, `S18` Seller Voice Input); previous `v0.0.136-design-h1-scale` at merge `5f3a1ce` (PR #318, `D-H1-SCALE`).
-- **Current main:** `c1f8d298fdac94eba80449e6d4cb6419e403a879`.
-- **Merged-main CI:** `KAIDA verify` `49113417584` PASS; `CodeQL` `49113417462` PASS.
+- **Latest checkpoint tag:** `v0.0.138-seller-photo-input` at merge `b4953f4` (PR #322, `S19` Seller Photo Input); previous `v0.0.137-seller-voice-input` at merge `c1f8d29` (PR #320, `S18` Seller Voice Input).
+- **Current main:** `18a87dd` (includes PR #324 test-only subpixel 44 px E2E rounding fix after `b4953f4`).
+- **Merged-main CI on `v0.0.138` (`b4953f4`):** `KAIDA verify` `49160598629` PASS; `CodeQL` `49160598668` PASS.
 
 ## Current task & next action
 
-- **Current task:** Шаг 2, часть 2 — фото-ввод продавца (`S19`, `P2-10`), [Slice Contract](../slices/seller-photo-input/SLICE_CONTRACT.md) APPROVED PO 2026-12-13 («все А», `D-1..D-3 = A`); ветка `slice/seller-photo-input` от `85d19e8`, локальный коммит, без push/PR.
-- **Last completed:** реализация по контракту; локально зелёные lint, typecheck, unit, integration, build и E2E (`seller-photo-input` + регресс §9 контракта); 5 снимков 2× для PO.
-- **Next action:** координатор показывает снимки PO; после согласия — push, PR, branch CI, ручная приёмка PO и KAIDA Controller. Seams — §9 контракта.
-- **No further implementation** beyond the approved photo contract without a direct PO instruction.
+- **Current task:** None active. Step 1 (`v0.0.133`–`v0.0.135`), `D-H1-SCALE` (`v0.0.136`) and Step 2 Seller AI Input (`S18` Voice `v0.0.137` + `S19` Photo `v0.0.138`) are CLOSED.
+- **Next action:** согласовать с PO Slice Contract для **Шага 3.1: `O-PERF-SEARCH-GEO`** (индексированный Поиск и гео-ограниченное «Рядом» в PostgreSQL 18 без изменения UX и семантики выдачи), затем `O-PERF-PHOTOS` → `O-PERF-I18N` → `O-CONCURRENCY-AUDIT`.
+- **No implementation authorized** until PO approves the next Slice Contract.
 
 ## Closed evidence
 
+- `S19` Seller Photo Input (`P2-10`) PR #322 / `b4953f4` / `v0.0.138-seller-photo-input` (`KAIDA verify` `49160598629`, `CodeQL` `49160598668`).
 - `S18` Seller Voice Input (`P2-09`) PR #320 / `c1f8d29` / `v0.0.137-seller-voice-input` (`KAIDA verify` `49113417584`, `CodeQL` `49113417462`).
 - `D-H1-SCALE` PR #318 / `5f3a1ce` / `v0.0.136-design-h1-scale` (`KAIDA verify` `49108313717`, `CodeQL` `49108313677`).
 - Step 1 pre-pilot product slices: `B-FREETITLE-ALERT` + mini `C-OPS` PR #316 / `2bb0e41` / `v0.0.135`, `S-REMOVAL-NOTIFY` PR #315 / `80c86a3` / `v0.0.134`, `B-CATNAME-LOCALE` PR #314 / `f4ffbcac` / `v0.0.133` (docs closed in PR #317).
