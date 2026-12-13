@@ -19,15 +19,19 @@ const test = base.extend<{ listing: {
     const fixture = buyerRatingFixture(pool);
     try {
       await fixture.create(new Date());
+      const linked = (await pool.query<{ id: string; name: string }>(
+        'SELECT id, name FROM products ORDER BY name LIMIT 1',
+      )).rows[0]!;
       await pool.query(
-        'UPDATE offers SET product_id = (SELECT id FROM products ORDER BY name LIMIT 1) WHERE id = $1',
-        [fixture.offerId],
+        'UPDATE offers SET product_id = $1 WHERE id = $2',
+        [linked.id, fixture.offerId],
       );
       await provide({
         offer: `/offers/${fixture.offerId}`,
         point: `/points/${fixture.pointId}`,
         seller: `/sellers/${fixture.sellerId}`,
-        title: fixture.title,
+        // B-CATNAME-LOCALE: a catalog-linked offer displays its localized catalog name to buyers.
+        title: linked.name,
         deactivate: async () => {
           await pool.query("UPDATE offers SET status = 'inactive' WHERE id = $1", [fixture.offerId]);
         },

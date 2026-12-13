@@ -8,6 +8,8 @@ import { calculateOfferCutoff, systemClock, type Clock } from '../../offers/life
 import { readOfferValidityPeriodHours } from '../../offers/config/offer-lifecycle.config';
 import { findPhotoAccess } from '../../media/infrastructure/photos.repository';
 import { findOfferPhotoIds } from '../../offers/infrastructure/offers.repository';
+import { findCatalogProductNamesByIds } from '../../catalog/infrastructure/products.repository';
+import { resolveBuyerOfferTitle } from '../../catalog/projection/localized-product-name';
 import { FavouriteUnavailable, type Favourite } from '../contracts/favourites.contract';
 import type { Locale } from '../../../i18n/config';
 
@@ -46,22 +48,34 @@ export async function listFavourites(userId: string, deps: Dependencies = {}): P
     const refs = await tx.select().from(saved).where(eq(saved.userId, userId)).orderBy(desc(saved.savedAt), desc(saved.id));
     await lockTargets(tx, refs.map(r => r.offerId));
     const now = (deps.clock ?? systemClock)(), cutoff = calculateOfferCutoff(now, readOfferValidityPeriodHours());
+    const locale = deps.locale ?? 'ru';
     const db = tx as unknown as Database;
     const rows: Favourite[] = [];
     for (const ref of refs) {
       // Read after card/Offer/point locks; exclusion takes precedence and a changed point never retargets.
-      const metadata = await tx.execute<{ title: string; status: string; last_confirmed_at: Date; seller_name: string; point_name: string }>(sql`
-        select o.title,o.status,o.last_confirmed_at,s.display_name as seller_name,l.name as point_name
+      const metadata = await tx.execute<{ title: string; product_id: string | null; status: string; last_confirmed_at: Date; seller_name: string; point_name: string }>(sql`
+        select o.title,o.product_id,o.status,o.last_confirmed_at,s.display_name as seller_name,l.name as point_name
         from offers o join sellers s on s.id=o.seller_id join locations l on l.id=o.location_id and l.seller_id=o.seller_id
         where o.id=${ref.offerId} and o.location_id=${ref.locationId}
         and not exists(select 1 from offer_card_removals r where r.card_id=o.card_id and r.restored_at is null and r.cleared_at is null)`);
       const current = metadata.rows[0];
       if (!current) continue;
       const reference = { id: ref.id, offerId: ref.offerId, locationId: ref.locationId, savedAt: ref.savedAt.toISOString() };
-      const offer = await getBuyerOffer(ref.offerId, { database: db, clock: () => now, locale: deps.locale, includeRating: false });
+      const offer = await getBuyerOffer(ref.offerId, { database: db, clock: () => now, locale, includeRating: false });
       if (offer) { rows.push({ ...reference, state: 'available', offer }); continue; }
       if (current.status !== 'inactive' && !(current.status === 'active' && new Date(current.last_confirmed_at) <= cutoff)) continue;
-      const row: Favourite = { ...reference, state: 'unavailable', title: current.title, sellerName: current.seller_name, pointName: current.point_name };
+      const catalogNames = current.product_id === null
+        ? null
+        : (await findCatalogProductNamesByIds(db, [current.product_id])).get(current.product_id) ?? null;
+      const resolvedTitle = resolveBuyerOfferTitle({ title: current.title, productId: current.product_id, catalogNames }, locale);
+      const row: Favourite = {
+        ...reference,
+        state: 'unavailable',
+        title: resolvedTitle.name,
+        ...(resolvedTitle.nameLocale ? { titleLocale: resolvedTitle.nameLocale } : {}),
+        sellerName: current.seller_name,
+        pointName: current.point_name,
+      };
       if (current.status === 'active') {
         const cover = (await findOfferPhotoIds(db, ref.offerId))[0];
         if (cover && (await findPhotoAccess(db, cover))?.publicViaActiveOffer) row.coverPhotoId = cover;

@@ -6,6 +6,7 @@ export const interestSchema = z.object({
   product: z.object({
     id: interestProductIdSchema,
     name: z.string(),
+    nameLocale: z.enum(['ru', 'kk']).optional(),
   }),
 });
 
