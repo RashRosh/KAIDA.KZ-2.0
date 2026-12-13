@@ -1,6 +1,6 @@
 # Seller removal notify (`S-REMOVAL-NOTIFY`, Срез 2А) — Slice Contract
 
-**Статус:** APPROVED — Product Owner, 2026-12-13 (объём, тексты и поведение баннера и push заданы решением PO).
+**Статус:** CLOSED — Product Owner, 2026-12-13 (PR #315, `v0.0.134-seller-removal-notify`; объём, тексты и поведение баннера и push заданы решением PO).
 
 **База:** `main` на `0e7854e`. Визуальный стандарт — `docs/product/DESIGN_BASELINE.md`; обязательные UI-правила —
 `PROJECT_RULES.md` §18.4; граница доставки — §18.5 (gate: mobile + RU; KK — структурная полнота ключей и отсутствие
@@ -108,3 +108,11 @@ seller presentation «Моя витрина» (задача, вкладка, ф�
 | Шаги и основание | [P2-12.3](../../product/CUSTOMER_JOURNEY_MAP.md#p2-12) «Исправляю, если карточка снята» и [X-03.3](../../product/CUSTOMER_JOURNEY_MAP.md#x-03) «П2 исправляет». На `0e7854e` продавец видит причину только в строке карточки и на экране снятой карточки (`operator-post-check`, E2E `operator-post-check.spec.ts`); сигнала вверху витрины и уведомления нет. Slice добавляет задачу, фильтр и push. |
 | Мнение автора | **Согласен.** Путь P2-12.3 не меняется (причина → правка → явное подтверждение), slice сокращает путь до него. X-03.3 оставляет «продвинутые оповещения» на решение PO — это решение принято 2026-12-13 в объёме этого контракта (best-effort browser push без inbox). |
 | Решение при расхождении | Расхождения нет; решение PO 2026-12-13. |
+
+## 11. Закрытие
+
+- **PR:** #315 (`slice/seller-removal-notify`, финальный head `7220a954d1c4986434bc38b98319c5374084e362`), слит в `main` коммитом `80c86a3edd1b803a45c6c8c0f8db6d4a6272de29`.
+- **Branch CI на финальном head (`7220a95`):** 5/5 PASS (`KAIDA verify` PR `49081793127` и push `49081789143`, `CodeQL` `49081793046`, `Dependency review` `49081793179`).
+- **Merged-main CI (`80c86a3`):** `KAIDA verify` `49083349646` PASS; `CodeQL` `49083349681` PASS.
+- **Приёмка и контроль:** визуальная приёмка PO по 4 2×-скриншотам (`360 px` 1 снятая / ≥2 снятых с фильтром / KK и `320 px + 200%`, «2А и 2Б принято, в PR»); независимый **KAIDA Controller** `PASS WITH NOTE — APPROVED FOR MERGE` на `7220a95` (`src/app/seller/kaida.css` не изменялся, 0 миграций).
+- **Чекпоинт-тег:** `v0.0.134-seller-removal-notify` на `80c86a3edd1b803a45c6c8c0f8db6d4a6272de29`.
