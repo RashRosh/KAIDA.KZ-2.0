@@ -13,7 +13,8 @@ import { readSellerVoiceInputMode, readVoiceSttConfig, type VoiceSttConfig } fro
 
 // seller-voice-input §4.5–§4.6. Audio and text are held only for the time of this call: nothing is stored or logged.
 
-const sttResponseSchema = z.object({ text: z.string().max(20_000) });
+// Contract §3.6: exactly `{ text }`; any other field means a different service answered.
+const sttResponseSchema = z.object({ text: z.string().max(20_000) }).strict();
 
 // One process-wide counter of recognitions in flight; a full house is refused at once (429), never queued.
 let active = 0;
@@ -44,11 +45,17 @@ async function realTranscript(wav: Uint8Array, config: VoiceSttConfig): Promise<
       body: new Blob([new Uint8Array(wav)], { type: 'audio/wav' }),
       signal: AbortSignal.timeout(config.timeoutMs),
       cache: 'no-store',
+      // The WAV and the key go only to the configured service: a redirect is a failure, never followed.
+      redirect: 'error',
     });
   } catch (error) {
     const name = error instanceof Error ? error.name : '';
     if (name === 'TimeoutError' || name === 'AbortError') throw new VoiceInputError('VOICE_INPUT_TIMEOUT');
     console.error('Seller voice STT request failed');
+    throw new VoiceInputError('VOICE_INPUT_FAILED');
+  }
+  if (response.redirected || (response.status >= 300 && response.status < 400)) {
+    console.error('Seller voice STT answered with a redirect');
     throw new VoiceInputError('VOICE_INPUT_FAILED');
   }
   if (response.status === 429) throw new VoiceInputError('VOICE_INPUT_BUSY');

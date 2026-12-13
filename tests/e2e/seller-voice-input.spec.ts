@@ -16,16 +16,35 @@ const screenshotDir = process.env.VOICE_INPUT_SCREENSHOT_DIR;
 test.use({ deviceScaleFactor: 2, launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } });
 test.skip(({ baseURL }) => !baseURL?.includes('3100'), 'voice input E2E runs on the default server with SELLER_VOICE_INPUT=fake');
 
-// A microphone made of an oscillator: `tone` speaks, `silence` is quiet, `denied` refuses permission.
+// A microphone made of an oscillator: `tone` speaks, `silence` is quiet, `denied` refuses permission, `slow` grants
+// a speaking microphone only after 1.5 s. Every stream handed out is kept in `__micStreams` to check it is released.
+// `__slowErrorBody` makes the recognition answer 503 at once but deliver its JSON body 1.5 s later.
 async function installMicrophone(page: Page) {
   await page.addInitScript(() => {
-    const target = window as unknown as { __micMode: string };
+    const target = window as unknown as { __micMode: string; __micStreams: MediaStream[]; __slowErrorBody: boolean };
     target.__micMode = 'tone';
+    target.__micStreams = [];
+    target.__slowErrorBody = false;
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (!target.__slowErrorBody || !url.includes('/api/seller/voice-input/transcriptions')) return originalFetch(input, init);
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          setTimeout(() => {
+            controller.enqueue(new TextEncoder().encode(JSON.stringify({ error: { code: 'VOICE_INPUT_FAILED', message: 'x' } })));
+            controller.close();
+          }, 1_500);
+        },
+      });
+      return new Response(body, { status: 503, headers: { 'content-type': 'application/json' } });
+    };
     const devices = navigator.mediaDevices ?? {};
     Object.defineProperty(devices, 'getUserMedia', {
       configurable: true,
       value: async () => {
         if (target.__micMode === 'denied') throw new DOMException('Permission denied', 'NotAllowedError');
+        if (target.__micMode === 'slow') await new Promise((resolve) => setTimeout(resolve, 1_500));
         const context = new AudioContext();
         await context.resume();
         const oscillator = context.createOscillator();
@@ -35,6 +54,7 @@ async function installMicrophone(page: Page) {
         const destination = context.createMediaStreamDestination();
         oscillator.connect(gain).connect(destination);
         oscillator.start();
+        target.__micStreams.push(destination.stream);
         return destination.stream;
       },
     });
@@ -42,7 +62,7 @@ async function installMicrophone(page: Page) {
   });
 }
 
-async function setMicrophone(page: Page, mode: 'tone' | 'silence' | 'denied') {
+async function setMicrophone(page: Page, mode: 'tone' | 'silence' | 'denied' | 'slow') {
   await page.evaluate((value) => { (window as unknown as { __micMode: string }).__micMode = value; }, mode);
 }
 
@@ -258,6 +278,51 @@ test.describe('seller voice input', () => {
       await page.getByTestId('voice-open-as-text').click();
       await expect(page).toHaveURL(new RegExp(`/seller/text-input\\?point=${pointId}$`));
       await expect(page.getByLabel('Список товаров')).toHaveValue(TRANSCRIPT);
+    });
+  });
+
+  test('a microphone granted after cancel or exit is released at once and nothing comes back', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    const liveTracks = () => page.evaluate(() => (window as unknown as { __micStreams: MediaStream[] }).__micStreams
+      .flatMap((stream) => stream.getTracks()).filter((track) => track.readyState === 'live').length);
+    const handedOut = () => page.evaluate(() => (window as unknown as { __micStreams: MediaStream[] }).__micStreams.length);
+    await withSeller(page, voicePhone(info.project.name, 7), async (pointId) => {
+      await page.goto(`/seller/voice-input?point=${pointId}`);
+      await setMicrophone(page, 'slow');
+      await page.getByTestId('voice-start').click();
+      await expect(page.getByText('Ждём доступ к микрофону…')).toBeVisible();
+      await page.getByTestId('voice-cancel-request').click();
+      await expect(page.getByTestId('voice-start')).toHaveText('Начать запись');
+      await expect.poll(handedOut, { timeout: 5_000 }).toBe(1);
+      await expect.poll(liveTracks).toBe(0);
+      await expect(page.getByTestId('voice-recording')).toHaveCount(0);
+      await expect(page.getByTestId('voice-start')).toBeEnabled();
+
+      // Leaving the screen while the browser is still granting the microphone.
+      await page.getByTestId('voice-start').click();
+      await expect(page.getByText('Ждём доступ к микрофону…')).toBeVisible();
+      await page.getByRole('button', { name: 'Назад' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Удалить и выйти' }).click();
+      await expect(page).toHaveURL(/\/seller$/);
+      await expect.poll(handedOut, { timeout: 5_000 }).toBe(2);
+      await expect.poll(liveTracks).toBe(0);
+    });
+  });
+
+  test('a cancelled recognition stays cancelled when its late error body arrives', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await withSeller(page, voicePhone(info.project.name, 8), async (pointId) => {
+      await page.goto(`/seller/voice-input?point=${pointId}`);
+      await page.evaluate(() => { (window as unknown as { __slowErrorBody: boolean }).__slowErrorBody = true; });
+      await record(page);
+      await page.getByTestId('voice-stop').click();
+      await expect(page.getByTestId('voice-progress')).toHaveText('Распознаём запись…');
+      await page.getByRole('button', { name: 'Отмена' }).click();
+      const error = page.getByTestId('voice-error');
+      await expect(error).toHaveAttribute('data-failure', 'cancelled');
+      await page.waitForTimeout(2_500);
+      await expect(error).toHaveAttribute('data-failure', 'cancelled');
+      await expect(page.getByTestId('voice-retry')).toBeVisible();
     });
   });
 

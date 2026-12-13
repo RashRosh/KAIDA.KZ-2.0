@@ -256,6 +256,37 @@ describe('voice transcription (fake and real adapters)', () => {
     server?.closeAllConnections();
   });
 
+  it('`real` never follows a redirect: the WAV and the key stay with the configured service', async () => {
+    const key = 'r'.repeat(40);
+    let followed = 0;
+    const target = createServer((_request, response) => { followed += 1; response.end('{"text":"stolen"}'); });
+    await new Promise<void>((resolve) => target.listen(0, '127.0.0.1', resolve));
+    const targetUrl = `http://127.0.0.1:${(target.address() as AddressInfo).port}/elsewhere`;
+    try {
+      const url = await stt((_request, _body, response) => {
+        response.statusCode = 302;
+        response.setHeader('location', targetUrl);
+        response.end();
+      });
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const env = { SELLER_VOICE_INPUT: 'real', SELLER_VOICE_STT_URL: url, SELLER_VOICE_STT_API_KEY: key };
+      expect(await codeOfAsync(transcribeSellerVoice(handWav(), { env }))).toBe('VOICE_INPUT_FAILED');
+      expect(followed).toBe(0);
+      for (const call of errors.mock.calls) expect(call.join(' ')).not.toMatch(/RIFF|rrrr|stolen|elsewhere/);
+      errors.mockRestore();
+    } finally {
+      await new Promise((resolve) => target.close(resolve));
+    }
+  });
+
+  it('`real` accepts only exactly `{ text }` from the service', async () => {
+    const url = await stt((_request, _body, response) => response.end(JSON.stringify({ text: 'ok', extra: 1 })));
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const env = { SELLER_VOICE_INPUT: 'real', SELLER_VOICE_STT_URL: url };
+    expect(await codeOfAsync(transcribeSellerVoice(handWav(), { env }))).toBe('VOICE_INPUT_FAILED');
+    errors.mockRestore();
+  });
+
   it('refuses at once when every concurrency slot is taken and frees the slot afterwards', async () => {
     let release: (() => void) | null = null;
     const url = await stt((_request, _body, response) => {

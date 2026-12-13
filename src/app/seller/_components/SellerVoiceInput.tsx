@@ -114,7 +114,9 @@ export function SellerVoiceInputScreen() {
   }, [locale, requestedPoint]);
 
   // Leaving the screen drops the microphone and any request in flight; the recording stays only if drafts opened.
+  // A microphone still being granted is released when it arrives (see `start`): the attempt number moves on here.
   useEffect(() => () => {
+    attempt.current += 1;
     recorder.current?.discard();
     recorder.current = null;
     abort.current?.abort();
@@ -151,6 +153,7 @@ export function SellerVoiceInputScreen() {
       if (mine !== attempt.current) return;
       if (!response.ok) {
         const body = await response.json().catch(() => null) as { error?: { code?: string } } | null;
+        if (mine !== attempt.current) return;
         if (body?.error?.code === 'TEXT_INPUT_REQUEST_CONFLICT') requestId.current = null;
         setPhase({ kind: 'failed', failure: 'parseFailed' });
         return;
@@ -182,6 +185,7 @@ export function SellerVoiceInputScreen() {
       if (mine !== attempt.current) return;
       if (!response.ok) {
         const body = await response.json().catch(() => null) as { error?: { code?: string } } | null;
+        if (mine !== attempt.current) return;
         setPhase({ kind: 'failed', failure: transcriptionFailure(body?.error?.code) });
         return;
       }
@@ -220,7 +224,7 @@ export function SellerVoiceInputScreen() {
 
   async function start() {
     if (!target || isRecording) return;
-    attempt.current += 1;
+    const mine = ++attempt.current;
     abort.current?.abort();
     recording.current = null;
     setHasRecording(false);
@@ -231,10 +235,13 @@ export function SellerVoiceInputScreen() {
     setPhase({ kind: 'requesting' });
     try {
       const active = await startVoiceRecording(() => stop(false));
+      // Cancelled, left or replaced while the browser was granting the microphone: release it at once, change nothing.
+      if (mine !== attempt.current) { active.discard(); return; }
       recorder.current = active;
       startedAt.current = performance.now();
       setPhase({ kind: 'recording' });
     } catch (error) {
+      if (mine !== attempt.current) return;
       const kind = error instanceof RecorderError ? error.kind : 'unavailable';
       setPhase({ kind: 'failed', failure: kind === 'denied' ? 'micDenied' : kind === 'unsupported' ? 'unsupported' : 'micUnavailable' });
     }
@@ -249,6 +256,7 @@ export function SellerVoiceInputScreen() {
   }
 
   function cancelRecording() {
+    attempt.current += 1;
     discardRecording();
     setPhase({ kind: 'idle' });
   }
@@ -362,6 +370,8 @@ export function SellerVoiceInputScreen() {
               </button>
               <button type="button" className="btn btn-g w" onClick={cancelRecording}>{t('voice.cancel')}</button>
             </>
+          ) : phase.kind === 'requesting' ? (
+            <button type="button" className="btn btn-g w" onClick={cancelRecording} data-testid="voice-cancel-request">{t('voice.cancel')}</button>
           ) : processing ? (
             <button type="button" className="btn btn-g w" onClick={cancelProcessing}>{t('voice.cancel')}</button>
           ) : failure === 'parseFailed' ? (
@@ -383,7 +393,7 @@ export function SellerVoiceInputScreen() {
               <Link className="btn btn-g w" href={manualHref}>{t('source.manual')}</Link>
             </>
           ) : (
-            <button type="button" className="btn btn-p lg w" onClick={() => void start()} disabled={!target || noPoint || phase.kind === 'requesting'} data-testid="voice-start">
+            <button type="button" className="btn btn-p lg w" onClick={() => void start()} disabled={!target || noPoint} data-testid="voice-start">
               <SellerIcon name="mic" size={20} />
               {failure === 'tooShort' || failure === 'noSpeech' || failure === 'sttFailed' || failure === 'micUnavailable'
                 ? t(failure === 'micUnavailable' ? 'voice.retry' : 'voice.rerecord') : t('voice.start')}
