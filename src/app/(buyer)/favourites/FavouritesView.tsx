@@ -161,7 +161,7 @@ function UnavailableCard({ entry, remove, failed }: { entry: Extract<Favourite, 
         <Thumb key={entry.coverPhotoId ?? ''} photoId={entry.coverPhotoId} unavailable />
         <div className={styles.info}>
           <span className={styles.state} data-testid="unavailable-line"><SearchIcon name="blocked" /><span>{t('fav.unavailable')}</span></span>
-          <h3 className={styles.title} id={`saved-${entry.id}`}>{entry.title}</h3>
+          <h3 className={styles.title} id={`saved-${entry.id}`} lang={entry.titleLocale}>{entry.title}</h3>
           <p className={styles.caption} data-testid="unavailable-line">{entry.sellerName} · {entry.pointName}</p>
         </div>
       </div>
@@ -189,7 +189,7 @@ function TrackedProductCard({
   return (
     <article className={styles.productCard} data-testid={`saved-product-${item.product.id}`} aria-labelledby={`saved-product-${item.product.id}`}>
       <div className={styles.productHead}>
-        <h3 className={styles.title} id={`saved-product-${item.product.id}`}>{item.product.name}</h3>
+        <h3 className={styles.title} id={`saved-product-${item.product.id}`} lang={item.product.nameLocale}>{item.product.name}</h3>
       </div>
       {failed && <RemoveError text={t('saved.productRemoveError')} />}
       <div className={styles.productFooter}>

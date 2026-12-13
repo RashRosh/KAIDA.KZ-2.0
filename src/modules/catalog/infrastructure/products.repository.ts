@@ -1,5 +1,6 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
+import type { CatalogProductNames } from '../projection/localized-product-name';
 import { productAliases } from '../db/product-aliases.table';
 import { productLocalizedNames } from '../db/product-localized-names.table';
 import { products } from '../db/products.table';
@@ -45,6 +46,41 @@ export async function findProductCandidatesByNormalizedTerm(database: ProductRea
 export async function findCatalogProductById(database: ProductReadDb, id: string) {
   const rows = await database.select({ id: products.id, name: products.name }).from(products).where(eq(products.id, id)).limit(1);
   return rows[0] ?? null;
+}
+
+// B-CATNAME-LOCALE: batch-load catalog RU/KK display names for buyer-facing projections.
+export async function findCatalogProductNamesByIds(
+  database: ProductReadDb,
+  productIds: readonly string[],
+): Promise<Map<string, CatalogProductNames>> {
+  const uniqueIds = [...new Set(productIds)];
+  const byId = new Map<string, CatalogProductNames>();
+  if (uniqueIds.length === 0) return byId;
+
+  const baseRows = await database
+    .select({ id: products.id, name: products.name })
+    .from(products)
+    .where(inArray(products.id, uniqueIds));
+  for (const row of baseRows) {
+    byId.set(row.id, { ru: row.name, kk: null });
+  }
+  if (byId.size === 0) return byId;
+
+  const localizedRows = await database
+    .select({
+      productId: productLocalizedNames.productId,
+      locale: productLocalizedNames.locale,
+      name: productLocalizedNames.name,
+    })
+    .from(productLocalizedNames)
+    .where(inArray(productLocalizedNames.productId, [...byId.keys()]));
+  for (const row of localizedRows) {
+    const entry = byId.get(row.productId);
+    if (!entry) continue;
+    if (row.locale === 'ru') entry.ru = row.name;
+    else if (row.locale === 'kk') entry.kk = row.name;
+  }
+  return byId;
 }
 
 // S15B-1: every catalog name, localized name and alias that contains all query words as substrings, with the product's
