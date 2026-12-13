@@ -1,6 +1,6 @@
 # B-CATNAME-LOCALE — Название товара из каталога на языке покупателя
 
-- **Статус:** `APPROVED` (PO 2026-12-13: `D-1 = A`, `П-1 = Вариант А` — сохранять уточнение продавца на его языке, на другом языке показывать каталожное название; на будущее в `O-TRANSL` зафиксировано распространение серверного автоперевода и на свободные названия вне каталога)
+- **Статус:** `CLOSED` (PO 2026-12-13: `D-1 = A`, `П-1 = Вариант А` — сохранять уточнение продавца на его языке, на другом языке показывать каталожное название; на будущее в `O-TRANSL` зафиксировано распространение серверного автоперевода и на свободные названия вне каталога; PR #314, `v0.0.133-buyer-catalog-name-locale`)
 - **База:** `main` `0e7854e` (`v0.0.132-design-h1-italic`)
 - **Источники:** [FEATURE_MAP.md](../../product/FEATURE_MAP.md#seller-ai-first-model-product-owner-decisions-2026-09-2425) (п. 10, решение PO 2026-09-29), [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md) (`B-CATNAME-LOCALE`), [catalog-localization](../catalog-localization/SLICE_CONTRACT.md), [seller-showcase-editor](../seller-showcase-editor/SLICE_CONTRACT.md), [pre-publication-buyer-preview](../pre-publication-buyer-preview/SLICE_CONTRACT.md), [CUSTOMER_JOURNEY_MAP.md](../../product/CUSTOMER_JOURNEY_MAP.md).
 - **Граница доставки:** mobile + RU/KK проекция каталожных названий (0 миграций БД, без машинного перевода на лету).
@@ -81,3 +81,13 @@
   2. **Integration seam (`searchOffers`, `getBuyerOffer`, `getBuyerPointStorefront`, `findNearbyOffers`, `listFavourites`, `listBuyerInterests`, `buildCardPreview`):** реальная тестовая PostgreSQL 18 БД — проверка всех 7 read-моделей в `ru` и `kk`, инварианта `classifyMatchLevel` независимо от `locale`, и недоступного избранного.
   3. **E2E seam (`tests/e2e/localization.spec.ts`, `seller-showcase-editor.spec.ts`, `saved-list-and-tracking-consent.spec.ts`):** переключение RU ↔ ҚАЗ в браузере на Поиске, B08, «Рядом», витрине точки и «Сохранённом», проверка отсутствия видимых языковых бейджей и `0 px` переполнения на `360 px` и `320 px + 200%`.
 - **Финальный gate:** `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test:integration`, `pnpm build`, E2E (`mobile + desktop`), 2× скриншоты RU и ҚАЗ на визуальную приёмку PO, независимый **KAIDA Controller**, зелёный branch CI, merge и чекпоинт-тег.
+
+---
+
+## 5. Закрытие
+
+- **PR:** #314 (`slice/buyer-catalog-name-locale`, финальный head `811e45457556d07b0a6bdeda3e6e69a5e3e2b494`), слит в `main` коммитом `f4ffbcacd629b449d493598300b107a176a37a03`.
+- **Branch CI на финальном head (`811e454`):** 5/5 PASS (`KAIDA verify` PR `49077177436` и push `49077172954`, `CodeQL` `49077177440` / `150964204091`, `Dependency review` `49077177434`).
+- **Merged-main CI (`f4ffbcac`):** `KAIDA verify` `49078484740` PASS; `CodeQL` `49078484779` PASS.
+- **Приёмка и контроль:** визуальная приёмка PO по 6 2×-скриншотам (`360 px` RU/KK и `320 px + 200%` KK, `0 px` переполнения, «принято в PR»); независимый **KAIDA Controller** `PASS WITH NOTE — APPROVED FOR MERGE` на `811e454` (`src/app/seller/kaida.css` не изменялся, 0 миграций).
+- **Чекпоинт-тег:** `v0.0.133-buyer-catalog-name-locale` на `f4ffbcacd629b449d493598300b107a176a37a03`.
