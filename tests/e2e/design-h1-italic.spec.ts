@@ -89,20 +89,23 @@ test('buyer H1 screen headers use bold/semibold italic while product titles and 
 });
 
 async function expectHeadingFits(heading: Locator) {
-  const widths = await heading.evaluate((el) => {
+  const geometry = await heading.evaluate(async (el) => {
+    await document.fonts.ready;
     const { left, right } = el.getBoundingClientRect();
     return {
       overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
-      heading: el.scrollWidth - el.clientWidth,
+      horizontal: el.scrollWidth - el.clientWidth,
+      vertical: el.scrollHeight - el.clientHeight,
       left,
       right,
       viewport: window.innerWidth,
     };
   });
-  expect(widths.overflow).toBe(0);
-  expect(widths.heading).toBeLessThanOrEqual(1);
-  expect(widths.left).toBeGreaterThanOrEqual(0);
-  expect(widths.right).toBeLessThanOrEqual(widths.viewport);
+  expect(geometry.overflow).toBe(0);
+  expect(geometry.horizontal).toBeLessThanOrEqual(1);
+  expect.soft(geometry.vertical, `vertical clipping on ${heading.page().url()}`).toBeLessThanOrEqual(1);
+  expect(geometry.left).toBeGreaterThanOrEqual(0);
+  expect(geometry.right).toBeLessThanOrEqual(geometry.viewport);
 }
 
 test('italic H1 screen headers fit 360px and 320px at 200% text scaling with zero horizontal overflow or H1 clipping', async ({ page }, testInfo) => {

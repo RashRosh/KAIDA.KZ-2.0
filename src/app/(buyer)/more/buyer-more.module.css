@@ -3,7 +3,7 @@
 .screen :global(.bar-t) {
   padding-left: 0;
   padding-inline-end: 2px;
-  font: 700 1.375rem/calc(1.1em + 3.8px) var(--display);
+  font: 700 1.375rem/max(1.25em, calc(1.1em + 3.8px)) var(--display);
   font-style: italic;
   letter-spacing: var(--track-title);
   white-space: normal;
