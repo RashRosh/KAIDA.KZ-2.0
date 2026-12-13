@@ -135,5 +135,5 @@
 .kaida .offer-text-action>span{min-width:0;overflow-wrap:anywhere}
 
 /* PO 2026-12-13 (design-h1-italic): bold/semibold Medeo Sans Italic on screen-level H1 headers while product titles & prices stay upright. */
-.kaida .h1{font-weight:700;font-style:italic}
+.kaida .h1{font-size:1.375rem;line-height:max(1.25em, calc(1.1em + 3.8px));font-weight:700;font-style:italic;letter-spacing:var(--track-title)}
 .kaida .bar-t{font-weight:650;font-style:italic;padding-inline-end:2px}
