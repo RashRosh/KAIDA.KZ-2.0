@@ -103,6 +103,16 @@ describe('photo configuration (contract §3.6)', () => {
     expect(readSellerPhotoInputMode({ SELLER_PHOTO_INPUT: 'fake' })).toBe('fake');
   });
 
+  it('keeps fake on with leftover settings of a real service: fake never reads its URL or key', () => {
+    const leftovers = { SELLER_PHOTO_OCR_URL: 'http://example.com', SELLER_PHOTO_OCR_API_KEY: 'short' };
+    expect(readSellerPhotoInputMode({ SELLER_PHOTO_INPUT: 'fake', ...leftovers })).toBe('fake');
+    expect(readSellerPhotoInputMode({ SELLER_PHOTO_INPUT: 'fake', SELLER_PHOTO_OCR_URL: 'not a url' })).toBe('fake');
+    expect(readPhotoOcrConfig(leftovers, false)).toEqual({ url: null, apiKey: null, timeoutMs: 60_000, concurrency: 1 });
+    // The same leftovers are still rejected for real, and fake still checks its own bounds.
+    expect(readSellerPhotoInputMode({ SELLER_PHOTO_INPUT: 'real', ...leftovers })).toBe('off');
+    expect(readSellerPhotoInputMode({ SELLER_PHOTO_INPUT: 'fake', SELLER_PHOTO_OCR_CONCURRENCY: '9' })).toBe('off');
+  });
+
   it('needs text input for the same seller', () => {
     expect(isSellerPhotoInputEnabledFor(user, { SELLER_PHOTO_INPUT: 'fake' })).toBe(false);
     expect(isSellerPhotoInputEnabledFor(user, { SELLER_PHOTO_INPUT: 'fake', SELLER_TEXT_INPUT: 'fake' })).toBe(true);

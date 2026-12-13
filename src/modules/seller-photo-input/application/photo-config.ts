@@ -37,13 +37,13 @@ function intSetting(raw: string | undefined, fallback: number, min: number, max:
 }
 
 // Contract §3.6. The reason names the broken rule, never a value (the URL and the key are deployment secrets).
-// `requireUrl` is false for `fake`, which only needs the timeout and concurrency bounds.
-export function readPhotoOcrConfig(env: PhotoInputEnvironment = process.env, requireUrl = true): PhotoOcrConfig | { invalid: string } {
+// `real` is false for `fake`: it never calls the service, so the URL and the key are not read at all (a leftover
+// value of a real setup must not switch `fake` off); only the timeout and concurrency bounds apply.
+export function readPhotoOcrConfig(env: PhotoInputEnvironment = process.env, real = true): PhotoOcrConfig | { invalid: string } {
   let url: URL | null = null;
-  const rawUrl = env.SELLER_PHOTO_OCR_URL;
-  if (requireUrl || rawUrl) {
+  if (real) {
     try {
-      url = new URL(rawUrl ?? '');
+      url = new URL(env.SELLER_PHOTO_OCR_URL ?? '');
     } catch {
       return { invalid: 'SELLER_PHOTO_OCR_URL must be an absolute http(s) URL' };
     }
@@ -52,7 +52,7 @@ export function readPhotoOcrConfig(env: PhotoInputEnvironment = process.env, req
   }
   const loopback = url === null || isLoopbackHost(url.hostname);
   if (url && !loopback && url.protocol !== 'https:') return { invalid: 'a non-loopback SELLER_PHOTO_OCR_URL must use https' };
-  const apiKey = env.SELLER_PHOTO_OCR_API_KEY ? env.SELLER_PHOTO_OCR_API_KEY : null;
+  const apiKey = real && env.SELLER_PHOTO_OCR_API_KEY ? env.SELLER_PHOTO_OCR_API_KEY : null;
   if (apiKey !== null && apiKey.length < OCR_API_KEY_MIN_LENGTH) {
     return { invalid: `SELLER_PHOTO_OCR_API_KEY must have at least ${OCR_API_KEY_MIN_LENGTH} characters` };
   }

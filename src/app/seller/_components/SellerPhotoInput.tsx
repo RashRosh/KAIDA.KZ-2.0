@@ -155,10 +155,8 @@ export function SellerPhotoInputScreen() {
     let nextNote: FileNote | null = files.length > room ? 'tooMany' : null;
     const prep = ++prepAttempt.current;
     const live = () => mounted.current && prep === prepAttempt.current;
-    // The selection is about to change: the old text can no longer be drafted or retried.
-    attempt.current += 1;
-    transcript.current = null;
-    requestId.current = null;
+    // While photos are prepared, retry, open as text and submit are blocked. The old text and request id stay until
+    // a photo is really added (replacePhotos below): a file that cannot be used leaves the selection and its text.
     preparingRef.current = true;
     setPreparing(true);
     const added: SelectedPhoto[] = [];

@@ -324,6 +324,13 @@ test.describe('seller photo input', () => {
       await page.getByTestId('photo-submit').click();
       await expect(page.getByTestId('photo-error')).toHaveText('Текст с фото распознан, но черновики составить не удалось.');
       await expect(page.getByTestId('photo-retry-parse')).toHaveText('Повторить разбор');
+
+      // A file that cannot be used does not change the selection: the recognised text and the failure stay as they were.
+      await fileInput(page).setInputFiles({ name: 'prais.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') });
+      await expect(page.getByTestId('photo-file-note')).toHaveText('Этот файл не подходит. Выберите фото в формате JPEG, PNG или WebP.');
+      await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(1);
+      await expect(page.getByTestId('photo-error')).toHaveAttribute('data-failure', 'parseFailed');
+      await expect(page.getByTestId('photo-retry-parse')).toBeEnabled();
       await page.getByTestId('photo-open-as-text').click();
       await expect(page).toHaveURL(new RegExp(`/seller/text-input\\?point=${pointId}$`));
       await expect(page.getByLabel('Список товаров')).toHaveValue(PHOTO_FAKE_TRANSCRIPT);
@@ -436,20 +443,35 @@ test.describe('seller photo input', () => {
       await fileInput(page).setInputFiles([first!]);
       await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(1);
 
+      // The way out to /seller is held, so the photo screen is still mounted when the held photo finishes decoding.
+      let letGo: () => void = () => {};
+      const navigationHeld = new Promise<void>((resolve) => { letGo = resolve; });
+      let navigationAsked = false;
+      await page.route((url) => url.pathname === '/seller', async (route) => {
+        navigationAsked = true;
+        await navigationHeld;
+        await route.continue().catch(() => {});
+      });
+
       await decoding.hold();
       await fileInput(page).setInputFiles([second!]);
       await expect.poll(decoding.waiting).toBe(1);
       await page.getByRole('button', { name: 'Назад' }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Удалить и выйти' }).click();
-      await expect(page).toHaveURL(/\/seller$/);
+      await expect.poll(() => navigationAsked).toBe(true);
+      await expect(page).toHaveURL(/\/seller\/photo-input\?/);
+      expect(await decoding.leaked()).toEqual({ created: 1, alive: [] });
 
-      // The held photo finishes decoding after the seller left: no preview of it, or of the first photo, stays alive.
+      // Decoding ends on the still open screen: the left preparation never makes a preview of its photo.
       await decoding.release();
       await page.waitForTimeout(1_000);
-      const urls = await decoding.leaked();
-      expect(urls.created).toBeGreaterThanOrEqual(1);
-      expect(urls.alive).toEqual([]);
+      await expect(page).toHaveURL(/\/seller\/photo-input\?/);
+      await expect(page.getByTestId('photo-previews')).toHaveCount(0);
+      expect(await decoding.leaked()).toEqual({ created: 1, alive: [] });
+
+      letGo();
       await expect(page).toHaveURL(/\/seller$/);
+      expect(await decoding.leaked()).toEqual({ created: 1, alive: [] });
     });
   });
 
