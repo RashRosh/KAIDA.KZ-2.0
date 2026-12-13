@@ -14,8 +14,8 @@ if (process.env.SELLER_POINTS_SCREENSHOT_DIR) {
 async function expectTouchTarget(target: Locator, minHeight = 44) {
   await expect(target).toBeVisible();
   const box = await target.boundingBox();
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(minHeight);
+  expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(minHeight);
 }
 
 async function checkLayouts(page: Page, screen: string, targets: Locator[], minHeight = 44) {

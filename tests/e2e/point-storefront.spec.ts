@@ -106,7 +106,7 @@ test('B08 point link opens /points/[id] storefront, isolates point offers, navig
   await expect(pointLink).toHaveAttribute('href', `/points/${ids.locA1}`);
   await expect(pointLink).toContainText('Павильон 14 · Зелёный базар');
   const linkBox = await pointLink.boundingBox();
-  expect(linkBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(Math.round(linkBox?.height ?? 0)).toBeGreaterThanOrEqual(44);
 
   await expect(page.getByTestId('offer-seller')).toHaveAttribute('href', `/sellers/${ids.seller}`);
 

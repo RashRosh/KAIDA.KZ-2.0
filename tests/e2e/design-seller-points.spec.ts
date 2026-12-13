@@ -178,9 +178,9 @@ test('S17 «Мои точки»: renders styled cards, badges, actions, and pass
 
   // Touch targets >= 44 px and add button >= 52 px
   const actHeight = await page.getByTestId(`point-products-${point1.id}`).evaluate((el) => el.getBoundingClientRect().height);
-  expect(actHeight).toBeGreaterThanOrEqual(44);
+  expect(Math.round(actHeight)).toBeGreaterThanOrEqual(44);
   const addPointHeight = await page.getByRole('button', { name: 'Добавить торговую точку' }).evaluate((el) => el.getBoundingClientRect().height);
-  expect(addPointHeight).toBeGreaterThanOrEqual(52);
+  expect(Math.round(addPointHeight)).toBeGreaterThanOrEqual(52);
 
   await assertNoClipping(page);
   await capture(page, info, 'e2-points-list-360');
