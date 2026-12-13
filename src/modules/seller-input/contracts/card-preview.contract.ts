@@ -18,6 +18,8 @@ const uniqueBy = <T>(key: (item: T) => string) => (items: T[]) => new Set(items.
 
 const previewFields = {
   title: cardTitleSchema,
+  // B-CATNAME-LOCALE: optional catalog link so pre-publication preview matches real buyer display in RU and KK.
+  productId: z.uuid().nullable().optional(),
   // wholesale-only: null when previewing a wholesale-only card.
   price: cardPriceAmountSchema.nullable(),
   unit: cardUnitSchema.nullable(),

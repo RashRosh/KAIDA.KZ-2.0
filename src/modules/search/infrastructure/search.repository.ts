@@ -1,6 +1,7 @@
 import { and, asc, count, eq, inArray, max, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { sellers } from '../../sellers/db/sellers.table';
+import { findCatalogProductNamesByIds } from '../../catalog/infrastructure/products.repository';
 import { findVerifiedPhonesBySellers } from '../../locations/details/point-details.repository';
 import { locations } from '../../locations/db/locations.table';
 import { offers } from '../../offers/db/offers.table';
@@ -159,7 +160,10 @@ async function findBuyerVisibleOffers(
     ))
     .orderBy(asc(offers.id));
 
-  const verifiedBySeller = await findVerifiedPhonesBySellers(db, [...new Set(rows.map((row) => row.seller.id))]);
+  const [verifiedBySeller, catalogNamesByProduct] = await Promise.all([
+    findVerifiedPhonesBySellers(db, [...new Set(rows.map((row) => row.seller.id))]),
+    findCatalogProductNamesByIds(db, rows.map((row) => row.productId).filter((id): id is string => id !== null)),
+  ]);
 
   return rows.map(({
     priceAmount,
@@ -197,6 +201,7 @@ async function findBuyerVisibleOffers(
       id: rest.id,
       productId: selectedProductId,
       title,
+      catalogNames: selectedProductId ? catalogNamesByProduct.get(selectedProductId) ?? null : null,
       packAmount,
       packUnit,
       seller: rest.seller,
@@ -224,6 +229,6 @@ async function findBuyerVisibleOffers(
     });
     if (sellerCommentTranslation) offer.sellerCommentTranslation = sellerCommentTranslation;
 
-    return { offer, lastConfirmedAt, locationGeo };
+    return { offer, sellerTitle: title, lastConfirmedAt, locationGeo };
   });
 }

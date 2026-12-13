@@ -420,6 +420,7 @@ export function previewBody(
     && PACK_AMOUNT_PATTERN.test(packAmount) && Number(packAmount) > 0;
   const shared = {
     title: normalizeOfferTitle(values.title),
+    ...(values.productId ? { productId: values.productId } : {}),
     price,
     unit,
     pack: packOk ? { amount: packAmount, unit: values.packUnit } : null,

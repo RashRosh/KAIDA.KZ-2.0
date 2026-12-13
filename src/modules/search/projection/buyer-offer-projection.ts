@@ -1,4 +1,5 @@
 import type { Locale } from '../../../i18n/config';
+import { resolveBuyerOfferTitle, type CatalogProductNames } from '../../catalog/projection/localized-product-name';
 import type { OpeningHours } from '../../locations/hours/opening-hours';
 import { projectPointPublicContacts } from '../../locations/details/point-public-contacts';
 import { formatPack, packFromColumns } from '../../offers/pack/pack';
@@ -16,6 +17,8 @@ export type BuyerOfferFields = {
   // the catalog link of the card, when it has one
   productId: string | null;
   title: string;
+  // B-CATNAME-LOCALE: catalog RU/KK names for productId, when linked
+  catalogNames?: CatalogProductNames | null;
   packAmount: string | null;
   packUnit: string | null;
   seller: { id: string; displayName: string };
@@ -43,10 +46,18 @@ export function projectBuyerOffer(fields: BuyerOfferFields, locale: Locale): { o
     : { latitude: fields.locationLatitude, longitude: fields.locationLongitude };
   const pack = formatPack(packFromColumns(fields.packAmount, fields.packUnit), locale);
   const unit = formatPriceUnit(priceUnitFromColumns(fields.priceUnitCode, fields.priceUnitValue), locale);
+  const resolvedTitle = resolveBuyerOfferTitle(
+    { title: fields.title, productId: fields.productId, catalogNames: fields.catalogNames },
+    locale,
+  );
   const offer: SearchOffer = {
     id: fields.id,
-    // The card title is the Seller's own text in every interface language; id is the optional catalog link.
-    product: { id: fields.productId, name: fields.title },
+    // B-CATNAME-LOCALE: catalog-linked cards display in the buyer's locale; unlinked cards keep the Seller's wording.
+    product: {
+      id: fields.productId,
+      name: resolvedTitle.name,
+      ...(resolvedTitle.nameLocale ? { nameLocale: resolvedTitle.nameLocale } : {}),
+    },
     ...(pack === null ? {} : { pack }),
     seller: fields.seller,
     location: {

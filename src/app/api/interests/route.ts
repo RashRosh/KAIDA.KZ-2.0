@@ -6,7 +6,7 @@ import { hasUnsupportedQuery, localeFromApiRequest } from '../../../i18n/api';
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest): Promise<Response> {
-  void localeFromApiRequest(request);
+  const locale = localeFromApiRequest(request);
   const auth = await resolveInterestUser(request);
   if (!auth.ok) return auth.response;
 
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 
   try {
-    const interests = await listBuyerInterests(auth.user.id);
+    const interests = await listBuyerInterests(auth.user.id, { locale });
     return NextResponse.json({ interests }, { status: 200, headers: interestsNoStore });
   } catch {
     console.error('Interests loading failed');

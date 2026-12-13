@@ -9,6 +9,8 @@ export type SearchMatchLevel = 1 | 2 | 3 | 4;
 
 export type SearchRankingCandidate = {
   offer: SearchOffer;
+  // B-CATNAME-LOCALE: Seller's stored title for locale-invariant relevance classification (never enters public DTO).
+  sellerTitle?: string;
   // Needed by the `relevance` order only.
   matchLevel?: SearchMatchLevel;
   lastConfirmedAt: Date;

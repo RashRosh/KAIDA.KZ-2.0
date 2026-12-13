@@ -13,6 +13,8 @@ import {
   projectBuyerCommentTranslation,
 } from '../../offers/translation/buyer-comment-translation.projection';
 import { isSellerCommentTranslationEnabled } from '../../offers/translation/seller-comment-translation.config';
+import { findCatalogProductNamesByIds } from '../../catalog/infrastructure/products.repository';
+import { resolveBuyerOfferTitle } from '../../catalog/projection/localized-product-name';
 import { findVerifiedPhonesBySellers } from '../../locations/details/point-details.repository';
 import { projectPointPublicContacts } from '../../locations/details/point-public-contacts';
 import { sellers } from '../../sellers/db/sellers.table';
@@ -57,7 +59,10 @@ export async function findVisibleDiscoveryCandidates(
     .where(buyerGeoVisibleOffersPredicate(cutoff))
     .orderBy(asc(offers.id));
 
-  const verifiedBySeller = await findVerifiedPhonesBySellers(db, [...new Set(rows.map((row) => row.seller.id))]);
+  const [verifiedBySeller, catalogNamesByProduct] = await Promise.all([
+    findVerifiedPhonesBySellers(db, [...new Set(rows.map((row) => row.seller.id))]),
+    findCatalogProductNamesByIds(db, rows.map((row) => row.productId).filter((id): id is string => id !== null)),
+  ]);
 
   return rows.map(({
     priceAmount,
@@ -92,10 +97,18 @@ export async function findVisibleDiscoveryCandidates(
     const pack = formatPack(packFromColumns(packAmount, packUnit), locale);
     const unit = formatPriceUnit(priceUnitFromColumns(priceUnitCode, priceUnitValue), locale);
 
+    const resolvedTitle = resolveBuyerOfferTitle(
+      { title, productId, catalogNames: productId ? catalogNamesByProduct.get(productId) ?? null : null },
+      locale,
+    );
     const offer: SearchOffer = {
       ...rest,
-      // seller-showcase-editor: the Seller's own title; free-name cards appear in Nearby like any other Offer.
-      product: { id: productId, name: title },
+      // B-CATNAME-LOCALE: catalog-linked cards display in the buyer's locale; unlinked cards keep the Seller's wording.
+      product: {
+        id: productId,
+        name: resolvedTitle.name,
+        ...(resolvedTitle.nameLocale ? { nameLocale: resolvedTitle.nameLocale } : {}),
+      },
       ...(pack === null ? {} : { pack }),
       location: {
         ...rest.location,
