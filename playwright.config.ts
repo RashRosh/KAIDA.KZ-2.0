@@ -3,6 +3,7 @@ import { NEARBY_RADIUS_METERS_DEFAULT } from './src/modules/discovery/config/dis
 import { testDatabaseUrl } from './tests/integration/database';
 import { returningVisitorState } from './tests/e2e/browser-state';
 import { REAL_PARSER_E2E_PHONES, REPLAY_STUB_PORT } from './tests/e2e/real-parser-e2e';
+import { VOICE_E2E_PHONES } from './tests/e2e/voice-input-e2e';
 
 const identityTestSecret = '1111111111111111111111111111111111111111111111111111111111111111';
 // seller-ai-text-real-parser: test-only key of the loopback replay stub (never used outside E2E).
@@ -46,7 +47,14 @@ export default defineConfig({
         SELLER_TEXT_PARSER_TIMEOUT_MS: '10000',
         SELLER_TEXT_PARSER_CONCURRENCY: '4',
         SELLER_TEXT_INPUT_ALLOWLIST: REAL_PARSER_E2E_PHONES.join(','),
-      } : {}),
+      } : {
+        // seller-voice-input: deterministic `fake` recognition only for the voice test phones; voice stays off for
+        // every other seller here and on the second server.
+        SELLER_VOICE_INPUT: 'fake',
+        SELLER_VOICE_INPUT_ALLOWLIST: VOICE_E2E_PHONES.join(','),
+        SELLER_VOICE_FAKE_DELAY_MS: '700',
+        SELLER_VOICE_STT_CONCURRENCY: '4',
+      }),
       DATABASE_URL: testDatabaseUrl(),
       NEARBY_RADIUS_METERS: String(NEARBY_RADIUS_METERS_DEFAULT),
       IDENTITY_OTP_TTL_SECONDS: '300',

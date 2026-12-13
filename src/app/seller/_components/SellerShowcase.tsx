@@ -149,7 +149,7 @@ const noticeText: Record<string, MessageKey> = {
 
 // AI-S01 «Моя витрина» · AI off (seller-showcase-editor §2): one primary action, cards grouped by product across
 // points, drafts, the incomplete-card reminder; the editor and the card screen replace it while open.
-export function SellerShowcase({ commentTranslationEnabled = false, textInputEnabled = false, complaintsEnabled = false }: { commentTranslationEnabled?: boolean; textInputEnabled?: boolean; complaintsEnabled?: boolean }) {
+export function SellerShowcase({ commentTranslationEnabled = false, textInputEnabled = false, voiceInputEnabled = false, complaintsEnabled = false }: { commentTranslationEnabled?: boolean; textInputEnabled?: boolean; voiceInputEnabled?: boolean; complaintsEnabled?: boolean }) {
   const { locale, t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
@@ -166,7 +166,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const searchInput = useRef<HTMLInputElement>(null);
   const tab = params.get('tab') === 'drafts' ? 'drafts' : 'all';
   const hasEditableOffers = data.kind === 'ready' && data.offers.some((offer) => !offer.removal);
-  const methods = availableSellerInputMethods(textInputEnabled, { hasEditableOffers });
+  const methods = availableSellerInputMethods(textInputEnabled, { hasEditableOffers, voiceInputEnabled });
   const canChooseMethod = methods.length > 1;
 
   // Messages from the review page (`notice=`, `offer=`) are read once, then removed from the address.
@@ -232,7 +232,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
           onSelect={(method) => {
             setSourceOpen(false);
             if (method === 'manual') go('new=1');
-            else navigate(method === 'price-list' ? '/seller/price-list' : '/seller/text-input');
+            else navigate(method === 'price-list' ? '/seller/price-list' : method === 'voice' ? '/seller/voice-input' : '/seller/text-input');
           }}
         />
       )}
@@ -591,6 +591,7 @@ function SourceSheet({ methods, onClose, onSelect }: {
         <InputMethodCards methods={methods} onSelect={onSelect} testIds={{
           manual: 'source-manual-input',
           text: 'source-text-input',
+          voice: 'source-voice-input',
           'price-list': 'source-price-list',
         }} />
       </div>

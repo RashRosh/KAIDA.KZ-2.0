@@ -1,0 +1,192 @@
+/* seller-voice-input (S18, P2-09): «Надиктовать товары» in Light Atmospheric Glass (DESIGN_BASELINE AG-1–AG-4). */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  backdrop-filter: blur(var(--glass-card-blur));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  text-align: center;
+  min-width: 0;
+}
+
+.micBadge {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-sheet, 16px);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.micBadgeLive {
+  background: var(--primary);
+  color: #fff;
+}
+
+.timer {
+  margin: 0;
+  color: var(--ink);
+  font: 500 2rem/1.15 var(--sans);
+  letter-spacing: var(--track-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink);
+  font: 500 .9375rem/calc(1.1em + 5.5px) var(--sans);
+  letter-spacing: var(--track-body);
+}
+
+.recdot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .recdot { animation: blink 1.2s ease-in-out infinite alternate; }
+}
+
+@keyframes blink {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
+
+.stageText {
+  margin: 0;
+  color: var(--ink2);
+  font: 400 .875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+.stageStatus {
+  margin: 0;
+  color: var(--ink);
+  font: 500 .9375rem/calc(1.1em + 5.5px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+.languageNote {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  color: var(--ink2);
+  font: 400 .8125rem/calc(1.2em + 2.4px) var(--sans);
+  letter-spacing: var(--track-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.languageNote > svg { flex: none; margin-top: 1px; }
+
+.loader {
+  max-width: 100%;
+  transform: scale(.75);
+  margin: -18px 0;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.actions :global(.btn) {
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.actions :global(.btn.lg) { min-height: 52px; }
+
+.error {
+  display: grid;
+  gap: 8px;
+  border-radius: var(--radius-card, 12px);
+}
+
+.error p { overflow-wrap: anywhere; }
+
+.leaveActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.leaveActions :global(.btn) {
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+}
+
+/* Review strip on «Черновики из текста» when the list came from a recording. */
+.voiceSource {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-card-shine);
+  backdrop-filter: blur(var(--glass-card-blur));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  min-width: 0;
+}
+
+.voiceSourceTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--primary-text);
+  font: 500 .875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing: var(--track-body);
+}
+
+.voiceSourceTitle > svg { flex: none; }
+
+.voiceReminder {
+  margin: 0;
+  color: var(--ink);
+  font: 400 .875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+.listen:global(.btn) {
+  align-self: flex-start;
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .stage,
+  .voiceSource {
+    background: var(--glass-card-fallback);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

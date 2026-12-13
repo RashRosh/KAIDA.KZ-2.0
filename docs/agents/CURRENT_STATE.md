@@ -10,9 +10,9 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Current task:** закрыт Шаг 1 допилотного плана PO (2026-12-13): `B-CATNAME-LOCALE` (`v0.0.133`), `S-REMOVAL-NOTIFY` (`v0.0.134`) и `B-FREETITLE-ALERT` + мини-`C-OPS` (`v0.0.135`).
-- **Next action:** согласовать с PO обновлённый Slice Contract по Шагу 2 — **голосовой ввод продавца (`S18`)** (и опциональный микросрез по размеру `H1` `26 px → 22 px` на L1-экранах, если PO подтвердит). Затем `S19` (фото) → Шаг 3 (техподготовка к пилоту `O-PERF-*` + `O-CONCURRENCY-AUDIT`) → Шаг 4 (launch-ворота).
-- **No implementation starts** without direct PO instruction and an approved contract.
+- **Current task:** Шаг 2 — голосовой ввод продавца (`S18`, `P2-09`), [Slice Contract](../slices/seller-voice-input/SLICE_CONTRACT.md) APPROVED PO 2026-12-13 (`D-1..D-3 = A`); реализация на ветке `slice/seller-voice-input` от `593d2f9` (локальный коммит, без push/PR).
+- **Next action:** PO смотрит 5 скриншотов 2× (хаб, готовность, запись, черновики, 320 px @ 200 %); после согласования — push, PR, branch CI, ручная приёмка PO и KAIDA Controller. Seams — §9 контракта.
+- **No further implementation** beyond the approved voice contract without a direct PO instruction.
 
 ## Closed evidence
 
