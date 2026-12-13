@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReportsLink } from './ReportsLink';
+import { CatalogSection } from './OperatorCatalog';
+import styles from './operator-catalog.module.css';
 import { formatAmount } from '../../_components/format-amount';
 import { Bar, Ic, LoadError, Phone, Radio, SkeletonRows, Thumb, Toast, TOAST_MS } from '../../seller/_kaida/ui';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
@@ -10,6 +12,7 @@ import {
   type OperatorCardView,
   type OperatorFeedPage,
   type OperatorFeedRow,
+  type OperatorFeedTab,
   type OperatorRemovalView,
   type RemovalReason,
 } from '../../../modules/moderation/contracts/moderation.contract';
@@ -49,7 +52,7 @@ async function send(url: string, init: RequestInit): Promise<OperatorCardView> {
 type View = { kind: 'feed' } | { kind: 'card'; cardId: string } | { kind: 'remove'; cardId: string; title: string; coverPhotoId: string | null };
 
 export function OperatorApp({ reporting=false, initialCardId=null }: {reporting?:boolean;initialCardId?:string|null}) {
-  const [tab, setTab] = useState<'new' | 'all'>('new');
+  const [tab, setTab] = useState<OperatorFeedTab>('new');
   const [page, setPage] = useState<OperatorFeedPage | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -58,6 +61,8 @@ export function OperatorApp({ reporting=false, initialCardId=null }: {reporting?
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState(false);
   const newest = useRef<string | null>(null);
+  // A catalog decision on the card screen changes the «Вне каталога» queue and count: reload the feed on return.
+  const catalogChanged = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,7 +134,10 @@ export function OperatorApp({ reporting=false, initialCardId=null }: {reporting?
   function applyCard(card: OperatorCardView) {
     setPage((current) => current && ({
       ...current,
-      rows: current.rows.map((row) => row.cardId === card.cardId ? { ...row, removal: card.removal } : row),
+      rows: current.rows.map((row) => row.cardId === card.cardId ? {
+        ...row, removal: card.removal,
+        inCatalog: card.inCatalog, productId: card.productId, productName: card.productName, catalogDismissed: card.catalogDismissed,
+      } : row),
     }));
   }
 
@@ -166,7 +174,8 @@ export function OperatorApp({ reporting=false, initialCardId=null }: {reporting?
         cardId={view.cardId}
         busy={busy === view.cardId}
         actionError={actionError}
-        onBack={() => { setActionError(false); setView({ kind: 'feed' }); }}
+        onBack={() => { setActionError(false); setView({ kind: 'feed' }); if (catalogChanged.current) { catalogChanged.current = false; setAttempt((value) => value + 1); } }}
+        onCatalogChange={(card) => { catalogChanged.current = true; applyCard(card); }}
         onRemove={(card) => setView({ kind: 'remove', cardId: card.cardId, title: card.title, coverPhotoId: card.photoIds[0] ?? null })}
         onRestore={async (cardId) => { await restore(cardId); }}
       />
@@ -192,10 +201,13 @@ export function OperatorApp({ reporting=false, initialCardId=null }: {reporting?
       <main className="body" style={{ gap: 12 }}>
         {reporting && <ReportsLink />}
         <div className="chips" role="group" aria-label="Какие карточки показать">
-          <button type="button" className={`chip${tab === 'new' ? ' on' : ''}`} aria-pressed={tab === 'new'} onClick={() => setTab('new')}>
+          <button type="button" className={`chip ${styles.wrap}${tab === 'new' ? ' on' : ''}`} aria-pressed={tab === 'new'} onClick={() => setTab('new')}>
             Новые с моего последнего просмотра{page ? ` · ${page.newCount}` : ''}
           </button>
-          <button type="button" className={`chip${tab === 'all' ? ' on' : ''}`} aria-pressed={tab === 'all'} onClick={() => setTab('all')}>Все</button>
+          <button type="button" className={`chip ${styles.wrap}${tab === 'free_title' ? ' on' : ''}`} aria-pressed={tab === 'free_title'} onClick={() => setTab('free_title')}>
+            Вне каталога{page ? ` · ${page.freeTitleCount}` : ''}
+          </button>
+          <button type="button" className={`chip ${styles.wrap}${tab === 'all' ? ' on' : ''}`} aria-pressed={tab === 'all'} onClick={() => setTab('all')}>Все</button>
         </div>
         {actionError && (
           <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 10 }}><p className="c" style={{ color: 'var(--ink)' }}>Не удалось выполнить действие. Повторите.</p></div>
@@ -203,7 +215,7 @@ export function OperatorApp({ reporting=false, initialCardId=null }: {reporting?
         {state === 'loading' && <SkeletonRows />}
         {state === 'error' && <LoadError title="Не удалось загрузить ленту" onRetry={() => setAttempt((value) => value + 1)} />}
         {state === 'ready' && page && page.rows.length === 0 && (
-          <p className="t c2" style={{ textAlign: 'center', marginTop: 24 }}>Новых карточек нет</p>
+          <p className="t c2" style={{ textAlign: 'center', marginTop: 24 }}>{tab === 'free_title' ? 'Карточек вне каталога нет' : 'Новых карточек нет'}</p>
         )}
         {state === 'ready' && page?.rows.map((row) => (
           <FeedRow
@@ -252,6 +264,10 @@ function FeedRow({ row, busy, onOpen, onRemove, onRestore }: {
           <div className="ts" id={`op-${row.eventId}`}>{title}</div>
           <p className="c c2 num">{priceText(row.price)} · {row.pointName}{row.morePoints > 0 ? ` + ${row.morePoints} точ.` : ''}</p>
           <p className="c">Продавец {row.sellerPhone} · {ago(row.at)} · {KIND_LABELS[row.kind]}</p>
+          {!row.inCatalog && !row.catalogDismissed && (
+            <span className={`bd bd-warn ${styles.badge}`}><Ic name="info" /><span>Вне каталога</span></span>
+          )}
+          {!row.inCatalog && row.catalogDismissed && <p className="c c2">Без каталога (проверено)</p>}
           {row.removal && <RemovedLine removal={row.removal} />}
         </div>
       </button>
@@ -264,13 +280,20 @@ function FeedRow({ row, busy, onOpen, onRemove, onRestore }: {
   );
 }
 
-function OperatorCard({ cardId, busy, actionError, onBack, onRemove, onRestore }: {
-  cardId: string; busy: boolean; actionError: boolean; onBack: () => void;
+function OperatorCard({ cardId, busy, actionError, onBack, onCatalogChange, onRemove, onRestore }: {
+  cardId: string; busy: boolean; actionError: boolean; onBack: () => void; onCatalogChange: (card: OperatorCardView) => void;
   onRemove: (card: OperatorCardView) => void; onRestore: (cardId: string) => Promise<void>;
 }) {
   const [card, setCard] = useState<OperatorCardView | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     let cancelled = false;
@@ -290,7 +313,8 @@ function OperatorCard({ cardId, busy, actionError, onBack, onRemove, onRestore }
 
   return (
     <Phone>
-      <Bar title={card?.title ?? 'Карточка'} onBack={onBack} />
+      {/* operator-free-title-catalog: a long title would be cut in the bar at 320 px + 200%; the full title is the H2 below. */}
+      <Bar title="Карточка" onBack={onBack} />
       <main className="body" style={{ gap: 12 }}>
         {state === 'loading' && <SkeletonRows rows={2} />}
         {state === 'error' && <LoadError title="Не удалось открыть карточку" onRetry={() => setAttempt((value) => value + 1)} />}
@@ -313,6 +337,7 @@ function OperatorCard({ cardId, busy, actionError, onBack, onRemove, onRestore }
             {card.removal?.comment && <p className="c">Комментарий продавцу: {card.removal.comment}</p>}
             {card.sellerComment && <p className="t c2">{card.sellerComment}</p>}
             <p className="c">Продавец {card.sellerPhone}</p>
+            <CatalogSection card={card} onCard={(next) => { setCard(next); onCatalogChange(next); }} onToast={setToast} />
             <h3 className="ov">Точки · {card.points.length}</h3>
             {card.points.map((point) => (
               <div key={point.offerId} className="card" style={{ gap: 2 }}>
@@ -334,6 +359,7 @@ function OperatorCard({ cardId, busy, actionError, onBack, onRemove, onRestore }
             : <button type="button" className="btn btn-p lg w" disabled={busy} onClick={() => onRemove(card)}>Снять с витрины</button>}
         </div>
       )}
+      {toast && <Toast>{toast}</Toast>}
     </Phone>
   );
 }

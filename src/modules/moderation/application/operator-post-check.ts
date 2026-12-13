@@ -8,20 +8,25 @@ import {
   maskPhone,
   OperatorCardNotFoundError,
   type OperatorCardView,
+  type OperatorCatalogState,
   type OperatorFeedPage,
+  type OperatorFeedTab,
   type OperatorFeedRow,
   type OperatorRemovalView,
   type RemovalReason,
 } from '../contracts/moderation.contract';
 import {
   countFeedEvents,
+  countFreeTitleCards,
   findActiveRemovals,
+  findCatalogDismissals,
   findFeedMark,
   findSellerOfCard,
   insertRemoval,
   listCardOffers,
   listCardPhotoIds,
   listFeedEvents,
+  listFreeTitleEvents,
   moveFeedMark,
   restoreRemoval,
   type ActiveRemoval,
@@ -48,6 +53,17 @@ function packLabel(row: OperatorOfferRow) {
   return formatPack(packFromColumns(row.pack_amount, row.pack_unit));
 }
 
+// operator-free-title-catalog: a card is in the catalog when any of its offers is linked (all points share the link).
+function catalogState(group: OperatorOfferRow[], dismissed: Set<string>): OperatorCatalogState {
+  const linked = group.find((row) => row.product_id !== null);
+  return {
+    inCatalog: linked !== undefined,
+    productId: linked?.product_id ?? null,
+    productName: linked?.product_name ?? null,
+    catalogDismissed: dismissed.has(group[0]!.card_id),
+  };
+}
+
 function groupByCard(rows: OperatorOfferRow[]) {
   const map = new Map<string, OperatorOfferRow[]>();
   for (const row of rows) map.set(row.card_id, [...(map.get(row.card_id) ?? []), row]);
@@ -56,22 +72,22 @@ function groupByCard(rows: OperatorOfferRow[]) {
 
 export async function loadOperatorFeed(
   operatorUserId: string,
-  query: { tab: 'new' | 'all'; offset: number },
+  query: { tab: OperatorFeedTab; offset: number },
   dependencies: { database?: Database } = {},
 ): Promise<OperatorFeedPage> {
   const database = dependencies.database ?? getDatabase();
   const seenUntil = await findFeedMark(database, operatorUserId);
-  const events = await listFeedEvents(database, {
-    since: query.tab === 'new' ? seenUntil : null,
-    limit: FEED_PAGE_SIZE + 1,
-    offset: query.offset,
-  });
+  const window = { limit: FEED_PAGE_SIZE + 1, offset: query.offset };
+  const events = query.tab === 'free_title'
+    ? await listFreeTitleEvents(database, window)
+    : await listFeedEvents(database, { since: query.tab === 'new' ? seenUntil : null, ...window });
   const page = events.slice(0, FEED_PAGE_SIZE);
   const cardIds = page.map((event) => event.card_id);
   const offers = groupByCard(await listCardOffers(database, cardIds));
   const leads = [...offers.values()].map((group) => group[0]!);
   const photos = await listCardPhotoIds(database, leads.map((lead) => lead.id));
   const removals = await findActiveRemovals(database, cardIds);
+  const dismissed = await findCatalogDismissals(database, cardIds);
 
   const rows: OperatorFeedRow[] = page.flatMap((event) => {
     const group = offers.get(event.card_id);
@@ -90,6 +106,7 @@ export async function loadOperatorFeed(
       sellerPhone: maskPhone(lead.seller_phone),
       coverPhotoId: photos.get(lead.id)?.[0] ?? null,
       removal: removalView(removals.get(event.card_id)),
+      ...catalogState(group, dismissed),
     }];
   });
 
@@ -97,6 +114,7 @@ export async function loadOperatorFeed(
     rows,
     hasMore: events.length > FEED_PAGE_SIZE,
     newCount: await countFeedEvents(database, seenUntil),
+    freeTitleCount: await countFreeTitleCards(database),
     seenUntil: seenUntil?.toISOString() ?? null,
   };
 }
@@ -112,6 +130,7 @@ export async function loadOperatorCard(cardId: string, dependencies: { database?
   if (!lead) throw new OperatorCardNotFoundError();
   const photos = await listCardPhotoIds(database, [lead.id]);
   const removals = await findActiveRemovals(database, [cardId]);
+  const dismissed = await findCatalogDismissals(database, [cardId]);
   return {
     cardId,
     title: lead.title,
@@ -127,6 +146,7 @@ export async function loadOperatorCard(cardId: string, dependencies: { database?
       active: row.status === 'active',
     })),
     removal: removalView(removals.get(cardId)),
+    ...catalogState(group, dismissed),
   };
 }
 

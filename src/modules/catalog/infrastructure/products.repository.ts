@@ -1,7 +1,9 @@
-import { eq, inArray, sql } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import type { CatalogProductNames } from '../projection/localized-product-name';
 import { productAliases } from '../db/product-aliases.table';
+import { productCategories } from '../db/product-categories.table';
+import { productCategoryLinks } from '../db/product-category-links.table';
 import { productLocalizedNames } from '../db/product-localized-names.table';
 import { products } from '../db/products.table';
 
@@ -108,4 +110,34 @@ export async function findCatalogSuggestionCandidates(
     where ${sql.join(likes, sql` and `)}
   `);
   return result.rows;
+}
+
+// operator-free-title-catalog: the categories an operator may file a new Product under.
+export async function listProductCategories(database: ProductReadDb) {
+  return database.select({ code: productCategories.code, labelRu: productCategories.labelRu, labelKk: productCategories.labelKk })
+    .from(productCategories).orderBy(asc(productCategories.labelRu), asc(productCategories.code));
+}
+
+export async function productCategoryExists(database: ProductReadDb, code: string): Promise<boolean> {
+  const rows = await database.select({ code: productCategories.code }).from(productCategories).where(eq(productCategories.code, code)).limit(1);
+  return rows.length === 1;
+}
+
+// operator-free-title-catalog: a Product added by an operator — no KB id, localized names not verified. The caller runs
+// it inside its transaction and has already checked the normalized name for a duplicate (the unique index still guards
+// a concurrent insert).
+export async function insertOperatorProduct(
+  database: Pick<Database, 'insert'>,
+  values: { nameRu: string; nameKk: string | null; categoryCode: string; aliases: string[] },
+): Promise<{ id: string }> {
+  const [product] = await database.insert(products).values({ name: values.nameRu, kbProductId: null }).returning({ id: products.id });
+  await database.insert(productLocalizedNames).values([
+    { productId: product!.id, locale: 'ru', name: values.nameRu, verifiedAt: null },
+    ...(values.nameKk ? [{ productId: product!.id, locale: 'kk', name: values.nameKk, verifiedAt: null }] : []),
+  ]);
+  await database.insert(productCategoryLinks).values({ productId: product!.id, categoryCode: values.categoryCode });
+  if (values.aliases.length > 0) {
+    await database.insert(productAliases).values(values.aliases.map((name) => ({ productId: product!.id, name, locale: null, kbAliasId: null })));
+  }
+  return product!;
 }

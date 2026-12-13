@@ -14,7 +14,7 @@ export const removalBodySchema = z.object({
 }).strict();
 
 export const feedQuerySchema = z.object({
-  tab: z.enum(['new', 'all']).default('new'),
+  tab: z.enum(['new', 'free_title', 'all']).default('new'),
   offset: z.coerce.number().int().min(0).max(100_000).default(0),
 });
 
@@ -46,12 +46,25 @@ export type OperatorFeedRow = {
   sellerPhone: string;
   coverPhotoId: string | null;
   removal: OperatorRemovalView | null;
+} & OperatorCatalogState;
+
+// operator-free-title-catalog: whether the card is linked to the catalog and whether an operator marked it as
+// «Проверено, каталог не нужен».
+export type OperatorCatalogState = {
+  inCatalog: boolean;
+  productId: string | null;
+  productName: string | null;
+  catalogDismissed: boolean;
 };
+
+export type OperatorFeedTab = 'new' | 'free_title' | 'all';
 
 export type OperatorFeedPage = {
   rows: OperatorFeedRow[];
   hasMore: boolean;
   newCount: number;
+  // Cards with a published feed event, no catalog link and no «каталог не нужен» mark.
+  freeTitleCount: number;
   seenUntil: string | null;
 };
 
@@ -64,7 +77,7 @@ export type OperatorCardView = {
   sellerPhone: string;
   points: { offerId: string; name: string; addressText: string; price: { amount: string; unit: string; wholesaleOnly?: boolean } | null; active: boolean }[];
   removal: OperatorRemovalView | null;
-};
+} & OperatorCatalogState;
 
 export class OperatorCardNotFoundError extends Error {
   readonly code = 'CARD_NOT_FOUND' as const;
