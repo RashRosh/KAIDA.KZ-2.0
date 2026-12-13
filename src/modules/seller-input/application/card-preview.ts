@@ -1,6 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { getDatabase, type Database } from '../../../db/client';
 import type { Locale } from '../../../i18n/config';
+import { resolveProduct } from '../../catalog/application/resolve-product';
+import { findCatalogProductNamesByIds } from '../../catalog/infrastructure/products.repository';
 import { locations } from '../../locations/db/locations.table';
 import { findVerifiedPhonesBySellers } from '../../locations/details/point-details.repository';
 import { buyerActuality, readActualityPolicy } from '../../offers/actuality/actuality';
@@ -96,6 +98,15 @@ export async function buildCardPreview(
   if (places.length !== locationIds.length) throw new LocationNotFoundError();
   const place = new Map(places.map((row) => [row.id, row]));
   const verifiedPhones = (await findVerifiedPhonesBySellers(db, [seller.id])).get(seller.id);
+  let linkedProductId: string | null = input.productId ?? null;
+  if (linkedProductId === null) {
+    const resolution = await resolveProduct(db, input.title);
+    if (resolution.status === 'resolved') linkedProductId = resolution.product.id;
+  }
+  const catalogNames = linkedProductId === null
+    ? null
+    : (await findCatalogProductNamesByIds(db, [linkedProductId])).get(linkedProductId) ?? null;
+  if (catalogNames === null) linkedProductId = null;
   const policy = readActualityPolicy();
   const unit = input.unit;
 
@@ -103,8 +114,9 @@ export async function buildCardPreview(
     const where = place.get(row.locationId)!;
     const { offer } = projectBuyerOffer({
       id: `preview:${index}`,
-      productId: null,
+      productId: linkedProductId,
       title: input.title,
+      catalogNames,
       packAmount: input.pack?.amount ?? null,
       packUnit: input.pack?.unit ?? null,
       seller: { id: seller.id, displayName: seller.displayName },

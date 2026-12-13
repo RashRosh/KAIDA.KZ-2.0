@@ -1,4 +1,5 @@
 import { getDatabase, type Database } from '../../../db/client';
+import type { Locale } from '../../../i18n/config';
 import type { BuyerInterest } from '../contracts/interests.contract';
 import {
   deleteInterest,
@@ -15,10 +16,10 @@ export class ProductNotFoundError extends Error {
   }
 }
 
-type Dependencies = { database?: Database };
+type Dependencies = { database?: Database; locale?: Locale };
 
 export async function listBuyerInterests(userId: string, dependencies: Dependencies = {}): Promise<BuyerInterest[]> {
-  return listInterestsByUser(dependencies.database ?? getDatabase(), userId);
+  return listInterestsByUser(dependencies.database ?? getDatabase(), userId, dependencies.locale ?? 'ru');
 }
 
 export async function putBuyerInterest(

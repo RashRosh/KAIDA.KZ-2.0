@@ -94,7 +94,12 @@ export async function searchOffersDetailed(
   const leveled = order.sort === 'relevance'
     ? candidates.map((candidate) => ({
       ...candidate,
-      matchLevel: classifyMatchLevel({ title: candidate.offer.product.name, productId: candidate.offer.product.id, applicableProductId, words }),
+      matchLevel: classifyMatchLevel({
+        title: candidate.sellerTitle ?? candidate.offer.product.name,
+        productId: candidate.offer.product.id,
+        applicableProductId,
+        words,
+      }),
     }))
     : candidates;
   const ranked = rankSearchOfferCandidates(leveled, lifecycleOptions.buyerLocation, order);

@@ -50,7 +50,7 @@ test('API ignores Accept-Language and keeps legacy Russian errors', async ({ req
   expect((await request.get('/api/interests?locale=kk')).status()).not.toBe(400);
 });
 
-test('Russian and Kazakh catalog terms find the same Offer; the card title stays the Seller text', async ({ page, request }) => {
+test('B-CATNAME-LOCALE: Russian and Kazakh catalog terms find the same Offer and show catalog name in the buyer locale', async ({ page, request }) => {
   const ru = await request.get('/api/search?q=%D2%9B%D0%BE%D0%B9%20%D0%B5%D1%82%D1%96');
   const kk = await request.get('/api/search?q=%D0%B1%D0%B0%D1%80%D0%B0%D0%BD%D0%B8%D0%BD%D0%B0&locale=kk');
   expect(ru.status()).toBe(200);
@@ -59,8 +59,10 @@ test('Russian and Kazakh catalog terms find the same Offer; the card title stays
   const kkBody = await kk.json();
   expect(ruBody.offers.map((offer: { id: string }) => offer.id)).toEqual(kkBody.offers.map((offer: { id: string }) => offer.id));
   expect(ruBody.offers[0].product).toEqual({ id: ruBody.offers[0].product.id, name: 'Баранина' });
-  // seller-showcase-editor: the card title is the Seller's text in every language; the catalog finds the same Offer.
-  expect(kkBody.offers[0].product).toEqual({ id: ruBody.offers[0].product.id, name: 'Баранина' });
+  // B-CATNAME-LOCALE: catalog-linked offer displays its Kazakh catalog name in `kk` (seed: «Қой еті, жауырын», KB v1: «Қой еті»).
+  const kkName: string = kkBody.offers[0].product.name;
+  expect(kkName).toMatch(/^Қой еті/u);
+  expect(kkBody.offers[0].product).toEqual({ id: ruBody.offers[0].product.id, name: kkName });
 
   await page.goto('/');
   await page.getByLabel('Какой товар ищете?').fill('қой еті');
@@ -71,6 +73,13 @@ test('Russian and Kazakh catalog terms find the same Offer; the card title stays
   await chooseLanguageInMore(page, 'Қазақша');
   await page.goto(results);
   await expect(page.getByLabel('Қандай тауар іздейсіз?')).toHaveValue('қой еті');
-  // The title stays as the Seller wrote it after the language switch.
-  await expect(page.getByRole('heading', { name: 'Баранина', exact: true }).first()).toBeVisible();
+  // Switching to Kazakh shows the Kazakh catalog product name without losing the query.
+  const kkHeading = page.getByRole('heading', { name: kkName, exact: true }).first();
+  await expect(kkHeading).toBeVisible();
+
+  // Opening the offer detail page and point storefront also displays the Kazakh catalog name.
+  await kkHeading.getByRole('link').click();
+  await expect(page.locator('#offer-title')).toHaveText(kkName);
+  await page.getByTestId('offer-point-link').click();
+  await expect(page.getByRole('heading', { name: kkName, exact: true }).first()).toBeVisible();
 });
