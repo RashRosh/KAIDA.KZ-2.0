@@ -7,6 +7,11 @@ import path from 'node:path';
 export type WordFormDictionary = {
   // Every form of the group of `word` (the word itself included), or null when the word is not in the dictionary.
   formsOf(word: string): readonly string[] | null;
+  // perf-search-geo: the group name of `word`, or null when the word is not in the dictionary. The database keeps the
+  // same (form, group) pairs in word_form_groups, synced at runtime from this file (never embedded in a migration).
+  groupOf(word: string): string | null;
+  // Every (form, group) pair of the file, in file order.
+  entries(): readonly (readonly [form: string, group: string])[];
   readonly groupCount: number;
   readonly formCount: number;
 };
@@ -31,6 +36,8 @@ export function parseWordForms(csv: string): WordFormDictionary {
       const group = groupOfForm.get(word);
       return group === undefined ? null : groups.get(group) ?? null;
     },
+    groupOf: (word) => groupOfForm.get(word) ?? null,
+    entries: () => [...groupOfForm],
     groupCount: groups.size,
     formCount: groupOfForm.size,
   };

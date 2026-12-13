@@ -4,6 +4,7 @@ import { createDatabase, type Database } from './client';
 import { productAliases, productLocalizedNames, products, sellers, locations, offers } from './schema';
 import { WEEKDAYS, type OpeningHours } from '../modules/locations/hours/opening-hours';
 import { sellerVerifiedPhones } from '../modules/sellers/db/seller-verified-phones.table';
+import { syncWordFormGroups } from '../modules/search/word-forms/sync-word-form-groups';
 
 export const seedIds = {
   lambProduct: '10000000-0000-4000-8000-000000000001',
@@ -84,6 +85,8 @@ export async function seedDatabase(db: Database, seedNow: Date = new Date()) {
       await tx.insert(offers).values(row).onConflictDoUpdate({ target: offers.id, set: row });
     }
   });
+  // perf-search-geo: the word-form lookup comes from word-forms.v1.csv at runtime; idempotent, so a repeat seed changes nothing.
+  await syncWordFormGroups(db.$client);
 }
 
 async function main() {

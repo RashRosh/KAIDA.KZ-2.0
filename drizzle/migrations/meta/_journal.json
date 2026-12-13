@@ -39,6 +39,7 @@
     { "idx": 34, "version": "7", "when": 1795824000000, "tag": "0034_visit_outcomes", "breakpoints": true },
     { "idx": 35, "version": "7", "when": 1795910400000, "tag": "0035_buyer_action_events", "breakpoints": true },
     { "idx": 36, "version": "7", "when": 1796083200000, "tag": "0036_seller_rating", "breakpoints": true },
-    { "idx": 37, "version": "7", "when": 1796169600000, "tag": "0037_operator_catalog_actions", "breakpoints": true }
+    { "idx": 37, "version": "7", "when": 1796169600000, "tag": "0037_operator_catalog_actions", "breakpoints": true },
+    { "idx": 38, "version": "7", "when": 1796256000000, "tag": "0038_perf_search_geo", "breakpoints": true }
   ]
 }

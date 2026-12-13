@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { locations } from '../../locations/db/locations.table';
 import { offers } from '../../offers/db/offers.table';
@@ -22,15 +22,56 @@ import type { SearchOffer } from '../../search/contracts/search.contract';
 import type { NearbyDiscoveryCandidate } from '../ranking/nearby-discovery';
 import { offerWholesaleSelection } from '../../offers/wholesale/wholesale-selection';
 import { formatWholesaleBatch, wholesaleFromColumns } from '../../offers/wholesale/wholesale';
+import type { BuyerLocation } from '../../search/contracts/buyer-location.contract';
+import { EARTH_MEAN_RADIUS_METERS } from '../../search/ranking/search-ranking';
+import { geoBoundingBox, type GeoBoundingBox } from '../../geo/geo-bounding-box';
+import { NEARBY_LIMIT_DEFAULT } from '../config/discovery.config';
+
+// perf-search-geo (D-1 = A): the Nearby area read in the database. Only Offers within `radiusMeters` (whole meters, the
+// rounded Haversine of distanceMetersForRanking) are read; fresh ones come before ageing ones, then by distance,
+// fresher confirmation and Offer id, and at most `limit` rows are read.
+export type NearbyArea = {
+  buyerLocation: BuyerLocation;
+  radiusMeters: number;
+  ageingSince: Date;
+  limit?: number;
+};
+
+function radians(value: SQL): SQL {
+  return sql`(${value} * pi() / 180)`;
+}
+
+// The SQL twin of Math.round(haversineDistanceMeters(buyer, location)), written in the same order of operations.
+export function roundedDistanceMetersSql(buyer: BuyerLocation): SQL<number> {
+  const buyerLatitude = sql`${buyer.latitude}::double precision`;
+  const buyerLongitude = sql`${buyer.longitude}::double precision`;
+  const sinLatitude = sql`sin(${radians(sql`(${locations.latitude} - ${buyerLatitude})`)} / 2)`;
+  const sinLongitude = sql`sin(${radians(sql`(${locations.longitude} - ${buyerLongitude})`)} / 2)`;
+  const rawA = sql`(${sinLatitude} * ${sinLatitude} + cos(${radians(buyerLatitude)}) * cos(${radians(sql`${locations.latitude}`)}) * ${sinLongitude} * ${sinLongitude})`;
+  const a = sql`least(1::double precision, greatest(0::double precision, ${rawA}))`;
+  return sql<number>`floor(${EARTH_MEAN_RADIUS_METERS}::double precision * (2 * atan2(sqrt(${a}), sqrt(1 - ${a}))) + 0.5)::integer`;
+}
+
+function boundingBoxPredicate(box: GeoBoundingBox): SQL {
+  const latitude = sql`${locations.latitude} between ${box.minLatitude}::double precision and ${box.maxLatitude}::double precision`;
+  const { longitude } = box;
+  if (longitude.kind === 'all') return latitude;
+  if (longitude.kind === 'range') {
+    return sql`${latitude} and ${locations.longitude} between ${longitude.min}::double precision and ${longitude.max}::double precision`;
+  }
+  return sql`${latitude} and (${locations.longitude} >= ${longitude.min}::double precision or ${locations.longitude} <= ${longitude.max}::double precision)`;
+}
 
 // Read-only Discovery projection. Owning modules keep lifecycle, buyer-visibility, geo and contact semantics.
+// Without an area every geo-visible Offer is read (kept for focused projection tests; Nearby always passes its area).
 export async function findVisibleDiscoveryCandidates(
   db: Database,
   cutoff: Date,
   locale: 'ru' | 'kk' = 'ru',
   commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
+  area?: NearbyArea,
 ): Promise<NearbyDiscoveryCandidate[]> {
-  const rows = await db.select({
+  const query = db.select({
     id: offers.id,
     productId: offers.productId,
     title: offers.title,
@@ -56,8 +97,28 @@ export async function findVisibleDiscoveryCandidates(
     .innerJoin(sellers, eq(sellers.id, offers.sellerId))
     .innerJoin(locations, eq(locations.id, offers.locationId))
     .leftJoin(offerCommentTranslations, currentCommentTranslationJoin(locale))
-    .where(buyerGeoVisibleOffersPredicate(cutoff))
-    .orderBy(asc(offers.id));
+    .$dynamic();
+  let rows;
+  if (area === undefined) {
+    rows = await query.where(buyerGeoVisibleOffersPredicate(cutoff)).orderBy(asc(offers.id));
+  } else {
+    const distance = roundedDistanceMetersSql(area.buyerLocation);
+    rows = await query
+      .where(and(
+        buyerGeoVisibleOffersPredicate(cutoff),
+        boundingBoxPredicate(geoBoundingBox(area.buyerLocation, area.radiusMeters)),
+        sql`${distance} <= ${area.radiusMeters}`,
+      ))
+      // JavaScript compares the confirmation time in whole milliseconds; the database order does the same, so the
+      // Offers kept by the limit are exactly the first ones of the Nearby order.
+      .orderBy(
+        sql`(date_trunc('milliseconds', ${offers.lastConfirmedAt}) <= ${area.ageingSince}) asc`,
+        sql`${distance} asc`,
+        sql`date_trunc('milliseconds', ${offers.lastConfirmedAt}) desc`,
+        asc(offers.id),
+      )
+      .limit(area.limit ?? NEARBY_LIMIT_DEFAULT);
+  }
 
   const [verifiedBySeller, catalogNamesByProduct] = await Promise.all([
     findVerifiedPhonesBySellers(db, [...new Set(rows.map((row) => row.seller.id))]),

@@ -126,6 +126,13 @@ export const NO_WHOLESALE_COLUMNS = {
   wholesale_per_container: null,
 };
 
+// perf-search-geo (0038): an upgraded Offer without photos, operator removal or synced word forms.
+export const PERF_SEARCH_GEO_COLUMNS = {
+  cover_photo_id: null,
+  is_operator_removed: false,
+  search_groups: [] as string[],
+};
+
 // seller-showcase-editor (0016): an upgraded Offer takes its catalog name as the title and becomes its own card.
 export function withShowcaseCardOffer<T extends Record<string, unknown>>(row: T, title: string) {
   return {
@@ -137,6 +144,7 @@ export function withShowcaseCardOffer<T extends Record<string, unknown>>(row: T,
     pack_amount: null,
     pack_unit: null,
     ...NO_WHOLESALE_COLUMNS,
+    ...PERF_SEARCH_GEO_COLUMNS,
   };
 }
 

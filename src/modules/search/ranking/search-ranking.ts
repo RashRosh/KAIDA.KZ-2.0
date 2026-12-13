@@ -1,7 +1,7 @@
 import type { SearchOffer, SearchSortDirection, SearchSortMode } from '../contracts/search.contract';
 import type { BuyerLocation } from '../contracts/buyer-location.contract';
 
-const EARTH_MEAN_RADIUS_METERS = 6_371_008.8;
+export const EARTH_MEAN_RADIUS_METERS = 6_371_008.8;
 
 // S15B-4b + search-word-forms: how well a candidate answers the query — 1 Product, 2 whole title words,
 // 3 whole words or reviewed word forms, 4 everything else eligible.

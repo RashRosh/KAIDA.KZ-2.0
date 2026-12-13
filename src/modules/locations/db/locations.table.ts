@@ -22,6 +22,9 @@ export const locations = pgTable('locations', {
   openingHoursNeedsReview: boolean('opening_hours_needs_review').notNull().default(true),
 }, (table) => [
   index('locations_seller_id_idx').on(table.sellerId),
+  // perf-search-geo (0038): the Nearby bounding-box range scan.
+  index('locations_lat_lng_idx').on(table.latitude, table.longitude)
+    .where(sql`${table.latitude} IS NOT NULL AND ${table.longitude} IS NOT NULL`),
   check('locations_name_not_blank', sql`char_length(btrim(${table.name})) >= 1`),
   check('locations_name_max_length', sql`char_length(btrim(${table.name})) <= 120`),
   check('locations_address_text_not_blank', sql`char_length(btrim(${table.addressText})) >= 1`),

@@ -43,11 +43,16 @@ export async function findNearbyOffers(
     : validateNearbyRadiusMeters(options.nearbyRadiusMeters);
   const cutoff = calculateOfferCutoff(now, validityPeriodHours);
   const db = database ?? getDatabase();
-  const candidates = options.locale === undefined && options.commentTranslationEnabled === undefined
-    ? await findVisibleDiscoveryCandidates(db, cutoff)
-    : await findVisibleDiscoveryCandidates(db, cutoff, options.locale, options.commentTranslationEnabled);
-
   const policy = readActualityPolicy();
+  const ageing = ageingSince(now, policy);
+  // perf-search-geo: the database reads only the area (index box + exact rounded distance) and the first
+  // NEARBY_LIMIT_DEFAULT Offers in the Nearby order; the same distance is then measured again here, as before.
+  const candidates = await findVisibleDiscoveryCandidates(db, cutoff, options.locale, options.commentTranslationEnabled, {
+    buyerLocation,
+    radiusMeters: nearbyRadiusMeters,
+    ageingSince: ageing,
+  });
+
   const nearby = selectNearbyCandidates(candidates, buyerLocation, nearbyRadiusMeters);
   const roadDistances = await roadDistancesForOffers(buyerLocation, nearby);
   // design-nearby (PO decision 2026-11-10, same basis as the D2 Search projection): the existing public confirmation
@@ -61,7 +66,7 @@ export async function findNearbyOffers(
     },
   }));
   return {
-    offers: rankNearbyOffers(decorated, ageingSince(now, policy), roadDistances ?? undefined),
+    offers: rankNearbyOffers(decorated, ageing, roadDistances ?? undefined),
     ...(roadDistances !== null ? { distanceBasis: 'road' } : {}),
   };
 }

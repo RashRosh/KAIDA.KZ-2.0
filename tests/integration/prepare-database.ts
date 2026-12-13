@@ -1,5 +1,7 @@
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { seedDatabase, seedIds } from '../../src/db/seed';
+import { getWordFormDictionary } from '../../src/modules/search/word-forms/word-forms';
+import { syncWordFormGroups } from '../../src/modules/search/word-forms/sync-word-form-groups';
 import { connectTestDatabase } from './database';
 
 async function prepare() {
@@ -15,9 +17,16 @@ async function prepare() {
     const seedNow = new Date();
     await seedDatabase(db, seedNow);
     await seedDatabase(db, seedNow);
+    // perf-search-geo: the word-form lookup is runtime data from word-forms.v1.csv (never in a migration); a repeat is a no-op.
+    await syncWordFormGroups(pool);
+    const repeat = await syncWordFormGroups(pool);
+    const wordForms = Number((await pool.query('SELECT count(*) FROM word_form_groups')).rows[0].count);
+    if (wordForms !== getWordFormDictionary().formCount || repeat.formsUpserted + repeat.formsDeleted + repeat.offersUpdated !== 0) {
+      throw new Error('Word-form sync must load every form of word-forms.v1.csv and be idempotent');
+    }
 
     const tables = await pool.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename");
-    const expected = ['actuality_reminders_sent', 'address_directory_entries', 'address_directory_imports', 'auth_otp_challenges', 'auth_otp_source_events', 'auth_otp_source_maintenance', 'auth_sessions', 'buyer_action_events', 'buyer_interests', 'buyer_offer_favourites', 'contact_verification_challenges', 'kb_package_install', 'locations', 'offer_card_removals', 'offer_comment_translations', 'offer_drafts', 'offer_photos', 'offer_report_photos', 'offer_report_receipts', 'offer_report_seller_replies', 'offer_reports', 'offers', 'operator_catalog_audit', 'operator_catalog_dismissals', 'operator_feed_marks', 'photos', 'product_aliases', 'product_categories', 'product_category_links', 'product_localized_names', 'products', 'push_subscriptions', 'search_events', 'seller_change_item_photos', 'seller_change_items', 'seller_change_sets', 'seller_rating_flags', 'seller_text_submissions', 'seller_verified_phones', 'sellers', 'users', 'visit_outcome_rating_exclusions', 'visit_outcome_receipts', 'visit_outcomes'];
+    const expected = ['actuality_reminders_sent', 'address_directory_entries', 'address_directory_imports', 'auth_otp_challenges', 'auth_otp_source_events', 'auth_otp_source_maintenance', 'auth_sessions', 'buyer_action_events', 'buyer_interests', 'buyer_offer_favourites', 'contact_verification_challenges', 'kb_package_install', 'locations', 'offer_card_removals', 'offer_comment_translations', 'offer_drafts', 'offer_photos', 'offer_report_photos', 'offer_report_receipts', 'offer_report_seller_replies', 'offer_reports', 'offers', 'operator_catalog_audit', 'operator_catalog_dismissals', 'operator_feed_marks', 'photos', 'product_aliases', 'product_categories', 'product_category_links', 'product_localized_names', 'products', 'push_subscriptions', 'search_events', 'seller_change_item_photos', 'seller_change_items', 'seller_change_sets', 'seller_rating_flags', 'seller_text_submissions', 'seller_verified_phones', 'sellers', 'users', 'visit_outcome_rating_exclusions', 'visit_outcome_receipts', 'visit_outcomes', 'word_form_groups'];
     if (JSON.stringify(tables.rows.map((row) => row.tablename)) !== JSON.stringify(expected)) {
       throw new Error('Current clean migration chain must contain exactly the expected application tables');
     }

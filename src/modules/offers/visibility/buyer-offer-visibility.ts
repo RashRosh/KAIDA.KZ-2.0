@@ -1,13 +1,13 @@
-import { and, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { locations } from '../../locations/db/locations.table';
+import { offers } from '../db/offers.table';
 import { visibleOffersPredicate } from '../lifecycle/offer-lifecycle';
 
 // A card an operator removed from the showcase (operator-post-check) is hidden in every point until the operator
-// returns it or the Seller republishes it. The outer table is named explicitly: an unqualified column would bind to r.
-export const notRemovedByOperatorPredicate = sql`not exists (
-  select 1 from offer_card_removals r
-  where r.card_id = "offers"."card_id" and r.restored_at is null and r.cleared_at is null
-)`;
+// returns it or the Seller republishes it. perf-search-geo (0038): offers.is_operator_removed mirrors an active
+// offer_card_removals row of the card (neither restored nor cleared), kept in step by database triggers, so the check
+// is a plain column test that the partial visibility indexes cover.
+export const notRemovedByOperatorPredicate = eq(offers.isOperatorRemoved, false);
 
 // Generic buyer visibility: lifecycle + operator removal. Location identity (a non-blank address) is guaranteed by
 // the schema, so coordinates are NOT part of ordinary Search / buyer Offer page visibility (stage 5A: Location
