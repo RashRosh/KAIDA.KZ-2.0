@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { offerCardRemovals } from '../db/offer-card-removals.table';
 import { operatorFeedMarks } from '../db/operator-feed-marks.table';
@@ -88,9 +88,10 @@ const feedEvents = sql`
 
 export type FeedEventRow = { change_set_id: string; card_id: string; confirmed_at: Date; is_first: boolean; republished: boolean };
 
-export async function listFeedEvents(database: Db, values: { since: Date | null; limit: number; offset: number }): Promise<FeedEventRow[]> {
-  const result = await database.execute<FeedEventRow>(sql`
-    with ev as (${feedEvents})
+// The event label of one feed event (shared by every tab).
+function feedEventsPage(source: SQL, values: { limit: number; offset: number }) {
+  return sql`
+    with ev as (${source})
     select ev.change_set_id, ev.card_id, ev.confirmed_at,
       not exists (
         select 1 from seller_change_sets cs2 join seller_change_items i2 on i2.change_set_id = cs2.id
@@ -101,10 +102,45 @@ export async function listFeedEvents(database: Db, values: { since: Date | null;
         select 1 from offer_card_removals r where r.cleared_by_change_set_id = ev.change_set_id and r.card_id = ev.card_id
       ) as republished
     from ev
-    where ${values.since === null ? sql`true` : sql`ev.confirmed_at > ${values.since}`}
     order by ev.confirmed_at desc, ev.created_at desc, ev.change_set_id desc, ev.card_id
-    limit ${values.limit} offset ${values.offset}`);
-  return result.rows.map((row) => ({ ...row, confirmed_at: new Date(row.confirmed_at) }));
+    limit ${values.limit} offset ${values.offset}`;
+}
+
+function toFeedEventRows(rows: FeedEventRow[]): FeedEventRow[] {
+  return rows.map((row) => ({ ...row, confirmed_at: new Date(row.confirmed_at) }));
+}
+
+export async function listFeedEvents(database: Db, values: { since: Date | null; limit: number; offset: number }): Promise<FeedEventRow[]> {
+  const source = sql`select * from (${feedEvents}) e where ${values.since === null ? sql`true` : sql`e.confirmed_at > ${values.since}`}`;
+  const result = await database.execute<FeedEventRow>(feedEventsPage(source, values));
+  return toFeedEventRows(result.rows);
+}
+
+// operator-free-title-catalog: a card is «вне каталога» while it has offers, none of them is linked to a Product and no
+// operator marked it «каталог не нужен». One row per card — its latest feed event.
+const freeTitleCards = sql`
+  select distinct on (e.card_id) e.* from (${feedEvents}) e
+  where exists (select 1 from offers o where o.card_id = e.card_id)
+    and not exists (select 1 from offers o where o.card_id = e.card_id and o.product_id is not null)
+    and not exists (select 1 from operator_catalog_dismissals d where d.card_id = e.card_id)
+  order by e.card_id, e.confirmed_at desc, e.created_at desc, e.change_set_id desc`;
+
+export async function listFreeTitleEvents(database: Db, values: { limit: number; offset: number }): Promise<FeedEventRow[]> {
+  const result = await database.execute<FeedEventRow>(feedEventsPage(freeTitleCards, values));
+  return toFeedEventRows(result.rows);
+}
+
+export async function countFreeTitleCards(database: Db): Promise<number> {
+  const result = await database.execute<{ count: string }>(sql`select count(*)::text as count from (${freeTitleCards}) f`);
+  return Number(result.rows[0]?.count ?? 0);
+}
+
+export async function findCatalogDismissals(database: Db, cardIds: string[]): Promise<Set<string>> {
+  if (cardIds.length === 0) return new Set();
+  const result = await database.execute<{ card_id: string }>(sql`
+    select card_id from operator_catalog_dismissals
+    where card_id in (${sql.join([...new Set(cardIds)].map((id) => sql`${id}`), sql`, `)})`);
+  return new Set(result.rows.map((row) => row.card_id));
 }
 
 export async function countFeedEvents(database: Db, since: Date | null): Promise<number> {
@@ -139,6 +175,7 @@ export type OperatorOfferRow = {
   wholesale_price_amount: string | null;
   seller_comment: string | null; status: 'active' | 'inactive'; location_name: string; location_address: string;
   seller_phone: string | null;
+  product_id: string | null; product_name: string | null;
 };
 
 export async function listCardOffers(database: Db, cardIds: string[]): Promise<OperatorOfferRow[]> {
@@ -146,11 +183,12 @@ export async function listCardOffers(database: Db, cardIds: string[]): Promise<O
   const result = await database.execute<OperatorOfferRow>(sql`
     select o.id, o.card_id, o.title, o.pack_amount::text, o.pack_unit, o.price_amount::text, o.price_unit_code,
       o.price_unit_value, o.wholesale_price_amount::text, o.seller_comment, o.status, l.name as location_name, l.address_text as location_address,
-      coalesce(u.phone_e164, s.contact_phone_e164) as seller_phone
+      coalesce(u.phone_e164, s.contact_phone_e164) as seller_phone, o.product_id, p.name as product_name
     from offers o
     join locations l on l.id = o.location_id
     join sellers s on s.id = o.seller_id
     left join users u on u.id = s.owner_user_id
+    left join products p on p.id = o.product_id
     where o.card_id in (${sql.join([...new Set(cardIds)].map((id) => sql`${id}`), sql`, `)})
     order by l.name, o.id`);
   return result.rows;
