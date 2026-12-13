@@ -1,0 +1,5 @@
+/* seller-removal-notify: the «Снято оператором · N» task on «Моя витрина» — the danger tone of the removed card row
+   on the same atmospheric-glass task block as «Актуальность» and «Жалобы». */
+.root > div:first-child > .icon { color:var(--danger); }
+.line { margin:0; font:400 0.875rem/calc(1.35em + 2.1px) var(--sans); letter-spacing:var(--track-body); color:var(--ink2); overflow-wrap:anywhere; }
+.cardTitle { margin:0; font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); color:var(--ink); overflow-wrap:anywhere; }

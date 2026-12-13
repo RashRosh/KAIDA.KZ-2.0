@@ -70,3 +70,22 @@ export function filterShowcaseEntries(
     return entrySearchHaystack(entry, opts.locationNames).includes(needle);
   });
 }
+
+// seller-removal-notify: «Снятые · N» shows the cards removed by the operator; the tab exists only while there are any.
+export type ShowcaseTab = 'all' | 'drafts' | 'removed';
+
+export function countRemovedCards(entries: readonly ShowcaseEntry[]): number {
+  return entries.filter((entry) => entry.kind === 'card' && entry.card.removal).length;
+}
+
+export function resolveShowcaseTab(param: string | null, counts: { removed: number }): ShowcaseTab {
+  if (param === 'drafts') return 'drafts';
+  if (param === 'removed' && counts.removed > 0) return 'removed';
+  return 'all';
+}
+
+export function filterShowcaseTab(entries: readonly ShowcaseEntry[], tab: ShowcaseTab): ShowcaseEntry[] {
+  if (tab === 'drafts') return entries.filter((entry) => entry.kind === 'draft');
+  if (tab === 'removed') return entries.filter((entry) => entry.kind === 'card' && entry.card.removal);
+  return [...entries];
+}
