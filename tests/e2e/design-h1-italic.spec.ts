@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { setLocaleCookie } from './buyer-helpers';
 
 const captureDir = process.env.H1_ITALIC_SCREENSHOT_DIR;
@@ -8,53 +8,52 @@ test.use({
   ...(captureDir ? { deviceScaleFactor: 2 } : {}),
 });
 
-async function expectBoldItalicH1(page: import('@playwright/test').Page, minWeight = 650) {
-  const h1 = page.locator('h1').first();
-  await expect(h1).toBeVisible();
-  const style = await h1.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { fontStyle: cs.fontStyle, fontWeight: Number(cs.fontWeight) };
-  });
-  expect(style.fontStyle).toBe('italic');
-  expect(style.fontWeight).toBeGreaterThanOrEqual(minWeight);
+async function expectItalicHeading(heading: Locator, size: number, weight: number, lineHeight?: number) {
+  await expect(heading).toBeVisible();
+  await expect(heading).toHaveCSS('font-style', 'italic');
+  await expect(heading).toHaveCSS('font-weight', String(weight));
+  await expect(heading).toHaveCSS('font-size', `${size}px`);
+  if (lineHeight !== undefined) await expect(heading).toHaveCSS('line-height', `${lineHeight}px`);
 }
 
 test('buyer H1 screen headers use bold/semibold italic while product titles and prices stay upright', async ({ page }, testInfo) => {
   await setLocaleCookie(page.context(), 'ru');
-  if (captureDir) await page.setViewportSize({ width: 360, height: 844 });
+  if (captureDir && testInfo.project.name === 'mobile') await page.setViewportSize({ width: 360, height: 844 });
+  const h1 = page.locator('h1').first();
+
+  await page.goto('/welcome');
+  await expectItalicHeading(h1, 26, 750);
 
   // 1. Search Home `/`
   await page.goto('/');
-  await expectBoldItalicH1(page, 700);
+  await expectItalicHeading(h1, 22, 700, 28);
   if (captureDir && testInfo.project.name === 'mobile') {
     await page.screenshot({ path: join(captureDir, 'h1-search-home-ru-360.png') });
   }
 
   // 2. Nearby `/nearby`
   await page.goto('/nearby');
-  await expectBoldItalicH1(page, 700);
+  await expectItalicHeading(h1, 22, 700, 28);
   if (captureDir && testInfo.project.name === 'mobile') {
     await page.screenshot({ path: join(captureDir, 'h1-nearby-ru-360.png') });
   }
 
   // 3. Favourites `/favourites`
   await page.goto('/favourites');
-  await expectBoldItalicH1(page, 700);
+  await expectItalicHeading(h1, 22, 700, 28);
   if (captureDir && testInfo.project.name === 'mobile') {
     await page.screenshot({ path: join(captureDir, 'h1-favourites-ru-360.png') });
   }
 
-  // 4. More `/more` (L1 26px bold italic aligned with Nearby/Favourites) & Help `/more/help` (L2 17px semibold italic)
+  // 4. More and Help exercise the two header levels.
   await page.goto('/more');
-  await expectBoldItalicH1(page, 700);
-  const moreSize = await page.locator('h1').first().evaluate((el) => getComputedStyle(el).fontSize);
-  expect(moreSize).toBe('26px');
+  await expectItalicHeading(h1, 22, 700, 28);
   if (captureDir && testInfo.project.name === 'mobile') {
     await page.screenshot({ path: join(captureDir, 'h1-more-ru-360.png') });
   }
 
   await page.goto('/more/help');
-  await expectBoldItalicH1(page, 650);
+  await expectItalicHeading(h1, 17, 650);
   if (captureDir && testInfo.project.name === 'mobile') {
     await page.screenshot({ path: join(captureDir, 'h1-help-ru-360.png') });
   }
@@ -70,56 +69,71 @@ test('buyer H1 screen headers use bold/semibold italic while product titles and 
 
   await firstOfferLink.click();
   await expect(page).toHaveURL(/\/offers\//);
-  await expectBoldItalicH1(page, 650);
+  await expectItalicHeading(h1, 17, 650);
   const offerTitleStyle = await page.locator('#offer-title').evaluate((el) => getComputedStyle(el).fontStyle);
   expect(offerTitleStyle).toBe('normal');
-  const offerPriceStyle = await page.getByTestId('offer-price').locator('b').first().evaluate((el) => getComputedStyle(el).fontStyle);
-  expect(offerPriceStyle).toBe('normal');
+  const offerPrice = page.getByTestId('offer-price').locator('b').first();
+  await expect(offerPrice).toHaveCSS('font-style', 'normal');
+  await expect(offerPrice).toHaveCSS('font-variant-numeric', 'tabular-nums');
   if (captureDir && testInfo.project.name === 'mobile') {
     await page.screenshot({ path: join(captureDir, 'h1-offer-ru-360.png') });
   }
 
-  // 6. Seller guest gate `/seller`: top bar H1 and `.h1` heading are bold italic, zero overflow.
+  // 6. Seller guest gate has both a screen title and a login heading.
   await page.goto('/seller');
-  const sellerH1 = page.locator('.h1, h1').first();
-  await expect(sellerH1).toBeVisible();
-  const sellerStyle = await sellerH1.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { fontStyle: cs.fontStyle, fontWeight: Number(cs.fontWeight) };
-  });
-  expect(sellerStyle.fontStyle).toBe('italic');
-  expect(sellerStyle.fontWeight).toBeGreaterThanOrEqual(650);
+  await expectItalicHeading(h1, 22, 700, 28);
+  await expectItalicHeading(page.locator('.h1'), 22, 700, 28);
   if (captureDir && testInfo.project.name === 'mobile') {
     await page.screenshot({ path: join(captureDir, 'h1-seller-ru-360.png') });
   }
 });
 
-async function expectNoH1Clipping(page: import('@playwright/test').Page) {
-  const h1 = page.locator('h1').first();
-  const box = await h1.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
-  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth + 1);
+async function expectHeadingFits(heading: Locator) {
+  const geometry = await heading.evaluate(async (el) => {
+    await document.fonts.ready;
+    const { left, right } = el.getBoundingClientRect();
+    return {
+      overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      horizontal: el.scrollWidth - el.clientWidth,
+      vertical: el.scrollHeight - el.clientHeight,
+      left,
+      right,
+      viewport: window.innerWidth,
+    };
+  });
+  expect(geometry.overflow).toBe(0);
+  expect(geometry.horizontal).toBeLessThanOrEqual(1);
+  expect.soft(geometry.vertical, `vertical clipping on ${heading.page().url()}`).toBeLessThanOrEqual(1);
+  expect(geometry.left).toBeGreaterThanOrEqual(0);
+  expect(geometry.right).toBeLessThanOrEqual(geometry.viewport);
 }
 
 test('italic H1 screen headers fit 360px and 320px at 200% text scaling with zero horizontal overflow or H1 clipping', async ({ page }, testInfo) => {
   await setLocaleCookie(page.context(), 'ru');
-  for (const [route, file] of [
-    ['/nearby', 'h1-nearby-ru-320-200pct.png'],
-    ['/more', null],
-    ['/more/help', 'h1-help-ru-320-200pct.png'],
+  const h1 = page.locator('h1').first();
+  for (const [route, size, weight, file] of [
+    ['/', 22, 700, null],
+    ['/nearby', 22, 700, 'h1-nearby-ru-320-200pct.png'],
+    ['/favourites', 22, 700, null],
+    ['/more', 22, 700, 'h1-more-ru-320-200pct.png'],
+    ['/seller', 22, 700, 'h1-seller-ru-320-200pct.png'],
+    ['/more/help', 17, 650, 'h1-help-ru-320-200pct.png'],
   ] as const) {
     await page.setViewportSize({ width: 360, height: 844 });
     await page.goto(route);
-    await expectBoldItalicH1(page, 650);
-    await expectNoH1Clipping(page);
-    const overflow360 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow360).toBeLessThanOrEqual(0);
+    await expectItalicHeading(h1, size, weight);
+    await expectHeadingFits(h1);
+    if (route === '/seller') await expectHeadingFits(page.locator('.h1'));
 
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
-    await expectBoldItalicH1(page, 650);
-    await expectNoH1Clipping(page);
-    const overflow320 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow320).toBeLessThanOrEqual(0);
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await expectItalicHeading(h1, size * 2, weight);
+    await expectHeadingFits(h1);
+    if (route === '/seller') {
+      const loginHeading = page.locator('.h1');
+      await expectItalicHeading(loginHeading, 44, 700);
+      await expectHeadingFits(loginHeading);
+    }
     if (file && captureDir && testInfo.project.name === 'mobile') {
       await page.screenshot({ path: join(captureDir, file) });
     }
