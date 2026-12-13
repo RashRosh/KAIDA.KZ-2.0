@@ -40,7 +40,7 @@ function useOwnedSeller() {
 }
 
 // AI-S12 «Мои точки»: loading, sign-in and error states around the list and the point screen.
-export function SellerPointsSection({ textInputEnabled = false, voiceInputEnabled = false }: { textInputEnabled?: boolean; voiceInputEnabled?: boolean }) {
+export function SellerPointsSection({ textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false }: { textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean }) {
   const { t } = useI18n();
   const router = useRouter();
   // seller-ai-text-real-parser §16: opened from the text list without a point — create one, then go back to the list
@@ -55,6 +55,7 @@ export function SellerPointsSection({ textInputEnabled = false, voiceInputEnable
         autoOpenAdd={state.seller === null || fromTextInput}
         textInputEnabled={textInputEnabled}
         voiceInputEnabled={voiceInputEnabled}
+        photoInputEnabled={photoInputEnabled}
         onLocationCreated={fromTextInput ? (location) => router.push(`/seller/text-input?point=${location.id}`) : undefined}
         onClose={fromTextInput ? (result) => { if (result === 'cancelled') router.push('/seller/text-input'); } : undefined}
       />

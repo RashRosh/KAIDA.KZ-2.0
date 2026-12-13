@@ -23,6 +23,7 @@ import { availabilitySummary, defaultAvailabilityTicks, SellerTextAvailability }
 import { heldLineCanChange, heldOffer, SellerTextHeld } from './SellerTextHeld';
 import styles from './text-input.module.css';
 import { VoiceReviewSource } from './VoiceReviewSource';
+import { PhotoReviewSource } from './PhotoReviewSource';
 
 const REVIEW_STORAGE_PREFIX = 'kaida:text-input-review:';
 
@@ -69,11 +70,13 @@ export function textDraftPublishReturn(inputId: string, drafts: number, selected
 export function SellerTextInputReviewScreen() {
   const params = useSearchParams();
   const inputId = params.get('input');
-  // seller-voice-input: the list came from a recording (the voice screen opens the review with `source=voice`).
-  return <SellerTextInputReview key={inputId} inputId={inputId} fromVoice={params.get('source') === 'voice'} />;
+  // seller-voice-input: the list came from a recording (the voice screen opens the review with `source=voice`);
+  // seller-photo-input: from photos of a price list (`source=photo`).
+  const source = params.get('source');
+  return <SellerTextInputReview key={inputId} inputId={inputId} fromVoice={source === 'voice'} fromPhoto={source === 'photo'} />;
 }
 
-function SellerTextInputReview({ inputId, fromVoice }: { inputId: string | null; fromVoice: boolean }) {
+function SellerTextInputReview({ inputId, fromVoice, fromPhoto }: { inputId: string | null; fromVoice: boolean; fromPhoto: boolean }) {
   const { locale, t } = useI18n();
   const router = useRouter();
   const [review, setReview] = useState<Review>({ kind: 'loading' });
@@ -321,10 +324,11 @@ function SellerTextInputReview({ inputId, fromVoice }: { inputId: string | null;
           )}
           {submission.drafts.length > 0 && <p className={styles.reviewHint}>{t('textInput.checkDrafts')}</p>}
           {fromVoice && <VoiceReviewSource inputId={submission.inputId} />}
+          {fromPhoto && <PhotoReviewSource inputId={submission.inputId} />}
           {rawText ? (
             <>
               <div className={`c c2 ${styles.rawText}`} role="region" aria-label={t('textInput.label')} tabIndex={0} data-testid="text-review-raw">{rawText}</div>
-              {submission.parser === 'real' && !fromVoice && (
+              {submission.parser === 'real' && !fromVoice && !fromPhoto && (
                 <p className="c" role="note" data-testid="text-input-reminder">{t('textInput.reminder')}</p>
               )}
             </>

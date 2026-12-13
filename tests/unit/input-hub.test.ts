@@ -23,6 +23,12 @@ describe('S-INPUT-HUB helper', () => {
     expect(availableSellerInputMethods(true, { hasEditableOffers: false })).toEqual(['manual', 'text']);
   });
 
+  it('keeps the list unchanged while photo input is off (seller-photo-input)', () => {
+    expect(availableSellerInputMethods(true, { hasEditableOffers: true, voiceInputEnabled: true, photoInputEnabled: false }))
+      .toEqual(['manual', 'text', 'voice', 'price-list']);
+    expect(availableSellerInputMethods(false, { photoInputEnabled: true })).toEqual(['manual']);
+  });
+
   it('orders methods with the remembered choice first and ignores unavailable/unknown choices', () => {
     expect(orderSellerInputMethods(['manual', 'text'], null)).toEqual({
       methods: ['manual', 'text'],
