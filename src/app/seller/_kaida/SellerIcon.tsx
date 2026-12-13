@@ -1,5 +1,5 @@
 // E1: line icons transcribed from the current S01/S15/S16 canvas (24 px, stroke 2), not the legacy icon pack.
-export type SellerIconName = 'grid' | 'pin' | 'more' | 'plus' | 'clock' | 'check' | 'checkCircle' | 'pause' | 'eyeOff' | 'shield' | 'alert' | 'list' | 'right' | 'down' | 'leaf' | 'refresh' | 'pencil' | 'tag' | 'user' | 'layers' | 'search' | 'left' | 'close' | 'power' | 'eye';
+export type SellerIconName = 'grid' | 'pin' | 'more' | 'plus' | 'clock' | 'check' | 'checkCircle' | 'pause' | 'eyeOff' | 'shield' | 'alert' | 'list' | 'right' | 'down' | 'leaf' | 'refresh' | 'pencil' | 'tag' | 'user' | 'layers' | 'search' | 'left' | 'close' | 'power' | 'eye' | 'mic' | 'play' | 'stop';
 
 export function SellerIcon({ name, size = 24, className }: { name: SellerIconName; size?: number; className?: string }) {
   const paths: Record<SellerIconName, React.ReactNode> = {
@@ -28,6 +28,9 @@ export function SellerIcon({ name, size = 24, className }: { name: SellerIconNam
     close: <path d="M6 6l12 12M18 6L6 18" />,
     power: <><path d="M12 3v9" /><path d="M7.6 6.6a8 8 0 1 0 8.8 0" /></>,
     eye: <><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" /><circle cx="12" cy="12" r="3" /></>,
+    mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" /></>,
+    play: <path d="M8 5.5v13l10.5-6.5z" />,
+    stop: <rect x="6.5" y="6.5" width="11" height="11" rx="2" />,
   };
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={className}>

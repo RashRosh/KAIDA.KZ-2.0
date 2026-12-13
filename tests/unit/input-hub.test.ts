@@ -56,7 +56,7 @@ describe('S-INPUT-HUB helper', () => {
     saveLastSellerInputMethod('price-list', fakeStorage);
     expect(readLastSellerInputMethod(fakeStorage)).toBe('price-list');
 
-    store.set(SELLER_INPUT_METHOD_KEY, 'voice');
+    store.set(SELLER_INPUT_METHOD_KEY, 'video');
     expect(readLastSellerInputMethod(fakeStorage)).toBeNull();
 
     const brokenStorage = {

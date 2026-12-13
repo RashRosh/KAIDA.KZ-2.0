@@ -25,7 +25,7 @@ type State =
 // seller-ai-text-real-parser §21 / E2 S22: «Товары точки» — the cards and drafts of ONE point, published and drafts
 // told apart exactly as on «Моя витрина», with «Добавить товары» for this point. Back leads to the point workspace;
 // a card or draft opened from here comes back here.
-export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: string; textInputEnabled: boolean }) {
+export function SellerPointProducts({ pointId, textInputEnabled, voiceInputEnabled = false }: { pointId: string; textInputEnabled: boolean; voiceInputEnabled?: boolean }) {
   const { locale, t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
@@ -36,7 +36,7 @@ export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: st
   const pointPath = `/seller/points/${pointId}/products`;
   const back = encodeURIComponent(pointPath);
   const newCardHref = `/seller?new=1&at=${pointId}&back=${back}`;
-  const methods = availableSellerInputMethods(textInputEnabled);
+  const methods = availableSellerInputMethods(textInputEnabled, { voiceInputEnabled });
   const canChooseMethod = methods.length > 1;
 
   useEffect(() => {
@@ -141,7 +141,9 @@ export function SellerPointProducts({ pointId, textInputEnabled }: { pointId: st
         <AddProductsSheet
           location={state.point}
           methods={methods}
-          onSelect={(method) => go(method === 'manual' ? newCardHref : `/seller/text-input?point=${state.point.id}`)}
+          onSelect={(method) => go(method === 'manual' ? newCardHref : method === 'voice'
+            ? `/seller/voice-input?point=${state.point.id}&back=${back}`
+            : `/seller/text-input?point=${state.point.id}`)}
           onClose={() => setAdding(false)}
         />
       )}

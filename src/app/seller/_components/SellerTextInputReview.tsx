@@ -22,6 +22,7 @@ import { missingDraftFields } from './card-model';
 import { availabilitySummary, defaultAvailabilityTicks, SellerTextAvailability } from './SellerTextAvailability';
 import { heldLineCanChange, heldOffer, SellerTextHeld } from './SellerTextHeld';
 import styles from './text-input.module.css';
+import { VoiceReviewSource } from './VoiceReviewSource';
 
 const REVIEW_STORAGE_PREFIX = 'kaida:text-input-review:';
 
@@ -66,11 +67,13 @@ export function textDraftPublishReturn(inputId: string, drafts: number, selected
 // seller-ai-text-real-parser §16: the review of one submission, recovered from the Seller's own server record (24 h)
 // after a reload, navigation away or in a new tab.
 export function SellerTextInputReviewScreen() {
-  const inputId = useSearchParams().get('input');
-  return <SellerTextInputReview key={inputId} inputId={inputId} />;
+  const params = useSearchParams();
+  const inputId = params.get('input');
+  // seller-voice-input: the list came from a recording (the voice screen opens the review with `source=voice`).
+  return <SellerTextInputReview key={inputId} inputId={inputId} fromVoice={params.get('source') === 'voice'} />;
 }
 
-function SellerTextInputReview({ inputId }: { inputId: string | null }) {
+function SellerTextInputReview({ inputId, fromVoice }: { inputId: string | null; fromVoice: boolean }) {
   const { locale, t } = useI18n();
   const router = useRouter();
   const [review, setReview] = useState<Review>({ kind: 'loading' });
@@ -317,10 +320,11 @@ function SellerTextInputReview({ inputId }: { inputId: string | null }) {
             </p>
           )}
           {submission.drafts.length > 0 && <p className={styles.reviewHint}>{t('textInput.checkDrafts')}</p>}
+          {fromVoice && <VoiceReviewSource inputId={submission.inputId} />}
           {rawText ? (
             <>
               <div className={`c c2 ${styles.rawText}`} role="region" aria-label={t('textInput.label')} tabIndex={0} data-testid="text-review-raw">{rawText}</div>
-              {submission.parser === 'real' && (
+              {submission.parser === 'real' && !fromVoice && (
                 <p className="c" role="note" data-testid="text-input-reminder">{t('textInput.reminder')}</p>
               )}
             </>
