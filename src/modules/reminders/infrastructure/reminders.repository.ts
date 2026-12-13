@@ -46,6 +46,12 @@ export async function recordSent(database: Db, momentHours: number, offers: DueO
   }))).onConflictDoNothing();
 }
 
+// seller-removal-notify: only a Seller with an owner login can be reached.
+export async function findSellerOwnerUserId(database: Db, sellerId: string): Promise<string | null> {
+  const result = await database.execute<{ owner_user_id: string | null }>(sql`select owner_user_id from sellers where id = ${sellerId}`);
+  return result.rows[0]?.owner_user_id ?? null;
+}
+
 export async function listSubscriptions(database: Db, userId: string) {
   return database.select({ endpoint: pushSubscriptions.endpoint, p256dh: pushSubscriptions.p256dh, auth: pushSubscriptions.auth })
     .from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
