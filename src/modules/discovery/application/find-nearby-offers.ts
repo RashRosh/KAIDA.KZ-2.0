@@ -10,6 +10,7 @@ import {
 } from '../../offers/lifecycle/offer-lifecycle';
 import { buyerLocationSchema, type BuyerLocation } from '../../search/contracts/buyer-location.contract';
 import {
+  NEARBY_LIMIT_DEFAULT,
   readNearbyRadiusMeters,
   validateNearbyRadiusMeters,
 } from '../config/discovery.config';
@@ -45,8 +46,9 @@ export async function findNearbyOffers(
   const db = database ?? getDatabase();
   const policy = readActualityPolicy();
   const ageing = ageingSince(now, policy);
-  // perf-search-geo: the database reads only the area (index box + exact rounded distance) and the first
-  // NEARBY_LIMIT_DEFAULT Offers in the Nearby order; the same distance is then measured again here, as before.
+  // perf-search-geo: the database reads only the area (index box + raw distance within radius + 1 m) in the Nearby
+  // order with a small slack above the limit; the exact rounded JavaScript distance decides here, as before, and the
+  // ranked list keeps its first NEARBY_LIMIT_DEFAULT Offers (PO D-1 = A).
   const candidates = await findVisibleDiscoveryCandidates(db, cutoff, options.locale, options.commentTranslationEnabled, {
     buyerLocation,
     radiusMeters: nearbyRadiusMeters,
@@ -66,7 +68,7 @@ export async function findNearbyOffers(
     },
   }));
   return {
-    offers: rankNearbyOffers(decorated, ageing, roadDistances ?? undefined),
+    offers: rankNearbyOffers(decorated, ageing, roadDistances ?? undefined).slice(0, NEARBY_LIMIT_DEFAULT),
     ...(roadDistances !== null ? { distanceBasis: 'road' } : {}),
   };
 }

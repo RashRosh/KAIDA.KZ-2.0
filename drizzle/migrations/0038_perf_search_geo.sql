@@ -51,8 +51,19 @@ CREATE TRIGGER "offers_sync_search_groups" BEFORE INSERT OR UPDATE OF "title_sea
   FOR EACH ROW EXECUTE FUNCTION offers_sync_search_groups();
 --> statement-breakpoint
 
+-- Concurrency (Read Committed): an Offer write and a removal write of the same card take the same per-card transaction
+-- advisory lock, so whichever runs second waits for the first to commit and then reads its row; neither can commit an
+-- Offer of a removed card with is_operator_removed = false. The Offer side only reads offer_card_removals.
+CREATE OR REPLACE FUNCTION lock_card_removal_state(p_card_id uuid) RETURNS void AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('kaida:card-removal'), hashtext(p_card_id::text));
+END;
+$$ LANGUAGE plpgsql;
+--> statement-breakpoint
+
 CREATE OR REPLACE FUNCTION offers_sync_operator_removed_on_offer() RETURNS trigger AS $$
 BEGIN
+  PERFORM lock_card_removal_state(NEW."card_id");
   NEW."is_operator_removed" := EXISTS (
     SELECT 1 FROM "offer_card_removals" r
     WHERE r."card_id" = NEW."card_id" AND r."restored_at" IS NULL AND r."cleared_at" IS NULL
@@ -80,6 +91,15 @@ $$ LANGUAGE plpgsql;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION sync_offers_operator_removed_from_removals() RETURNS trigger AS $$
 BEGIN
+  -- both cards of a card change are locked in one sorted order, so two such changes cannot deadlock
+  IF TG_OP = 'UPDATE' AND NEW."card_id" IS DISTINCT FROM OLD."card_id" THEN
+    PERFORM lock_card_removal_state(LEAST(OLD."card_id", NEW."card_id"));
+    PERFORM lock_card_removal_state(GREATEST(OLD."card_id", NEW."card_id"));
+  ELSIF TG_OP = 'DELETE' THEN
+    PERFORM lock_card_removal_state(OLD."card_id");
+  ELSE
+    PERFORM lock_card_removal_state(NEW."card_id");
+  END IF;
   IF TG_OP IN ('UPDATE', 'DELETE') THEN
     PERFORM refresh_offers_operator_removed(OLD."card_id");
   END IF;

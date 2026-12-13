@@ -3,7 +3,7 @@ import { getWordFormDictionary, type WordFormDictionary } from './word-forms';
 
 // perf-search-geo: copies the (form, group) pairs of word-forms.v1.csv into word_form_groups and brings offers.search_groups
 // in step with them. The CC BY-SA 3.0 data file stays a separate file read at runtime (PROVENANCE.md); no migration holds
-// its rows. Idempotent: a second run changes no row. One transaction; concurrent runs wait for each other.
+// its rows. Idempotent: a second run changes no row. One transaction; concurrent runs and Offer writes wait for it.
 export type WordFormSyncResult = {
   formsUpserted: number;
   formsDeleted: number;
@@ -16,7 +16,12 @@ async function syncIn(client: PoolClient, dictionary: WordFormDictionary): Promi
   const entries = dictionary.entries();
   const forms = entries.map(([form]) => form);
   const groups = entries.map(([, group]) => group);
-  await client.query("SELECT pg_advisory_xact_lock(hashtext('kaida.word_form_groups.sync'))");
+  // Lock order = the order of an ordinary Offer write (offers, then word_form_groups through its trigger), so no deadlock:
+  // SHARE ROW EXCLUSIVE on offers waits for in-flight Offer writers to commit and holds new ones until this transaction
+  // ends (buyer SELECTs are never blocked), so no Offer can read the old lookup and commit after the refresh below.
+  // EXCLUSIVE on word_form_groups serializes concurrent syncs.
+  await client.query('LOCK TABLE offers IN SHARE ROW EXCLUSIVE MODE');
+  await client.query('LOCK TABLE word_form_groups IN EXCLUSIVE MODE');
   const upserted = await client.query(
     `INSERT INTO word_form_groups (form, group_name)
      SELECT f, g FROM unnest($1::text[], $2::text[]) AS t(f, g)

@@ -9,6 +9,9 @@ export const BOUNDING_BOX_PADDING_METERS = 50;
 // Close to a pole the longitude span of the box degenerates; from this latitude on the box keeps every longitude.
 const POLE_LATITUDE_LIMIT = 89.5;
 
+// At least half the circumference of the Haversine sphere (pi * 6,371,008.8 m = 20,015,087 m), rounded up.
+export const WHOLE_GLOBE_METERS = 20_020_000;
+
 export type LongitudeRange =
   | { kind: 'all' }
   // min <= longitude <= max
@@ -28,6 +31,8 @@ function degrees(radians: number): number {
 
 export function geoBoundingBox(center: BuyerLocation, radiusMeters: number): GeoBoundingBox {
   if (!Number.isFinite(radiusMeters) || radiusMeters < 0) throw new Error('Bounding box radius must be a non-negative number of meters');
+  // A circle wider than half the Earth's circumference (about 20,015 km) holds every point: no box at all.
+  if (radiusMeters + BOUNDING_BOX_PADDING_METERS >= WHOLE_GLOBE_METERS) return { minLatitude: -90, maxLatitude: 90, longitude: { kind: 'all' } };
   const angular = (radiusMeters + BOUNDING_BOX_PADDING_METERS) / EARTH_MEAN_RADIUS_METERS;
   const latitudeDelta = degrees(angular);
   const minLatitude = Math.max(-90, center.latitude - latitudeDelta);

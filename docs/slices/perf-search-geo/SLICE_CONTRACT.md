@@ -58,6 +58,12 @@ Closed contracts touched (поведение не меняется, меняет
    - `sync_offers_operator_removed_from_removals` — `AFTER INSERT OR UPDATE OR DELETE ON offer_card_removals`: пересчёт
      для `OLD.card_id` (UPDATE/DELETE) и `NEW.card_id` (INSERT или UPDATE со сменой карточки); пишутся только строки, где
      значение `IS DISTINCT FROM`.
+   - **Гонка Read Committed** (одновременная вставка Offer и снятия одной карточки): обе стороны берут транзакционный
+     advisory lock карточки `lock_card_removal_state(card)` =
+     `pg_advisory_xact_lock(hashtext('kaida:card-removal'), hashtext(card::text))` — Offer-триггер до чтения
+     `offer_card_removals` (строки снятий не блокирует), триггер снятий до пересчёта; при смене `card_id` снятия обе
+     карточки блокируются в порядке `LEAST`, `GREATEST` (без взаимоблокировки). Второй ждёт фиксации первого и читает его
+     строку новым снимком, поэтому Offer снятой карточки никогда не фиксируется с `is_operator_removed = false`.
    - `sync_offers_cover_photo_from_offer_photos` — `AFTER INSERT OR UPDATE OR DELETE ON offer_photos`: если
      `OLD.position = 0` или `NEW.position = 0`, пересчёт обложки затронутых `offer_id` (оба при переносе), только `IS
      DISTINCT FROM`. AFTER ROW триггеры видят итог всего оператора, поэтому перестановка фото внутри одного UPDATE
@@ -103,22 +109,31 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
   - **bounding box** `geoBoundingBox(buyer, radius)` по `locations.latitude/longitude` (индекс `locations_lat_lng_idx`):
     радиус + 50 м запаса; `latDelta = (radius + 50) / 6_371_008.8` рад, зажат в `[-90, 90]`;
     `lngDelta = asin(sin(δ) / cos(lat))` (точная ширина сферической шапки); у полюса (`|lat| + latDelta ≥ 89.5`,
-    `sin δ ≥ cos lat`) фильтра по долготе нет; через антимеридиан (`min < -180` или `max > 180`) — `lng ≥ min' OR lng ≤ max'`.
+    `sin δ ≥ cos lat`) фильтра по долготе нет; через антимеридиан (`min < -180` или `max > 180`) — `lng ≥ min' OR lng ≤ max'`;
+    при радиусе + 50 м ≥ `WHOLE_GLOBE_METERS = 20_020_000` (больше половины окружности) box — весь шар.
     Box только сужает чтение и никогда не отбрасывает точку, которую оставляет точный фильтр;
-  - **точное расстояние** — SQL-двойник `Math.round(haversineDistanceMeters(...))` в том же порядке операций и с тем же
-    `EARTH_MEAN_RADIUS_METERS = 6_371_008.8`: `floor(R * (2 * atan2(sqrt(a), sqrt(1 - a))) + 0.5)::integer`,
-    `a = least(1, greatest(0, sin²(Δlat/2) + cos(lat1)·cos(lat2)·sin²(Δlng/2)))`, градусы → радианы как `x * pi() / 180`
-    (`atan2` вместо `asin(least(1, sqrt(a)))`, чтобы совпадать с JS и в последнем бите);
-  - фильтр `distance <= radiusMeters` (включительно, как S11);
-  - `ORDER BY (date_trunc('milliseconds', last_confirmed_at) <= ageingSince) ASC, distance ASC,
-    date_trunc('milliseconds', last_confirmed_at) DESC, offers.id ASC LIMIT 200` (миллисекунды — как сравнивает JS).
-- `findNearbyOffers` остаётся read-only; дальше прежний путь без изменений: `selectNearbyCandidates` (JS-расстояние
-  публичного `distanceMeters`), `roadDistancesForOffers` (OSRM opt-in), `rankNearbyOffers` (ярус → road/straight →
-  свежесть → id), `buyerActuality`. Без аргумента area функция читает всю гео-видимую выдачу (только для тестов проекции).
+  - **сырое расстояние** `haversineMetersSql` — SQL-двойник `haversineDistanceMeters(...)` (без округления) в том же
+    порядке операций и с тем же `EARTH_MEAN_RADIUS_METERS = 6_371_008.8`: `R * (2 * atan2(sqrt(a), sqrt(1 - a)))`,
+    `a = least(1, greatest(0, sin²(Δlat/2) + cos(lat1)·cos(lat2)·sin²(Δlng/2)))`, градусы → радианы как `x * pi() / 180`;
+  - фильтр `haversine_meters <= radiusMeters + 1` (`NEARBY_SQL_DISTANCE_SLACK_METERS = 1`, радиус передаётся как
+    `double precision`, поэтому любой допустимый радиус, в том числе 2 147 483 648 м вне int4, работает). libm PostgreSQL
+    и V8 могут разойтись в последнем бите (пример: точка на 5000.4999… м: SQL округлил бы до 5001, JS — до 5000), поэтому
+    округление в SQL не делается: запас 1 м никогда не теряет Offer, который оставляет точный фильтр JS;
+  - `ORDER BY (date_trunc('milliseconds', last_confirmed_at) <= ageingSince) ASC, haversine_meters ASC,
+    date_trunc('milliseconds', last_confirmed_at) DESC, offers.id ASC LIMIT 200 + 32` (`NEARBY_SQL_SLACK = 32` строк
+    запаса на отсев точным фильтром; миллисекунды — как сравнивает JS). Чтение строго ограничено 232 строками.
+- `findNearbyOffers` остаётся read-only; дальше прежний путь: `selectNearbyCandidates` — **точный** фильтр
+  `distanceMetersForRanking <= radiusMeters` (JS решает границу и даёт публичное `distanceMeters`),
+  `roadDistancesForOffers` (OSRM opt-in), `rankNearbyOffers` (ярус → road/straight → свежесть → id), `buyerActuality`,
+  затем `.slice(0, 200)` (D-1 = A). Без аргумента area функция читает всю гео-видимую выдачу (только для тестов проекции).
 
 ### Runtime-синхронизация словоформ
 
-- `syncWordFormGroups(pool | client)`: одна транзакция под `pg_advisory_xact_lock`; bulk `UNNEST` upsert
+- `syncWordFormGroups(pool | client)`: одна транзакция; сначала `LOCK TABLE offers IN SHARE ROW EXCLUSIVE MODE` (ждёт
+  фиксации пишущих Offer и держит новые до конца синхронизации; чтение покупателей не блокируется), затем
+  `LOCK TABLE word_form_groups IN EXCLUSIVE MODE` (сериализует синхронизации). Порядок блокировок тот же, что у обычной
+  записи Offer (`offers`, затем `word_form_groups` из триггера), поэтому взаимоблокировки нет, а Offer, прочитавший
+  старый справочник, не может зафиксироваться после пересчёта. Затем bulk `UNNEST` upsert
   (`ON CONFLICT … WHERE group_name IS DISTINCT FROM`), удаление форм, которых нет в CSV, затем
   `UPDATE offers SET search_groups = offer_search_groups(title_search) WHERE search_groups IS DISTINCT FROM …`.
   Повторный запуск не меняет ни одной строки (идемпотентность `search.test.ts`, `db:test:prepare`).
@@ -134,8 +149,12 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
 
 - **Рассинхрон производных столбцов** (снятая карточка видна, неверная обложка, пропуск словоформы) → триггеры на все
   мутации источников + интеграционные тесты сырыми SQL-мутациями.
-- **Расхождение SQL/JS расстояния на границе радиуса** → тот же порядок операций; JS повторно фильтрует и считает
-  публичное `distanceMeters`; тест паритета на 305 точках, включая 5000.4 / 5000.6 / 0.49 / 0.51 м.
+- **Расхождение SQL/JS расстояния на границе радиуса (последний бит libm)** → SQL не округляет и берёт запас 1 м; точный
+  фильтр и публичное `distanceMeters` — только JS; тесты: найденная пара, обратная пара, 240 точек в пределах 1 мм от
+  5000.5 м — совпадение с чистым JS `selectNearbyCandidates`; сырое SQL-расстояние совпадает с JS с точностью < 1e-6 м.
+- **Переполнение int4 радиуса** → радиус передаётся как `double precision`; unit + integration на 2 147 483 648 м.
+- **Гонки записи** (Offer + снятие одной карточки; Offer + синхронизация словоформ) → advisory lock карточки и табличные
+  блокировки синхронизации; два реальных теста с двумя соединениями PostgreSQL 18.
 - **Box отрезает точку** (полюс, антимеридиан) → unit-тесты кольцом точек на радиусе + 0.49 м.
 - **Окно между миграцией и синхронизацией** (`search_groups` пусты → только префикс) — `db:migrate` запускает
   синхронизацию сразу после миграций; ops-шаг `migrate` уже вызывает `pnpm db:migrate`.
@@ -153,7 +172,10 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
    «префикс или любая форма группы» (`search-word-forms-prefilter.test.ts`); все прежние тесты Поиска зелёные.
 5. Nearby: 5000.4 м — в выдаче (5000), 5000.6 м — нет; стареющие идут после свежих даже ближе; при 215 свежих + 10
    стареющих в радиусе возвращаются ровно 200 ближайших свежих в детерминированном порядке.
-6. SQL-расстояние равно `Math.round` JS-Haversine для всех проверочных точек.
+6. Набор Offer «Рядом» совпадает с чистым JS-фильтром `selectNearbyCandidates` для пары, где libm и V8 округляют
+   по-разному, для обратной пары и для 240 точек у границы 5000.5 м; радиус 2 147 483 648 м работает без ошибки.
+6a. Одновременные вставки Offer и снятия одной карточки (в обоих порядках) не фиксируют Offer с
+   `is_operator_removed = false`; Offer, записанный во время `syncWordFormGroups`, получает актуальные `search_groups`.
 7. На ~3 000 Offer / 256 точках после `VACUUM ANALYZE` `EXPLAIN (FORMAT JSON)` реального запроса показывает: Поиск по
    товару — `offers_product_visible_idx`; по префиксу — `offers_title_search_trgm_idx`; по словоформе — trigram +
    `offers_search_groups_gin_idx` (BitmapOr); Рядом — верхний узел `Limit`, `locations_lat_lng_idx` и частичный
@@ -170,7 +192,8 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
 | `groupOf` / `entries` (`tests/unit/word-forms.test.ts`) | unit | известные/неизвестные слова, 2-буквенная форма, согласие с `formsOf` по всем 537 группам |
 | upgrade 0037 → 0038 + sync (`tests/integration/perf-search-geo.test.ts`) | integration PG 18 | backfill, пустая таблица в миграции, идемпотентность sync, удаление формы |
 | триггеры сырыми SQL-мутациями (там же) | integration | обложка, снятие/возврат/очистка/удаление, новая точка снятой карточки, `title_search` |
-| Nearby SQL: граница, ярусы, `LIMIT 200`, паритет расстояния (там же) | integration | порядок и отсечение в БД; не проверяет OSRM (покрыт `road-distance-lists`) |
+| Nearby SQL: граница, ярусы, `LIMIT 200`, паритет с чистым JS (пара libm/V8, кольцо у 5000.5 м), радиус 2 147 483 648 м (там же) | integration | порядок и отсечение в БД; не проверяет OSRM (покрыт `road-distance-lists`) |
+| Конкурентные записи двумя соединениями (там же) | integration | Offer + снятие карточки в обоих порядках; Offer во время синхронизации словоформ |
 | `EXPLAIN` на ~3 000 Offer (там же) | integration | индексы реально выбираются планировщиком на реальном запросе приложения |
 | `search-word-forms-prefilter.test.ts`, `s11-nearby-discovery.test.ts`, `offer-actuality.test.ts`, `operator-post-check`, `offer-photos`, upgrade-тесты | integration | неизменность семантики закрытых контрактов |
 | `design-search`, `design-nearby`, `search-sort-control`, `offer-favourites` | E2E | неизменность UI-пути покупателя |

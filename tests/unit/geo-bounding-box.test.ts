@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOUNDING_BOX_PADDING_METERS, geoBoundingBox, isInsideBoundingBox } from '../../src/modules/geo/geo-bounding-box';
+import { BOUNDING_BOX_PADDING_METERS, WHOLE_GLOBE_METERS, geoBoundingBox, isInsideBoundingBox } from '../../src/modules/geo/geo-bounding-box';
 import { distanceMetersForRanking } from '../../src/modules/search/ranking/search-ranking';
 
 // perf-search-geo: the index box around the buyer never loses a point the exact rounded Haversine filter keeps.
@@ -75,6 +75,15 @@ describe('geoBoundingBox', () => {
     const box = geoBoundingBox({ latitude: 0, longitude: 0 }, 5000);
     expect(isInsideBoundingBox(box, north(5000.4))).toBe(true);
     expect(isInsideBoundingBox(box, north(5000.6))).toBe(true);
+  });
+
+  it('a radius of half the circumference or more (also 2147483648 m, beyond int4) is the whole globe: no box', () => {
+    for (const radius of [WHOLE_GLOBE_METERS, 2_147_483_648, Number.MAX_SAFE_INTEGER]) {
+      expect(geoBoundingBox({ latitude: 43.26, longitude: 76.95 }, radius)).toEqual({ minLatitude: -90, maxLatitude: 90, longitude: { kind: 'all' } });
+    }
+    // the antipode of the center is still kept just below the threshold
+    const box = geoBoundingBox({ latitude: 43.26, longitude: 76.95 }, 20_000_000);
+    expect(isInsideBoundingBox(box, { latitude: -43.26, longitude: -103.05 })).toBe(true);
   });
 
   it('rejects a negative or non-finite radius', () => {

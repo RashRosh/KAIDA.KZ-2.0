@@ -9,10 +9,11 @@ import type { Database } from '../../src/db/client';
 import * as schema from '../../src/db/schema';
 import { findNearbyOffers } from '../../src/modules/discovery/application/find-nearby-offers';
 import { NEARBY_LIMIT_DEFAULT } from '../../src/modules/discovery/config/discovery.config';
-import { roundedDistanceMetersSql } from '../../src/modules/discovery/infrastructure/discovery.repository';
+import { findVisibleDiscoveryCandidates, haversineMetersSql } from '../../src/modules/discovery/infrastructure/discovery.repository';
+import { selectNearbyCandidates } from '../../src/modules/discovery/ranking/nearby-discovery';
 import { locations } from '../../src/modules/locations/db/locations.table';
 import { findOffersByProductOrTitleWords } from '../../src/modules/search/infrastructure/search.repository';
-import { distanceMetersForRanking } from '../../src/modules/search/ranking/search-ranking';
+import { distanceMetersForRanking, haversineDistanceMeters } from '../../src/modules/search/ranking/search-ranking';
 import { getWordFormDictionary } from '../../src/modules/search/word-forms/word-forms';
 import { syncWordFormGroups } from '../../src/modules/search/word-forms/sync-word-form-groups';
 import { eq } from 'drizzle-orm';
@@ -309,7 +310,7 @@ describe('perf-search-geo on the live test database', () => {
       expect(second.offers.map(({ id }) => id)).toEqual(first.offers.map(({ id }) => id));
     }, 120000);
 
-    it('the SQL distance equals Math.round of the JavaScript Haversine for points all around the buyer', async () => {
+    it('the SQL raw distance matches the JavaScript Haversine to well under a millimeter all around the buyer', async () => {
       const buyer = { latitude: 43.2636, longitude: 76.9568 };
       const pointSeller = randomUUID();
       created.sellers.push(pointSeller);
@@ -323,10 +324,146 @@ describe('perf-search-geo on the live test database', () => {
         const point = northOf(buyer, meters);
         points.push({ id: await addPoint(point, pointSeller), ...point });
       }
-      const rows = await db.select({ id: locations.id, distance: roundedDistanceMetersSql(buyer) }).from(locations).where(eq(locations.sellerId, pointSeller));
-      const sqlDistance = new Map(rows.map((row) => [row.id, row.distance]));
-      for (const point of points) expect(sqlDistance.get(point.id), point.id).toBe(distanceMetersForRanking(buyer, point));
+      const rows = await db.select({ id: locations.id, distance: haversineMetersSql(buyer) }).from(locations).where(eq(locations.sellerId, pointSeller));
+      const sqlDistance = new Map(rows.map((row) => [row.id, Number(row.distance)]));
+      for (const point of points) expect(Math.abs(sqlDistance.get(point.id)! - haversineDistanceMeters(buyer, point)), point.id).toBeLessThan(1e-6);
     }, 120000);
+
+    // A pair where PostgreSQL's libm and V8 round across .5 differently (5001 in SQL, 5000 in JavaScript on PG 18.6).
+    const reproBuyer = { latitude: 9.671389999995881, longitude: 13.213699999992969 };
+    const reproPoint = { latitude: 9.708358842969655, longitude: 13.23967629790252 };
+
+    async function expectParityWithPureJavaScript(buyer: { latitude: number; longitude: number }, seller: string) {
+      const cutoff = new Date(now.getTime() - 168 * HOUR);
+      const all = (await findVisibleDiscoveryCandidates(db, cutoff)).filter((candidate) => candidate.offer.seller.id === seller);
+      const expected = selectNearbyCandidates(all, buyer, 5000).map((candidate) => candidate.offer.id).sort();
+      const actual = (await findNearbyOffers(buyer, db, options)).offers.filter((offer) => offer.seller.id === seller).map(({ id }) => id).sort();
+      expect(actual).toEqual(expected);
+      return expected;
+    }
+
+    it('keeps exactly the Offers the pure JavaScript filter keeps at the .5 m rounding boundary (repro pair and converse)', async () => {
+      const reproSeller = randomUUID();
+      created.sellers.push(reproSeller);
+      await pool.query('INSERT INTO sellers(id,display_name) VALUES($1,$2)', [reproSeller, 'Repro seller']);
+      const toPoint = await addOffer({ seller: reproSeller, location: await addPoint(reproPoint, reproSeller), confirmedAt: fresh });
+      const toBuyer = await addOffer({ seller: reproSeller, location: await addPoint(reproBuyer, reproSeller), confirmedAt: fresh });
+      expect(distanceMetersForRanking(reproBuyer, reproPoint)).toBe(5000);
+      // buyer -> point: the point is eligible in JavaScript and must be found
+      expect(await expectParityWithPureJavaScript(reproBuyer, reproSeller)).toEqual([toBuyer, toPoint].sort());
+      // converse: buyer at the point, the Offer at the former buyer position
+      const converse = await expectParityWithPureJavaScript(reproPoint, reproSeller);
+      expect(converse).toContain(toBuyer);
+      expect(converse.length).toBe(distanceMetersForRanking(reproPoint, reproBuyer) <= 5000 ? 2 : 1);
+    });
+
+    it('keeps exactly the pure JavaScript set for 240 points within a millimeter of the 5000.5 m boundary', async () => {
+      const ringSeller = randomUUID();
+      created.sellers.push(ringSeller);
+      await pool.query('INSERT INTO sellers(id,display_name) VALUES($1,$2)', [ringSeller, 'Ring seller']);
+      const buyer = { latitude: 9.671389999995881, longitude: 33.213699999992969 };
+      for (let i = 0; i < 240; i += 1) {
+        await addOffer({ seller: ringSeller, location: await addPoint(offsetPoint(buyer, 5000.5 + ((i % 21) - 10) * 1e-4, i * 1.5), ringSeller), confirmedAt: fresh });
+      }
+      const kept = await expectParityWithPureJavaScript(buyer, ringSeller);
+      expect(kept.length).toBeGreaterThan(0);
+      expect(kept.length).toBeLessThan(240);
+    }, 120000);
+
+    it('accepts a radius beyond the int4 range (2147483648 m) and still returns at most the limit', async () => {
+      const result = await findNearbyOffers({ latitude: -45, longitude: -120 }, db, { ...options, nearbyRadiusMeters: 2_147_483_648 });
+      expect(result.offers.length).toBeGreaterThan(0);
+      expect(result.offers.length).toBeLessThanOrEqual(NEARBY_LIMIT_DEFAULT);
+    });
+  });
+
+  describe('concurrent writers (two connections, Read Committed)', () => {
+    async function waitUntilBlocked(pid: number) {
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const row = (await pool.query("SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1", [pid])).rows[0];
+        if (row?.wait_event_type === 'Lock') return;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error(`connection ${pid} never waited for a lock`);
+    }
+    async function twoClients() {
+      const a = await pool.connect();
+      const b = await pool.connect();
+      const pidOf = async (client: typeof a) => Number((await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid);
+      return { a, b, pidA: await pidOf(a), pidB: await pidOf(b) };
+    }
+
+    it('an Offer INSERT and a removal INSERT of the same card never commit an unremoved Offer, in either order', async () => {
+      for (const offerFirst of [true, false]) {
+        const cardId = randomUUID();
+        const offerId = randomUUID();
+        const { a, b, pidA, pidB } = await twoClients();
+        try {
+          const insertOffer = () => a.query(
+            `INSERT INTO offers(id,seller_id,location_id,status,last_confirmed_at,title,title_search,card_id,price_amount,price_currency,price_unit_code)
+             VALUES($1,$2,$3,'active',now(),'Товар','товар',$4,1000,'KZT','kg')`, [offerId, sellerId, locationId, cardId]);
+          const insertRemoval = () => b.query("INSERT INTO offer_card_removals(id,card_id,seller_id,reason,removed_by_user_id) VALUES($1,$2,$3,'other',$4)",
+            [randomUUID(), cardId, sellerId, userId]);
+          await a.query('BEGIN');
+          await b.query('BEGIN');
+          if (offerFirst) {
+            await insertOffer();
+            const pending = insertRemoval();
+            await waitUntilBlocked(pidB);
+            await a.query('COMMIT');
+            await pending;
+            await b.query('COMMIT');
+          } else {
+            await insertRemoval();
+            const pending = insertOffer();
+            await waitUntilBlocked(pidA);
+            await b.query('COMMIT');
+            await pending;
+            await a.query('COMMIT');
+          }
+        } finally {
+          // a failed step must not hand an open transaction back to the pool
+          await a.query('ROLLBACK').catch(() => undefined);
+          await b.query('ROLLBACK').catch(() => undefined);
+          a.release();
+          b.release();
+        }
+        expect((await derived(offerId)).is_operator_removed, offerFirst ? 'offer first' : 'removal first').toBe(true);
+      }
+    });
+
+    it('an Offer written while syncWordFormGroups runs never keeps stale search_groups', async () => {
+      const dictionary = getWordFormDictionary();
+      const reduced = { ...dictionary, entries: () => dictionary.entries().filter(([form]) => form !== 'сыр') };
+      await syncWordFormGroups(pool, reduced);
+      const offerId = randomUUID();
+      const { a } = await twoClients().then(async (clients) => { clients.b.release(); return clients; });
+      let sync: Promise<unknown> | undefined;
+      try {
+        await a.query('BEGIN');
+        await a.query(
+          `INSERT INTO offers(id,seller_id,location_id,status,last_confirmed_at,title,title_search,card_id,price_amount,price_currency,price_unit_code)
+           VALUES($1,$2,$3,'active',now(),'Сыр','сыр',$1,1000,'KZT','kg')`, [offerId, sellerId, locationId]);
+        // the Offer read the reduced lookup: no group yet
+        expect((await a.query('SELECT search_groups FROM offers WHERE id=$1', [offerId])).rows[0].search_groups).toEqual([]);
+        sync = syncWordFormGroups(pool);
+        // the sync waits for the in-flight Offer writer instead of refreshing around it
+        for (let attempt = 0; ; attempt += 1) {
+          const waiting = (await pool.query("SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE 'LOCK TABLE offers%'")).rows[0].n;
+          if (waiting > 0) break;
+          if (attempt > 100) throw new Error('sync never waited for the Offer writer');
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        await a.query('COMMIT');
+        await sync;
+      } finally {
+        await a.query('ROLLBACK').catch(() => undefined);
+        a.release();
+        await sync?.catch(() => undefined);
+        await syncWordFormGroups(pool);
+      }
+      expect((await derived(offerId)).search_groups).toEqual(['сыр|NOUN']);
+    });
   });
 
   describe('index use at scale (EXPLAIN)', () => {

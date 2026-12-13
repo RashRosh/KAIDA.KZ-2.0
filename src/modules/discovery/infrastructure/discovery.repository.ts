@@ -27,9 +27,15 @@ import { EARTH_MEAN_RADIUS_METERS } from '../../search/ranking/search-ranking';
 import { geoBoundingBox, type GeoBoundingBox } from '../../geo/geo-bounding-box';
 import { NEARBY_LIMIT_DEFAULT } from '../config/discovery.config';
 
-// perf-search-geo (D-1 = A): the Nearby area read in the database. Only Offers within `radiusMeters` (whole meters, the
-// rounded Haversine of distanceMetersForRanking) are read; fresh ones come before ageing ones, then by distance,
-// fresher confirmation and Offer id, and at most `limit` rows are read.
+// perf-search-geo (D-1 = A): the Nearby area read in the database. The database narrows and orders; JavaScript keeps the
+// last word. PostgreSQL's libm and V8 may differ in the last bit of a trigonometric result, so a distance that is
+// x.5 m in one can round the other way in the other. The SQL filter therefore keeps every Offer whose raw Haversine
+// distance is at most `radiusMeters + 1` m (never losing an Offer the exact JavaScript filter keeps), orders fresh
+// before ageing, then by raw distance, fresher confirmation and Offer id, and reads `limit + NEARBY_SQL_SLACK` rows.
+// findNearbyOffers then applies the exact rounded filter, ranks and keeps the first `limit`.
+export const NEARBY_SQL_SLACK = 32;
+export const NEARBY_SQL_DISTANCE_SLACK_METERS = 1;
+
 export type NearbyArea = {
   buyerLocation: BuyerLocation;
   radiusMeters: number;
@@ -41,15 +47,15 @@ function radians(value: SQL): SQL {
   return sql`(${value} * pi() / 180)`;
 }
 
-// The SQL twin of Math.round(haversineDistanceMeters(buyer, location)), written in the same order of operations.
-export function roundedDistanceMetersSql(buyer: BuyerLocation): SQL<number> {
+// The SQL twin of haversineDistanceMeters(buyer, location) (raw float meters), written in the same order of operations.
+export function haversineMetersSql(buyer: BuyerLocation): SQL<number> {
   const buyerLatitude = sql`${buyer.latitude}::double precision`;
   const buyerLongitude = sql`${buyer.longitude}::double precision`;
   const sinLatitude = sql`sin(${radians(sql`(${locations.latitude} - ${buyerLatitude})`)} / 2)`;
   const sinLongitude = sql`sin(${radians(sql`(${locations.longitude} - ${buyerLongitude})`)} / 2)`;
   const rawA = sql`(${sinLatitude} * ${sinLatitude} + cos(${radians(buyerLatitude)}) * cos(${radians(sql`${locations.latitude}`)}) * ${sinLongitude} * ${sinLongitude})`;
   const a = sql`least(1::double precision, greatest(0::double precision, ${rawA}))`;
-  return sql<number>`floor(${EARTH_MEAN_RADIUS_METERS}::double precision * (2 * atan2(sqrt(${a}), sqrt(1 - ${a}))) + 0.5)::integer`;
+  return sql<number>`(${EARTH_MEAN_RADIUS_METERS}::double precision * (2 * atan2(sqrt(${a}), sqrt(1 - ${a}))))`;
 }
 
 function boundingBoxPredicate(box: GeoBoundingBox): SQL {
@@ -102,22 +108,23 @@ export async function findVisibleDiscoveryCandidates(
   if (area === undefined) {
     rows = await query.where(buyerGeoVisibleOffersPredicate(cutoff)).orderBy(asc(offers.id));
   } else {
-    const distance = roundedDistanceMetersSql(area.buyerLocation);
+    const distance = haversineMetersSql(area.buyerLocation);
+    // the radius is bound as double precision: any valid radius (also beyond the int4 range) is a plain number here
+    const maxMeters = area.radiusMeters + NEARBY_SQL_DISTANCE_SLACK_METERS;
     rows = await query
       .where(and(
         buyerGeoVisibleOffersPredicate(cutoff),
         boundingBoxPredicate(geoBoundingBox(area.buyerLocation, area.radiusMeters)),
-        sql`${distance} <= ${area.radiusMeters}`,
+        sql`${distance} <= ${maxMeters}::double precision`,
       ))
-      // JavaScript compares the confirmation time in whole milliseconds; the database order does the same, so the
-      // Offers kept by the limit are exactly the first ones of the Nearby order.
+      // JavaScript compares the confirmation time in whole milliseconds; the database order does the same.
       .orderBy(
         sql`(date_trunc('milliseconds', ${offers.lastConfirmedAt}) <= ${area.ageingSince}) asc`,
         sql`${distance} asc`,
         sql`date_trunc('milliseconds', ${offers.lastConfirmedAt}) desc`,
         asc(offers.id),
       )
-      .limit(area.limit ?? NEARBY_LIMIT_DEFAULT);
+      .limit((area.limit ?? NEARBY_LIMIT_DEFAULT) + NEARBY_SQL_SLACK);
   }
 
   const [verifiedBySeller, catalogNamesByProduct] = await Promise.all([
