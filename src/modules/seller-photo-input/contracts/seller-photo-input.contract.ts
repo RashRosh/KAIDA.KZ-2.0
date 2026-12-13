@@ -90,13 +90,15 @@ function isJpeg(bytes: Uint8Array): boolean {
 }
 
 function isWebp(bytes: Uint8Array): boolean {
-  // RIFF....WEBP with a size that fits the bytes and a VP8 / VP8L / VP8X first chunk.
+  // RIFF....WEBP with outer RIFF size and first VP8 / VP8L / VP8X chunk payload fitting inside the bytes.
   if (bytes.byteLength < 20 || ascii(bytes, 0, 4) !== 'RIFF' || ascii(bytes, 8, 4) !== 'WEBP') return false;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const riffSize = view.getUint32(4, true);
   if (riffSize < 12 || riffSize + 8 > bytes.byteLength) return false;
   const chunk = ascii(bytes, 12, 4);
-  return chunk === 'VP8 ' || chunk === 'VP8L' || chunk === 'VP8X';
+  if (chunk !== 'VP8 ' && chunk !== 'VP8L' && chunk !== 'VP8X') return false;
+  const chunkSize = view.getUint32(16, true);
+  return chunkSize > 0 && 12 + chunkSize <= riffSize && 20 + chunkSize <= bytes.byteLength;
 }
 
 // The real format by its bytes: a declared MIME type or file name is never trusted.

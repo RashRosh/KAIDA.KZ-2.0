@@ -71,6 +71,12 @@ describe('photo checks (contract §3.5)', () => {
     const shortRiff = webpBytes();
     new DataView(shortRiff.buffer).setUint32(4, 10_000, true);
     expect(detectPhotoFormat(shortRiff)).toBeNull();
+    const shortChunk = webpBytes();
+    new DataView(shortChunk.buffer).setUint32(16, 100, true);
+    expect(detectPhotoFormat(shortChunk)).toBeNull();
+    const emptyChunk = webpBytes();
+    new DataView(emptyChunk.buffer).setUint32(16, 0, true);
+    expect(detectPhotoFormat(emptyChunk)).toBeNull();
   });
 
   it('checks the count, then each size, then each format', () => {
