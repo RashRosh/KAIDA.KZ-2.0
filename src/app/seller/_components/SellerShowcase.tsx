@@ -29,7 +29,8 @@ import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { SellerFeedbackSummaryBlock } from './SellerFeedbackSummary';
 import { ComplaintsTask } from './SellerComplaints';
-import { countShowcaseByPoint, filterShowcaseEntries, normalizeShowcaseQuery, shouldShowShowcaseSearch } from './showcase-filter';
+import { countShowcaseByPoint, filterShowcaseEntries, filterShowcaseTab, normalizeShowcaseQuery, resolveShowcaseTab, shouldShowShowcaseSearch } from './showcase-filter';
+import { RemovalTask } from './RemovalTask';
 import { QuickPriceSheet } from './QuickPriceSheet';
 
 type Data =
@@ -307,7 +308,10 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   );
   if (isOverlayOpen(params, cards, data.drafts)) return overlay;
 
-  const tabEntries = showcaseEntries(liveCards, data.drafts).filter((entry) => tab === 'all' || entry.kind === 'draft');
+  // seller-removal-notify: removed cards are never archived (they are outside actuality), so they are all live.
+  const removedCards = liveCards.filter((card) => card.removal);
+  const shownTab = resolveShowcaseTab(params.get('tab'), { removed: removedCards.length });
+  const tabEntries = filterShowcaseTab(showcaseEntries(liveCards, data.drafts), shownTab);
   const locations = data.seller?.locations ?? [];
   const showSearch = shouldShowShowcaseSearch(liveCards.length, data.drafts.length);
   const showPointChips = locations.length >= 2;
@@ -423,14 +427,16 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     <main className={`body ${frame.list}`}>
       {cta}
       {published}
+      <RemovalTask removed={removedCards} onOpenCard={(cardId) => go(`card=${cardId}`)} onShowRemoved={() => navigate('/seller?tab=removed')} />
       <ActualityTask due={dueCards} oneTap={oneTapCards} busy={bulk.busy} error={bulk.error} onCheck={() => go('actuality=1')} onConfirmAll={() => void bulk.confirmAll(oneTapCards.map((card) => card.cardId))} />
       <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
       {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
       <TextReviews reviews={textReviews} />
-      {data.drafts.length > 0 || archivedCards.length > 0 ? (
+      {data.drafts.length > 0 || archivedCards.length > 0 || removedCards.length > 0 ? (
         <nav className={frame.seg} aria-label={t('showcase.tabs')}>
-          <Link href="/seller" scroll={false} onNavigate={() => setNotice(null)} aria-current={tab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
-          {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} onNavigate={() => setNotice(null)} aria-current={tab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
+          <Link href="/seller" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
+          {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
+          {removedCards.length > 0 && <Link href="/seller?tab=removed" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'removed' ? 'page' : undefined} data-testid="showcase-tab-removed">{t('showcase.tabRemoved', { count: removedCards.length })}</Link>}
           {archivedCards.length > 0 && <Link href="/seller?tab=archive" scroll={false} onNavigate={() => setNotice(null)}>{t('archive.chip', { count: archivedCards.length })}</Link>}
         </nav>
       ) : (

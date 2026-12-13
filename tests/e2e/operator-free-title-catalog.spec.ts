@@ -251,9 +251,9 @@ test('operator links, adds to the catalog and dismisses free-title cards from «
       expect(actions).toEqual(['link_card', 'create_product', 'link_card', 'dismiss_card']);
     });
 
-    // Buyer: the new alias finds the second card although its title differs.
+    // Buyer: the new alias finds the second card and displays the new catalog product name (B-CATNAME-LOCALE).
     const search = await (await page.request.get(`/api/search?q=${encodeURIComponent(names.alias)}`)).json() as { offers: { product: { name: string } }[] };
-    expect(search.offers.map((offer) => offer.product.name)).toContain(titles[1]);
+    expect(search.offers.map((offer) => offer.product.name)).toContain(names.created);
   } finally {
     await cleanup([operator, seller], word);
   }

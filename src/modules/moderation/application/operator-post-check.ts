@@ -2,6 +2,8 @@ import { getDatabase, type Database } from '../../../db/client';
 import { lockCards } from '../infrastructure/card-lock';
 import { formatPack, packFromColumns } from '../../offers/pack/pack';
 import { formatPriceUnit, priceUnitFromColumns } from '../../offers/price-unit/price-unit';
+import { notifyCardRemoved, removalPushStore, resolveRemovalPushSender } from '../../reminders/application/card-removed-push';
+import type { PushSender } from '../../reminders/application/run-actuality-reminders';
 import {
   maskPhone,
   OperatorCardNotFoundError,
@@ -148,21 +150,31 @@ export async function loadOperatorCard(cardId: string, dependencies: { database?
   };
 }
 
-// A second tap (or a second operator) finds the card already removed and changes nothing.
+// A second tap (or a second operator) finds the card already removed and changes nothing — and notifies nobody.
+// seller-removal-notify: a new removal sends a best-effort browser push to the Seller after the commit; `pushSender`
+// replaces the VAPID sender in tests, `null` switches push off.
 export async function removeCard(
   operatorUserId: string,
   cardId: string,
   input: { reason: RemovalReason; comment: string | null },
-  dependencies: { database?: Database } = {},
+  dependencies: { database?: Database; pushSender?: PushSender | null } = {},
 ): Promise<OperatorCardView> {
   const database = dependencies.database ?? getDatabase();
-  await database.transaction(async tx => {
+  const removed = await database.transaction(async tx => {
     await lockCards(tx, [cardId]);
     const sellerId = await findSellerOfCard(tx, cardId);
     if (!sellerId) throw new OperatorCardNotFoundError();
-    await insertRemoval(tx, { cardId, sellerId, reason: input.reason, comment: input.comment, operatorUserId });
+    const inserted = await insertRemoval(tx, { cardId, sellerId, reason: input.reason, comment: input.comment, operatorUserId });
+    return inserted ? sellerId : null;
   });
-  return loadOperatorCard(cardId, { database });
+  const card = await loadOperatorCard(cardId, { database });
+  if (removed) {
+    await notifyCardRemoved({ sellerId: removed, cardId, title: card.title }, {
+      send: resolveRemovalPushSender(dependencies.pushSender),
+      store: removalPushStore(database),
+    });
+  }
+  return card;
 }
 
 export async function restoreCard(operatorUserId: string, cardId: string, dependencies: { database?: Database } = {}): Promise<OperatorCardView> {
