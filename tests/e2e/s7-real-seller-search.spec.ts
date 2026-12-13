@@ -179,7 +179,8 @@ test('S7 buyer finds the exact buyer-eligible Seller-created Offer through canon
     const canonicalOffer = canonical.offers.find((offer) => offer.id === offerId);
     expect(canonicalOffer).toMatchObject({
       id: offerId,
-      product: { name: 'мясо барана' },
+      // B-CATNAME-LOCALE: Seller keeps «мясо барана» in cabinet; Buyer sees canonical catalog name «Баранина».
+      product: { name: 'Баранина' },
       seller: { id: ids.sellerId, displayName: sellerName },
       location: { id: ids.locationId, name: locationName },
       sellerComment,
@@ -190,9 +191,9 @@ test('S7 buyer finds the exact buyer-eligible Seller-created Offer through canon
     expect(aliasOffer).toEqual(canonicalOffer);
     const sellerOfferCard = buyerPage.getByRole('article').filter({ has: buyerPage.getByText(locationName, { exact: true }) });
     await expect(sellerOfferCard).toHaveCount(1);
-    await expect(sellerOfferCard.getByRole('heading', { name: 'мясо барана', exact: true })).toBeVisible();
+    await expect(sellerOfferCard.getByRole('heading', { name: 'Баранина', exact: true })).toBeVisible();
     // B02: the seller and the comment are on the offer page.
-    await openOffer(sellerOfferCard, 'мясо барана');
+    await openOffer(sellerOfferCard, 'Баранина');
     await expect(buyerPage.getByText(sellerName, { exact: true })).toBeVisible();
     await expect(buyerPage.getByTestId('offer-comment').getByText(sellerComment, { exact: true })).toBeVisible();
 
