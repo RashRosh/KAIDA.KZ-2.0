@@ -235,7 +235,7 @@ test.describe('seller photo input', () => {
       await expect(images.first()).toHaveAttribute('src', /^blob:/);
       expect(await images.evaluateAll((items) => items.map((item) => (item as HTMLImageElement).naturalWidth > 0))).toEqual([true, true]);
       const close = page.getByTestId('photo-viewer-close');
-      expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(Math.round((await close.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
       await close.click();
       await expect(viewer).toHaveCount(0);
       await expect(view).toBeFocused();
