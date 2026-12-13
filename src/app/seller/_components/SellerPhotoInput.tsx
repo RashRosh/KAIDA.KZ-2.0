@@ -81,6 +81,9 @@ export function SellerPhotoInputScreen() {
   // Every attempt gets a number; a late answer of a cancelled, replaced or left attempt is ignored.
   const attempt = useRef(0);
   const mounted = useRef(false);
+  // Every photo preparation gets its own number too: a newer one, a confirmed leave or unmount drops an older one.
+  const prepAttempt = useRef(0);
+  const preparingRef = useRef(false);
   const abort = useRef<AbortController | null>(null);
 
   // Checked before and after every await: the screen is still open and this attempt is still the latest.
@@ -137,7 +140,8 @@ export function SellerPhotoInputScreen() {
   function replacePhotos(next: SelectedPhoto[]) {
     photosRef.current = next;
     setPhotos(next);
-    // A changed selection is a new attempt: no stale failure, transcript or request id.
+    // A changed selection is a new attempt: no stale failure, transcript, request id or late answer.
+    attempt.current += 1;
     transcript.current = null;
     requestId.current = null;
     setPhase((value) => (value.kind === 'failed' && value.failure === 'pointNotFound' ? value : { kind: 'idle' }));
@@ -149,23 +153,35 @@ export function SellerPhotoInputScreen() {
     if (files.length === 0) return;
     const room = MAX_PHOTOS - photosRef.current.length;
     let nextNote: FileNote | null = files.length > room ? 'tooMany' : null;
+    const prep = ++prepAttempt.current;
+    const live = () => mounted.current && prep === prepAttempt.current;
+    // The selection is about to change: the old text can no longer be drafted or retried.
+    attempt.current += 1;
+    transcript.current = null;
+    requestId.current = null;
+    preparingRef.current = true;
     setPreparing(true);
     const added: SelectedPhoto[] = [];
+    let committed = false;
     try {
       for (const file of files.slice(0, Math.max(0, room))) {
         try {
           const prepared = await preparePhoto(file);
-          if (!mounted.current) return;
+          if (!live()) return;
           added.push({ id: nextId.current++, blob: prepared.blob, viewBlob: prepared.viewBlob, url: URL.createObjectURL(prepared.previewBlob) });
         } catch (error) {
-          if (!mounted.current) return;
+          if (!live()) return;
           nextNote ??= error instanceof PhotoPrepareError && error.kind === 'tooLarge' ? 'tooLarge' : 'badFile';
         }
       }
+      committed = true;
     } finally {
-      if (mounted.current) setPreparing(false);
-      // The seller left while photos were being prepared: none of the previews made so far may outlive the screen.
-      else for (const photo of added) URL.revokeObjectURL(photo.url);
+      if (live()) {
+        preparingRef.current = false;
+        setPreparing(false);
+      }
+      // Left, cancelled or replaced while photos were being prepared: none of these previews may outlive it.
+      if (!committed) for (const photo of added) URL.revokeObjectURL(photo.url);
     }
     setNote(nextNote);
     if (added.length > 0) replacePhotos([...photosRef.current, ...added].slice(0, MAX_PHOTOS));
@@ -188,7 +204,7 @@ export function SellerPhotoInputScreen() {
     const text = transcript.current;
     // The drafts screen shows the redrawn copies; the upload bytes are not kept past the request.
     const blobs = photosRef.current.map((photo) => photo.viewBlob);
-    if (!text || !target) return;
+    if (!text || !target || preparingRef.current) return;
     const mine = ++attempt.current;
     const controller = new AbortController();
     abort.current = controller;
@@ -221,7 +237,7 @@ export function SellerPhotoInputScreen() {
 
   const extract = useCallback(async () => {
     const selected = photosRef.current;
-    if (selected.length === 0 || !target) return;
+    if (selected.length === 0 || !target || preparingRef.current) return;
     const mine = ++attempt.current;
     const controller = new AbortController();
     abort.current = controller;
@@ -259,6 +275,7 @@ export function SellerPhotoInputScreen() {
   }
 
   function retry() {
+    if (preparingRef.current) return;
     if (transcript.current) void draft();
     else void extract();
   }
@@ -269,6 +286,7 @@ export function SellerPhotoInputScreen() {
   }
 
   function openAsText() {
+    if (preparingRef.current) return;
     try {
       if (transcript.current) sessionStorage.setItem(TEXT_STORAGE_KEY, transcript.current);
     } catch {
@@ -278,12 +296,15 @@ export function SellerPhotoInputScreen() {
   }
 
   function leave() {
-    if (hasPhotos || processing) { setLeaving(true); return; }
+    if (hasPhotos || processing || preparing) { setLeaving(true); return; }
     router.push(back);
   }
 
   function confirmLeave() {
     setLeaving(false);
+    // Nothing that is still being prepared or sent may land after the seller chose to leave.
+    prepAttempt.current += 1;
+    preparingRef.current = false;
     attempt.current += 1;
     abort.current?.abort();
     clearPhotos();
@@ -404,17 +425,17 @@ export function SellerPhotoInputScreen() {
             <button type="button" className="btn btn-g w" onClick={cancelProcessing} data-testid="photo-cancel">{t('photo.cancel')}</button>
           ) : failure === 'parseFailed' ? (
             <>
-              <button type="button" className="btn btn-p lg w" onClick={retry} data-testid="photo-retry-parse">{t('photo.retryParse')}</button>
-              <button type="button" className="btn btn-o w" onClick={openAsText} data-testid="photo-open-as-text">{t('photo.openAsText')}</button>
+              <button type="button" className="btn btn-p lg w" onClick={retry} disabled={preparing} data-testid="photo-retry-parse">{t('photo.retryParse')}</button>
+              <button type="button" className="btn btn-o w" onClick={openAsText} disabled={preparing} data-testid="photo-open-as-text">{t('photo.openAsText')}</button>
             </>
           ) : (failure === 'extractFailed' || failure === 'cancelled') && hasPhotos ? (
             <>
-              <button type="button" className="btn btn-p lg w" onClick={retry} data-testid="photo-retry">{t('photo.retry')}</button>
+              <button type="button" className="btn btn-p lg w" onClick={retry} disabled={preparing} data-testid="photo-retry">{t('photo.retry')}</button>
               <Link className="btn btn-o w" href={textHref} data-testid="photo-write-list">{t('photo.writeList')}</Link>
             </>
           ) : failure === 'noText' || failure === 'rejected' ? (
             <>
-              <button type="button" className="btn btn-p lg w" onClick={chooseOther} data-testid="photo-choose-other">{t('photo.chooseOther')}</button>
+              <button type="button" className="btn btn-p lg w" onClick={chooseOther} disabled={preparing} data-testid="photo-choose-other">{t('photo.chooseOther')}</button>
               <Link className="btn btn-o w" href={textHref} data-testid="photo-write-list">{t('photo.writeList')}</Link>
             </>
           ) : failure === 'unavailable' ? (

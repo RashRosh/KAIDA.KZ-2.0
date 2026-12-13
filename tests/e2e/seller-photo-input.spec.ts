@@ -120,6 +120,38 @@ async function expectFits(page: Page, surface: Locator) {
 
 const fileInput = (page: Page) => page.getByTestId('photo-file-input');
 
+// Holds photo decoding in the browser until the test releases it, and records every object URL made and revoked.
+async function holdDecoding(page: Page) {
+  await page.addInitScript(() => {
+    const state = { hold: false, waiting: [] as Array<() => void>, created: [] as string[], revoked: [] as string[] };
+    Object.assign(window, { __photoTest: state });
+    const decode = window.createImageBitmap.bind(window) as (source: ImageBitmapSource) => Promise<ImageBitmap>;
+    window.createImageBitmap = (async (source: ImageBitmapSource) => {
+      if (state.hold) await new Promise<void>((resolve) => state.waiting.push(resolve));
+      return decode(source);
+    }) as typeof window.createImageBitmap;
+    const create = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = (object: Blob | MediaSource) => { const url = create(object); state.created.push(url); return url; };
+    URL.revokeObjectURL = (url: string) => { state.revoked.push(url); revoke(url); };
+  });
+  type State = { hold: boolean; waiting: Array<() => void>; created: string[]; revoked: string[] };
+  return {
+    hold: () => page.evaluate(() => { (window as unknown as { __photoTest: State }).__photoTest.hold = true; }),
+    waiting: () => page.evaluate(() => (window as unknown as { __photoTest: State }).__photoTest.waiting.length),
+    release: () => page.evaluate(() => {
+      const state = (window as unknown as { __photoTest: State }).__photoTest;
+      state.hold = false;
+      for (const resolve of state.waiting.splice(0)) resolve();
+    }),
+    leaked: () => page.evaluate(() => {
+      const state = (window as unknown as { __photoTest: State }).__photoTest;
+      return { created: state.created.length, alive: state.created.filter((url) => !state.revoked.includes(url)) };
+    }),
+  };
+}
+
+
 test.describe('seller photo input', () => {
   test('two photos become drafts on the existing review; the photos stay private', async ({ page }, info) => {
     test.setTimeout(120_000);
@@ -344,6 +376,79 @@ test.describe('seller photo input', () => {
       await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(1);
       await page.getByRole('button', { name: 'Назад' }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Удалить и выйти' }).click();
+      await expect(page).toHaveURL(/\/seller$/);
+    });
+  });
+
+  test('adding photos after a failed drafting step drops the old text: no stale retry drafts the old selection', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    const decoding = await holdDecoding(page);
+    let extractions = 0;
+    let drafts = 0;
+    await page.route('**/api/seller/photo-input/extractions', async (route) => {
+      extractions += 1;
+      await route.continue();
+    });
+    await page.route('**/api/seller/text-input', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      drafts += 1;
+      await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'TEXT_INPUT_FAILED', message: 'x' } }) });
+    });
+    await withSeller(page, photoPhone(info.project.name, 8), async (pointId) => {
+      await page.goto(`/seller/photo-input?point=${pointId}`);
+      const [first, second] = await twoPhotos(page);
+      await fileInput(page).setInputFiles([first!]);
+      await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(1);
+      await page.getByTestId('photo-submit').click();
+      await expect(page.getByTestId('photo-error')).toHaveAttribute('data-failure', 'parseFailed');
+      expect({ extractions, drafts }).toEqual({ extractions: 1, drafts: 1 });
+
+      await decoding.hold();
+      await fileInput(page).setInputFiles([second!]);
+      await expect.poll(decoding.waiting).toBe(1);
+      const retry = page.getByTestId('photo-retry-parse');
+      await expect(retry).toBeDisabled();
+      await expect(page.getByTestId('photo-open-as-text')).toBeDisabled();
+      // Even a click that reaches the button does nothing while the new photo is being prepared.
+      await retry.evaluate((button) => (button as HTMLButtonElement).click());
+      await page.waitForTimeout(500);
+      expect({ extractions, drafts }).toEqual({ extractions: 1, drafts: 1 });
+      await expect(page).toHaveURL(/\/seller\/photo-input\?/);
+
+      await decoding.release();
+      await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(2);
+      await expect(page.getByTestId('photo-error')).toHaveCount(0);
+      await expect(page.getByTestId('photo-submit')).toBeEnabled();
+      expect({ extractions, drafts }).toEqual({ extractions: 1, drafts: 1 });
+      // The new selection is recognised again from its photos; the old text is never drafted again.
+      await page.getByTestId('photo-submit').click();
+      await expect(page.getByTestId('photo-error')).toHaveAttribute('data-failure', 'parseFailed');
+      expect({ extractions, drafts }).toEqual({ extractions: 2, drafts: 2 });
+    });
+  });
+
+  test('a confirmed leave while a photo is being prepared drops that preparation', async ({ page }, info) => {
+    test.setTimeout(60_000);
+    const decoding = await holdDecoding(page);
+    await withSeller(page, photoPhone(info.project.name, 9), async (pointId) => {
+      await page.goto(`/seller/photo-input?point=${pointId}`);
+      const [first, second] = await twoPhotos(page);
+      await fileInput(page).setInputFiles([first!]);
+      await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(1);
+
+      await decoding.hold();
+      await fileInput(page).setInputFiles([second!]);
+      await expect.poll(decoding.waiting).toBe(1);
+      await page.getByRole('button', { name: 'Назад' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Удалить и выйти' }).click();
+      await expect(page).toHaveURL(/\/seller$/);
+
+      // The held photo finishes decoding after the seller left: no preview of it, or of the first photo, stays alive.
+      await decoding.release();
+      await page.waitForTimeout(1_000);
+      const urls = await decoding.leaked();
+      expect(urls.created).toBeGreaterThanOrEqual(1);
+      expect(urls.alive).toEqual([]);
       await expect(page).toHaveURL(/\/seller$/);
     });
   });
