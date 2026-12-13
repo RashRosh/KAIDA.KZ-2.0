@@ -5,10 +5,15 @@ import {
 
 // seller-photo-input §3.2: a phone photo is made smaller in the browser before it is sent — at most 1600 px on the
 // longer side, JPEG at most 2 MB. A small JPEG / PNG / WebP is sent as it is. Everything stays in tab memory.
+// What the seller sees is never the picked file itself: the thumbnail and the photo for «Посмотреть фото» are new
+// JPEGs drawn from the decoded pixels, so only plain raster images reach the page.
 
 const KEPT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-export type PreparedPhoto = { blob: Blob; width: number; height: number };
+/** `blob` is what is uploaded; `previewBlob` (at most 480 px) and `viewBlob` are redrawn copies for the screen. */
+export type PreparedPhoto = { blob: Blob; previewBlob: Blob; viewBlob: Blob; width: number; height: number };
+
+export const PREVIEW_MAX_SIDE = 480;
 
 export class PhotoPrepareError extends Error {
   constructor(readonly kind: 'badFile' | 'tooLarge') {
@@ -41,6 +46,38 @@ function toJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
 }
 
+function draw(bitmap: ImageBitmap, max: number): HTMLCanvasElement {
+  const size = fitWithin(bitmap.width, bitmap.height, max);
+  const canvas = document.createElement('canvas');
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new PhotoPrepareError('badFile');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, size.width, size.height);
+  context.drawImage(bitmap, 0, 0, size.width, size.height);
+  return canvas;
+}
+
+async function redrawn(bitmap: ImageBitmap, max: number): Promise<Blob> {
+  const blob = await toJpeg(draw(bitmap, max), 0.85);
+  if (!blob) throw new PhotoPrepareError('badFile');
+  return blob;
+}
+
+/** Builds a `blob:` URL only for a redrawn image of this page; anything else is not shown. */
+export function safeBlobUrl(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'blob:') return undefined;
+    if (typeof window !== 'undefined' && parsed.origin !== window.location.origin) return undefined;
+    return parsed.href;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   if (!await headLooksLikeImage(file)) throw new PhotoPrepareError('badFile');
   let bitmap: ImageBitmap;
@@ -51,19 +88,15 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   }
   try {
     const original = { type: file.type, size: file.size, width: bitmap.width, height: bitmap.height };
-    if (keepsOriginal(original)) return { blob: file, width: bitmap.width, height: bitmap.height };
-    const size = fitWithin(bitmap.width, bitmap.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = size.width;
-    canvas.height = size.height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new PhotoPrepareError('badFile');
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, size.width, size.height);
-    context.drawImage(bitmap, 0, 0, size.width, size.height);
+    const previewBlob = await redrawn(bitmap, PREVIEW_MAX_SIDE);
+    // A small valid original is uploaded byte for byte; the screen still gets a redrawn copy of it.
+    if (keepsOriginal(original)) {
+      return { blob: file, previewBlob, viewBlob: await redrawn(bitmap, PHOTO_MAX_SIDE), width: bitmap.width, height: bitmap.height };
+    }
+    const canvas = draw(bitmap, PHOTO_MAX_SIDE);
     for (const quality of [0.85, 0.7, 0.55]) {
       const blob = await toJpeg(canvas, quality);
-      if (blob && blob.size <= MAX_PHOTO_BYTES) return { blob, ...size };
+      if (blob && blob.size <= MAX_PHOTO_BYTES) return { blob, previewBlob, viewBlob: blob, width: canvas.width, height: canvas.height };
     }
     throw new PhotoPrepareError('tooLarge');
   } finally {

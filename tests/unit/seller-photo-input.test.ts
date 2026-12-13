@@ -6,7 +6,7 @@ import {
   orderSellerInputMethods,
   readLastSellerInputMethod,
 } from '../../src/app/seller/_components/input-hub';
-import { fitWithin, keepsOriginal } from '../../src/app/seller/_components/photo-prepare';
+import { fitWithin, keepsOriginal, PREVIEW_MAX_SIDE, safeBlobUrl } from '../../src/app/seller/_components/photo-prepare';
 import {
   forgetPhotos,
   photosFor,
@@ -308,6 +308,28 @@ describe('browser photo preparation', () => {
     expect(keepsOriginal({ type: 'image/jpeg', size: 2_100_000, width: 1600, height: 1200 })).toBe(false);
     expect(keepsOriginal({ type: 'image/webp', size: 50_000, width: 3000, height: 2000 })).toBe(false);
     expect(keepsOriginal({ type: 'image/heic', size: 50_000, width: 400, height: 300 })).toBe(false);
+  });
+
+  it('draws the on-screen thumbnail at most 480 px on the longer side', () => {
+    expect(PREVIEW_MAX_SIDE).toBe(480);
+    expect(fitWithin(1600, 1200, PREVIEW_MAX_SIDE)).toEqual({ width: 480, height: 360 });
+  });
+
+  it('shows only blob: URLs of this page', () => {
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:3100' } });
+    try {
+      const own = 'blob:http://localhost:3100/6c1b3f2e-9a1d-4c55-8f0e-1a2b3c4d5e6f';
+      expect(safeBlobUrl(own)).toBe(own);
+      expect(safeBlobUrl('blob:https://evil.example/6c1b3f2e-9a1d-4c55-8f0e-1a2b3c4d5e6f')).toBeUndefined();
+      expect(safeBlobUrl('javascript:alert(1)')).toBeUndefined();
+      expect(safeBlobUrl('data:image/svg+xml,<svg onload=alert(1)>')).toBeUndefined();
+      expect(safeBlobUrl('http://localhost:3100/photo.png')).toBeUndefined();
+      expect(safeBlobUrl('not a url')).toBeUndefined();
+      expect(safeBlobUrl('')).toBeUndefined();
+      expect(safeBlobUrl(null)).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

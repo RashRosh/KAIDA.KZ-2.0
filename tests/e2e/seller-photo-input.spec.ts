@@ -154,6 +154,11 @@ test.describe('seller photo input', () => {
 
       await fileInput(page).setInputFiles(await twoPhotos(page));
       await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(2);
+      // The thumbnails are redrawn JPEG copies behind blob: URLs of this page, never the picked files themselves.
+      await expect.poll(() => page.getByTestId('photo-previews').getByRole('img').evaluateAll((items) => items.map((item) => {
+        const image = item as HTMLImageElement;
+        return image.src.startsWith(`blob:${location.origin}/`) && image.complete && image.naturalWidth > 0;
+      }))).toEqual([true, true]);
       await expect(page.getByTestId('photo-count')).toHaveText('2 из 3');
       await expect(page.getByRole('button', { name: 'Удалить фото 2' })).toBeVisible();
       const submit = page.getByTestId('photo-submit');

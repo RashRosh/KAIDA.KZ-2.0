@@ -15,7 +15,7 @@ import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { safeSellerBack } from './input-hub';
 import { forgetPhotos, rememberPhotos } from './photo-memory';
-import { PhotoPrepareError, preparePhoto } from './photo-prepare';
+import { PhotoPrepareError, preparePhoto, safeBlobUrl } from './photo-prepare';
 import { storeTextInputReview } from './SellerTextInput';
 import styles from './photo-input.module.css';
 
@@ -34,7 +34,7 @@ type Phase =
   | { kind: 'drafting' }
   | { kind: 'failed'; failure: Failure };
 
-type SelectedPhoto = { id: number; blob: Blob; url: string };
+type SelectedPhoto = { id: number; blob: Blob; viewBlob: Blob; url: string };
 
 type SellerState = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'error' } | { kind: 'ready'; seller: SellerView | null };
 
@@ -156,7 +156,7 @@ export function SellerPhotoInputScreen() {
         try {
           const prepared = await preparePhoto(file);
           if (!mounted.current) return;
-          added.push({ id: nextId.current++, blob: prepared.blob, url: URL.createObjectURL(prepared.blob) });
+          added.push({ id: nextId.current++, blob: prepared.blob, viewBlob: prepared.viewBlob, url: URL.createObjectURL(prepared.previewBlob) });
         } catch (error) {
           if (!mounted.current) return;
           nextNote ??= error instanceof PhotoPrepareError && error.kind === 'tooLarge' ? 'tooLarge' : 'badFile';
@@ -164,6 +164,8 @@ export function SellerPhotoInputScreen() {
       }
     } finally {
       if (mounted.current) setPreparing(false);
+      // The seller left while photos were being prepared: none of the previews made so far may outlive the screen.
+      else for (const photo of added) URL.revokeObjectURL(photo.url);
     }
     setNote(nextNote);
     if (added.length > 0) replacePhotos([...photosRef.current, ...added].slice(0, MAX_PHOTOS));
@@ -184,7 +186,8 @@ export function SellerPhotoInputScreen() {
 
   const draft = useCallback(async () => {
     const text = transcript.current;
-    const blobs = photosRef.current.map((photo) => photo.blob);
+    // The drafts screen shows the redrawn copies; the upload bytes are not kept past the request.
+    const blobs = photosRef.current.map((photo) => photo.viewBlob);
     if (!text || !target) return;
     const mine = ++attempt.current;
     const controller = new AbortController();
@@ -356,7 +359,7 @@ export function SellerPhotoInputScreen() {
                   <li key={photo.id} className={styles.preview}>
                     {/* A local object URL of the seller's own photo: next/image cannot optimise it. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo.url} alt={t('photo.previewAlt', { index: index + 1, count: photos.length })} />
+                    <img src={safeBlobUrl(photo.url)} alt={t('photo.previewAlt', { index: index + 1, count: photos.length })} />
                     <button type="button" className={styles.remove} aria-label={t('photo.remove', { index: index + 1 })}
                       onClick={() => removePhoto(photo.id)} data-testid={`photo-remove-${index + 1}`}>
                       <span className={styles.removeChip}><SellerIcon name="close" size={16} /></span>

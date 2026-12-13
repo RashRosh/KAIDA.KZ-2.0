@@ -6,6 +6,7 @@ import { useI18n } from '../../../i18n/I18nProvider';
 import { Sheet } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import { photosFor, photoUrlsFor } from './photo-memory';
+import { safeBlobUrl } from './photo-prepare';
 import styles from './photo-input.module.css';
 
 // seller-photo-input §3.1 item 6 on «Черновики из текста»: where the list came from photos — the source caption,
@@ -40,7 +41,7 @@ export function PhotoReviewSource({ inputId }: { inputId: string }) {
               <li key={url}>
                 {/* A local object URL of the seller's own photo: next/image cannot optimise it. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt={t('photo.previewAlt', { index: index + 1, count: viewer.urls.length })} />
+                <img src={safeBlobUrl(url)} alt={t('photo.previewAlt', { index: index + 1, count: viewer.urls.length })} />
               </li>
             ))}
           </ul>
