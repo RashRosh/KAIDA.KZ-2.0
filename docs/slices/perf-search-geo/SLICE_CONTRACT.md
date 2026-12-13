@@ -115,25 +115,48 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
   - **сырое расстояние** `haversineMetersSql` — SQL-двойник `haversineDistanceMeters(...)` (без округления) в том же
     порядке операций и с тем же `EARTH_MEAN_RADIUS_METERS = 6_371_008.8`: `R * (2 * atan2(sqrt(a), sqrt(1 - a)))`,
     `a = least(1, greatest(0, sin²(Δlat/2) + cos(lat1)·cos(lat2)·sin²(Δlng/2)))`, градусы → радианы как `x * pi() / 180`;
-  - фильтр `haversine_meters <= radiusMeters + 1` (`NEARBY_SQL_DISTANCE_SLACK_METERS = 1`, радиус передаётся как
-    `double precision`, поэтому любой допустимый радиус, в том числе 2 147 483 648 м вне int4, работает). libm PostgreSQL
-    и V8 могут разойтись в последнем бите (пример: точка на 5000.4999… м: SQL округлил бы до 5001, JS — до 5000), поэтому
-    округление в SQL не делается: запас 1 м никогда не теряет Offer, который оставляет точный фильтр JS;
-  - `ORDER BY (date_trunc('milliseconds', last_confirmed_at) <= ageingSince) ASC, haversine_meters ASC,
-    date_trunc('milliseconds', last_confirmed_at) DESC, offers.id ASC LIMIT 200 + 32` (`NEARBY_SQL_SLACK = 32` строк
-    запаса на отсев точным фильтром; миллисекунды — как сравнивает JS). Чтение строго ограничено 232 строками.
+  - допуск ε = `NEARBY_ULP_TOLERANCE_METERS = 1e-5` м (при радиусе ≥ 19 000 км — 1 м: только такие радиусы достают до
+    антипода, где libm PostgreSQL и V8 расходятся до ~0.13 м; в остальных случаях расхождение < 1e-8 м). Пример
+    расхождения: точка на 5000.4999… м, SQL округлил бы до 5001, JS — до 5000;
+  - фильтр `haversine_meters <= radiusMeters + 0.5 + ε` (радиус передаётся как `double precision`, поэтому работает любой
+    допустимый радиус, в том числе 2 147 483 648 м вне int4). Всё, что оставит точный фильтр JS, читается; Offer на
+    5000.6 м при радиусе 5000 не читается и не занимает место в окне;
+  - `ORDER BY (date_trunc('milliseconds', last_confirmed_at) <= ageingSince) ASC, floor(haversine_meters + 0.5 − ε) ASC,
+    date_trunc('milliseconds', last_confirmed_at) DESC, offers.id ASC LIMIT 232 OFFSET k·232` (`232 = 200 +
+    NEARBY_SQL_SLACK`). `floor(… + 0.5 − ε)` — наименьшие округлённые метры, которые может дать JS; для любой точки не
+    ближе ε к шагу x.5 м это ровно `Math.round`, поэтому SQL идёт в порядке JS (100.4 м и 100.1 м — оба 100 м, новее
+    раньше);
+  - **доказанное окно** (`findNearbyAreaCandidates`): чтение заканчивается, если страница короче 232 (область прочитана
+    целиком, `complete`), или если последняя прочитанная строка заведомо идёт после 200-го Offer, оставленного JS: для
+    200-го Offer n (порядок JS: ярус, `Math.round`, свежесть, id) и последней строки L — `(ярус L, floor L) > (ярус n,
+    метры n)` лексикографически, либо они равны и у n `floor(… + 0.5 − ε) = Math.round`. Любая непрочитанная строка
+    тогда идёт в JS после n. Иначе (больше 32 строк в полосе ε отсеяны или переставлены — например, 232 Offer на
+    5000.500005 м) страницы читаются заново с начала в одном снимке `REPEATABLE READ READ ONLY`, пока условие не выполнится.
+    Обычный запрос — один SQL-вызов.
 - `findNearbyOffers` остаётся read-only; дальше прежний путь: `selectNearbyCandidates` — **точный** фильтр
   `distanceMetersForRanking <= radiusMeters` (JS решает границу и даёт публичное `distanceMeters`),
   `roadDistancesForOffers` (OSRM opt-in), `rankNearbyOffers` (ярус → road/straight → свежесть → id), `buyerActuality`,
-  затем `.slice(0, 200)` (D-1 = A). Без аргумента area функция читает всю гео-видимую выдачу (только для тестов проекции).
+  затем `.slice(0, 200)` (D-1 = A).
+- **S-ROAD-DISTANCE при неполном окне** (`complete = false`, в радиусе больше Offer, чем прочитано): запрос и порядок по
+  дорогам остаются теми же, что для всей области до slice. Только при включённом OSRM (`roadDistanceDestinationLimit()`
+  не `null`) выполняется `findNearbyAreaLocations`: различные точки в радиусе (тот же box и фильтр, проверка точным JS),
+  не больше `maxDestinations + 1`. Если точек больше `maxDestinations` — OSRM не вызывается, ответ по прямой (как
+  `unique.size > maxDestinations` раньше; без `distanceBasis`). Иначе OSRM получает все точки области (тот же ключ
+  кэша), и при успехе `findNearbyOffersByRoadDistance` читает 200 первых Offer этих точек в порядке дороги (ярус,
+  дорожные метры — целые, свежесть, id), что совпадает с ранжированием всей области. При полном окне и при выключенном
+  OSRM дополнительных запросов нет, поведение прежнее. `findVisibleDiscoveryCandidates` без области читает всю
+  гео-видимую выдачу (только для тестов проекции).
 
 ### Runtime-синхронизация словоформ
 
-- `syncWordFormGroups(pool | client)`: одна транзакция; сначала `LOCK TABLE offers IN SHARE ROW EXCLUSIVE MODE` (ждёт
-  фиксации пишущих Offer и держит новые до конца синхронизации; чтение покупателей не блокируется), затем
-  `LOCK TABLE word_form_groups IN EXCLUSIVE MODE` (сериализует синхронизации). Порядок блокировок тот же, что у обычной
-  записи Offer (`offers`, затем `word_form_groups` из триггера), поэтому взаимоблокировки нет, а Offer, прочитавший
-  старый справочник, не может зафиксироваться после пересчёта. Затем bulk `UNNEST` upsert
+- `syncWordFormGroups(pool | client)`: одна транзакция; сначала `LOCK TABLE offers IN EXCLUSIVE MODE`, затем
+  `LOCK TABLE word_form_groups IN EXCLUSIVE MODE` (сериализует синхронизации). EXCLUSIVE на `offers` конфликтует с ROW
+  SHARE (`SELECT … FOR UPDATE` подтверждения Seller) и ROW EXCLUSIVE (INSERT/UPDATE/DELETE): синхронизация ждёт
+  фиксации таких транзакций и держит новые до своего конца, а транзакция, уже заблокировавшая строку Offer, никогда не
+  ждёт синхронизацию — взаимоблокировки (40P01) нет (прежний SHARE ROW EXCLUSIVE совместим с ROW SHARE и давал её).
+  Обычное чтение покупателей (ACCESS SHARE) не блокируется. Порядок блокировок тот же, что у записи Offer (`offers`,
+  затем `word_form_groups` из триггера); Offer, прочитавший старый справочник, не может зафиксироваться после
+  пересчёта. Затем bulk `UNNEST` upsert
   (`ON CONFLICT … WHERE group_name IS DISTINCT FROM`), удаление форм, которых нет в CSV, затем
   `UPDATE offers SET search_groups = offer_search_groups(title_search) WHERE search_groups IS DISTINCT FROM …`.
   Повторный запуск не меняет ни одной строки (идемпотентность `search.test.ts`, `db:test:prepare`).
@@ -149,12 +172,18 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
 
 - **Рассинхрон производных столбцов** (снятая карточка видна, неверная обложка, пропуск словоформы) → триггеры на все
   мутации источников + интеграционные тесты сырыми SQL-мутациями.
-- **Расхождение SQL/JS расстояния на границе радиуса (последний бит libm)** → SQL не округляет и берёт запас 1 м; точный
-  фильтр и публичное `distanceMeters` — только JS; тесты: найденная пара, обратная пара, 240 точек в пределах 1 мм от
-  5000.5 м — совпадение с чистым JS `selectNearbyCandidates`; сырое SQL-расстояние совпадает с JS с точностью < 1e-6 м.
+- **Расхождение SQL/JS расстояния у шага x.5 м (последний бит libm)** → SQL фильтрует до радиуса + 0.5 + ε и
+  сортирует по наименьшим возможным метрам JS; доказанное окно дочитывает страницы, если полоса ε мешает; точный фильтр,
+  ранжирование и публичное `distanceMeters` — только JS; тесты: найденная пара и обратная, 240 точек в пределах 1 мм от
+  5000.5 м, повторы Controller (232 × 100.1 м + 1 × 100.4 м; 232 × 5000.6 м + стареющий на 100 м; 232 × 5000.500005 м
+  + стареющий на 100 м); сырое SQL-расстояние совпадает с JS с точностью < 1e-6 м.
+- **OSRM при окне 200** → неполное окно не сужает запрос OSRM: точки всей области (лимит назначений → прямая), порядок
+  по дороге — всей области; тесты со stub-сервером OSRM (7 точек > 6 → прямая без запроса; 2 точки → дорога, Offer
+  233-й по прямой — первый).
 - **Переполнение int4 радиуса** → радиус передаётся как `double precision`; unit + integration на 2 147 483 648 м.
-- **Гонки записи** (Offer + снятие одной карточки; Offer + синхронизация словоформ) → advisory lock карточки и табличные
-  блокировки синхронизации; два реальных теста с двумя соединениями PostgreSQL 18.
+- **Гонки записи** (Offer + снятие одной карточки; Offer + синхронизация словоформ; `SELECT … FOR UPDATE` подтверждения
+  + синхронизация) → advisory lock карточки и EXCLUSIVE-блокировки синхронизации; реальные тесты с двумя соединениями
+  PostgreSQL 18 (в том числе точный сценарий 40P01 и чтение покупателя под EXCLUSIVE).
 - **Box отрезает точку** (полюс, антимеридиан) → unit-тесты кольцом точек на радиусе + 0.49 м.
 - **Окно между миграцией и синхронизацией** (`search_groups` пусты → только префикс) — `db:migrate` запускает
   синхронизацию сразу после миграций; ops-шаг `migrate` уже вызывает `pnpm db:migrate`.
@@ -174,8 +203,14 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
    стареющих в радиусе возвращаются ровно 200 ближайших свежих в детерминированном порядке.
 6. Набор Offer «Рядом» совпадает с чистым JS-фильтром `selectNearbyCandidates` для пары, где libm и V8 округляют
    по-разному, для обратной пары и для 240 точек у границы 5000.5 м; радиус 2 147 483 648 м работает без ошибки.
+   Порядок и состав 200 Offer совпадают с чистым JS по всей области: новее на 100.4 м — первым среди 232 на 100.1 м;
+   232 на 5000.6 м или на 5000.500005 м не вытесняют стареющий Offer на 100 м.
 6a. Одновременные вставки Offer и снятия одной карточки (в обоих порядках) не фиксируют Offer с
-   `is_operator_removed = false`; Offer, записанный во время `syncWordFormGroups`, получает актуальные `search_groups`.
+   `is_operator_removed = false`; Offer, записанный во время `syncWordFormGroups`, получает актуальные `search_groups`;
+   транзакция с `SELECT … FOR UPDATE` и последующим UPDATE Offer завершается без 40P01 вместе с синхронизацией, а
+   чтение покупателя не ждёт синхронизацию.
+6b. При включённом OSRM и неполном окне: 7 точек в радиусе при лимите 6 — ответ по прямой без запроса к OSRM; при
+   2 точках — `distanceBasis: 'road'` и порядок всей области по дороге.
 7. На ~3 000 Offer / 256 точках после `VACUUM ANALYZE` `EXPLAIN (FORMAT JSON)` реального запроса показывает: Поиск по
    товару — `offers_product_visible_idx`; по префиксу — `offers_title_search_trgm_idx`; по словоформе — trigram +
    `offers_search_groups_gin_idx` (BitmapOr); Рядом — верхний узел `Limit`, `locations_lat_lng_idx` и частичный
@@ -192,8 +227,9 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
 | `groupOf` / `entries` (`tests/unit/word-forms.test.ts`) | unit | известные/неизвестные слова, 2-буквенная форма, согласие с `formsOf` по всем 537 группам |
 | upgrade 0037 → 0038 + sync (`tests/integration/perf-search-geo.test.ts`) | integration PG 18 | backfill, пустая таблица в миграции, идемпотентность sync, удаление формы |
 | триггеры сырыми SQL-мутациями (там же) | integration | обложка, снятие/возврат/очистка/удаление, новая точка снятой карточки, `title_search` |
-| Nearby SQL: граница, ярусы, `LIMIT 200`, паритет с чистым JS (пара libm/V8, кольцо у 5000.5 м), радиус 2 147 483 648 м (там же) | integration | порядок и отсечение в БД; не проверяет OSRM (покрыт `road-distance-lists`) |
-| Конкурентные записи двумя соединениями (там же) | integration | Offer + снятие карточки в обоих порядках; Offer во время синхронизации словоформ |
+| Nearby SQL: граница, ярусы, `LIMIT 200`, паритет с чистым JS (пара libm/V8, кольцо у 5000.5 м, повторы Controller), радиус 2 147 483 648 м (там же) | integration | порядок, отсечение и доказанное окно в БД |
+| Nearby + OSRM при неполном окне, stub-сервер OSRM (там же) | integration | лимит назначений → прямая; порядок по дороге всей области; не проверяет реальный OSRM |
+| Конкурентные записи двумя соединениями (там же) | integration | Offer + снятие карточки в обоих порядках; Offer во время синхронизации словоформ; `FOR UPDATE` + синхронизация без 40P01; чтение под EXCLUSIVE |
 | `EXPLAIN` на ~3 000 Offer (там же) | integration | индексы реально выбираются планировщиком на реальном запросе приложения |
 | `search-word-forms-prefilter.test.ts`, `s11-nearby-discovery.test.ts`, `offer-actuality.test.ts`, `operator-post-check`, `offer-photos`, upgrade-тесты | integration | неизменность семантики закрытых контрактов |
 | `design-search`, `design-nearby`, `search-sort-control`, `offer-favourites` | E2E | неизменность UI-пути покупателя |

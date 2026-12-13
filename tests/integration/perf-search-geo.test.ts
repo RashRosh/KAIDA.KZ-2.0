@@ -4,13 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Database } from '../../src/db/client';
 import * as schema from '../../src/db/schema';
 import { findNearbyOffers } from '../../src/modules/discovery/application/find-nearby-offers';
 import { NEARBY_LIMIT_DEFAULT } from '../../src/modules/discovery/config/discovery.config';
 import { findVisibleDiscoveryCandidates, haversineMetersSql } from '../../src/modules/discovery/infrastructure/discovery.repository';
-import { selectNearbyCandidates } from '../../src/modules/discovery/ranking/nearby-discovery';
+import { rankNearbyOffers, selectNearbyCandidates } from '../../src/modules/discovery/ranking/nearby-discovery';
+import { ageingSince, readActualityPolicy } from '../../src/modules/offers/actuality/actuality';
 import { locations } from '../../src/modules/locations/db/locations.table';
 import { findOffersByProductOrTitleWords } from '../../src/modules/search/infrastructure/search.repository';
 import { distanceMetersForRanking, haversineDistanceMeters } from '../../src/modules/search/ranking/search-ranking';
@@ -370,6 +373,137 @@ describe('perf-search-geo on the live test database', () => {
       expect(kept.length).toBeLessThan(240);
     }, 120000);
 
+    async function addSellerWithOffers(buyer: { latitude: number; longitude: number }, groups: Array<{ meters: number; count: number; confirmedAt: Date }>) {
+      const seller = randomUUID();
+      created.sellers.push(seller);
+      await pool.query('INSERT INTO sellers(id,display_name) VALUES($1,$2)', [seller, 'Window seller']);
+      const byGroup: string[][] = [];
+      for (const [index, group] of groups.entries()) {
+        const location = await addPoint(northOf(buyer, group.meters), seller);
+        const ids = (await pool.query(`INSERT INTO offers(id,seller_id,location_id,status,last_confirmed_at,title,title_search,card_id,price_amount,price_currency,price_unit_code)
+          SELECT gen_random_uuid(), $1, $2, 'active', $3, 'Товар ' || $4 || '-' || n, 'товар ' || $4 || '-' || n, gen_random_uuid(), 1000, 'KZT', 'kg'
+          FROM generate_series(1, $5) n RETURNING id`, [seller, location, group.confirmedAt, index, group.count])).rows.map((row) => row.id as string);
+        byGroup.push(ids);
+      }
+      return { seller, byGroup };
+    }
+
+    // The pure JavaScript Nearby over the whole area (the behavior before the slice), for one Seller.
+    async function pureJavaScriptNearby(buyer: { latitude: number; longitude: number }, seller: string, roadMeters?: ReadonlyMap<string, number>) {
+      const cutoff = new Date(now.getTime() - 168 * HOUR);
+      const all = (await findVisibleDiscoveryCandidates(db, cutoff)).filter((candidate) => candidate.offer.seller.id === seller);
+      return rankNearbyOffers(selectNearbyCandidates(all, buyer, 5000), ageingSince(now, readActualityPolicy()), roadMeters)
+        .slice(0, NEARBY_LIMIT_DEFAULT).map(({ id }) => id);
+    }
+
+    it('orders by the rounded distance in SQL: a newer Offer at 100.4 m beats 232 older ones at 100.1 m (Controller repro A)', async () => {
+      const buyer = { latitude: -30, longitude: 150 };
+      const { seller, byGroup } = await addSellerWithOffers(buyer, [
+        { meters: 100.1, count: 232, confirmedAt: new Date(now.getTime() - 2 * HOUR) },
+        { meters: 100.4, count: 1, confirmedAt: fresh },
+      ]);
+      const result = await findNearbyOffers(buyer, db, options);
+      expect(result.offers).toHaveLength(NEARBY_LIMIT_DEFAULT);
+      expect(result.offers[0]).toMatchObject({ id: byGroup[1][0], distanceMeters: 100 });
+      expect(result.offers.map(({ id }) => id)).toEqual(await pureJavaScriptNearby(buyer, seller));
+    }, 120000);
+
+    it('never lets Offers beyond radius + 0.5 m take the window: 232 at 5000.6 m and one ageing at 100 m (Controller repro B)', async () => {
+      const buyer = { latitude: -30, longitude: 160 };
+      const { byGroup } = await addSellerWithOffers(buyer, [
+        { meters: 5000.6, count: 232, confirmedAt: fresh },
+        { meters: 100, count: 1, confirmedAt: ageing },
+      ]);
+      expect((await findNearbyOffers(buyer, db, options)).offers.map(({ id }) => id)).toEqual(byGroup[1]);
+    }, 120000);
+
+    it('reads past a window filled by rows JavaScript rejects: 232 at 5000.500005 m and one ageing at 100 m', async () => {
+      const buyer = { latitude: -30, longitude: 170 };
+      const raw = haversineDistanceMeters(buyer, northOf(buyer, 5000.500005));
+      expect(raw).toBeGreaterThan(5000.5);
+      expect(raw).toBeLessThan(5000.5 + 1e-5);
+      const { byGroup } = await addSellerWithOffers(buyer, [
+        { meters: 5000.500005, count: 232, confirmedAt: fresh },
+        { meters: 100, count: 1, confirmedAt: ageing },
+      ]);
+      expect((await findNearbyOffers(buyer, db, options)).offers.map(({ id }) => id)).toEqual(byGroup[1]);
+    }, 120000);
+
+    describe('road distances over a capped window (S-ROAD-DISTANCE)', () => {
+      let server: ReturnType<typeof createServer>;
+      const requests: string[] = [];
+      // the road meters of the stub: farther in a straight line = shorter by road (reverses the straight order)
+      const roadOf = (buyer: { latitude: number; longitude: number }, point: { latitude: number; longitude: number }) =>
+        Math.round(20_000 - 10 * haversineDistanceMeters(buyer, point));
+
+      beforeAll(async () => {
+        server = createServer((request, response) => {
+          requests.push(request.url ?? '');
+          const url = new URL(request.url ?? '/', 'http://stub');
+          const points = decodeURIComponent(url.pathname.replace('/table/v1/driving/', '')).split(';').map((pair) => {
+            const [longitude, latitude] = pair.split(',').map(Number);
+            return { latitude, longitude };
+          });
+          const [origin, ...destinations] = points;
+          response.setHeader('content-type', 'application/json');
+          response.end(JSON.stringify({
+            code: 'Ok',
+            distances: [destinations.map((point) => roadOf(origin, point))],
+            sources: [{ distance: 0 }],
+            destinations: destinations.map(() => ({ distance: 0 })),
+          }));
+        });
+        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        vi.stubEnv('ROAD_DISTANCE_ENABLED', '1');
+        vi.stubEnv('OSRM_BASE_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+        vi.stubEnv('OSRM_GRAPH_VERSION', 'perf-search-geo-test');
+        vi.stubEnv('OSRM_MAX_DESTINATIONS', '6');
+        vi.stubEnv('OSRM_TIMEOUT_MS', '2000');
+        vi.resetModules();
+      });
+      afterAll(async () => {
+        vi.unstubAllEnvs();
+        vi.resetModules();
+        await new Promise((resolve) => server.close(resolve));
+      });
+      const roadNearby = async () => (await import('../../src/modules/discovery/application/find-nearby-offers')).findNearbyOffers;
+
+      it('falls back to straight distances when the area has more points than the destination limit (7 > 6)', async () => {
+        const buyer = { latitude: -30, longitude: 140 };
+        const { seller, byGroup } = await addSellerWithOffers(buyer, [
+          { meters: 100, count: 232, confirmedAt: fresh },
+          ...[200, 300, 400, 500, 600, 700].map((meters) => ({ meters, count: 1, confirmedAt: fresh })),
+        ]);
+        requests.length = 0;
+        const result = await (await roadNearby())(buyer, db, options);
+        expect(result.distanceBasis).toBeUndefined();
+        expect(requests).toEqual([]);
+        expect(result.offers.every((offer) => offer.roadDistanceMeters === undefined)).toBe(true);
+        expect(result.offers.map(({ id }) => id)).toEqual(await pureJavaScriptNearby(buyer, seller));
+        expect(result.offers).toHaveLength(NEARBY_LIMIT_DEFAULT);
+        expect(byGroup.slice(1).flat().some((id) => result.offers.some((offer) => offer.id === id))).toBe(false);
+      }, 120000);
+
+      it('asks for every point of the area and ranks the whole area by road, as before the slice', async () => {
+        const buyer = { latitude: -30, longitude: 130 };
+        const { seller, byGroup } = await addSellerWithOffers(buyer, [
+          { meters: 100, count: 232, confirmedAt: fresh },
+          { meters: 300, count: 1, confirmedAt: new Date(now.getTime() - 2 * HOUR) },
+        ]);
+        requests.length = 0;
+        const result = await (await roadNearby())(buyer, db, options);
+        expect(result.distanceBasis).toBe('road');
+        expect(requests).toHaveLength(1);
+        // origin and both points of the area
+        expect(decodeURIComponent(new URL(requests[0], 'http://stub').pathname).split(';')).toHaveLength(3);
+        const points = new Map((await pool.query('SELECT id, latitude, longitude FROM locations WHERE seller_id = $1', [seller])).rows
+          .map((row) => [row.id as string, roadOf(buyer, { latitude: row.latitude, longitude: row.longitude })]));
+        // the single Offer at 300 m is the 233rd by straight distance but the first by road
+        expect(result.offers[0].id).toBe(byGroup[1][0]);
+        expect(result.offers.map(({ id }) => id)).toEqual(await pureJavaScriptNearby(buyer, seller, points));
+      }, 120000);
+    });
+
     it('accepts a radius beyond the int4 range (2147483648 m) and still returns at most the limit', async () => {
       const result = await findNearbyOffers({ latitude: -45, longitude: -120 }, db, { ...options, nearbyRadiusMeters: 2_147_483_648 });
       expect(result.offers.length).toBeGreaterThan(0);
@@ -459,6 +593,81 @@ describe('perf-search-geo on the live test database', () => {
       } finally {
         await a.query('ROLLBACK').catch(() => undefined);
         a.release();
+        await sync?.catch(() => undefined);
+        await syncWordFormGroups(pool);
+      }
+      expect((await derived(offerId)).search_groups).toEqual(['сыр|NOUN']);
+    });
+  });
+
+  describe('word-form sync against Seller confirmation (two connections)', () => {
+    const reducedDictionary = () => {
+      const dictionary = getWordFormDictionary();
+      return { ...dictionary, entries: () => dictionary.entries().filter(([form]) => form !== 'сыр') };
+    };
+    async function lockWaiter(...patterns: string[]) {
+      for (let attempt = 0; attempt < 150; attempt += 1) {
+        const row = (await pool.query("SELECT pid, query FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE ANY($1::text[])", [patterns])).rows[0];
+        if (row) return String(row.query);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error(`nothing waited on ${patterns.join(' / ')}`);
+    }
+    const within = <T,>(promise: Promise<T>, ms: number) => Promise.race([
+      promise,
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`blocked for ${ms} ms`)), ms)),
+    ]);
+
+    it('a confirmation holding SELECT ... FOR UPDATE and then updating the Offer never deadlocks with the sync (40P01)', async () => {
+      await syncWordFormGroups(pool, reducedDictionary());
+      const offerId = await addOffer({ title: 'Сыр', titleSearch: 'сыр' });
+      expect((await derived(offerId)).search_groups).toEqual([]);
+      const a = await pool.connect();
+      let sync: Promise<unknown> | undefined;
+      try {
+        await a.query('BEGIN');
+        // as confirm-seller-change-set / offers.repository: lock the Offer row first
+        await a.query('SELECT id FROM offers WHERE id = $1 FOR UPDATE', [offerId]);
+        sync = syncWordFormGroups(pool);
+        // the sync waits before it can touch the row (on its table lock), not on the row with the table lock held
+        expect(await lockWaiter('LOCK TABLE offers%', 'UPDATE offers SET search_groups%')).toMatch(/^LOCK TABLE offers/);
+        // a plain buyer read is not blocked by the waiting sync
+        expect((await within(pool.query('SELECT count(*)::int AS n FROM offers WHERE id = $1', [offerId]), 3000)).rows[0].n).toBe(1);
+        await within(a.query("UPDATE offers SET last_confirmed_at = now(), title = 'Сыр', title_search = 'сыр' WHERE id = $1", [offerId]), 3000);
+        await a.query('COMMIT');
+        await sync;
+      } finally {
+        await a.query('ROLLBACK').catch(() => undefined);
+        a.release();
+        const failure = await sync?.then(() => undefined, (error: unknown) => error);
+        await syncWordFormGroups(pool);
+        expect(failure).toBeUndefined();
+      }
+      expect((await derived(offerId)).search_groups).toEqual(['сыр|NOUN']);
+    });
+
+    it('buyer reads of offers go on while the sync holds its EXCLUSIVE lock', async () => {
+      await syncWordFormGroups(pool, reducedDictionary());
+      const offerId = await addOffer({ title: 'Сыр', titleSearch: 'сыр' });
+      const holder = await pool.connect();
+      let sync: Promise<unknown> | undefined;
+      try {
+        // a row lock on the lookup keeps the sync between its two table locks: offers EXCLUSIVE is held
+        await holder.query('BEGIN');
+        await holder.query('SELECT form FROM word_form_groups LIMIT 1 FOR UPDATE');
+        sync = syncWordFormGroups(pool);
+        await lockWaiter('LOCK TABLE word_form_groups%');
+        const held = (await pool.query("SELECT count(*)::int AS n FROM pg_locks l JOIN pg_class c ON c.oid = l.relation WHERE c.relname = 'offers' AND l.mode = 'ExclusiveLock' AND l.granted")).rows[0].n;
+        expect(held).toBe(1);
+        expect((await within(pool.query('SELECT count(*)::int AS n FROM offers WHERE id = $1', [offerId]), 3000)).rows[0].n).toBe(1);
+        const cutoff = new Date(Date.now() - 168 * HOUR);
+        const found = await within(findOffersByProductOrTitleWords(db, { productIds: [], words: ['сыр'] }, cutoff), 3000);
+        expect(found.map((candidate) => candidate.offer.id)).toContain(offerId);
+        await holder.query('COMMIT');
+        await sync;
+      } finally {
+        await holder.query('ROLLBACK').catch(() => undefined);
+        holder.release();
         await sync?.catch(() => undefined);
         await syncWordFormGroups(pool);
       }

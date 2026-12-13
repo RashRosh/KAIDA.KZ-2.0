@@ -1,4 +1,4 @@
-import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { locations } from '../../locations/db/locations.table';
 import { offers } from '../../offers/db/offers.table';
@@ -23,18 +23,31 @@ import type { NearbyDiscoveryCandidate } from '../ranking/nearby-discovery';
 import { offerWholesaleSelection } from '../../offers/wholesale/wholesale-selection';
 import { formatWholesaleBatch, wholesaleFromColumns } from '../../offers/wholesale/wholesale';
 import type { BuyerLocation } from '../../search/contracts/buyer-location.contract';
-import { EARTH_MEAN_RADIUS_METERS } from '../../search/ranking/search-ranking';
+import { distanceMetersForRanking, EARTH_MEAN_RADIUS_METERS } from '../../search/ranking/search-ranking';
 import { geoBoundingBox, type GeoBoundingBox } from '../../geo/geo-bounding-box';
 import { NEARBY_LIMIT_DEFAULT } from '../config/discovery.config';
 
 // perf-search-geo (D-1 = A): the Nearby area read in the database. The database narrows and orders; JavaScript keeps the
-// last word. PostgreSQL's libm and V8 may differ in the last bit of a trigonometric result, so a distance that is
-// x.5 m in one can round the other way in the other. The SQL filter therefore keeps every Offer whose raw Haversine
-// distance is at most `radiusMeters + 1` m (never losing an Offer the exact JavaScript filter keeps), orders fresh
-// before ageing, then by raw distance, fresher confirmation and Offer id, and reads `limit + NEARBY_SQL_SLACK` rows.
-// findNearbyOffers then applies the exact rounded filter, ranks and keeps the first `limit`.
+// last word (the exact rounded distance and the ranking), and the rows read provably hold the JavaScript top `limit`.
+// PostgreSQL's libm and V8 may differ in the last bits of a trigonometric result (far below 1e-8 m away from the buyer's
+// antipode), so a raw distance within a hair of x.5 m may round differently on the two sides. The database therefore
+// stays conservative within a tolerance ε of every x.5 m step:
+// - filter: raw distance <= radius + 0.5 + ε — every Offer JavaScript keeps is read, one farther than that never is;
+// - order: ageing tier, then floor(raw + 0.5 − ε) (the lowest rounded meters JavaScript can give; for every Offer not
+//   within ε of x.5 m exactly Math.round), then fresher confirmation (whole milliseconds), then Offer id.
+// A page holds `limit + NEARBY_SQL_SLACK` rows. Reading stops when a page is short (the area is read completely) or when
+// the last row read provably ranks after the `limit`-th Offer JavaScript keeps (nearbyWindowIsProven). Otherwise (only
+// when more than NEARBY_SQL_SLACK rows at the ε band are rejected or reordered) the pages are read again from the start
+// in one read-only REPEATABLE READ snapshot until that holds.
 export const NEARBY_SQL_SLACK = 32;
-export const NEARBY_SQL_DISTANCE_SLACK_METERS = 1;
+export const NEARBY_ULP_TOLERANCE_METERS = 1e-5;
+// Only radii over 19 000 km reach the antipode, where the two sides may differ by up to about 0.13 m.
+const NEARBY_WIDE_RADIUS_METERS = 19_000_000;
+const NEARBY_WIDE_TOLERANCE_METERS = 1;
+
+export function nearbyToleranceMeters(radiusMeters: number): number {
+  return radiusMeters >= NEARBY_WIDE_RADIUS_METERS ? NEARBY_WIDE_TOLERANCE_METERS : NEARBY_ULP_TOLERANCE_METERS;
+}
 
 export type NearbyArea = {
   buyerLocation: BuyerLocation;
@@ -42,6 +55,9 @@ export type NearbyArea = {
   ageingSince: Date;
   limit?: number;
 };
+
+// `complete`: every Offer inside the area was read (the full JavaScript input, as before the slice).
+export type NearbyAreaWindow = { candidates: NearbyDiscoveryCandidate[]; complete: boolean };
 
 function radians(value: SQL): SQL {
   return sql`(${value} * pi() / 180)`;
@@ -68,16 +84,29 @@ function boundingBoxPredicate(box: GeoBoundingBox): SQL {
   return sql`${latitude} and (${locations.longitude} >= ${longitude.min}::double precision or ${locations.longitude} <= ${longitude.max}::double precision)`;
 }
 
-// Read-only Discovery projection. Owning modules keep lifecycle, buyer-visibility, geo and contact semantics.
-// Without an area every geo-visible Offer is read (kept for focused projection tests; Nearby always passes its area).
-export async function findVisibleDiscoveryCandidates(
-  db: Database,
-  cutoff: Date,
-  locale: 'ru' | 'kk' = 'ru',
-  commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
-  area?: NearbyArea,
-): Promise<NearbyDiscoveryCandidate[]> {
-  const query = db.select({
+// Buyer geo-visible Offers whose point may be inside the radius (the radius is bound as double precision, so any valid
+// radius, also beyond the int4 range, is a plain number here).
+function areaPredicate(cutoff: Date, area: NearbyArea): SQL | undefined {
+  const maxMeters = area.radiusMeters + 0.5 + nearbyToleranceMeters(area.radiusMeters);
+  return and(
+    buyerGeoVisibleOffersPredicate(cutoff),
+    boundingBoxPredicate(geoBoundingBox(area.buyerLocation, area.radiusMeters)),
+    sql`${haversineMetersSql(area.buyerLocation)} <= ${maxMeters}::double precision`,
+  );
+}
+
+const confirmedMilliseconds = sql`date_trunc('milliseconds', ${offers.lastConfirmedAt})`;
+
+function ageingTierSql(area: NearbyArea): SQL<boolean> {
+  return sql<boolean>`(${confirmedMilliseconds} <= ${area.ageingSince})`;
+}
+
+function lowestRoundedMetersSql(area: NearbyArea): SQL<number> {
+  return sql<number>`floor(${haversineMetersSql(area.buyerLocation)} + ${0.5 - nearbyToleranceMeters(area.radiusMeters)}::double precision)`;
+}
+
+function candidateSelection() {
+  return {
     id: offers.id,
     productId: offers.productId,
     title: offers.title,
@@ -99,34 +128,182 @@ export async function findVisibleDiscoveryCandidates(
     lastConfirmedAt: offers.lastConfirmedAt,
     locationLatitude: locations.latitude,
     locationLongitude: locations.longitude,
-  }).from(offers)
+  };
+}
+
+function candidateQuery(db: Database, locale: 'ru' | 'kk') {
+  return db.select(candidateSelection()).from(offers)
     .innerJoin(sellers, eq(sellers.id, offers.sellerId))
     .innerJoin(locations, eq(locations.id, offers.locationId))
     .leftJoin(offerCommentTranslations, currentCommentTranslationJoin(locale))
     .$dynamic();
-  let rows;
-  if (area === undefined) {
-    rows = await query.where(buyerGeoVisibleOffersPredicate(cutoff)).orderBy(asc(offers.id));
-  } else {
-    const distance = haversineMetersSql(area.buyerLocation);
-    // the radius is bound as double precision: any valid radius (also beyond the int4 range) is a plain number here
-    const maxMeters = area.radiusMeters + NEARBY_SQL_DISTANCE_SLACK_METERS;
-    rows = await query
-      .where(and(
-        buyerGeoVisibleOffersPredicate(cutoff),
-        boundingBoxPredicate(geoBoundingBox(area.buyerLocation, area.radiusMeters)),
-        sql`${distance} <= ${maxMeters}::double precision`,
-      ))
-      // JavaScript compares the confirmation time in whole milliseconds; the database order does the same.
-      .orderBy(
-        sql`(date_trunc('milliseconds', ${offers.lastConfirmedAt}) <= ${area.ageingSince}) asc`,
-        sql`${distance} asc`,
-        sql`date_trunc('milliseconds', ${offers.lastConfirmedAt}) desc`,
-        asc(offers.id),
-      )
-      .limit((area.limit ?? NEARBY_LIMIT_DEFAULT) + NEARBY_SQL_SLACK);
-  }
+}
 
+type CandidateRow = Awaited<ReturnType<typeof candidateQuery>>[number];
+
+function keyedCandidateQuery(db: Database, locale: 'ru' | 'kk', area: NearbyArea) {
+  return db.select({ ...candidateSelection(), nearbyAgeing: ageingTierSql(area), nearbyLowestMeters: lowestRoundedMetersSql(area) })
+    .from(offers)
+    .innerJoin(sellers, eq(sellers.id, offers.sellerId))
+    .innerJoin(locations, eq(locations.id, offers.locationId))
+    .leftJoin(offerCommentTranslations, currentCommentTranslationJoin(locale))
+    .$dynamic();
+}
+
+type KeyedRow = Awaited<ReturnType<typeof keyedCandidateQuery>>[number];
+
+function withoutKeys(rows: readonly KeyedRow[]): CandidateRow[] {
+  return rows.map(({ nearbyAgeing, nearbyLowestMeters, ...row }) => {
+    void nearbyAgeing;
+    void nearbyLowestMeters;
+    return row;
+  });
+}
+
+function readAreaPage(db: Database, cutoff: Date, locale: 'ru' | 'kk', area: NearbyArea, offset: number, pageSize: number) {
+  return keyedCandidateQuery(db, locale, area)
+    .where(areaPredicate(cutoff, area))
+    .orderBy(
+      sql`${ageingTierSql(area)} asc`,
+      sql`${lowestRoundedMetersSql(area)} asc`,
+      sql`${confirmedMilliseconds} desc`,
+      asc(offers.id),
+    )
+    .limit(pageSize)
+    .offset(offset);
+}
+
+type JavaScriptKey = { ageing: boolean; meters: number; time: number; id: string };
+
+function compareJavaScriptKeys(a: JavaScriptKey, b: JavaScriptKey): number {
+  if (a.ageing !== b.ageing) return a.ageing ? 1 : -1;
+  if (a.meters !== b.meters) return a.meters - b.meters;
+  if (a.time !== b.time) return a.time > b.time ? -1 : 1;
+  return a.id === b.id ? 0 : a.id < b.id ? -1 : 1;
+}
+
+// True when no row after the last one read can rank before the `limit`-th Offer JavaScript keeps.
+// An unread row u has (tier, lowest) >= (tier, lowest) of the last row and JavaScript meters >= its lowest; so it ranks
+// after the N-th kept Offer n when (last tier, last lowest) > (n tier, n meters), or when they are equal and n's own
+// lowest equals its meters (n then precedes the last row, and u follows it, in the same time/id order).
+function nearbyWindowIsProven(rows: readonly KeyedRow[], area: NearbyArea): boolean {
+  const limit = area.limit ?? NEARBY_LIMIT_DEFAULT;
+  const last = rows.at(-1);
+  if (last === undefined) return true;
+  const kept = rows.flatMap((keyed) => {
+    const { locationLatitude: latitude, locationLongitude: longitude } = keyed;
+    if (latitude === null || longitude === null) return [];
+    const meters = distanceMetersForRanking(area.buyerLocation, { latitude, longitude });
+    if (meters > area.radiusMeters) return [];
+    const time = keyed.lastConfirmedAt.getTime();
+    return [{ key: { ageing: time <= area.ageingSince.getTime(), meters, time, id: keyed.id }, lowest: Number(keyed.nearbyLowestMeters) }];
+  }).sort((a, b) => compareJavaScriptKeys(a.key, b.key));
+  if (kept.length < limit) return false;
+  const nth = kept[limit - 1];
+  const lastAgeing = Boolean(last.nearbyAgeing);
+  const lastLowest = Number(last.nearbyLowestMeters);
+  if (lastAgeing !== nth.key.ageing) return lastAgeing && !nth.key.ageing;
+  if (lastLowest !== nth.key.meters) return lastLowest > nth.key.meters;
+  return nth.lowest === nth.key.meters;
+}
+
+// Nearby: the Offers inside the area, a window that provably holds the JavaScript top `limit` (see above).
+export async function findNearbyAreaCandidates(
+  db: Database,
+  cutoff: Date,
+  locale: 'ru' | 'kk' = 'ru',
+  commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
+  area: NearbyArea,
+): Promise<NearbyAreaWindow> {
+  const pageSize = (area.limit ?? NEARBY_LIMIT_DEFAULT) + NEARBY_SQL_SLACK;
+  const first = await readAreaPage(db, cutoff, locale, area, 0, pageSize);
+  if (first.length < pageSize || nearbyWindowIsProven(first, area)) {
+    return {
+      candidates: await projectCandidates(db, withoutKeys(first), locale, commentTranslationEnabled),
+      complete: first.length < pageSize,
+    };
+  }
+  return db.transaction(async (transaction) => {
+    const tx = transaction as unknown as Database;
+    const rows: KeyedRow[] = [];
+    let complete = false;
+    for (let offset = 0; ; offset += pageSize) {
+      const page = await readAreaPage(tx, cutoff, locale, area, offset, pageSize);
+      rows.push(...page);
+      if (page.length < pageSize) {
+        complete = true;
+        break;
+      }
+      if (nearbyWindowIsProven(rows, area)) break;
+    }
+    return { candidates: await projectCandidates(tx, withoutKeys(rows), locale, commentTranslationEnabled), complete };
+  }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+}
+
+export type NearbyAreaLocation = { id: string; point: BuyerLocation };
+
+// S-ROAD-DISTANCE with a partial window: the distinct points inside the radius (by the exact JavaScript distance), read
+// up to `maxCount + 1`, so the caller knows whether the road request would exceed its destination limit.
+export async function findNearbyAreaLocations(db: Database, cutoff: Date, area: NearbyArea, maxCount: number): Promise<NearbyAreaLocation[]> {
+  const pageSize = maxCount + 1 + NEARBY_SQL_SLACK;
+  const kept: NearbyAreaLocation[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await db.select({ id: locations.id, latitude: locations.latitude, longitude: locations.longitude })
+      .from(offers)
+      .innerJoin(sellers, eq(sellers.id, offers.sellerId))
+      .innerJoin(locations, eq(locations.id, offers.locationId))
+      .where(areaPredicate(cutoff, area))
+      .groupBy(locations.id)
+      .orderBy(sql`${haversineMetersSql(area.buyerLocation)} asc`, asc(locations.id))
+      .limit(pageSize)
+      .offset(offset);
+    for (const { id, latitude, longitude } of page) {
+      if (latitude === null || longitude === null) continue;
+      const point = { latitude, longitude };
+      if (distanceMetersForRanking(area.buyerLocation, point) <= area.radiusMeters) kept.push({ id, point });
+    }
+    if (kept.length > maxCount || page.length < pageSize) return kept;
+  }
+}
+
+// S-ROAD-DISTANCE with a partial window: the top `limit` Offers of the given points (every one inside the radius) in the
+// road order of rankNearbyOffers (ageing tier, road meters, fresher confirmation, Offer id); the road meters are integers.
+export async function findNearbyOffersByRoadDistance(
+  db: Database,
+  cutoff: Date,
+  locale: 'ru' | 'kk' = 'ru',
+  commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
+  area: NearbyArea,
+  roadMeters: ReadonlyMap<string, number>,
+): Promise<NearbyDiscoveryCandidate[]> {
+  const entries = [...roadMeters.entries()];
+  if (!entries.length) return [];
+  const road = sql`(case ${locations.id} ${sql.join(entries.map(([id, meters]) => sql`when ${id}::uuid then ${meters}::double precision`), sql` `)} end)`;
+  const rows = await candidateQuery(db, locale)
+    .where(and(buyerGeoVisibleOffersPredicate(cutoff), inArray(locations.id, entries.map(([id]) => id))))
+    .orderBy(sql`${ageingTierSql(area)} asc`, sql`${road} asc`, sql`${confirmedMilliseconds} desc`, asc(offers.id))
+    .limit(area.limit ?? NEARBY_LIMIT_DEFAULT);
+  return projectCandidates(db, rows, locale, commentTranslationEnabled);
+}
+
+// Read-only Discovery projection. Owning modules keep lifecycle, buyer-visibility, geo and contact semantics.
+// Every geo-visible Offer is read (focused projection tests; Nearby reads its area through findNearbyAreaCandidates).
+export async function findVisibleDiscoveryCandidates(
+  db: Database,
+  cutoff: Date,
+  locale: 'ru' | 'kk' = 'ru',
+  commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
+): Promise<NearbyDiscoveryCandidate[]> {
+  const rows = await candidateQuery(db, locale).where(buyerGeoVisibleOffersPredicate(cutoff)).orderBy(asc(offers.id));
+  return projectCandidates(db, rows, locale, commentTranslationEnabled);
+}
+
+async function projectCandidates(
+  db: Database,
+  rows: CandidateRow[],
+  locale: 'ru' | 'kk',
+  commentTranslationEnabled: boolean,
+): Promise<NearbyDiscoveryCandidate[]> {
   const [verifiedBySeller, catalogNamesByProduct] = await Promise.all([
     findVerifiedPhonesBySellers(db, [...new Set(rows.map((row) => row.seller.id))]),
     findCatalogProductNamesByIds(db, rows.map((row) => row.productId).filter((id): id is string => id !== null)),

@@ -15,9 +15,14 @@ import {
   validateNearbyRadiusMeters,
 } from '../config/discovery.config';
 import type { NearbyResponse } from '../contracts/discovery.contract';
-import { findVisibleDiscoveryCandidates } from '../infrastructure/discovery.repository';
+import {
+  findNearbyAreaCandidates,
+  findNearbyAreaLocations,
+  findNearbyOffersByRoadDistance,
+  type NearbyArea,
+} from '../infrastructure/discovery.repository';
 import { rankNearbyOffers, selectNearbyCandidates } from '../ranking/nearby-discovery';
-import { roadDistancesForOffers } from '../../geo/road-distances';
+import { roadDistanceDestinationLimit, roadDistancesForOffers } from '../../geo/road-distances';
 import { ageingSince, buyerActuality, readActualityPolicy } from '../../offers/actuality/actuality';
 import type { Locale } from '../../../i18n/config';
 
@@ -46,17 +51,34 @@ export async function findNearbyOffers(
   const db = database ?? getDatabase();
   const policy = readActualityPolicy();
   const ageing = ageingSince(now, policy);
-  // perf-search-geo: the database reads only the area (index box + raw distance within radius + 1 m) in the Nearby
-  // order with a small slack above the limit; the exact rounded JavaScript distance decides here, as before, and the
+  // perf-search-geo: the database reads only the area, a window that provably holds the JavaScript top
+  // NEARBY_LIMIT_DEFAULT (discovery.repository); the exact rounded JavaScript distance decides here, as before, and the
   // ranked list keeps its first NEARBY_LIMIT_DEFAULT Offers (PO D-1 = A).
-  const candidates = await findVisibleDiscoveryCandidates(db, cutoff, options.locale, options.commentTranslationEnabled, {
-    buyerLocation,
-    radiusMeters: nearbyRadiusMeters,
-    ageingSince: ageing,
-  });
-
-  const nearby = selectNearbyCandidates(candidates, buyerLocation, nearbyRadiusMeters);
-  const roadDistances = await roadDistancesForOffers(buyerLocation, nearby);
+  const area: NearbyArea = { buyerLocation, radiusMeters: nearbyRadiusMeters, ageingSince: ageing };
+  const window = await findNearbyAreaCandidates(db, cutoff, options.locale, options.commentTranslationEnabled, area);
+  let nearby = selectNearbyCandidates(window.candidates, buyerLocation, nearbyRadiusMeters);
+  let roadDistances: Awaited<ReturnType<typeof roadDistancesForOffers>> = null;
+  if (window.complete) {
+    roadDistances = await roadDistancesForOffers(buyerLocation, nearby);
+  } else {
+    // S-ROAD-DISTANCE over a partial window: the road request and order stay those of the whole area. Every point inside
+    // the radius is a destination (none when there are more than the limit: straight fallback, as before), and with road
+    // meters the top Offers are read again in the road order. With road distances off no extra query runs.
+    const maxDestinations = roadDistanceDestinationLimit();
+    if (maxDestinations !== null) {
+      const points = await findNearbyAreaLocations(db, cutoff, area, maxDestinations);
+      if (points.length <= maxDestinations) {
+        roadDistances = await roadDistancesForOffers(
+          buyerLocation,
+          points.map(({ id, point }) => ({ offer: { location: { id } }, locationGeo: point })),
+        );
+        if (roadDistances !== null) {
+          const byRoad = await findNearbyOffersByRoadDistance(db, cutoff, options.locale, options.commentTranslationEnabled, area, roadDistances);
+          nearby = selectNearbyCandidates(byRoad, buyerLocation, nearbyRadiusMeters);
+        }
+      }
+    }
+  }
   // design-nearby (PO decision 2026-11-10, same basis as the D2 Search projection): the existing public confirmation
   // timestamp powers the minute/hour freshness badge. Raw coordinates and ranking metadata stay private.
   const decorated = nearby.map((candidate) => ({

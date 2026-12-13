@@ -16,11 +16,13 @@ async function syncIn(client: PoolClient, dictionary: WordFormDictionary): Promi
   const entries = dictionary.entries();
   const forms = entries.map(([form]) => form);
   const groups = entries.map(([, group]) => group);
-  // Lock order = the order of an ordinary Offer write (offers, then word_form_groups through its trigger), so no deadlock:
-  // SHARE ROW EXCLUSIVE on offers waits for in-flight Offer writers to commit and holds new ones until this transaction
-  // ends (buyer SELECTs are never blocked), so no Offer can read the old lookup and commit after the refresh below.
-  // EXCLUSIVE on word_form_groups serializes concurrent syncs.
-  await client.query('LOCK TABLE offers IN SHARE ROW EXCLUSIVE MODE');
+  // Lock order = the order of an ordinary Offer write (offers, then word_form_groups through its trigger), so no deadlock.
+  // EXCLUSIVE on offers conflicts with ROW SHARE (SELECT ... FOR UPDATE of Seller confirmation) and ROW EXCLUSIVE
+  // (INSERT/UPDATE/DELETE): it waits until every such transaction commits and holds new ones until this transaction ends,
+  // so no Offer can read the old lookup and commit after the refresh below, and no transaction that already locked an
+  // Offer row can be waiting on this one (a weaker SHARE ROW EXCLUSIVE let such a transaction deadlock with the UPDATE).
+  // Plain buyer SELECTs (ACCESS SHARE) are never blocked. EXCLUSIVE on word_form_groups serializes concurrent syncs.
+  await client.query('LOCK TABLE offers IN EXCLUSIVE MODE');
   await client.query('LOCK TABLE word_form_groups IN EXCLUSIVE MODE');
   const upserted = await client.query(
     `INSERT INTO word_form_groups (form, group_name)

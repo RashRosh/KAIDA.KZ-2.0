@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Database } from '../../src/db/client';
 import { findNearbyOffers } from '../../src/modules/discovery/application/find-nearby-offers';
-import { findVisibleDiscoveryCandidates } from '../../src/modules/discovery/infrastructure/discovery.repository';
+import { findNearbyAreaCandidates } from '../../src/modules/discovery/infrastructure/discovery.repository';
 import { roadDistancesForOffers } from '../../src/modules/geo/road-distances';
 import { templateOpeningHours } from '../../src/modules/locations/hours/opening-hours';
 import { searchOffersDetailed } from '../../src/modules/search/application/search-offers';
@@ -9,9 +9,9 @@ import { searchOffersWithCorrection } from '../../src/modules/search/application
 import { rankSearchOfferCandidates, type SearchRankingCandidate } from '../../src/modules/search/ranking/search-ranking';
 import { resolveSearchOrder } from '../../src/modules/search/contracts/search.contract';
 
-vi.mock('../../src/modules/geo/road-distances', () => ({ roadDistancesForOffers: vi.fn() }));
+vi.mock('../../src/modules/geo/road-distances', () => ({ roadDistancesForOffers: vi.fn(), roadDistanceDestinationLimit: vi.fn() }));
 vi.mock('../../src/modules/search/application/search-offers', () => ({ searchOffersDetailed: vi.fn() }));
-vi.mock('../../src/modules/discovery/infrastructure/discovery.repository', () => ({ findVisibleDiscoveryCandidates: vi.fn() }));
+vi.mock('../../src/modules/discovery/infrastructure/discovery.repository', () => ({ findNearbyAreaCandidates: vi.fn() }));
 
 const buyerLocation = { latitude: 43.25, longitude: 76.9 };
 const now = new Date('2026-11-20T12:00:00Z');
@@ -55,7 +55,7 @@ beforeEach(() => {
       distanceCandidates: options?.includeDistanceCandidates ? ranked : undefined,
     };
   });
-  vi.mocked(findVisibleDiscoveryCandidates).mockResolvedValue(candidates);
+  vi.mocked(findNearbyAreaCandidates).mockResolvedValue({ candidates, complete: true });
 });
 
 describe('Road distances in buyer lists', () => {
