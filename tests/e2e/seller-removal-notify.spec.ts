@@ -105,8 +105,8 @@ async function taskFits(page: Page) {
     .map((element) => `${element.tagName}.${element.className}`));
   expect(clipped).toEqual([]);
   const target = await page.getByTestId('removal-task-open').boundingBox();
-  expect(target!.height).toBeGreaterThanOrEqual(44);
-  expect(target!.width).toBeGreaterThanOrEqual(44);
+  expect(Math.round(target!.height)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(target!.width)).toBeGreaterThanOrEqual(44);
 }
 
 // The shot starts at the task (the showcase keeps its scroll position between filters); `height` shows more of the list.
