@@ -151,8 +151,10 @@ describe('link and unlink', () => {
     expect(withoutProduct(after)).toEqual(withoutProduct(before));
     expect(await freeTitleIds()).not.toContain(cardId);
     const found = (await searchOffers(`${NAME_PREFIX} абрикос`, db, { ...read, productId: EXISTING_PRODUCT })).offers
-      .filter((offer) => offer.product.name === 'Опкатный урюк рыночный');
+      .filter((offer) => before.some((row) => row.id === offer.id));
     expect(found).toHaveLength(2);
+    // B-CATNAME-LOCALE: once linked to catalog, buyers see the catalog product name while Seller's title stays unchanged in DB.
+    expect(found.every((offer) => offer.product.id === EXISTING_PRODUCT && offer.product.name === `${NAME_PREFIX} абрикос`)).toBe(true);
 
     // A repeated link is a no-op: one audit row.
     await linkCardToCatalog(OPERATOR.id, cardId, EXISTING_PRODUCT, { database: db });
@@ -215,9 +217,11 @@ describe('new catalog Product', () => {
       { action: 'link_card', product_id: result.product.id },
     ]);
 
-    // Buyer: the alias resolves to the new Product and the card's two points are found although their title differs.
-    const found = (await searchOffers('лох узколистный', db, read)).offers.filter((offer) => offer.product.name === 'Опкатная джида сушёная');
+    // Buyer: the alias resolves to the new Product and the card's two points are found under the new catalog name (B-CATNAME-LOCALE).
+    const found = (await searchOffers('лох узколистный', db, read)).offers
+      .filter((offer) => before.some((row) => row.id === offer.id));
     expect(found).toHaveLength(2);
+    expect(found.every((offer) => offer.product.id === result.product.id && offer.product.name === `${NAME_PREFIX} джида`)).toBe(true);
     // The operator search sees the new Product at once.
     expect(await searchCatalogProducts('опкат дж', { database: db })).toEqual([{ id: result.product.id, name: `${NAME_PREFIX} джида` }]);
   });
