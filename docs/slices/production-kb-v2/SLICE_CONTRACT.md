@@ -1,6 +1,6 @@
 # Production KB v2 import + deterministic `word-forms` rebuild — Slice Contract
 
-**Status:** APPROVED — PO 2026-12-13 / 2026-12-14 (состав пакета, две отдельные категории `SEMI_FINISHED` / `FROZEN_MEALS`, provisional KK, пересборка словоформ на закреплённых версиях, без миграций схемы).
+**Status:** CLOSED — PO 2026-12-14 («принято, в PR»); PR #328 слит `0893f80`, merged-main CI зелёный (`KAIDA verify` `49268903528`, `CodeQL` `49268903523`), чекпоинт `v0.0.140-production-kb-v2`.
 **Base:** `main` `edb6129` (после `v0.0.139-perf-search-geo` и его docs closure).
 **Branch:** `slice/production-kb-v2` (локальные коммиты; push / PR — по поручению PO).
 **Closed contracts touched:** `production-kb-importer` (импорт, пиннинг, идемпотентность, атомарность), `search-word-forms` (словарь словоформ, правила R1–R5, лимиты, CC BY-SA 3.0), `perf-search-geo` (runtime sync `word_form_groups`), `catalog-localization` / `buyer-catalog-name-locale` (RU/KK имена), `s15b1-catalog-suggestion-relevance`, `search-typo-suggestions` (словарь опечаток из каталога). Поведение и API этих контрактов не меняются; меняются данные каталога и словаря.
@@ -142,3 +142,12 @@ DB migration: **NO** (0 новых миграций; данные — через
 
 - Формальное ревью KK-строк v2 (решение PO 2026-12-13).
 - Слова, у которых уже в v1 top-разбор словаря — другая лексема (например «треска» → «треск», «варенье» → «варение», «джем» → «джема», «сливки» → «сливка»): кандидаты в `REVIEWED_LEMMA` отдельным решением, т. к. меняют закрытые группы v1.
+
+## 14. Закрытие
+
+- **PO решения и приёмка:** состав пакета KB v2 (`44` категории / `985` товаров / `985` синонимов, две отдельные категории `SEMI_FINISHED` / `FROZEN_MEALS`, provisional KK), детерминированная пересборка `word-forms` и рецензируемые исключения (§6.3) утверждены PO 2026-12-13 / 2026-12-14 («принято, в PR», без визуальных изменений).
+- **KAIDA Controller:** независимый аудит финального head `5da1ae28eeb7bee88ca888431db15973018fba8d` — **`PASS WITH NOTE — APPROVED FOR MERGE`** (все замечания закрыты: синхронизация `deploy:preflight` и `check-db-state clean` с `word_form_groups`, строгий pass-3 запрет конфликтов по RU/KK и алиасам с узким исключением только для 3 закреплённых KK-пар `v1`, provenance no-op `installed_at`, однократное чтение проверенных байтов CSV и две байт-в-байт идентичные Docker-пересборки словаря).
+- **PR и merge:** PR #328 (`slice/production-kb-v2`, head `5da1ae28eeb7bee88ca888431db15973018fba8d`) слит в `main` коммитом `0893f80374e41eed38232fe2ee191ab2b98cd994`.
+- **Merged-main CI:** `KAIDA verify` `49268903528` PASS; `CodeQL` `49268903523` PASS.
+- **Чекпоинт:** аннотированный тег `v0.0.140-production-kb-v2` на `0893f80374e41eed38232fe2ee191ab2b98cd994` проверен на `origin`.
+- **Границы:** 0 миграций БД, 0 строк словаря в `.sql` (CC BY-SA 3.0 сохранён), UI/CSS/`kaida.css` не затронуты.
