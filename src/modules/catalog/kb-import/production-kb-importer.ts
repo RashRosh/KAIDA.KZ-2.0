@@ -305,6 +305,22 @@ async function termOwners(tx: Tx, term: string) {
   return result.rows;
 }
 
+// The only term collisions inside a pinned package: v1 gives these KK canonical names to two Products each (v2 fixes all
+// three). Verified against kb-package/v1: no other RU/KK name or alias of v1 is owned by two Products.
+const LEGACY_V1_KK_COLLISIONS = [
+  { term: 'Қой сирағы', products: ['KAIDA-P0042', 'KAIDA-P0132'] },
+  { term: 'Қаймақ', products: ['KAIDA-P0275', 'KAIDA-P0276'] },
+  { term: 'Сүзбе', products: ['KAIDA-P0277', 'KAIDA-P0741'] },
+] as const;
+
+function isLegacyV1KkCollision(term: string, kbProductId: string, otherKbProductId: string | undefined) {
+  if (!otherKbProductId || otherKbProductId === kbProductId) return false;
+  return LEGACY_V1_KK_COLLISIONS.some((collision) =>
+    normalizedTerm(collision.term) === normalizedTerm(term) &&
+    (collision.products as readonly string[]).includes(kbProductId) &&
+    (collision.products as readonly string[]).includes(otherKbProductId));
+}
+
 async function assertTermSafeForProduct(tx: Tx, term: string, productId: string, context: string) {
   const candidates = new Set(await candidatesByNormalizedTerm(tx, term));
   for (const candidate of candidates) {
@@ -470,22 +486,23 @@ export async function importProductionKbPackage(
     // Pass 3 — every canonical RU/KK name of the package must resolve to its own Product only. Any other Product that owns
     // the term — by name, localized name or alias, inside or outside the package (e.g. an operator-created Product, or an
     // adopted one whose manual alias is another package Product's name) — would make the Catalog ambiguous, so the whole
-    // import is refused and rolled back. The single exemption is the legacy v1 package itself: its pinned KK collisions
-    // between its own Products (localized names and KB aliases, which v2 fixes) are installed as v1 always installed them.
-    const packageProductIds = new Set(resolved.values());
+    // import is refused and rolled back. The single exemption is the legacy v1 package itself, and only for its three pinned
+    // KK localized-name collisions (LEGACY_V1_KK_COLLISIONS, which v2 fixes): the other Product of the exact pinned pair may
+    // own the exact pinned KK term as its KK localized name. Never a RU name, never an alias (KB or manual).
     const legacyV1 = metadata.manifestSha256 === PRODUCTION_KB_PACKAGE_V1.manifestSha256;
-    const assertPackageNameOwned = async (term: string, productId: string, context: string) => {
+    const kbIdOf = new Map([...resolved].map(([kbId, runtimeId]) => [runtimeId, kbId]));
+    const assertPackageNameOwned = async (term: string, product: PackageProduct, productId: string, locale: Locale) => {
       for (const owner of await termOwners(tx, term)) {
         if (owner.id === productId) continue;
-        if (legacyV1 && packageProductIds.has(owner.id) && (owner.source === 'localized' || owner.source === 'kb_alias')) continue;
-        fail(`${context} conflicts with another Product: ${term}`);
+        if (legacyV1 && locale === 'kk' && owner.source === 'localized' && isLegacyV1KkCollision(term, product.product_id, kbIdOf.get(owner.id))) continue;
+        fail(`Product ${product.product_id} ${locale.toUpperCase()} name conflicts with another Product: ${term}`);
       }
     };
     for (const product of loaded.products) {
       const productId = resolved.get(product.product_id);
       if (!productId) fail(`Product ${product.product_id} was not resolved`);
-      await assertPackageNameOwned(product.canonical_name_ru, productId, `Product ${product.product_id} RU name`);
-      await assertPackageNameOwned(product.canonical_name_kk, productId, `Product ${product.product_id} KK name`);
+      await assertPackageNameOwned(product.canonical_name_ru, product, productId, 'ru');
+      await assertPackageNameOwned(product.canonical_name_kk, product, productId, 'kk');
       await tx.insert(productCategoryLinks).values({ productId, categoryCode: product.category_code })
         .onConflictDoUpdate({ target: productCategoryLinks.productId, set: { categoryCode: product.category_code } });
     }

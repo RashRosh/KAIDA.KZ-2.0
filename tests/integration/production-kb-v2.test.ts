@@ -259,6 +259,24 @@ describe('Production KB v2 import', () => {
     });
   }, 180000);
 
+  it('exempts only the three pinned v1 KK collisions: an unpinned KB alias on a v1 Product refuses a repeat v1 import', async () => {
+    await withKbV2Database('v1_unpinned_alias', async (pool, db) => {
+      await importProductionKbPackage(db, v1Dir);
+      // the pinned collisions themselves still install and repeat cleanly
+      expect(await importProductionKbPackage(db, v1Dir)).toMatchObject({ adoptedProducts: 0, createdProducts: 0 });
+      // an extra RU alias with a KB ID that is not in the pinned package, on «Баранина» (P0031), equal to «Говядина» (P0001)
+      await pool.query('INSERT INTO product_aliases (id, product_id, name, locale, kb_alias_id) VALUES ($1, $2, $3, $4, $5)',
+        [randomUUID(), await runtimeIdOf(pool, 'KAIDA-P0031'), 'Говядина', 'ru', 'A-99999']);
+      const before = await catalogState(pool);
+      const beforeInstalledAt = await installedAt(pool);
+
+      await expect(importProductionKbPackage(db, v1Dir)).rejects.toBeInstanceOf(ProductionKbImportError);
+      await expect(importProductionKbPackage(db, v1Dir)).rejects.toThrow(/KAIDA-P0001 RU name conflicts with another Product: Говядина/);
+      expect(await catalogState(pool)).toEqual(before);
+      expect(await installedAt(pool)).toEqual(beforeInstalledAt);
+    });
+  }, 180000);
+
   it('passes the deployment preflight catalog check and both local-bootstrap state checks after the default import', async () => {
     expect(PRODUCTION_KB_PACKAGE_CURRENT).toBe(PRODUCTION_KB_PACKAGE_V2);
     await withKbV2Database('ops_clean', async (pool, db) => {
