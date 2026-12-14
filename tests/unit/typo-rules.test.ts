@@ -118,7 +118,13 @@ describe('negative corpus: no correction is safer (contract 3.4, 3.9; «маши
     expect(fix('малако твораг картофль')).toBeNull();
   });
   it('treats the forms of one word as one candidate, not a tie', () => {
-    const forms = { formsOf: (word: string) => (['тунец', 'тунца'].includes(word) ? ['тунец', 'тунца'] : null), groupCount: 1, formCount: 2 };
+    const forms = {
+      formsOf: (word: string) => (['тунец', 'тунца'].includes(word) ? ['тунец', 'тунца'] : null),
+      groupOf: (word: string) => (['тунец', 'тунца'].includes(word) ? 'тунец|NOUN' : null),
+      entries: () => [['тунец', 'тунец|NOUN'], ['тунца', 'тунец|NOUN']] as const,
+      groupCount: 1,
+      formCount: 2,
+    };
     const local = buildVocabulary(['тунец', 'тунца', 'свежий'], 100);
     expect(proposeCorrection('тунецц', local, { forms })?.to).toBeDefined();
   });

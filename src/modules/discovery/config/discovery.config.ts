@@ -1,4 +1,7 @@
 export const NEARBY_RADIUS_METERS_DEFAULT = 5000;
+// perf-search-geo (PO D-1 = A): at most this many Offers inside the radius are read for one Nearby answer — the same bound
+// as one point storefront (MAX_STOREFRONT_OFFERS). Fresh Offers fill it before ageing ones.
+export const NEARBY_LIMIT_DEFAULT = 200;
 
 export type DiscoveryEnvironment = Readonly<Record<string, string | undefined>>;
 

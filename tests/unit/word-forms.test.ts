@@ -73,6 +73,30 @@ describe('word-forms.v1.csv rules (contract 3.1, 3.9)', () => {
   });
 });
 
+describe('groupOf and entries (perf-search-geo: the runtime source of word_form_groups)', () => {
+  it('returns the group of a known form and null for an unknown word or a 2-letter word outside the dictionary', () => {
+    expect(dictionary.groupOf('абрикоса')).toBe('абрикос|NOUN');
+    expect(dictionary.groupOf('абрикос')).toBe('абрикос|NOUN');
+    expect(dictionary.groupOf('абрико')).toBeNull();
+    expect(dictionary.groupOf('грушевый')).toBeNull();
+    for (const word of ['на', '10']) expect(dictionary.groupOf(word), word).toBeNull();
+    // a 2-letter form is still a form of its group
+    expect(dictionary.groupOf('эд')).toBe('эда|NOUN');
+  });
+  it('agrees with formsOf for every form of every one of the 537 groups', () => {
+    const entries = dictionary.entries();
+    expect(entries).toHaveLength(rows.length);
+    expect(new Set(entries.map(([, group]) => group)).size).toBe(537);
+    expect(entries).toEqual(rows.map(([group, form]) => [form, group]));
+    for (const [form, group] of entries) {
+      const forms = dictionary.formsOf(form)!;
+      expect(forms, form).toContain(form);
+      // every form of the group maps back to the same group, and no other group holds the form
+      for (const other of forms) expect(dictionary.groupOf(other), `${form} -> ${other}`).toBe(group);
+    }
+  });
+});
+
 describe('parseWordForms', () => {
   it('reads LF and CRLF files, ignores the header and blank lines', () => {
     const parsed = parseWordForms('group,form\r\nгруша|NOUN,груша\r\nгруша|NOUN,груши\r\n\r\n');

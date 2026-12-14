@@ -10,9 +10,8 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Current task:** None active. Step 1 (`v0.0.133`–`v0.0.135`), `D-H1-SCALE` (`v0.0.136`) and Step 2 Seller AI Input (`S18` Voice `v0.0.137` + `S19` Photo `v0.0.138`) are CLOSED.
-- **Next action:** согласовать с PO Slice Contract для **Шага 3.1: `O-PERF-SEARCH-GEO`** (индексированный Поиск и гео-ограниченное «Рядом» в PostgreSQL 18 без изменения UX и семантики выдачи), затем `O-PERF-PHOTOS` → `O-PERF-I18N` → `O-CONCURRENCY-AUDIT`.
-- **No implementation authorized** until PO approves the next Slice Contract.
+- **Current task:** Шаг 3.1 `O-PERF-SEARCH-GEO` — Slice Contract `docs/slices/perf-search-geo/SLICE_CONTRACT.md` APPROVED PO 2026-12-14 (D-1 = A, D-2 = A); implementation committed locally on `slice/perf-search-geo` (migration `0038_perf_search_geo`, runtime word-form sync, indexed Search, geo-bounded Nearby `LIMIT 200`). Local lint/typecheck/migrate/seed/test-DB/unit/integration/build and targeted Search/Nearby E2E green.
+- **Next action:** по команде PO — push, PR, branch CI, KAIDA Controller, manual acceptance (§10 контракта); затем `O-PERF-PHOTOS` → `O-PERF-I18N` → `O-CONCURRENCY-AUDIT`.
 
 ## Closed evidence
 

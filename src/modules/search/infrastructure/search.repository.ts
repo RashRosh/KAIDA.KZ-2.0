@@ -39,24 +39,20 @@ export async function findOffersByProductOrTitleWords(
 // search-word-forms: a query word matches by prefix (as before) OR, when the reviewed dictionary knows it, when the title
 // has exactly one of the forms of its group. A word outside the dictionary matches by prefix only; every word is required.
 // No locale takes part here.
-// Cost (contract 3.6): forms are grouped by their first three letters and each group is guarded by a plain substring test
-// of that core, so the title is split into words only for rows that contain a candidate core. A title that holds a form
-// always holds the form's core, so the guard never changes the result. Forms are letters only (searchWords), safe in a
-// `{a,b}` array literal that is still passed as one bound parameter.
+// perf-search-geo (0038): the prefix test is written on the same expression as the partial pg_trgm index
+// (' ' || title_search), and the form test reads offers.search_groups — the sorted word_form_groups of the title words,
+// kept in step by a trigger and the runtime word-form sync — through its GIN index. A title holds a form of the group
+// exactly when its search_groups contains the group, so the result is the one of the former word-array test.
+// Words are letters and digits only (searchWords); LIKE metacharacters are still escaped.
+function escapeLike(word: string): string {
+  return word.replace(/[\\%_]/gu, (char) => `\\${char}`);
+}
+
 function wordMatch(word: string): SQL {
-  const prefix = sql`(' ' || ${offers.titleSearch}) like ${`% ${word}%`}`;
-  const forms = getWordFormDictionary().formsOf(word);
-  if (forms === null) return prefix;
-  const byCore = new Map<string, string[]>();
-  for (const form of forms) {
-    const core = form.slice(0, 3);
-    const list = byCore.get(core);
-    if (list === undefined) byCore.set(core, [form]);
-    else list.push(form);
-  }
-  const formMatches = [...byCore].map(([core, list]) =>
-    sql`(strpos(${offers.titleSearch}, ${core}) > 0 and string_to_array(${offers.titleSearch}, ' ') && ${`{${list.join(',')}}`}::text[])`);
-  return sql`(${sql.join([prefix, ...formMatches], sql` or `)})`;
+  const prefix = sql`(' ' || ${offers.titleSearch}) like ${`% ${escapeLike(word)}%`}`;
+  const group = getWordFormDictionary().groupOf(word);
+  if (group === null) return prefix;
+  return sql`(${prefix} or ${offers.searchGroups} @> array[${group}]::text[])`;
 }
 
 export function titleWordsMatch(words: string[]): SQL | undefined {

@@ -41,8 +41,27 @@ export const offers = pgTable('offers', {
   revision: integer('revision').notNull().default(1),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  // perf-search-geo (0038): derived columns kept in step by database triggers; application code never writes them.
+  // Cover = the photo at position 0 of offer_photos (null when the Offer has no photos).
+  coverPhotoId: uuid('cover_photo_id'),
+  // An active operator removal of the card (offer_card_removals neither restored nor cleared).
+  isOperatorRemoved: boolean('is_operator_removed').notNull().default(false),
+  // Sorted distinct word_form_groups of the title words (filled from word-forms.v1.csv at runtime, never by a migration).
+  searchGroups: text('search_groups').array().notNull().default(sql`'{}'::text[]`),
 }, (table) => [
   index('offers_card_id_idx').on(table.cardId),
+  index('offers_product_visible_idx').on(table.productId, table.lastConfirmedAt.desc(), table.id)
+    .where(sql`${table.status} = 'active' AND ${table.isOperatorRemoved} = false AND ${table.productId} IS NOT NULL`),
+  index('offers_location_visible_idx').on(table.locationId, table.lastConfirmedAt.desc(), table.id)
+    .where(sql`${table.status} = 'active' AND ${table.isOperatorRemoved} = false`),
+  index('offers_seller_visible_idx').on(table.sellerId, table.locationId)
+    .where(sql`${table.status} = 'active' AND ${table.isOperatorRemoved} = false`),
+  index('offers_visible_confirmed_idx').on(table.lastConfirmedAt.desc(), table.id)
+    .where(sql`${table.status} = 'active' AND ${table.isOperatorRemoved} = false`),
+  index('offers_title_search_trgm_idx').using('gin', sql`(' ' || ${table.titleSearch}) gin_trgm_ops`).with({ fastupdate: false })
+    .where(sql`${table.status} = 'active' AND ${table.isOperatorRemoved} = false`),
+  index('offers_search_groups_gin_idx').using('gin', table.searchGroups).with({ fastupdate: false })
+    .where(sql`${table.status} = 'active' AND ${table.isOperatorRemoved} = false`),
   check('offers_title_valid', sql`char_length(btrim(${table.title})) BETWEEN 1 AND 80 AND ${table.title} = btrim(${table.title})`),
   check('offers_pack_valid', sql`(${table.packAmount} IS NULL AND ${table.packUnit} IS NULL)
   OR (${table.packAmount} > 0 AND ${table.packUnit} IN ('g', 'kg', 'ml', 'l') AND ${table.priceUnitCode} IN ('package', 'piece'))`),

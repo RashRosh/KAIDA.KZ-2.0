@@ -117,10 +117,17 @@ function configureResolver() {
   if (!parsed.success) return null;
   const url = new URL(parsed.data.url);
   if (url.username || url.password || url.search || url.hash || url.pathname !== '/') return null;
-  return createRoadDistanceResolver({ ...parsed.data, baseUrl: url });
+  return { resolve: createRoadDistanceResolver({ ...parsed.data, baseUrl: url }), maxDestinations: parsed.data.maxDestinations };
 }
 
-const resolveRoadDistances = configureResolver();
+const configured = configureResolver();
+const resolveRoadDistances = configured?.resolve ?? null;
+
+// perf-search-geo: the destination limit of an enabled road resolver (null when road distances are off), so a capped
+// Nearby window can tell whether the whole area would have exceeded it.
+export function roadDistanceDestinationLimit(): number | null {
+  return configured?.maxDestinations ?? null;
+}
 
 export async function roadDistancesForOffers(
   origin: BuyerLocation | undefined,
