@@ -1,6 +1,6 @@
 # Indexed Search & geo-bounded Nearby — Slice Contract (`O-PERF-SEARCH-GEO`, Шаг 3.1)
 
-**Status:** APPROVED — PO 2026-12-14 (D-1 = A, D-2 = A).
+**Status:** CLOSED — PO 2026-12-14 («принято», решения `D-1 = A`, `D-2 = A`); PR #326 слит `278d0d1`, merged-main CI зелёный (`KAIDA verify` `49218502135`, `CodeQL` `49218502171`), чекпоинт `v0.0.139-perf-search-geo`.
 
 **Base:** `main` at `e6dd4ee` (after `v0.0.138-seller-photo-input` and its docs closure).
 
@@ -252,3 +252,12 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
 | Шаги и основание | [P1-02](../../product/CUSTOMER_JOURNEY_MAP.md#p1-02) (Поиск известного товара: словоформа, префикс, Product-сигнал), [P1-04](../../product/CUSTOMER_JOURNEY_MAP.md#p1-04) (выбор и сортировка), [P1-05](../../product/CUSTOMER_JOURNEY_MAP.md#p1-05) (Рядом: сетка предложений поблизости, расстояние по прямой), [P1-13](../../product/CUSTOMER_JOURNEY_MAP.md#p1-13) / [X-03](../../product/CUSTOMER_JOURNEY_MAP.md#x-03) (снятая карточка не видна). На `e6dd4ee` это поведение задают `search.repository.ts`, `discovery.repository.ts`, `buyer-offer-visibility.ts` и тесты S0/S9/S11/search-word-forms/operator-post-check. Slice меняет только способ чтения в БД. |
 | Мнение автора | **Согласен.** Для П1 выдача, порядок, тексты, фото и расстояния остаются прежними (acceptance 4–8). Единственное отличие — D-1: в «Рядом» не больше 200 карточек внутри радиуса, свежие первыми; это согласуется с P1-05.2 («выдача следует доступности Offer», пустой район не маскируется) и с границей витрины точки. П2 и переходы между ролями не затронуты (снятие оператором действует сразу, как раньше). |
 | Решение при расхождении | Расхождений с CJM нет; ограничение 200 — решение PO 2026-12-14 (D-1 = A). |
+
+## 12. Закрытие
+
+- **PO решения и приёмка:** решения `D-1 = A` (`LIMIT 200` в «Рядом», свежие всегда выше устаревших) и `D-2 = A` (узкий scope: Поиск, «Рядом» и словарь опечаток) утверждены PO 2026-12-14; приёмка («принято») зафиксирована в PR #326 (comment `#7682300957`, без визуальных изменений).
+- **KAIDA Controller:** независимый аудит финального head `fac42b6a5f5d6b260c6be39c35270ccccc7e0357` — **`PASS WITH NOTE — APPROVED FOR MERGE`** (все предварительные замечания по границе 5 000 м, широкому радиусу, двухпоточным гонкам/deadlock 40P01 и OSRM-согласованности закрыты с 26/26 integration-тестами на PostgreSQL 18).
+- **PR и merge:** PR #326 (`slice/perf-search-geo`, head `fac42b6a5f5d6b260c6be39c35270ccccc7e0357`) слит в `main` коммитом `278d0d15277b0075ea48567a2e9ed7fc72fbd5cf`.
+- **Merged-main CI:** `KAIDA verify` `49218502135` PASS; `CodeQL` `49218502171` PASS.
+- **Чекпоинт:** аннотированный тег `v0.0.139-perf-search-geo` на `278d0d15277b0075ea48567a2e9ed7fc72fbd5cf` проверен на `origin`.
+- **Границы:** `word-forms.v1.csv` остался отдельным runtime-файлом (0 строк словаря в `.sql`-миграциях, CC BY-SA 3.0); UI, CSS, `kaida.css`, «Сохранённое», напоминания и таблицы каталога не затронуты.
