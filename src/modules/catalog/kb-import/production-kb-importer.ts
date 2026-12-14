@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { kbPackageInstall, productAliases, productCategories, productCategoryLinks, productLocalizedNames, products } from '../../../db/schema';
-import { PRODUCTION_KB_PACKAGE_CURRENT, PRODUCTION_KB_PACKAGES, type ProductionKbPackageMetadata } from './package-metadata';
+import { PRODUCTION_KB_PACKAGE_CURRENT, PRODUCTION_KB_PACKAGE_V1, PRODUCTION_KB_PACKAGES, type ProductionKbPackageMetadata } from './package-metadata';
 
 export class ProductionKbImportError extends Error {}
 
@@ -269,7 +269,7 @@ function packageTermOwners(loaded: LoadedPackage) {
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
-async function candidatesByNormalizedTerm(tx: Tx, term: string, limit = 2) {
+async function candidatesByNormalizedTerm(tx: Tx, term: string) {
   const result = await tx.execute<{ id: string }>(sql`
     select id from products
     where normalize(casefold(normalize(btrim(name), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
@@ -282,9 +282,27 @@ async function candidatesByNormalizedTerm(tx: Tx, term: string, limit = 2) {
     select product_id as id from product_aliases
     where normalize(casefold(normalize(btrim(name), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
       = normalize(casefold(normalize(btrim(${term}), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
-    limit ${limit}
+    limit 2
   `);
   return result.rows.map((row) => row.id);
+}
+
+// Every Product that owns the term, with where it owns it: canonical name, localized name or alias (KB or not).
+async function termOwners(tx: Tx, term: string) {
+  const result = await tx.execute<{ id: string; source: 'name' | 'localized' | 'kb_alias' | 'alias' }>(sql`
+    select id, 'name' as source from products
+    where normalize(casefold(normalize(btrim(name), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
+      = normalize(casefold(normalize(btrim(${term}), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
+    union
+    select product_id as id, 'localized' as source from product_localized_names
+    where normalize(casefold(normalize(btrim(name), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
+      = normalize(casefold(normalize(btrim(${term}), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
+    union
+    select product_id as id, case when kb_alias_id is null then 'alias' else 'kb_alias' end as source from product_aliases
+    where normalize(casefold(normalize(btrim(name), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
+      = normalize(casefold(normalize(btrim(${term}), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
+  `);
+  return result.rows;
 }
 
 async function assertTermSafeForProduct(tx: Tx, term: string, productId: string, context: string) {
@@ -449,14 +467,18 @@ export async function importProductionKbPackage(
       await writeLocalizedNames(tx, resolution.id, product);
     }
 
-    // Pass 3 — no canonical RU/KK name of the package may be owned by a Product outside the package (e.g. one created by an
-    // operator, kb_product_id IS NULL): that would make the Catalog ambiguous, so the whole import is refused and rolled back.
-    // Ownership between the package's own Products is the pinned package's (v2 has no term owned twice; the v1 KK
-    // collisions are what v2 fixes) and is not re-judged here.
+    // Pass 3 — every canonical RU/KK name of the package must resolve to its own Product only. Any other Product that owns
+    // the term — by name, localized name or alias, inside or outside the package (e.g. an operator-created Product, or an
+    // adopted one whose manual alias is another package Product's name) — would make the Catalog ambiguous, so the whole
+    // import is refused and rolled back. The single exemption is the legacy v1 package itself: its pinned KK collisions
+    // between its own Products (localized names and KB aliases, which v2 fixes) are installed as v1 always installed them.
     const packageProductIds = new Set(resolved.values());
+    const legacyV1 = metadata.manifestSha256 === PRODUCTION_KB_PACKAGE_V1.manifestSha256;
     const assertPackageNameOwned = async (term: string, productId: string, context: string) => {
-      for (const candidate of await candidatesByNormalizedTerm(tx, term, 1000)) {
-        if (candidate !== productId && !packageProductIds.has(candidate)) fail(`${context} conflicts with another Product: ${term}`);
+      for (const owner of await termOwners(tx, term)) {
+        if (owner.id === productId) continue;
+        if (legacyV1 && packageProductIds.has(owner.id) && (owner.source === 'localized' || owner.source === 'kb_alias')) continue;
+        fail(`${context} conflicts with another Product: ${term}`);
       }
     };
     for (const product of loaded.products) {

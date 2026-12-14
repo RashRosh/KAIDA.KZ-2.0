@@ -233,9 +233,38 @@ describe('Production KB v2 import', () => {
     });
   }, 180000);
 
+  it('refuses v2 atomically when a Product it would adopt has a manual alias equal to another incoming name', async () => {
+    await withKbV2Database('operator_alias', async (pool, db) => {
+      await importProductionKbPackage(db, v1Dir);
+      // an operator-created Product (no KB ID) that v2 adopts as KAIDA-P0801 by its RU name, with a manual alias that is the
+      // v2 canonical KK name of the new KAIDA-P0802 «Пельмени с курицей»
+      const operatorProduct = '90000000-0000-4000-8000-000000000801';
+      await pool.query('INSERT INTO products (id, name) VALUES ($1, $2)', [operatorProduct, 'Пельмени с говядиной']);
+      await pool.query('INSERT INTO product_aliases (id, product_id, name, locale) VALUES ($1, $2, $3, $4)',
+        [randomUUID(), operatorProduct, 'Тауық етімен тұшпара', 'kk']);
+      const operatorOffer = await insertOffer(pool, operatorProduct, 'Пельмени с говядиной');
+      const before = await catalogState(pool);
+      const beforeInstalledAt = await installedAt(pool);
+
+      await expect(importProductionKbPackage(db)).rejects.toBeInstanceOf(ProductionKbImportError);
+      await expect(importProductionKbPackage(db)).rejects.toThrow(/KAIDA-P0802 KK name conflicts with another Product: Тауық етімен тұшпара/);
+
+      // nothing is adopted or created: the operator Product keeps no KB ID, the v1 install and every Catalog row are unchanged
+      expect(await catalogState(pool)).toEqual(before);
+      expect(await installedAt(pool)).toEqual(beforeInstalledAt);
+      expect((await pool.query('SELECT kb_product_id FROM products WHERE id = $1', [operatorProduct])).rows[0].kb_product_id).toBeNull();
+      expect((await pool.query('SELECT count(*) FROM products WHERE kb_product_id IN ($1, $2)', ['KAIDA-P0801', 'KAIDA-P0802'])).rows[0].count).toBe('0');
+      expect(await resolveProduct(db, 'Тауық етімен тұшпара')).toEqual({ status: 'resolved', product: expect.objectContaining({ id: operatorProduct }) });
+      expect((await pool.query('SELECT product_id FROM offers WHERE id = $1', [operatorOffer])).rows[0].product_id).toBe(operatorProduct);
+    });
+  }, 180000);
+
   it('passes the deployment preflight catalog check and both local-bootstrap state checks after the default import', async () => {
     expect(PRODUCTION_KB_PACKAGE_CURRENT).toBe(PRODUCTION_KB_PACKAGE_V2);
     await withKbV2Database('ops_clean', async (pool, db) => {
+      // the documented clean sequence: `pnpm db:migrate` (migrations + word-form sync) → `pnpm db:import:production-kb`
+      await syncWordFormGroups(pool);
+      expect(Number((await pool.query('SELECT count(*) FROM word_form_groups')).rows[0].count)).toBeGreaterThan(0);
       await importProductionKbPackage(db, v1Dir);
       // an installed v1 no longer matches what the import step installs
       expect(productionKbMatches(await readProductionKbState(pool))).toBe(false);

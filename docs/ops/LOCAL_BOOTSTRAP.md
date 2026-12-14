@@ -88,7 +88,7 @@ pnpm db:import:production-kb
 pnpm exec tsx ops/local-bootstrap/check-db-state.ts clean
 ```
 
-Проверка падает, если каталог не равен Production KB v2 — 985 / 985 / 44 (счётчики берутся из общей pinned-метаданной пакета по умолчанию `PRODUCTION_KB_PACKAGE_CURRENT`), запись установки не совпадает с этим пакетом, или хоть одна таблица бизнес-данных не пуста. Исключены: журнал миграций (`drizzle.__drizzle_migrations`), каталожные таблицы и техническая запись установки KB (`kb_package_install`, одна строка). Идемпотентность: повторить `pnpm db:migrate` и `pnpm db:import:production-kb`, затем снова `check-db-state clean` — результат тот же.
+Проверка падает, если каталог не равен Production KB v2 — 985 / 985 / 44 (счётчики берутся из общей pinned-метаданной пакета по умолчанию `PRODUCTION_KB_PACKAGE_CURRENT`), запись установки не совпадает с этим пакетом, или хоть одна таблица бизнес-данных не пуста. Исключены: журнал миграций (`drizzle.__drizzle_migrations`), каталожные таблицы, техническая запись установки KB (`kb_package_install`, одна строка) и статический runtime-словарь словоформ `word_form_groups`, который заполняет сам `pnpm db:migrate`. Идемпотентность: повторить `pnpm db:migrate` и `pnpm db:import:production-kb`, затем снова `check-db-state clean` — результат тот же.
 
 ### 5.2 Demo bootstrap (отдельная база)
 

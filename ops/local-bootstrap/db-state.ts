@@ -9,6 +9,9 @@ import { productionKbMatches, readProductionKbState } from '../deployment/produc
 // The expected counts come from the shared pinned metadata of the default package (PRODUCTION_KB_PACKAGE_CURRENT).
 const CATALOG_TABLES = ['products', 'product_aliases', 'product_localized_names', 'product_categories', 'product_category_links'];
 const TECHNICAL_TABLES = ['kb_package_install'];
+// Static runtime dictionary data, not business data: `pnpm db:migrate` syncs the word-form dictionary into it
+// (src/cli/sync-word-forms.ts), so a clean database holds it right after the migrate step.
+const RUNTIME_DICTIONARY_TABLES = ['word_form_groups'];
 
 export type DbStateMode = 'clean' | 'demo';
 
@@ -41,7 +44,7 @@ export async function checkDbState(db: Queryable, mode: DbStateMode, log: (line:
   if (mode === 'clean') {
     expect(counts.get('products') === kb.products, `products = ${kb.products} (found ${counts.get('products')})`);
     expect(counts.get('product_aliases') === kb.aliases, `aliases = ${kb.aliases} (found ${counts.get('product_aliases')})`);
-    const business = tables.filter((table) => !CATALOG_TABLES.includes(table) && !TECHNICAL_TABLES.includes(table));
+    const business = tables.filter((table) => !CATALOG_TABLES.includes(table) && !TECHNICAL_TABLES.includes(table) && !RUNTIME_DICTIONARY_TABLES.includes(table));
     const filled = business.filter((table) => (counts.get(table) ?? 0) > 0);
     expect(filled.length === 0, `all ${business.length} business-data tables are empty${filled.length ? ` (not empty: ${filled.join(', ')})` : ''}`);
   } else {
