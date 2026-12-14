@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { kbPackageInstall, productAliases, productCategories, productCategoryLinks, productLocalizedNames, products } from '../../../db/schema';
-import { PRODUCTION_KB_PACKAGE_V1 } from './package-metadata';
+import { PRODUCTION_KB_PACKAGE_CURRENT, PRODUCTION_KB_PACKAGES, type ProductionKbPackageMetadata } from './package-metadata';
 
 export class ProductionKbImportError extends Error {}
 
@@ -15,8 +15,11 @@ type Manifest = {
   package_name: string;
   package_version: string;
   package_schema_version: number;
-  source_checkpoint_tag: string;
-  source_commit_sha: string;
+  // v1 names its source source_checkpoint_tag / source_commit_sha; v2 names the same v1 source base_source_*.
+  source_checkpoint_tag?: string;
+  source_commit_sha?: string;
+  base_source_checkpoint_tag?: string;
+  base_source_commit_sha?: string;
   file_hashes: Record<string, string>;
   counts: { exported_products: number; exported_aliases: number; categories: number };
 };
@@ -40,6 +43,7 @@ type PackageAlias = {
 type PackageCategory = { category_code: string; category_ru: string; category_kk: string };
 
 type LoadedPackage = {
+  metadata: ProductionKbPackageMetadata;
   manifest: Manifest;
   products: PackageProduct[];
   aliases: PackageAlias[];
@@ -54,7 +58,7 @@ export type ProductionKbImportResult = {
   createdProducts: number;
 };
 
-const defaultPackageDir = fileURLToPath(new URL('../kb-package/v1/', import.meta.url));
+const defaultPackageDir = fileURLToPath(new URL('../kb-package/v2/', import.meta.url));
 const requiredFiles = ['products.csv', 'aliases.csv', 'categories.csv', 'CONTRACT.md', 'manifest.json'] as const;
 
 function fail(message: string): never {
@@ -161,10 +165,23 @@ async function readPackageFile(packageDir: string, name: typeof requiredFiles[nu
   return await readFile(join(packageDir, name));
 }
 
-export async function loadProductionKbPackage(packageDir = defaultPackageDir): Promise<LoadedPackage> {
-  const manifestBytes = await readPackageFile(packageDir, 'manifest.json');
+// The pinned metadata is the trust anchor: given explicitly it must match; otherwise the exact manifest bytes must be one of
+// the pinned packages (PRODUCTION_KB_PACKAGES). Any other manifest — tampered, corrupted or unknown — is rejected here.
+export async function loadProductionKbPackage(
+  packageDir = defaultPackageDir,
+  pinned?: ProductionKbPackageMetadata,
+): Promise<LoadedPackage> {
+  let manifestBytes: Buffer;
+  try {
+    manifestBytes = await readPackageFile(packageDir, 'manifest.json');
+  } catch {
+    fail('Production KB manifest is missing');
+  }
   const manifestSha = sha256(manifestBytes);
-  if (manifestSha !== PRODUCTION_KB_PACKAGE_V1.manifestSha256) {
+  const metadata = pinned ?? (packageDir === defaultPackageDir
+    ? PRODUCTION_KB_PACKAGE_CURRENT
+    : PRODUCTION_KB_PACKAGES.find((candidate) => candidate.manifestSha256 === manifestSha));
+  if (!metadata || manifestSha !== metadata.manifestSha256) {
     fail(`Production KB manifest SHA mismatch: ${manifestSha}`);
   }
 
@@ -176,16 +193,16 @@ export async function loadProductionKbPackage(packageDir = defaultPackageDir): P
   }
 
   if (
-    manifest.package_name !== PRODUCTION_KB_PACKAGE_V1.packageName ||
-    manifest.package_version !== PRODUCTION_KB_PACKAGE_V1.packageVersion ||
-    manifest.package_schema_version !== PRODUCTION_KB_PACKAGE_V1.packageSchemaVersion ||
-    manifest.source_checkpoint_tag !== PRODUCTION_KB_PACKAGE_V1.sourceCheckpointTag ||
-    manifest.source_commit_sha !== PRODUCTION_KB_PACKAGE_V1.sourceCommitSha
+    manifest.package_name !== metadata.packageName ||
+    manifest.package_version !== metadata.packageVersion ||
+    manifest.package_schema_version !== metadata.packageSchemaVersion ||
+    (manifest.source_checkpoint_tag ?? manifest.base_source_checkpoint_tag) !== metadata.sourceCheckpointTag ||
+    (manifest.source_commit_sha ?? manifest.base_source_commit_sha) !== metadata.sourceCommitSha
   ) fail('Production KB manifest identity mismatch');
 
   for (const file of requiredFiles) {
     if (file === 'manifest.json') continue;
-    const expected = manifest.file_hashes[file];
+    const expected = manifest.file_hashes?.[file];
     if (!expected) fail(`Production KB manifest missing hash for ${file}`);
     const actual = sha256(await readPackageFile(packageDir, file));
     if (actual !== expected) fail(`Production KB file hash mismatch for ${file}`);
@@ -195,9 +212,9 @@ export async function loadProductionKbPackage(packageDir = defaultPackageDir): P
   const packageAliases = parseCsv((await readPackageFile(packageDir, 'aliases.csv')).toString('utf8')).map(aliasFrom);
   const packageCategories = parseCsv((await readPackageFile(packageDir, 'categories.csv')).toString('utf8')).map(categoryFrom);
 
-  if (packageProducts.length !== PRODUCTION_KB_PACKAGE_V1.counts.products || manifest.counts.exported_products !== packageProducts.length) fail('Production KB product count mismatch');
-  if (packageAliases.length !== PRODUCTION_KB_PACKAGE_V1.counts.aliases || manifest.counts.exported_aliases !== packageAliases.length) fail('Production KB alias count mismatch');
-  if (packageCategories.length !== PRODUCTION_KB_PACKAGE_V1.counts.categories || manifest.counts.categories !== packageCategories.length) fail('Production KB category count mismatch');
+  if (packageProducts.length !== metadata.counts.products || manifest.counts.exported_products !== packageProducts.length) fail('Production KB product count mismatch');
+  if (packageAliases.length !== metadata.counts.aliases || manifest.counts.exported_aliases !== packageAliases.length) fail('Production KB alias count mismatch');
+  if (packageCategories.length !== metadata.counts.categories || manifest.counts.categories !== packageCategories.length) fail('Production KB category count mismatch');
 
   assertUnique(packageProducts.map((product) => product.product_id), 'product_id');
   assertUnique(packageAliases.map((alias) => alias.alias_id), 'alias_id');
@@ -212,7 +229,27 @@ export async function loadProductionKbPackage(packageDir = defaultPackageDir): P
     if (!productIds.has(alias.product_id)) fail(`Alias ${alias.alias_id} references missing product ${alias.product_id}`);
   }
 
-  return { manifest, products: packageProducts, aliases: packageAliases, categories: packageCategories };
+  return { metadata, manifest, products: packageProducts, aliases: packageAliases, categories: packageCategories };
+}
+
+// The same normalization as the SQL below (NFC(casefold(NFC(btrim)))) for the Cyrillic/Latin terms of the package.
+function normalizedTerm(value: string) {
+  return value.trim().normalize('NFC').toLowerCase().normalize('NFC');
+}
+
+// Every term of the package (canonical RU, canonical KK, aliases) → the one KB Product that owns it.
+function packageTermOwners(loaded: LoadedPackage) {
+  const owners = new Map<string, string>();
+  const own = (term: string, productId: string) => {
+    const key = normalizedTerm(term);
+    if (!owners.has(key)) owners.set(key, productId);
+  };
+  for (const product of loaded.products) {
+    own(product.canonical_name_ru, product.product_id);
+    own(product.canonical_name_kk, product.product_id);
+  }
+  for (const alias of loaded.aliases) own(alias.alias, alias.product_id);
+  return owners;
 }
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
@@ -267,9 +304,28 @@ async function upsertAlias(tx: Tx, input: { kbAliasId?: string; productId: strin
   return id;
 }
 
-async function preserveLocalizedNameAsAlias(tx: Tx, productId: string, locale: Locale, existingName: string, packageName: string) {
-  if (existingName.trim() === packageName.trim()) return;
-  await upsertAlias(tx, { productId, name: existingName, locale });
+// Adoption only (Product had no KB ID yet): a previous non-package RU/KK name stays searchable as an alias of the same Product
+// where safe — never when the term belongs to another Product of the incoming package or already resolves to another Product.
+// A Product already installed under its KB ID has package-owned names: a newer package replaces them without an alias, so a
+// corrected v1 name (e.g. KK «Қызыл» of «Кизил», «Қаймақ» of «Сметана») is not kept (production-kb-v2 contract §5).
+async function preserveLocalizedNameAsAlias(
+  tx: Tx,
+  input: { productId: string; kbProductId: string; locale: Locale; existingName: string; packageName: string; owners: Map<string, string> },
+) {
+  if (input.existingName.trim() === input.packageName.trim()) return;
+  const owner = input.owners.get(normalizedTerm(input.existingName));
+  if (owner !== undefined && owner !== input.kbProductId) return;
+  const candidates = await candidatesByNormalizedTerm(tx, input.existingName);
+  if (candidates.some((candidate) => candidate !== input.productId)) return;
+  await upsertAlias(tx, { productId: input.productId, name: input.existingName, locale: input.locale });
+}
+
+async function assertNotDowngrade(tx: Tx, metadata: ProductionKbPackageMetadata) {
+  const installed = (await tx.select({ packageName: kbPackageInstall.packageName }).from(kbPackageInstall).limit(1))[0];
+  if (!installed) return;
+  const installedOrder = PRODUCTION_KB_PACKAGES.findIndex((candidate) => candidate.packageName === installed.packageName);
+  const incomingOrder = PRODUCTION_KB_PACKAGES.findIndex((candidate) => candidate.packageName === metadata.packageName);
+  if (installedOrder > incomingOrder) fail(`Production KB package ${metadata.packageName} is older than the installed ${installed.packageName}`);
 }
 
 async function resolveRuntimeProduct(tx: Tx, product: PackageProduct, resolved: Map<string, string>) {
@@ -277,7 +333,7 @@ async function resolveRuntimeProduct(tx: Tx, product: PackageProduct, resolved: 
   if (byKb[0]) {
     await tx.update(products).set({ name: product.canonical_name_ru }).where(eq(products.id, byKb[0].id));
     resolved.set(product.product_id, byKb[0].id);
-    return { id: byKb[0].id, adopted: false, created: false };
+    return { id: byKb[0].id, adopted: false, created: false, installed: true };
   }
 
   const canonicalCandidates = await tx.execute<{ id: string; kb_product_id: string | null }>(sql`
@@ -292,19 +348,26 @@ async function resolveRuntimeProduct(tx: Tx, product: PackageProduct, resolved: 
     if (existing.kb_product_id && existing.kb_product_id !== product.product_id) fail(`Product ${existing.id} already has another KB ID`);
     await tx.update(products).set({ kbProductId: product.product_id, name: product.canonical_name_ru }).where(eq(products.id, existing.id));
     resolved.set(product.product_id, existing.id);
-    return { id: existing.id, adopted: true, created: false };
+    return { id: existing.id, adopted: true, created: false, installed: false };
   }
 
   const id = randomUUID();
   await tx.insert(products).values({ id, name: product.canonical_name_ru, kbProductId: product.product_id });
   resolved.set(product.product_id, id);
-  return { id, adopted: false, created: true };
+  return { id, adopted: false, created: true, installed: false };
 }
 
-export async function importProductionKbPackage(db: Database, packageDir?: string): Promise<ProductionKbImportResult> {
-  const loaded = await loadProductionKbPackage(packageDir);
+export async function importProductionKbPackage(
+  db: Database,
+  packageDir?: string,
+  pinned?: ProductionKbPackageMetadata,
+): Promise<ProductionKbImportResult> {
+  const loaded = await loadProductionKbPackage(packageDir, pinned);
+  const metadata = loaded.metadata;
+  const owners = packageTermOwners(loaded);
   return await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(420021)`);
+    await assertNotDowngrade(tx, metadata);
     let adoptedProducts = 0;
     let createdProducts = 0;
     const resolved = new Map<string, string>();
@@ -318,10 +381,16 @@ export async function importProductionKbPackage(db: Database, packageDir?: strin
       const resolution = await resolveRuntimeProduct(tx, product, resolved);
       if (resolution.adopted) adoptedProducts += 1;
       if (resolution.created) createdProducts += 1;
-      const currentLocalized = await tx.select().from(productLocalizedNames).where(eq(productLocalizedNames.productId, resolution.id));
-      for (const localized of currentLocalized) {
-        if (localized.locale === 'ru') await preserveLocalizedNameAsAlias(tx, resolution.id, 'ru', localized.name, product.canonical_name_ru);
-        if (localized.locale === 'kk') await preserveLocalizedNameAsAlias(tx, resolution.id, 'kk', localized.name, product.canonical_name_kk);
+      // package-owned names of an already installed Product are replaced below, not retained as aliases
+      if (!resolution.installed) {
+        const currentLocalized = await tx.select().from(productLocalizedNames).where(eq(productLocalizedNames.productId, resolution.id));
+        for (const localized of currentLocalized) {
+          if (localized.locale !== 'ru' && localized.locale !== 'kk') continue;
+          const packageName = localized.locale === 'kk' ? product.canonical_name_kk : product.canonical_name_ru;
+          await preserveLocalizedNameAsAlias(tx, {
+            productId: resolution.id, kbProductId: product.product_id, locale: localized.locale, existingName: localized.name, packageName, owners,
+          });
+        }
       }
       for (const localized of [
         { locale: 'ru' as const, name: product.canonical_name_ru },
@@ -348,9 +417,9 @@ export async function importProductionKbPackage(db: Database, packageDir?: strin
       packageName: loaded.manifest.package_name,
       packageVersion: loaded.manifest.package_version,
       packageSchemaVersion: loaded.manifest.package_schema_version,
-      sourceCheckpointTag: loaded.manifest.source_checkpoint_tag,
-      sourceCommitSha: loaded.manifest.source_commit_sha,
-      manifestSha256: PRODUCTION_KB_PACKAGE_V1.manifestSha256,
+      sourceCheckpointTag: metadata.sourceCheckpointTag,
+      sourceCommitSha: metadata.sourceCommitSha,
+      manifestSha256: metadata.manifestSha256,
       productsCount: loaded.products.length,
       aliasesCount: loaded.aliases.length,
       categoriesCount: loaded.categories.length,
@@ -360,9 +429,9 @@ export async function importProductionKbPackage(db: Database, packageDir?: strin
         packageName: loaded.manifest.package_name,
         packageVersion: loaded.manifest.package_version,
         packageSchemaVersion: loaded.manifest.package_schema_version,
-        sourceCheckpointTag: loaded.manifest.source_checkpoint_tag,
-        sourceCommitSha: loaded.manifest.source_commit_sha,
-        manifestSha256: PRODUCTION_KB_PACKAGE_V1.manifestSha256,
+        sourceCheckpointTag: metadata.sourceCheckpointTag,
+        sourceCommitSha: metadata.sourceCommitSha,
+        manifestSha256: metadata.manifestSha256,
         productsCount: loaded.products.length,
         aliasesCount: loaded.aliases.length,
         categoriesCount: loaded.categories.length,

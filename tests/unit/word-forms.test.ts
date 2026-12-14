@@ -31,11 +31,17 @@ describe('word-forms.v1.csv rules (contract 3.1, 3.9)', () => {
     for (const word of ['на', 'для', 'из', 'без', 'под', 'над', 'при', 'про', 'или', 'не', 'по', 'от', 'до', 'за', 'он', 'она', 'мой', 'этот'])
       expect(dictionary.formsOf(word), word).toBeNull();
   });
-  it('R4: «из» (also a form of the noun «иза») is removed; «хрен» and «апорт» stay as reviewed product names', () => {
+  it('R4: «из» (also a form of the noun «иза») is removed; «хрен», «апорт» and «блин» stay as reviewed product names', () => {
     expect(dictionary.formsOf('из')).toBeNull();
     expect(dictionary.formsOf('иза') ?? []).not.toContain('из');
     expect(dictionary.formsOf('хрен')).toEqual(expect.arrayContaining(['хрен', 'хрена']));
     expect(dictionary.formsOf('апорт')).toContain('апорт');
+    // production-kb-v2: «блин» (also an interjection) is a catalogue product («Блинчики», «блины»)
+    expect(dictionary.formsOf('блины')).toEqual(expect.arrayContaining(['блин', 'блины', 'блинов']));
+    // production-kb-v2: the function words removed by R4 from the v2 word list stay out
+    // and the demonstrative pronouns of «тот» / «этот» (read from «Том Ям» and the Kazakh alias «сиыр ети») never enter
+    for (const word of ['по', 'со', 'те', 'тем', 'то', 'собственно', 'тот', 'того', 'тому', 'той', 'та', 'ту', 'тех', 'этот', 'эти', 'этим', 'это', 'этого', 'этом', 'этому', 'ети'])
+      expect(dictionary.formsOf(word), word).toBeNull();
     // no form of the dictionary equals a Russian preposition, conjunction or particle
     for (const word of ['в', 'во', 'и', 'а', 'но', 'то', 'ли', 'же', 'бы', 'ни', 'у', 'о', 'об', 'со', 'ко', 'вы', 'мы', 'ты', 'им', 'их', 'ее', 'его', 'нам', 'вам', 'нас', 'вас', 'это', 'что', 'как', 'так', 'все', 'вот', 'уж', 'ей', 'ему', 'ним', 'нее', 'тут', 'там'])
       expect(dictionary.formsOf(word), word).toBeNull();
@@ -45,6 +51,40 @@ describe('word-forms.v1.csv rules (contract 3.1, 3.9)', () => {
     expect(dictionary.formsOf('белые')).toContain('белый');
     for (const shared of ['осетров', 'зеленей', 'абрикосов', 'гранатов', 'кокосов', 'рисов', 'арахисов', 'медов'])
       expect(dictionary.formsOf(shared), shared).toBeNull();
+    // production-kb-v2: also forms of the new adjectives / of «ухо» («уши»), so removed from both groups (R3)
+    for (const shared of ['кабачков', 'крабов', 'персиков', 'фиников', 'печенью', 'уха', 'ухе', 'уху'])
+      expect(dictionary.formsOf(shared), shared).toBeNull();
+  });
+  it('production-kb-v2: reviewed lexeme choices keep the catalogue word, not another word of the same spelling', () => {
+    expect(dictionary.groupOf('сливы')).toBe('слива|NOUN');
+    expect(dictionary.formsOf('слива')).toEqual(expect.arrayContaining(['слива', 'сливы', 'слив', 'сливу']));
+    expect(dictionary.formsOf('свинина')).toEqual(expect.arrayContaining(['свинины', 'свинину', 'свининой']));
+    expect(dictionary.formsOf('тесто')).toEqual(expect.arrayContaining(['теста', 'тестом']));
+    // «тест» is the genitive plural of «тесто» itself; the noun «тест» (a test) is not a group
+    expect(dictionary.groupOf('тест')).toBe('тесто|NOUN');
+    expect(dictionary.formsOf('лук')).toEqual(expect.arrayContaining(['лука', 'луком']));
+    expect(dictionary.groupOf('маша')).toBe('маш|NOUN');
+    expect(dictionary.groupOf('холодного')).toBe('холодный|ADJF');
+    expect(dictionary.groupOf('варено')).toBe('вареный|ADJF');
+    expect(dictionary.groupOf('копчено')).toBe('копченый|ADJF');
+    expect(dictionary.groupOf('шоколадно')).toBe('шоколадный|ADJF');
+    expect(dictionary.formsOf('суши')).toEqual(expect.arrayContaining(['суши']));
+    expect(dictionary.formsOf('суши') ?? []).not.toContain('суша');
+    expect(dictionary.formsOf('манты')).toEqual(expect.arrayContaining(['манты', 'мантов', 'мантами']));
+    expect(dictionary.formsOf('манты') ?? []).not.toContain('манта');
+    // «кура» has no group of its own: «курица» keeps its plural forms
+    expect(dictionary.formsOf('курица')).toEqual(expect.arrayContaining(['куры', 'кур', 'курам']));
+    expect(dictionary.groupOf('кура')).toBeNull();
+    // the verbs «варить» / «коптить» are not groups: no verb form is in the dictionary through them
+    for (const verb of ['варить', 'варил', 'коптить', 'коптил']) expect(dictionary.formsOf(verb), verb).toBeNull();
+  });
+  it('production-kb-v2: covers the Russian forms of the new semi-finished, frozen and deli Products', () => {
+    expect(dictionary.formsOf('пельмени')).toEqual(expect.arrayContaining(['пельмени', 'пельменей', 'пельмень']));
+    expect(dictionary.formsOf('вареники')).toEqual(expect.arrayContaining(['вареники', 'вареников']));
+    expect(dictionary.formsOf('котлета')).toEqual(expect.arrayContaining(['котлета', 'котлет', 'котлеты']));
+    expect(dictionary.formsOf('голубцы')).toEqual(expect.arrayContaining(['голубцы', 'голубцов']));
+    expect(dictionary.formsOf('колбаса')).toEqual(expect.arrayContaining(['колбаса', 'колбасы']));
+    expect(dictionary.formsOf('борщ')).toEqual(expect.arrayContaining(['борщ', 'борща']));
   });
   it('stays inside the caps: 15,000 forms and 100 forms per group', () => {
     expect(rows.length).toBeLessThanOrEqual(15000);
@@ -83,10 +123,10 @@ describe('groupOf and entries (perf-search-geo: the runtime source of word_form_
     // a 2-letter form is still a form of its group
     expect(dictionary.groupOf('эд')).toBe('эда|NOUN');
   });
-  it('agrees with formsOf for every form of every one of the 537 groups', () => {
+  it('agrees with formsOf for every form of every one of the 853 groups', () => {
     const entries = dictionary.entries();
     expect(entries).toHaveLength(rows.length);
-    expect(new Set(entries.map(([, group]) => group)).size).toBe(537);
+    expect(new Set(entries.map(([, group]) => group)).size).toBe(853);
     expect(entries).toEqual(rows.map(([group, form]) => [form, group]));
     for (const [form, group] of entries) {
       const forms = dictionary.formsOf(form)!;
@@ -94,7 +134,7 @@ describe('groupOf and entries (perf-search-geo: the runtime source of word_form_
       // every form of the group maps back to the same group, and no other group holds the form
       for (const other of forms) expect(dictionary.groupOf(other), `${form} -> ${other}`).toBe(group);
     }
-  });
+  }, 30_000);
 });
 
 describe('parseWordForms', () => {

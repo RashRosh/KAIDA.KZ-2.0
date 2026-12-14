@@ -10,7 +10,7 @@ import { connectTestDatabase } from './database';
 // search-word-forms (docs/slices/search-word-forms): reviewed grammatical word forms, locale-independent, every word required.
 // Fixtures: the seed Offers «Баранина» / «Говядина» (linked to Products) plus free-title cards and one catalog Product «Груша».
 
-const kbFile = (name: string) => readFileSync(`src/modules/catalog/kb-package/v1/${name}`, 'utf8').split('\n').slice(1).filter(Boolean).map((line) => line.split(','));
+const kbFile = (name: string) => readFileSync(`src/modules/catalog/kb-package/v2/${name}`, 'utf8').split('\n').slice(1).filter(Boolean).map((line) => line.split(','));
 
 describe('Search word forms (search-word-forms)', () => {
   let connection: Awaited<ReturnType<typeof connectTestDatabase>>;

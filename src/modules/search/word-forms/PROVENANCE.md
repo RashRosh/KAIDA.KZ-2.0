@@ -6,7 +6,7 @@
 
 **Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)** — <https://creativecommons.org/licenses/by-sa/3.0/legalcode>.
 
-Attribution (required): this file is derived from morphological dictionary data of **OpenCorpora** (<https://opencorpora.org>, dictionary version 0.92, revision 417150), compiled for pymorphy by the pymorphy2/pymorphy3 projects into the package `pymorphy3-dicts-ru` 2.4.417150.4580142. **Changes made:** the dictionary was reduced to lists of grammatical forms of the words of this project's catalogue (nouns, adjectives, participles), normalized (lower case, `ё` folded to `е`), with forms shared between two lexemes removed and two reviewed same-lexeme merges applied (`сом|сома`, `белый|белые`). No endorsement by OpenCorpora or the pymorphy authors is implied.
+Attribution (required): this file is derived from morphological dictionary data of **OpenCorpora** (<https://opencorpora.org>, dictionary version 0.92, revision 417150), compiled for pymorphy by the pymorphy2/pymorphy3 projects into the package `pymorphy3-dicts-ru` 2.4.417150.4580142. **Changes made:** the dictionary was reduced to lists of grammatical forms of the words of this project's catalogue (nouns, adjectives, participles), normalized (lower case, `ё` folded to `е`), with forms shared between two lexemes removed, two reviewed same-lexeme merges applied (`сом|сома`, `белый|белые`) and, for a few source words, a reviewed choice among the word's own dictionary lexemes (see "Reviewed exceptions" below). No endorsement by OpenCorpora or the pymorphy authors is implied.
 
 ShareAlike: if you distribute this file or an adaptation of it, distribute it under CC BY-SA 3.0 (or a licence Creative Commons lists as compatible), keep this notice, and mark your own changes.
 
@@ -17,7 +17,21 @@ ShareAlike: if you distribute this file or an adaptation of it, distribute it un
 | `pymorphy3` (analyzer, used offline) | 2.0.6 | MIT |
 | `pymorphy3-dicts-ru` (code of the package) | 2.4.417150.4580142 (released 2022-01-08) | MIT |
 | `pymorphy3-dicts-ru` (dictionary **data**) | same; `meta.json`: source `opencorpora.org`, source version 0.92, revision 417150, compiled 2022-01-08 | "The data is licensed under Creative Commons Attribution-Share Alike" (CC BY-SA 3.0), as stated in the package description on PyPI |
-| Word list | Production KB v1 in this repository (`src/modules/catalog/kb-package/v1`): Russian canonical names and aliases | this project |
+| Word list | Production KB v2 in this repository (`src/modules/catalog/kb-package/v2`, `kaida-kb-v2`, manifest SHA-256 `6778b642…c96c97e`): Russian canonical names and `ru` aliases (production-kb-v2; before it: Production KB v1) | this project |
+
+## Current file (production-kb-v2, 2026-12-14)
+
+853 groups, 10,931 forms (limit 15,000), largest group 76 forms (limit 100); SHA-256 of the LF file `be873d329780aad3894e59aaeca87a9a7913d2a0f9e3d28c8525f1442ed36c68`. Generator report: 217 source words unknown to the dictionary or of another part of speech; R4 removed `из по со собственно`; R3 removed 16 shared forms `абрикосов арахисов гранатов зеленей кабачков кокосов крабов медов осетров персиков печенью рисов уха ухе уху фиников`. Against the previous (Production KB v1) file: 3,990 forms added, 8 removed (`кабачков крабов персиков фиников печенью уха ухе уху`, each now also a form of another catalogue lexeme).
+
+## Reviewed exceptions (generate.py)
+
+- `MERGES` (same lexeme split by the dictionary): `сом|сома`, `белый|белые`.
+- `KEEP_AS_PRODUCT` (R4: catalogue products the dictionary also reads as an interjection): `хрен`, `апорт`, `блин` (production-kb-v2).
+- `REVIEWED_LEMMA` (production-kb-v2; the top parse is another word of the same spelling, the word's own dictionary parse with the catalogue lemma is used, one lexeme per group): `сливы`→слива, `свинины`→свинина, `теста`→тесто, `лука`→лук, `маша`→маш, `холодного`→холодный, `варено`→вареный, `копчено`→копченый, `шоколадно`→шоколадный, `суши`→суши, `манты`→манты.
+- `SKIP_SOURCE` (production-kb-v2; no group of its own): `кура` (its forms куры, кур … also belong to «курица»), `том` (of «Том Ям»; read only as the pronoun «тот»).
+- Kazakh aliases (`language = kk`) are not source words: the dictionary is Russian, and some Kazakh aliases are typed without Kazakh letters («сиыр ети»).
+
+Decisions: `docs/slices/production-kb-v2/SLICE_CONTRACT.md` §6.
 
 ## Licence gate decision (Product Owner, 2026-10-07)
 

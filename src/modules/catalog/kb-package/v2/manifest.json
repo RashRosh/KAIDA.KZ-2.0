@@ -1,0 +1,36 @@
+{
+  "package_name": "kaida-kb-v2",
+  "package_version": "v2",
+  "package_schema_version": 1,
+  "base_package_name": "kaida-kb-v1",
+  "base_source_checkpoint_tag": "v0.1.0-kb-foundation",
+  "base_source_commit_sha": "25a27637d3c131c6ab22f855e7d0d872745ea6e9",
+  "po_approval_date": "2026-12-13",
+  "counts": {
+    "categories": 44,
+    "exported_products": 985,
+    "exported_aliases": 985,
+    "preserved_v1_products": 682,
+    "new_v2_products": 303,
+    "fixed_v1_products": 13,
+    "preserved_v1_aliases": 210,
+    "new_v2_aliases": 775
+  },
+  "ordering": {
+    "aliases.csv": "alias_id ascending",
+    "categories.csv": "category_code ascending",
+    "products.csv": "product_id ascending"
+  },
+  "included_datasets": [
+    "products.csv",
+    "aliases.csv",
+    "categories.csv",
+    "CONTRACT.md"
+  ],
+  "file_hashes": {
+    "CONTRACT.md": "322ba7a6221a318a94a394eb8b63add10643d06ae1878217ac0ef0f0f647e720",
+    "aliases.csv": "f8065195d72ac35deb6ee2a74274025824bbcf86f2c08861effc78d2897a0d05",
+    "categories.csv": "74d3df5f48fe0a6338883e18276b63d06faaf3c7fc4edd34d98bf31b73466059",
+    "products.csv": "323be4c70fc2d33e57192421b777d2648dee0eb3c1c281fd0a4cae418dbb90c5"
+  }
+}
