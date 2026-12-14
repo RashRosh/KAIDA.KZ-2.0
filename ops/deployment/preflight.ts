@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Pool } from 'pg';
-import { PRODUCTION_KB_PACKAGE_V1 } from '../../src/modules/catalog/kb-import/package-metadata';
 import { checkRuntimeEnvironment, formatFinding, hasErrors, type Finding } from './preflight-rules';
+import { productionKbMatches, readProductionKbState } from './production-kb-state';
 
 // R3 `pnpm deploy:preflight`: configuration and state checks inside the tools container, after the database is up and the
 // migrations and the Production KB import have run. Prints findings only; never prints a secret or a connection string.
@@ -34,15 +34,10 @@ async function main(): Promise<number> {
       const applied = rows.length;
       if (applied === hashes.length && rows.every((row, i) => row.hash === hashes[i])) add('info', 'migrations', `All ${applied} migrations are applied and match this checkout.`);
       else add('error', 'migrations', `Applied migrations: ${applied}, expected ${journal.entries.length}. Run the migrate step.`);
-      const kb = PRODUCTION_KB_PACKAGE_V1.counts;
-      const products = Number((await pool.query('select count(*) as n from products')).rows[0].n);
-      const categories = Number((await pool.query('select count(*) as n from product_categories')).rows[0].n);
-      const aliases = Number((await pool.query('select count(*) as n from product_aliases where kb_alias_id is not null')).rows[0].n);
-      const installs = (await pool.query('select package_name, package_version, manifest_sha256, products_count, aliases_count, categories_count from kb_package_install')).rows;
-      const install = installs[0];
-      const expected = PRODUCTION_KB_PACKAGE_V1;
-      if (installs.length === 1 && install.package_name === expected.packageName && install.package_version === expected.packageVersion && install.manifest_sha256 === expected.manifestSha256 && install.products_count === kb.products && install.aliases_count === kb.aliases && install.categories_count === kb.categories && products >= kb.products && aliases === kb.aliases && categories === kb.categories) {
-        add('info', 'catalog', `Production KB installed (${products} products, ${aliases} aliases, ${categories} categories).`);
+      const kb = await readProductionKbState(pool);
+      // the default package (Production KB v2), the one the import step installs
+      if (productionKbMatches(kb)) {
+        add('info', 'catalog', `Production KB installed (${kb.products} products, ${kb.kbAliases} aliases, ${kb.categories} categories).`);
       } else {
         add('error', 'catalog', 'Production KB does not match the approved package. Run the import step.');
       }

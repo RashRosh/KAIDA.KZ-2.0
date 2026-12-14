@@ -161,7 +161,9 @@ function assertUnique(values: string[], label: string) {
   }
 }
 
-async function readPackageFile(packageDir: string, name: typeof requiredFiles[number]) {
+type PackageFile = typeof requiredFiles[number];
+
+async function readPackageFile(packageDir: string, name: PackageFile) {
   return await readFile(join(packageDir, name));
 }
 
@@ -200,17 +202,30 @@ export async function loadProductionKbPackage(
     (manifest.source_commit_sha ?? manifest.base_source_commit_sha) !== metadata.sourceCommitSha
   ) fail('Production KB manifest identity mismatch');
 
+  // Each file is read exactly once: the CSV rows are parsed from the same bytes whose hash was verified (no second read).
+  const verified = new Map<PackageFile, Buffer>();
   for (const file of requiredFiles) {
     if (file === 'manifest.json') continue;
     const expected = manifest.file_hashes?.[file];
     if (!expected) fail(`Production KB manifest missing hash for ${file}`);
-    const actual = sha256(await readPackageFile(packageDir, file));
-    if (actual !== expected) fail(`Production KB file hash mismatch for ${file}`);
+    let bytes: Buffer;
+    try {
+      bytes = await readPackageFile(packageDir, file);
+    } catch {
+      fail(`Production KB file is missing: ${file}`);
+    }
+    if (sha256(bytes) !== expected) fail(`Production KB file hash mismatch for ${file}`);
+    verified.set(file, bytes);
   }
+  const verifiedText = (file: PackageFile) => {
+    const bytes = verified.get(file);
+    if (!bytes) fail(`Production KB file was not verified: ${file}`);
+    return bytes.toString('utf8');
+  };
 
-  const packageProducts = parseCsv((await readPackageFile(packageDir, 'products.csv')).toString('utf8')).map(productFrom);
-  const packageAliases = parseCsv((await readPackageFile(packageDir, 'aliases.csv')).toString('utf8')).map(aliasFrom);
-  const packageCategories = parseCsv((await readPackageFile(packageDir, 'categories.csv')).toString('utf8')).map(categoryFrom);
+  const packageProducts = parseCsv(verifiedText('products.csv')).map(productFrom);
+  const packageAliases = parseCsv(verifiedText('aliases.csv')).map(aliasFrom);
+  const packageCategories = parseCsv(verifiedText('categories.csv')).map(categoryFrom);
 
   if (packageProducts.length !== metadata.counts.products || manifest.counts.exported_products !== packageProducts.length) fail('Production KB product count mismatch');
   if (packageAliases.length !== metadata.counts.aliases || manifest.counts.exported_aliases !== packageAliases.length) fail('Production KB alias count mismatch');
@@ -254,7 +269,7 @@ function packageTermOwners(loaded: LoadedPackage) {
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
-async function candidatesByNormalizedTerm(tx: Tx, term: string) {
+async function candidatesByNormalizedTerm(tx: Tx, term: string, limit = 2) {
   const result = await tx.execute<{ id: string }>(sql`
     select id from products
     where normalize(casefold(normalize(btrim(name), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
@@ -267,7 +282,7 @@ async function candidatesByNormalizedTerm(tx: Tx, term: string) {
     select product_id as id from product_aliases
     where normalize(casefold(normalize(btrim(name), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
       = normalize(casefold(normalize(btrim(${term}), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
-    limit 2
+    limit ${limit}
   `);
   return result.rows.map((row) => row.id);
 }
@@ -320,22 +335,47 @@ async function preserveLocalizedNameAsAlias(
   await upsertAlias(tx, { productId: input.productId, name: input.existingName, locale: input.locale });
 }
 
-async function assertNotDowngrade(tx: Tx, metadata: ProductionKbPackageMetadata) {
-  const installed = (await tx.select({ packageName: kbPackageInstall.packageName }).from(kbPackageInstall).limit(1))[0];
+async function readInstall(tx: Tx) {
+  return (await tx.select().from(kbPackageInstall).limit(1))[0];
+}
+
+function assertNotDowngrade(installed: Awaited<ReturnType<typeof readInstall>>, metadata: ProductionKbPackageMetadata) {
   if (!installed) return;
   const installedOrder = PRODUCTION_KB_PACKAGES.findIndex((candidate) => candidate.packageName === installed.packageName);
   const incomingOrder = PRODUCTION_KB_PACKAGES.findIndex((candidate) => candidate.packageName === metadata.packageName);
   if (installedOrder > incomingOrder) fail(`Production KB package ${metadata.packageName} is older than the installed ${installed.packageName}`);
 }
 
-async function resolveRuntimeProduct(tx: Tx, product: PackageProduct, resolved: Map<string, string>) {
-  const byKb = await tx.select().from(products).where(eq(products.kbProductId, product.product_id)).limit(1);
-  if (byKb[0]) {
-    await tx.update(products).set({ name: product.canonical_name_ru }).where(eq(products.id, byKb[0].id));
-    resolved.set(product.product_id, byKb[0].id);
-    return { id: byKb[0].id, adopted: false, created: false, installed: true };
-  }
+// The install record already names exactly this package (identity, manifest and counts).
+function installMatches(installed: Awaited<ReturnType<typeof readInstall>>, loaded: LoadedPackage) {
+  const { metadata } = loaded;
+  return installed !== undefined &&
+    installed.packageName === metadata.packageName &&
+    installed.packageVersion === metadata.packageVersion &&
+    installed.packageSchemaVersion === metadata.packageSchemaVersion &&
+    installed.sourceCheckpointTag === metadata.sourceCheckpointTag &&
+    installed.sourceCommitSha === metadata.sourceCommitSha &&
+    installed.manifestSha256 === metadata.manifestSha256 &&
+    installed.productsCount === loaded.products.length &&
+    installed.aliasesCount === loaded.aliases.length &&
+    installed.categoriesCount === loaded.categories.length;
+}
 
+async function writeLocalizedNames(tx: Tx, productId: string, product: PackageProduct) {
+  for (const localized of [
+    { locale: 'ru' as const, name: product.canonical_name_ru },
+    { locale: 'kk' as const, name: product.canonical_name_kk },
+  ]) {
+    await tx.insert(productLocalizedNames).values({ productId, locale: localized.locale, name: localized.name })
+      .onConflictDoUpdate({
+        target: [productLocalizedNames.productId, productLocalizedNames.locale],
+        set: { name: localized.name },
+      });
+  }
+}
+
+// Adoption or creation of a Product that has no runtime row under its KB ID yet.
+async function resolveRuntimeProduct(tx: Tx, product: PackageProduct, resolved: Map<string, string>) {
   const canonicalCandidates = await tx.execute<{ id: string; kb_product_id: string | null }>(sql`
     select id, kb_product_id from products
     where normalize(casefold(normalize(btrim(name), NFC) collate pg_catalog.pg_unicode_fast), NFC) collate pg_catalog.pg_unicode_fast
@@ -348,13 +388,13 @@ async function resolveRuntimeProduct(tx: Tx, product: PackageProduct, resolved: 
     if (existing.kb_product_id && existing.kb_product_id !== product.product_id) fail(`Product ${existing.id} already has another KB ID`);
     await tx.update(products).set({ kbProductId: product.product_id, name: product.canonical_name_ru }).where(eq(products.id, existing.id));
     resolved.set(product.product_id, existing.id);
-    return { id: existing.id, adopted: true, created: false, installed: false };
+    return { id: existing.id, adopted: true, created: false };
   }
 
   const id = randomUUID();
   await tx.insert(products).values({ id, name: product.canonical_name_ru, kbProductId: product.product_id });
   resolved.set(product.product_id, id);
-  return { id, adopted: false, created: true, installed: false };
+  return { id, adopted: false, created: true };
 }
 
 export async function importProductionKbPackage(
@@ -367,7 +407,8 @@ export async function importProductionKbPackage(
   const owners = packageTermOwners(loaded);
   return await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(420021)`);
-    await assertNotDowngrade(tx, metadata);
+    const installed = await readInstall(tx);
+    assertNotDowngrade(installed, metadata);
     let adoptedProducts = 0;
     let createdProducts = 0;
     const resolved = new Map<string, string>();
@@ -377,32 +418,53 @@ export async function importProductionKbPackage(
         .onConflictDoUpdate({ target: productCategories.code, set: { labelRu: category.category_ru, labelKk: category.category_kk } });
     }
 
+    // Pass 1 — Products already installed under their KB ID: package-owned names are replaced by the incoming package first,
+    // without keeping the old name as an alias, so a corrected name (the v1 → v2 KK fixes) frees its term before anything
+    // else claims it (production-kb-v2 contract §5).
+    const pending: PackageProduct[] = [];
     for (const product of loaded.products) {
+      const byKb = (await tx.select({ id: products.id }).from(products).where(eq(products.kbProductId, product.product_id)).limit(1))[0];
+      if (!byKb) {
+        pending.push(product);
+        continue;
+      }
+      await tx.update(products).set({ name: product.canonical_name_ru }).where(eq(products.id, byKb.id));
+      resolved.set(product.product_id, byKb.id);
+      await writeLocalizedNames(tx, byKb.id, product);
+    }
+
+    // Pass 2 — adoption by canonical RU name or creation; a previous non-package name is retained as an alias where safe.
+    for (const product of pending) {
       const resolution = await resolveRuntimeProduct(tx, product, resolved);
       if (resolution.adopted) adoptedProducts += 1;
       if (resolution.created) createdProducts += 1;
-      // package-owned names of an already installed Product are replaced below, not retained as aliases
-      if (!resolution.installed) {
-        const currentLocalized = await tx.select().from(productLocalizedNames).where(eq(productLocalizedNames.productId, resolution.id));
-        for (const localized of currentLocalized) {
-          if (localized.locale !== 'ru' && localized.locale !== 'kk') continue;
-          const packageName = localized.locale === 'kk' ? product.canonical_name_kk : product.canonical_name_ru;
-          await preserveLocalizedNameAsAlias(tx, {
-            productId: resolution.id, kbProductId: product.product_id, locale: localized.locale, existingName: localized.name, packageName, owners,
-          });
-        }
+      const currentLocalized = await tx.select().from(productLocalizedNames).where(eq(productLocalizedNames.productId, resolution.id));
+      for (const localized of currentLocalized) {
+        if (localized.locale !== 'ru' && localized.locale !== 'kk') continue;
+        const packageName = localized.locale === 'kk' ? product.canonical_name_kk : product.canonical_name_ru;
+        await preserveLocalizedNameAsAlias(tx, {
+          productId: resolution.id, kbProductId: product.product_id, locale: localized.locale, existingName: localized.name, packageName, owners,
+        });
       }
-      for (const localized of [
-        { locale: 'ru' as const, name: product.canonical_name_ru },
-        { locale: 'kk' as const, name: product.canonical_name_kk },
-      ]) {
-        await tx.insert(productLocalizedNames).values({ productId: resolution.id, locale: localized.locale, name: localized.name })
-          .onConflictDoUpdate({
-            target: [productLocalizedNames.productId, productLocalizedNames.locale],
-            set: { name: localized.name },
-          });
+      await writeLocalizedNames(tx, resolution.id, product);
+    }
+
+    // Pass 3 — no canonical RU/KK name of the package may be owned by a Product outside the package (e.g. one created by an
+    // operator, kb_product_id IS NULL): that would make the Catalog ambiguous, so the whole import is refused and rolled back.
+    // Ownership between the package's own Products is the pinned package's (v2 has no term owned twice; the v1 KK
+    // collisions are what v2 fixes) and is not re-judged here.
+    const packageProductIds = new Set(resolved.values());
+    const assertPackageNameOwned = async (term: string, productId: string, context: string) => {
+      for (const candidate of await candidatesByNormalizedTerm(tx, term, 1000)) {
+        if (candidate !== productId && !packageProductIds.has(candidate)) fail(`${context} conflicts with another Product: ${term}`);
       }
-      await tx.insert(productCategoryLinks).values({ productId: resolution.id, categoryCode: product.category_code })
+    };
+    for (const product of loaded.products) {
+      const productId = resolved.get(product.product_id);
+      if (!productId) fail(`Product ${product.product_id} was not resolved`);
+      await assertPackageNameOwned(product.canonical_name_ru, productId, `Product ${product.product_id} RU name`);
+      await assertPackageNameOwned(product.canonical_name_kk, productId, `Product ${product.product_id} KK name`);
+      await tx.insert(productCategoryLinks).values({ productId, categoryCode: product.category_code })
         .onConflictDoUpdate({ target: productCategoryLinks.productId, set: { categoryCode: product.category_code } });
     }
 
@@ -412,20 +474,12 @@ export async function importProductionKbPackage(
       await upsertAlias(tx, { kbAliasId: alias.alias_id, productId, name: alias.alias, locale: alias.language });
     }
 
-    await tx.insert(kbPackageInstall).values({
-      id: true,
-      packageName: loaded.manifest.package_name,
-      packageVersion: loaded.manifest.package_version,
-      packageSchemaVersion: loaded.manifest.package_schema_version,
-      sourceCheckpointTag: metadata.sourceCheckpointTag,
-      sourceCommitSha: metadata.sourceCommitSha,
-      manifestSha256: metadata.manifestSha256,
-      productsCount: loaded.products.length,
-      aliasesCount: loaded.aliases.length,
-      categoriesCount: loaded.categories.length,
-    }).onConflictDoUpdate({
-      target: kbPackageInstall.id,
-      set: {
+    // A repeat import of the installed package that adopts and creates nothing leaves the install record (installed_at
+    // included) untouched: provenance changes only when the installation does.
+    const unchangedInstall = installMatches(installed, loaded) && adoptedProducts === 0 && createdProducts === 0;
+    if (!unchangedInstall) {
+      await tx.insert(kbPackageInstall).values({
+        id: true,
         packageName: loaded.manifest.package_name,
         packageVersion: loaded.manifest.package_version,
         packageSchemaVersion: loaded.manifest.package_schema_version,
@@ -435,9 +489,22 @@ export async function importProductionKbPackage(
         productsCount: loaded.products.length,
         aliasesCount: loaded.aliases.length,
         categoriesCount: loaded.categories.length,
-        installedAt: new Date(),
-      },
-    });
+      }).onConflictDoUpdate({
+        target: kbPackageInstall.id,
+        set: {
+          packageName: loaded.manifest.package_name,
+          packageVersion: loaded.manifest.package_version,
+          packageSchemaVersion: loaded.manifest.package_schema_version,
+          sourceCheckpointTag: metadata.sourceCheckpointTag,
+          sourceCommitSha: metadata.sourceCommitSha,
+          manifestSha256: metadata.manifestSha256,
+          productsCount: loaded.products.length,
+          aliasesCount: loaded.aliases.length,
+          categoriesCount: loaded.categories.length,
+          installedAt: new Date(),
+        },
+      });
+    }
 
     const representedProducts = Number((await tx.execute<{ count: string }>(sql`select count(*)::text as count from products where kb_product_id is not null`)).rows[0]?.count ?? '0');
     const representedAliases = Number((await tx.execute<{ count: string }>(sql`select count(*)::text as count from product_aliases where kb_alias_id is not null`)).rows[0]?.count ?? '0');

@@ -10,10 +10,12 @@ import { seedDatabase, seedIds } from '../../src/db/seed';
 import { resolveProduct } from '../../src/modules/catalog/application/resolve-product';
 import { suggestCatalogProducts } from '../../src/modules/catalog/application/suggest-products';
 import { importProductionKbPackage, loadProductionKbPackage, ProductionKbImportError } from '../../src/modules/catalog/kb-import/production-kb-importer';
-import { PRODUCTION_KB_PACKAGE_V1, PRODUCTION_KB_PACKAGE_V2 } from '../../src/modules/catalog/kb-import/package-metadata';
+import { PRODUCTION_KB_PACKAGE_CURRENT, PRODUCTION_KB_PACKAGE_V1, PRODUCTION_KB_PACKAGE_V2 } from '../../src/modules/catalog/kb-import/package-metadata';
 import { offerTitleSearchText } from '../../src/modules/offers/title/offer-title';
 import { searchOffers } from '../../src/modules/search/application/search-offers';
 import { syncWordFormGroups } from '../../src/modules/search/word-forms/sync-word-form-groups';
+import { productionKbMatches, readProductionKbState } from '../../ops/deployment/production-kb-state';
+import { checkDbState } from '../../ops/local-bootstrap/db-state';
 import { withMigrationTestDatabase } from './migration-test-database';
 
 // production-kb-v2 (docs/slices/production-kb-v2/SLICE_CONTRACT.md): clean install of Production KB v2, the direct v1 → v2
@@ -30,13 +32,17 @@ const RECATEGORIZED: Record<string, string> = {
   'KAIDA-P0559': 'BREAD',
 };
 
-async function withKbV2Database<T>(suffix: string, run: (pool: Pool, db: Database) => Promise<T>) {
+async function withKbV2Database<T>(suffix: string, run: (pool: Pool, db: Database) => Promise<T>, options: { seed: boolean } = { seed: true }) {
   return await withMigrationTestDatabase({ name: `kaida_production_kb_v2_${suffix}_test`, maxConnections: 8 }, async (pool, db) => {
     await migrate(db, { migrationsFolder: './drizzle/migrations' });
     const typedDb = db as Database;
-    await seedDatabase(typedDb, new Date('2026-10-05T00:00:00Z'));
+    if (options.seed) await seedDatabase(typedDb, new Date('2026-10-05T00:00:00Z'));
     return await run(pool, typedDb);
   });
+}
+
+async function installedAt(pool: Pool) {
+  return (await pool.query<{ installed_at: string }>("SELECT installed_at::text AS installed_at FROM kb_package_install")).rows.map((row) => row.installed_at);
 }
 
 // Every persistent Catalog row the importer owns or touches, with runtime UUIDs, in a deterministic order.
@@ -130,8 +136,12 @@ describe('Production KB v2 import', () => {
       expect((await pool.query('SELECT id, product_id FROM offers ORDER BY id')).rows).toEqual(offersBefore);
 
       const first = await catalogState(pool);
+      const firstInstalledAt = await installedAt(pool);
+      expect(firstInstalledAt).toHaveLength(1);
       expect(await importProductionKbPackage(db)).toMatchObject({ products: 985, aliases: 985, categories: 44, adoptedProducts: 0, createdProducts: 0 });
       expect(await catalogState(pool)).toEqual(first);
+      // a repeat import is a provenance no-op too: the install record, installed_at included, is untouched
+      expect(await installedAt(pool)).toEqual(firstInstalledAt);
     });
   }, 120000);
 
@@ -192,8 +202,53 @@ describe('Production KB v2 import', () => {
         package_name: 'kaida-kb-v2', package_version: 'v2', manifest_sha256: PRODUCTION_KB_PACKAGE_V2.manifestSha256,
         products_count: 985, aliases_count: 985, categories_count: 44,
       })]);
+      const upgradedInstalledAt = await installedAt(pool);
       expect(await importProductionKbPackage(db)).toMatchObject({ adoptedProducts: 0, createdProducts: 0 });
       expect(await catalogState(pool)).toEqual(upgraded);
+      expect(await installedAt(pool)).toEqual(upgradedInstalledAt);
+    });
+  }, 180000);
+
+  it('refuses v2 atomically when an operator-created Product already owns an incoming KK name', async () => {
+    await withKbV2Database('operator_kk', async (pool, db) => {
+      await importProductionKbPackage(db, v1Dir);
+      // an operator-created Product (no KB ID) whose KK name is the v2 canonical KK name of the new KAIDA-P0802 «Пельмени с курицей»
+      const operatorProduct = '90000000-0000-4000-8000-000000000802';
+      await pool.query('INSERT INTO products (id, name) VALUES ($1, $2)', [operatorProduct, 'Пельмени куриные домашние']);
+      await pool.query(`INSERT INTO product_localized_names (product_id, locale, name) VALUES ($1, 'ru', 'Пельмени куриные домашние'), ($1, 'kk', 'Тауық етімен тұшпара')`, [operatorProduct]);
+      const operatorOffer = await insertOffer(pool, operatorProduct, 'Пельмени куриные домашние');
+      const before = await catalogState(pool);
+      const beforeInstalledAt = await installedAt(pool);
+
+      const refused = importProductionKbPackage(db);
+      await expect(refused).rejects.toBeInstanceOf(ProductionKbImportError);
+      await expect(importProductionKbPackage(db)).rejects.toThrow(/KAIDA-P0802 KK name conflicts with another Product: Тауық етімен тұшпара/);
+
+      // nothing of v2 is written: the v1 install, the operator Product, its Offer and every Catalog row are unchanged
+      expect(await catalogState(pool)).toEqual(before);
+      expect(await installedAt(pool)).toEqual(beforeInstalledAt);
+      expect((await pool.query('SELECT count(*) FROM products WHERE kb_product_id = $1', ['KAIDA-P0802'])).rows[0].count).toBe('0');
+      expect(await resolveProduct(db, 'Тауық етімен тұшпара')).toEqual({ status: 'resolved', product: expect.objectContaining({ id: operatorProduct }) });
+      expect((await pool.query('SELECT product_id FROM offers WHERE id = $1', [operatorOffer])).rows[0].product_id).toBe(operatorProduct);
+    });
+  }, 180000);
+
+  it('passes the deployment preflight catalog check and both local-bootstrap state checks after the default import', async () => {
+    expect(PRODUCTION_KB_PACKAGE_CURRENT).toBe(PRODUCTION_KB_PACKAGE_V2);
+    await withKbV2Database('ops_clean', async (pool, db) => {
+      await importProductionKbPackage(db, v1Dir);
+      // an installed v1 no longer matches what the import step installs
+      expect(productionKbMatches(await readProductionKbState(pool))).toBe(false);
+      await importProductionKbPackage(db);
+      const state = await readProductionKbState(pool);
+      expect(state).toMatchObject({ products: 985, kbProducts: 985, kbAliases: 985, categories: 44 });
+      expect(productionKbMatches(state)).toBe(true);
+      expect(await checkDbState(pool, 'clean', () => undefined)).toEqual([]);
+    }, { seed: false });
+    await withKbV2Database('ops_demo', async (pool, db) => {
+      await importProductionKbPackage(db);
+      expect(productionKbMatches(await readProductionKbState(pool))).toBe(true);
+      expect(await checkDbState(pool, 'demo', () => undefined)).toEqual([]);
     });
   }, 180000);
 
