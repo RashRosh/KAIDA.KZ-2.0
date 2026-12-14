@@ -11,7 +11,7 @@ import type { Database } from '../../src/db/client';
 import * as schema from '../../src/db/schema';
 import { findNearbyOffers } from '../../src/modules/discovery/application/find-nearby-offers';
 import { NEARBY_LIMIT_DEFAULT } from '../../src/modules/discovery/config/discovery.config';
-import { findVisibleDiscoveryCandidates, haversineMetersSql } from '../../src/modules/discovery/infrastructure/discovery.repository';
+import { findNearbyAreaLocations, findVisibleDiscoveryCandidates, haversineMetersSql } from '../../src/modules/discovery/infrastructure/discovery.repository';
 import { rankNearbyOffers, selectNearbyCandidates } from '../../src/modules/discovery/ranking/nearby-discovery';
 import { ageingSince, readActualityPolicy } from '../../src/modules/offers/actuality/actuality';
 import { locations } from '../../src/modules/locations/db/locations.table';
@@ -429,16 +429,34 @@ describe('perf-search-geo on the live test database', () => {
       expect((await findNearbyOffers(buyer, db, options)).offers.map(({ id }) => id)).toEqual(byGroup[1]);
     }, 120000);
 
+    it('lists at most maxCount + 1 points inside the radius, even when one page holds more', async () => {
+      const buyer = { latitude: -35, longitude: 100 };
+      await addSellerWithOffers(buyer, [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((meters) => ({ meters, count: 1, confirmedAt: fresh })));
+      const cutoff = new Date(now.getTime() - 168 * HOUR);
+      const area = { buyerLocation: buyer, radiusMeters: 5000, ageingSince: ageingSince(now, readActualityPolicy()) };
+      const capped = await findNearbyAreaLocations(db, cutoff, area, 6);
+      expect(capped).toHaveLength(7);
+      expect(capped.map(({ point }) => Math.round(haversineDistanceMeters(buyer, point)))).toEqual([100, 200, 300, 400, 500, 600, 700]);
+      expect(await findNearbyAreaLocations(db, cutoff, area, 2)).toHaveLength(3);
+      expect(await findNearbyAreaLocations(db, cutoff, area, 20)).toHaveLength(10);
+    });
+
     describe('road distances over a capped window (S-ROAD-DISTANCE)', () => {
       let server: ReturnType<typeof createServer>;
       const requests: string[] = [];
-      // the road meters of the stub: farther in a straight line = shorter by road (reverses the straight order)
+      // the road meters of the stub: by default farther in a straight line = shorter by road (reverses the straight order)
+      let roadMode: 'reverse' | 'straight' = 'reverse';
+      // a test may hold the OSRM answer until it has changed the data
+      let gate: Promise<void> | null = null;
       const roadOf = (buyer: { latitude: number; longitude: number }, point: { latitude: number; longitude: number }) =>
-        Math.round(20_000 - 10 * haversineDistanceMeters(buyer, point));
+        roadMode === 'reverse'
+          ? Math.round(20_000 - 10 * haversineDistanceMeters(buyer, point))
+          : Math.round(2 * haversineDistanceMeters(buyer, point));
 
       beforeAll(async () => {
-        server = createServer((request, response) => {
+        server = createServer(async (request, response) => {
           requests.push(request.url ?? '');
+          if (gate) await gate;
           const url = new URL(request.url ?? '/', 'http://stub');
           const points = decodeURIComponent(url.pathname.replace('/table/v1/driving/', '')).split(';').map((pair) => {
             const [longitude, latitude] = pair.split(',').map(Number);
@@ -501,6 +519,67 @@ describe('perf-search-geo on the live test database', () => {
         // the single Offer at 300 m is the 233rd by straight distance but the first by road
         expect(result.offers[0].id).toBe(byGroup[1][0]);
         expect(result.offers.map(({ id }) => id)).toEqual(await pureJavaScriptNearby(buyer, seller, points));
+      }, 120000);
+
+      it('drops stale road meters when a routed point leaves the radius while OSRM answers: straight, nothing suppressed', async () => {
+        const buyer = { latitude: -30, longitude: 120 };
+        const { seller, byGroup } = await addSellerWithOffers(buyer, [
+          { meters: 100, count: 232, confirmedAt: fresh },
+          { meters: 300, count: 1, confirmedAt: new Date(now.getTime() - 2 * HOUR) },
+        ]);
+        const [moving] = (await pool.query('SELECT location_id FROM offers WHERE id = $1', [byGroup[0][0]])).rows.map((row) => row.location_id as string);
+        roadMode = 'straight';
+        let release!: () => void;
+        gate = new Promise<void>((resolve) => { release = resolve; });
+        requests.length = 0;
+        try {
+          const pending = (await roadNearby())(buyer, db, options);
+          for (let attempt = 0; requests.length === 0; attempt += 1) {
+            if (attempt > 200) throw new Error('OSRM was never asked');
+            await new Promise((resolve) => setTimeout(resolve, 10));
+          }
+          // point #1 (the first by road, 232 Offers) moves out of the radius while the routing request is in flight
+          const outside = northOf(buyer, 6000);
+          await pool.query('UPDATE locations SET latitude = $2, longitude = $3 WHERE id = $1', [moving, outside.latitude, outside.longitude]);
+          release();
+          const result = await pending;
+          expect(result.distanceBasis).toBeUndefined();
+          expect(result.offers.every((offer) => offer.roadDistanceMeters === undefined)).toBe(true);
+          expect(result.offers.map(({ id }) => id)).toEqual(byGroup[1]);
+          expect(result.offers.map(({ id }) => id)).toEqual(await pureJavaScriptNearby(buyer, seller));
+        } finally {
+          gate = null;
+          roadMode = 'reverse';
+          release?.();
+        }
+      }, 120000);
+
+      it('keeps the road order when nothing moved while OSRM answered (held answer)', async () => {
+        const buyer = { latitude: -30, longitude: 110 };
+        const { seller, byGroup } = await addSellerWithOffers(buyer, [
+          { meters: 100, count: 232, confirmedAt: fresh },
+          { meters: 300, count: 1, confirmedAt: new Date(now.getTime() - 2 * HOUR) },
+        ]);
+        let release!: () => void;
+        gate = new Promise<void>((resolve) => { release = resolve; });
+        requests.length = 0;
+        try {
+          const pending = (await roadNearby())(buyer, db, options);
+          for (let attempt = 0; requests.length === 0; attempt += 1) {
+            if (attempt > 200) throw new Error('OSRM was never asked');
+            await new Promise((resolve) => setTimeout(resolve, 10));
+          }
+          release();
+          const result = await pending;
+          expect(result.distanceBasis).toBe('road');
+          expect(result.offers[0].id).toBe(byGroup[1][0]);
+          const points = new Map((await pool.query('SELECT id, latitude, longitude FROM locations WHERE seller_id = $1', [seller])).rows
+            .map((row) => [row.id as string, roadOf(buyer, { latitude: row.latitude, longitude: row.longitude })]));
+          expect(result.offers.map(({ id }) => id)).toEqual(await pureJavaScriptNearby(buyer, seller, points));
+        } finally {
+          gate = null;
+          release?.();
+        }
       }, 120000);
     });
 

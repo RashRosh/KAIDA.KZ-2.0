@@ -140,10 +140,13 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
 - **S-ROAD-DISTANCE при неполном окне** (`complete = false`, в радиусе больше Offer, чем прочитано): запрос и порядок по
   дорогам остаются теми же, что для всей области до slice. Только при включённом OSRM (`roadDistanceDestinationLimit()`
   не `null`) выполняется `findNearbyAreaLocations`: различные точки в радиусе (тот же box и фильтр, проверка точным JS),
-  не больше `maxDestinations + 1`. Если точек больше `maxDestinations` — OSRM не вызывается, ответ по прямой (как
+  строго не больше `maxDestinations + 1` (чтение останавливается на первой точке сверх лимита). Если точек больше `maxDestinations` — OSRM не вызывается, ответ по прямой (как
   `unique.size > maxDestinations` раньше; без `distanceBasis`). Иначе OSRM получает все точки области (тот же ключ
-  кэша), и при успехе `findNearbyOffersByRoadDistance` читает 200 первых Offer этих точек в порядке дороги (ярус,
-  дорожные метры — целые, свежесть, id), что совпадает с ранжированием всей области. При полном окне и при выключенном
+  кэша). После ответа OSRM в одном снимке `REPEATABLE READ READ ONLY` точки в радиусе читаются заново: если набор
+  `(id, latitude, longitude)` в точности совпадает с отправленным в OSRM, `findNearbyOffersByRoadDistance` в том же
+  снимке читает 200 первых Offer этих точек в порядке дороги (ярус, дорожные метры — целые, свежесть, id), что совпадает
+  с ранжированием всей области; при любом отличии (точка ушла, появилась, сменила координаты) дорожные метры
+  отбрасываются и в том же снимке заново читается окно по прямой (ответ без `distanceBasis`). При полном окне и при выключенном
   OSRM дополнительных запросов нет, поведение прежнее. `findVisibleDiscoveryCandidates` без области читает всю
   гео-видимую выдачу (только для тестов проекции).
 
@@ -210,7 +213,9 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
    транзакция с `SELECT … FOR UPDATE` и последующим UPDATE Offer завершается без 40P01 вместе с синхронизацией, а
    чтение покупателя не ждёт синхронизацию.
 6b. При включённом OSRM и неполном окне: 7 точек в радиусе при лимите 6 — ответ по прямой без запроса к OSRM; при
-   2 точках — `distanceBasis: 'road'` и порядок всей области по дороге.
+   2 точках — `distanceBasis: 'road'` и порядок всей области по дороге; если первая по дороге точка (232 Offer) уходит
+   из радиуса, пока OSRM отвечает, — ответ по прямой, и вторая точка не вытесняется; `findNearbyAreaLocations` при
+   лимите 6 и 10 точках возвращает ровно 7.
 7. На ~3 000 Offer / 256 точках после `VACUUM ANALYZE` `EXPLAIN (FORMAT JSON)` реального запроса показывает: Поиск по
    товару — `offers_product_visible_idx`; по префиксу — `offers_title_search_trgm_idx`; по словоформе — trigram +
    `offers_search_groups_gin_idx` (BitmapOr); Рядом — верхний узел `Limit`, `locations_lat_lng_idx` и частичный
@@ -228,7 +233,7 @@ Drizzle-схема (`offers.table.ts`, `locations.table.ts`, `word-form-groups.t
 | upgrade 0037 → 0038 + sync (`tests/integration/perf-search-geo.test.ts`) | integration PG 18 | backfill, пустая таблица в миграции, идемпотентность sync, удаление формы |
 | триггеры сырыми SQL-мутациями (там же) | integration | обложка, снятие/возврат/очистка/удаление, новая точка снятой карточки, `title_search` |
 | Nearby SQL: граница, ярусы, `LIMIT 200`, паритет с чистым JS (пара libm/V8, кольцо у 5000.5 м, повторы Controller), радиус 2 147 483 648 м (там же) | integration | порядок, отсечение и доказанное окно в БД |
-| Nearby + OSRM при неполном окне, stub-сервер OSRM (там же) | integration | лимит назначений → прямая; порядок по дороге всей области; не проверяет реальный OSRM |
+| Nearby + OSRM при неполном окне, stub-сервер OSRM (там же) | integration | лимит назначений → прямая; порядок по дороге всей области; изменение точек во время ответа OSRM (удержанный ответ) → прямая; не проверяет реальный OSRM |
 | Конкурентные записи двумя соединениями (там же) | integration | Offer + снятие карточки в обоих порядках; Offer во время синхронизации словоформ; `FOR UPDATE` + синхронизация без 40P01; чтение под EXCLUSIVE |
 | `EXPLAIN` на ~3 000 Offer (там же) | integration | индексы реально выбираются планировщиком на реальном запросе приложения |
 | `search-word-forms-prefilter.test.ts`, `s11-nearby-discovery.test.ts`, `offer-actuality.test.ts`, `operator-post-check`, `offer-photos`, upgrade-тесты | integration | неизменность семантики закрытых контрактов |

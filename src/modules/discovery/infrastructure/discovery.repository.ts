@@ -214,8 +214,11 @@ export async function findNearbyAreaCandidates(
   locale: 'ru' | 'kk' = 'ru',
   commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
   area: NearbyArea,
+  // `inSnapshot`: db is already a REPEATABLE READ transaction (withNearbySnapshot); every page is read in it.
+  { inSnapshot = false }: { inSnapshot?: boolean } = {},
 ): Promise<NearbyAreaWindow> {
   const pageSize = (area.limit ?? NEARBY_LIMIT_DEFAULT) + NEARBY_SQL_SLACK;
+  if (inSnapshot) return readProvenWindow(db, cutoff, locale, commentTranslationEnabled, area, pageSize);
   const first = await readAreaPage(db, cutoff, locale, area, 0, pageSize);
   if (first.length < pageSize || nearbyWindowIsProven(first, area)) {
     return {
@@ -223,27 +226,41 @@ export async function findNearbyAreaCandidates(
       complete: first.length < pageSize,
     };
   }
-  return db.transaction(async (transaction) => {
-    const tx = transaction as unknown as Database;
-    const rows: KeyedRow[] = [];
-    let complete = false;
-    for (let offset = 0; ; offset += pageSize) {
-      const page = await readAreaPage(tx, cutoff, locale, area, offset, pageSize);
-      rows.push(...page);
-      if (page.length < pageSize) {
-        complete = true;
-        break;
-      }
-      if (nearbyWindowIsProven(rows, area)) break;
+  return withNearbySnapshot(db, (tx) => readProvenWindow(tx, cutoff, locale, commentTranslationEnabled, area, pageSize));
+}
+
+async function readProvenWindow(
+  db: Database,
+  cutoff: Date,
+  locale: 'ru' | 'kk',
+  commentTranslationEnabled: boolean,
+  area: NearbyArea,
+  pageSize: number,
+): Promise<NearbyAreaWindow> {
+  const rows: KeyedRow[] = [];
+  let complete = false;
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await readAreaPage(db, cutoff, locale, area, offset, pageSize);
+    rows.push(...page);
+    if (page.length < pageSize) {
+      complete = true;
+      break;
     }
-    return { candidates: await projectCandidates(tx, withoutKeys(rows), locale, commentTranslationEnabled), complete };
-  }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+    if (nearbyWindowIsProven(rows, area)) break;
+  }
+  return { candidates: await projectCandidates(db, withoutKeys(rows), locale, commentTranslationEnabled), complete };
+}
+
+// One read-only REPEATABLE READ snapshot for several Nearby reads that must agree with each other.
+export function withNearbySnapshot<T>(db: Database, read: (snapshot: Database) => Promise<T>): Promise<T> {
+  return db.transaction((transaction) => read(transaction as unknown as Database), { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 
 export type NearbyAreaLocation = { id: string; point: BuyerLocation };
 
 // S-ROAD-DISTANCE with a partial window: the distinct points inside the radius (by the exact JavaScript distance), read
-// up to `maxCount + 1`, so the caller knows whether the road request would exceed its destination limit.
+// strictly at most `maxCount + 1` (reading stops at the first point over the limit), so the caller knows whether the road
+// request would exceed its destination limit.
 export async function findNearbyAreaLocations(db: Database, cutoff: Date, area: NearbyArea, maxCount: number): Promise<NearbyAreaLocation[]> {
   const pageSize = maxCount + 1 + NEARBY_SQL_SLACK;
   const kept: NearbyAreaLocation[] = [];
@@ -260,9 +277,11 @@ export async function findNearbyAreaLocations(db: Database, cutoff: Date, area: 
     for (const { id, latitude, longitude } of page) {
       if (latitude === null || longitude === null) continue;
       const point = { latitude, longitude };
-      if (distanceMetersForRanking(area.buyerLocation, point) <= area.radiusMeters) kept.push({ id, point });
+      if (distanceMetersForRanking(area.buyerLocation, point) > area.radiusMeters) continue;
+      kept.push({ id, point });
+      if (kept.length > maxCount) return kept;
     }
-    if (kept.length > maxCount || page.length < pageSize) return kept;
+    if (page.length < pageSize) return kept;
   }
 }
 

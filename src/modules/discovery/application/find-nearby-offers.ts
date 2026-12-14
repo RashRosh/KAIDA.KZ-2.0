@@ -19,12 +19,21 @@ import {
   findNearbyAreaCandidates,
   findNearbyAreaLocations,
   findNearbyOffersByRoadDistance,
+  withNearbySnapshot,
   type NearbyArea,
+  type NearbyAreaLocation,
 } from '../infrastructure/discovery.repository';
 import { rankNearbyOffers, selectNearbyCandidates } from '../ranking/nearby-discovery';
 import { roadDistanceDestinationLimit, roadDistancesForOffers } from '../../geo/road-distances';
 import { ageingSince, buyerActuality, readActualityPolicy } from '../../offers/actuality/actuality';
 import type { Locale } from '../../../i18n/config';
+
+function sameLocations(current: readonly NearbyAreaLocation[], routed: readonly NearbyAreaLocation[]): boolean {
+  if (current.length !== routed.length) return false;
+  const key = ({ id, point }: NearbyAreaLocation) => `${id}|${point.latitude}|${point.longitude}`;
+  const routedKeys = new Set(routed.map(key));
+  return current.every((location) => routedKeys.has(key(location)));
+}
 
 type NearbyDiscoveryOptions = {
   clock?: Clock;
@@ -73,8 +82,19 @@ export async function findNearbyOffers(
           points.map(({ id, point }) => ({ offer: { location: { id } }, locationGeo: point })),
         );
         if (roadDistances !== null) {
-          const byRoad = await findNearbyOffersByRoadDistance(db, cutoff, options.locale, options.commentTranslationEnabled, area, roadDistances);
-          nearby = selectNearbyCandidates(byRoad, buyerLocation, nearbyRadiusMeters);
+          const routed = roadDistances;
+          // The points may change while OSRM answers. In one snapshot: when the points inside the radius are still exactly
+          // the routed ones, read the road order; otherwise drop the stale road meters and read the straight window again.
+          const reread = await withNearbySnapshot(db, async (snapshot) => {
+            const current = await findNearbyAreaLocations(snapshot, cutoff, area, maxDestinations);
+            if (sameLocations(current, points)) {
+              return { road: true, candidates: await findNearbyOffersByRoadDistance(snapshot, cutoff, options.locale, options.commentTranslationEnabled, area, routed) };
+            }
+            const straight = await findNearbyAreaCandidates(snapshot, cutoff, options.locale, options.commentTranslationEnabled, area, { inSnapshot: true });
+            return { road: false, candidates: straight.candidates };
+          });
+          if (!reread.road) roadDistances = null;
+          nearby = selectNearbyCandidates(reread.candidates, buyerLocation, nearbyRadiusMeters);
         }
       }
     }
