@@ -2,3 +2,6 @@
 src/modules/catalog/kb-package/v1/** -text
 # seller-ai-text-real-parser: byte-exact C2 reference fixtures (SHA-256 checked by tests), so no EOL conversion.
 tests/fixtures/seller-text-real-parser/** -text
+src/modules/catalog/kb-package/v2/** -text
+# production-kb-v2: the generated word-form dictionary is LF on every checkout (regeneration must be byte-identical).
+src/modules/search/word-forms/word-forms.v1.csv text eol=lf

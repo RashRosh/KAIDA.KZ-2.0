@@ -42,7 +42,7 @@ async function tamperManifest(dir: string, update: (manifest: Record<string, unk
 
 describe('Production KB Importer v1', () => {
   it('validates the verified package identity and counts before DB mutation', async () => {
-    const loaded = await loadProductionKbPackage();
+    const loaded = await loadProductionKbPackage(packageDir);
     expect(loaded.manifest.package_name).toBe(PRODUCTION_KB_PACKAGE_V1.packageName);
     expect(loaded.products).toHaveLength(682);
     expect(loaded.aliases).toHaveLength(210);
@@ -77,7 +77,7 @@ describe('Production KB Importer v1', () => {
   it('imports package data, adopts seed Products and preserves Offer product UUIDs', async () => {
     await withProductionKbImportTestDatabase('import', async (pool, db) => {
       const before = await pool.query('SELECT id, product_id FROM offers WHERE id IN ($1,$2) ORDER BY id', [seedIds.lambOffer, seedIds.beefOffer]);
-      const result = await importProductionKbPackage(db);
+      const result = await importProductionKbPackage(db, packageDir);
       expect(result.products).toBe(682);
       expect(result.aliases).toBe(210);
       expect(result.categories).toBe(35);
@@ -99,7 +99,7 @@ describe('Production KB Importer v1', () => {
 
   it('is idempotent for repeated imports', async () => {
     await withProductionKbImportTestDatabase('idempotent', async (pool, db) => {
-      await importProductionKbPackage(db);
+      await importProductionKbPackage(db, packageDir);
       const before = await pool.query(`
         select
           (select count(*)::int from products) as products,
@@ -108,7 +108,7 @@ describe('Production KB Importer v1', () => {
           (select count(*)::int from product_category_links) as links,
           (select count(*)::int from kb_package_install) as installs
       `);
-      await importProductionKbPackage(db);
+      await importProductionKbPackage(db, packageDir);
       const after = await pool.query(`
         select
           (select count(*)::int from products) as products,
@@ -126,7 +126,7 @@ describe('Production KB Importer v1', () => {
       const installedProductId = '90000000-0000-4000-8000-000000000042';
       await pool.query('INSERT INTO products (id,name,kb_product_id) VALUES ($1,$2,$3)', [installedProductId, 'Outdated shank name', 'KAIDA-P0042']);
 
-      await importProductionKbPackage(db);
+      await importProductionKbPackage(db, packageDir);
 
       expect((await pool.query('SELECT id,name,kb_product_id FROM products WHERE kb_product_id=$1', ['KAIDA-P0042'])).rows).toEqual([
         { id: installedProductId, name: 'Баранья голяшка', kb_product_id: 'KAIDA-P0042' },
@@ -137,11 +137,11 @@ describe('Production KB Importer v1', () => {
 
   it('rolls back the whole import on deterministic alias conflict', async () => {
     await withProductionKbImportTestDatabase('rollback', async (pool, db) => {
-      const packageAlias = (await loadProductionKbPackage()).aliases[0]!;
+      const packageAlias = (await loadProductionKbPackage(packageDir)).aliases[0]!;
       const conflictProduct = '90000000-0000-4000-8000-000000000001';
       await pool.query('INSERT INTO products (id,name) VALUES ($1,$2)', [conflictProduct, 'Conflict product']);
       await pool.query('INSERT INTO product_aliases (product_id,name,locale) VALUES ($1,$2,$3)', [conflictProduct, packageAlias.alias, packageAlias.language]);
-      await expect(importProductionKbPackage(db)).rejects.toBeInstanceOf(ProductionKbImportError);
+      await expect(importProductionKbPackage(db, packageDir)).rejects.toBeInstanceOf(ProductionKbImportError);
       expect(Number((await pool.query('SELECT count(*) FROM products WHERE kb_product_id IS NOT NULL')).rows[0].count)).toBe(0);
       expect(Number((await pool.query('SELECT count(*) FROM product_categories')).rows[0].count)).toBe(0);
     });
@@ -149,7 +149,7 @@ describe('Production KB Importer v1', () => {
 
   it('keeps concurrent import attempts unique and complete', async () => {
     await withProductionKbImportTestDatabase('concurrent', async (pool, db) => {
-      await Promise.all([importProductionKbPackage(db), importProductionKbPackage(db)]);
+      await Promise.all([importProductionKbPackage(db, packageDir), importProductionKbPackage(db, packageDir)]);
       expect(Number((await pool.query('SELECT count(*) FROM products WHERE kb_product_id IS NOT NULL')).rows[0].count)).toBe(682);
       expect(Number((await pool.query('SELECT count(*) FROM product_aliases WHERE kb_alias_id IS NOT NULL')).rows[0].count)).toBe(210);
       expect(Number((await pool.query('SELECT count(*) FROM kb_package_install')).rows[0].count)).toBe(1);

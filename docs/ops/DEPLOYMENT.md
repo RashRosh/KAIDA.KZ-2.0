@@ -37,7 +37,7 @@ export R3_ENV='/c/path/outside-checkout/r3.env'
 pnpm deploy:up --env-file "$R3_ENV" --tls-check
 ```
 
-The command validates access/configuration before mutation, builds tools and runtime **sequentially**, starts the isolated database, applies migrations, imports Production KB, runs online preflight, then starts app and Caddy. No demo seed. Repeat is safe: migrations and import are idempotent. Online preflight checks write access, DB connectivity, every migration hash and Production KB identity/counts (682 products, 210 aliases, 35 categories). Extra seller-created products are allowed.
+The command validates access/configuration before mutation, builds tools and runtime **sequentially**, starts the isolated database, applies migrations, imports Production KB, runs online preflight, then starts app and Caddy. No demo seed. Repeat is safe: migrations and import are idempotent. Online preflight checks write access, DB connectivity, every migration hash and Production KB identity/counts of the default package, Production KB v2 (985 products, 985 aliases, 44 categories; taken from the shared pinned metadata `PRODUCTION_KB_PACKAGE_CURRENT`). Extra seller-created products are allowed.
 
 Open `https://localhost:8443`. Accept the expected self-signed certificate warning for this local test. Caddy uses `tls internal`, proxies to app:3000 and publishes only loopback. `http://localhost:3400/api/health` reports 200 when DB is reachable, otherwise 503, with `Cache-Control: no-store` and no internal details. Use HTTPS for login. Secure-cookie behavior on ordinary HTTP is tested using a test hostname resolved to loopback; browsers can treat localhost specially.
 

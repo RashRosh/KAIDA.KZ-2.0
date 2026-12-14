@@ -1,4 +1,4 @@
-# Current state — post O-PERF-SEARCH-GEO closure (`v0.0.139`, 2026-12-14)
+# Current state — Production KB v2 in progress (after `v0.0.139`, 2026-12-14)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
@@ -10,10 +10,11 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Current task:** None active (clean stop after `v0.0.139-perf-search-geo`).
-- **Next action (PO approved 2026-12-14):** prepare Slice Contract & implement **Production KB v2 import** (44 categories / 985 products / 985 aliases — 5-file package already downloaded and SHA-256 verified, including `preserveLocalizedNameAsAlias` collision guard on 6 fixed KK names and `product_category_links` update on 4 recategorized products) **+ deterministic `word-forms` rebuild** (`ops/word-forms/generate.py` on pinned `pymorphy3==2.0.6` / `pymorphy3-dicts-ru==2.4.417150.4580142` via Docker) for the 303 new products.
+- **Current task:** Production KB v2 import + deterministic `word-forms` rebuild — Slice Contract `docs/slices/production-kb-v2/SLICE_CONTRACT.md` (APPROVED PO 2026-12-13 / 2026-12-14), local branch `RashRosh/slice/production-kb-v2` (Orca worktree; intended remote `slice/production-kb-v2`) from `main` `edb6129`. Implementation committed locally, **not pushed, no PR**.
+- **Done locally:** v2 package vendored (`src/modules/catalog/kb-package/v2/`, SHA-256 verified, `-text`); importer pins v1 + v2, defaults to v2, accepts v2 `base_source_*`, replaces package-owned names of installed Products without alias retention, keeps adoption retention only where no other Product owns the term, refuses v1 over v2; `word-forms.v1.csv` regenerated from v2 (853 groups / 10,931 forms / max 76, byte-identical rerun, LF) with reviewed exceptions (contract §6); 0 migrations.
+- **Local verification:** lint, typecheck, `db:migrate` (sync 10,931 forms, 3,990 written, 8 removed), `db:seed`, `db:test:prepare`, unit 1012/1012, integration 562/562 (105 files), build, E2E search/catalog specs green.
+- **Next action:** PO review of the dictionary exceptions (contract §6.3) and push / PR on PO instruction → branch CI → manual acceptance (contract §9) → KAIDA Controller → merge → checkpoint.
 - **After Production KB v2:** continue Step 3 pre-pilot tech package (`O-PERF-PHOTOS` → `O-PERF-I18N` → `O-CONCURRENCY-AUDIT`).
-- **No implementation authorized** until the next Slice Contract is approved and PO starts the next session.
 
 ## Closed evidence
 

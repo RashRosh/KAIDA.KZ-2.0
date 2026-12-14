@@ -13,7 +13,7 @@ import { cardCreateBodySchema } from '../../src/modules/seller-input/contracts/s
 import { setupSeller } from '../../src/modules/sellers/application/setup-seller';
 import { withMigrationTestDatabase } from './migration-test-database';
 
-// catalog-runtime-loop: a Product that exists only in Production KB v1 (not in the old two-Product seed) travels
+// catalog-runtime-loop: a Product that exists only in Production KB (v2 since production-kb-v2; not in the old two-Product seed) travels
 // Seller suggestion → SellerChangeSet publish → Offer.product_id → Buyer Search. The catalog comes from the existing
 // Production KB importer in an isolated database; nothing is copied into seed or fixtures.
 
@@ -33,7 +33,7 @@ describe('Catalog-backed Seller → Buyer runtime loop', () => {
       expect(before.rowCount).toBe(0); // not part of the old seed
 
       const imported = await importProductionKbPackage(db);
-      expect(imported).toMatchObject({ products: 682, aliases: 210, categories: 35 });
+      expect(imported).toMatchObject({ products: 985, aliases: 985, categories: 44 });
       const product = (await pool.query<{ id: string }>('SELECT id FROM products WHERE name = $1', [KB_PRODUCT])).rows;
       expect(product).toHaveLength(1);
       const productId = product[0]!.id;

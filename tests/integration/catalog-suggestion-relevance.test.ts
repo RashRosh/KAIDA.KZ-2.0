@@ -6,15 +6,15 @@ import { suggestCatalogProducts } from '../../src/modules/catalog/application/su
 import { importProductionKbPackage } from '../../src/modules/catalog/kb-import/production-kb-importer';
 import { withMigrationTestDatabase } from './migration-test-database';
 
-// S15B-1: catalog suggestions on Production KB v1 (installed by the existing importer in an isolated database).
+// S15B-1: catalog suggestions on Production KB (v2 since production-kb-v2; installed by the existing importer in an isolated database).
 
-describe('Catalog suggestion relevance on Production KB v1', () => {
+describe('Catalog suggestion relevance on Production KB', () => {
   it('ranks by relevance, keeps eligibility, and reaches every Product by its full name', async () => {
     await withMigrationTestDatabase({ name: 'kaida_s15b1_suggestions_test', maxConnections: 8 }, async (pool, migrationDb) => {
       await migrate(migrationDb, { migrationsFolder: './drizzle/migrations' });
       const db = migrationDb as Database;
       await seedDatabase(db, new Date('2026-10-05T00:00:00Z'));
-      expect(await importProductionKbPackage(db)).toMatchObject({ products: 682, aliases: 210, categories: 35 });
+      expect(await importProductionKbPackage(db)).toMatchObject({ products: 985, aliases: 985, categories: 44 });
 
       const names = async (query: string, locale: 'ru' | 'kk' = 'ru') => (await suggestCatalogProducts(db, query, locale)).map((s) => s.name);
 
@@ -45,7 +45,7 @@ describe('Catalog suggestion relevance on Production KB v1', () => {
 
       // Generic reachability: every Product is in the top five when its full canonical name is typed.
       const all = (await pool.query<{ id: string; name: string }>('SELECT id, name FROM products ORDER BY name')).rows;
-      expect(all).toHaveLength(682);
+      expect(all).toHaveLength(985);
       const missed: string[] = [];
       for (const product of all) {
         const found = await suggestCatalogProducts(db, product.name, 'ru');

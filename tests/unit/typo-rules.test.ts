@@ -4,8 +4,8 @@ import { buildVocabulary, costLimit, editCost, isCorrectableWord, isKnownWord, p
 import { rawWordsOf } from '../../src/modules/search/typo/typo-vocabulary';
 
 // search-typo-suggestions (docs/slices/search-typo-suggestions, contract rev 3 §3.4, §3.9): the correction rules against the
-// public vocabulary of the Production KB v1 package (names, aliases) plus a few Offer-title words. The corpora below are the
-// documented evidence; every claim of «no wrong correction» is bounded to them.
+// public vocabulary of the Production KB package (names, aliases; v2 since production-kb-v2) plus a few Offer-title words. The
+// corpora below are the documented evidence; every claim of «no wrong correction» is bounded to them.
 
 function csvRows(file: string): string[][] {
   const rows: string[][] = [];
@@ -23,7 +23,7 @@ function csvRows(file: string): string[][] {
   }
   return rows;
 }
-const DIR = 'src/modules/catalog/kb-package/v1/';
+const DIR = 'src/modules/catalog/kb-package/v2/';
 const catalogWords = [
   ...csvRows(`${DIR}products.csv`).flatMap((row) => [row[1] ?? '', row[2] ?? '']),
   ...csvRows(`${DIR}aliases.csv`).map((row) => row[2] ?? ''),

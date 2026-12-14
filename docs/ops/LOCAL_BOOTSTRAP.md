@@ -88,7 +88,7 @@ pnpm db:import:production-kb
 pnpm exec tsx ops/local-bootstrap/check-db-state.ts clean
 ```
 
-Проверка падает, если каталог не равен 682 / 210 / 35 или хоть одна таблица бизнес-данных не пуста. Исключены: журнал миграций (`drizzle.__drizzle_migrations`), каталожные таблицы и техническая запись установки KB (`kb_package_install`, одна строка). Идемпотентность: повторить `pnpm db:migrate` и `pnpm db:import:production-kb`, затем снова `check-db-state clean` — результат тот же.
+Проверка падает, если каталог не равен Production KB v2 — 985 / 985 / 44 (счётчики берутся из общей pinned-метаданной пакета по умолчанию `PRODUCTION_KB_PACKAGE_CURRENT`), запись установки не совпадает с этим пакетом, или хоть одна таблица бизнес-данных не пуста. Исключены: журнал миграций (`drizzle.__drizzle_migrations`), каталожные таблицы, техническая запись установки KB (`kb_package_install`, одна строка) и статический runtime-словарь словоформ `word_form_groups`, который заполняет сам `pnpm db:migrate`. Идемпотентность: повторить `pnpm db:migrate` и `pnpm db:import:production-kb`, затем снова `check-db-state clean` — результат тот же.
 
 ### 5.2 Demo bootstrap (отдельная база)
 
@@ -97,7 +97,7 @@ DATABASE_URL=postgresql://kaida_bootstrap:bootstrap_local_only@127.0.0.1:55432/k
   'pnpm db:migrate && pnpm db:seed && pnpm db:import:production-kb && pnpm exec tsx ops/local-bootstrap/check-db-state.ts demo'
 ```
 
-PowerShell: задать `$env:DATABASE_URL` на время этих команд и затем вернуть значение. Перед первым запуском demo-базу нужно создать (раздел 3); чтобы повторить demo с нуля — `dropdb`/`createdb` той же командой `docker compose -f ops/local-bootstrap/docker-compose.yml exec -T postgres ...`. Проверка `demo` требует 682 Products (Products seed подхвачены импортом, дублей названий нет).
+PowerShell: задать `$env:DATABASE_URL` на время этих команд и затем вернуть значение. Перед первым запуском demo-базу нужно создать (раздел 3); чтобы повторить demo с нуля — `dropdb`/`createdb` той же командой `docker compose -f ops/local-bootstrap/docker-compose.yml exec -T postgres ...`. Проверка `demo` требует 985 Products (Products seed подхвачены импортом, дублей названий нет).
 
 ## 6. Production build и smoke
 
