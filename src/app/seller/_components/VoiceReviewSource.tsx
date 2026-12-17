@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import { voiceRecordingFor } from './voice-memory';
 import styles from './voice-input.module.css';
@@ -9,7 +9,7 @@ import styles from './voice-input.module.css';
 // seller-voice-input §4.1 item 5 on «Черновики из текста»: where the list came from a recording — the source caption,
 // the PO reminder (D-11) and, while this tab still holds the recording in memory, «Прослушать запись».
 export function VoiceReviewSource({ inputId }: { inputId: string }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const [recording] = useState(() => voiceRecordingFor(inputId));
   const [playing, setPlaying] = useState(false);
   const player = useRef<{ audio: HTMLAudioElement; url: string } | null>(null);

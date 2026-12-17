@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { Toast, TOAST_MS, UNDO_TOAST_MS } from '../_kaida/ui';
 import { pluralKey } from './card-model';
 
@@ -87,7 +87,7 @@ export function useBulkConfirm({ onChanged }: { onChanged: () => void }) {
 }
 
 export function BulkToast({ toast, onUndo, onView }: { toast: BulkToastState; onUndo: () => void; onView: () => void }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   if (toast.kind === 'done') {
     return <Toast action={{ label: t('actuality.undo'), onClick: onUndo }}>{t(pluralKey('actuality.bulkDone', toast.count), { count: toast.count })}</Toast>;
   }

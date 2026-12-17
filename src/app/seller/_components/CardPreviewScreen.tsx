@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { OfferDetails } from '../../(buyer)/_ui/offer-details';
 import { PriceLine } from '../../(buyer)/_ui/buyer-ui';
-import { useI18n } from '../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../i18n/messages';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
 import type { CardPreviewPage } from '../../../modules/seller-input/application/card-preview';
 import { Bar, Phone } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
@@ -29,7 +29,7 @@ export function CardPreviewScreen({ state, onClose, onRetry, onPublish, onComple
   onPublish: () => void;
   onComplete: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const [index, setIndex] = useState<number | null>(null);
   const title = t('preview.cardTitle');
   if (state.status !== 'ready') {

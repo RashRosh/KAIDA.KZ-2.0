@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { useI18n } from '../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../i18n/messages';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
 import type { SellerTextInputResponse } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
 import { Bar, Ic, LoginRequired, Phone } from '../_kaida/ui';
@@ -65,7 +65,7 @@ function storeText(value: string) {
 }
 
 export function SellerTextInputScreen() {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const requestedPoint = useSearchParams().get('point');
   const [text, setText] = useState('');

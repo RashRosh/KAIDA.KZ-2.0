@@ -13,7 +13,7 @@ import {
   type ScheduleGroup,
 } from '../../modules/locations/hours/opening-hours-view';
 import { useI18n } from '../../i18n/I18nProvider';
-import type { MessageKey } from '../../i18n/messages';
+import type { BuyerKey } from '../../i18n/keys';
 import styles from './opening-hours-line.module.css';
 
 // card-opening-hours: the state depends on the device clock, so it appears after mount (server and client markup stay
@@ -53,7 +53,7 @@ function StateIcon({ state }: { state: OpeningStatus['state'] }) {
 
 function useDayName() {
   const { t } = useI18n();
-  return (weekday: Weekday) => t(`hours.day.${weekday}` as MessageKey);
+  return (weekday: Weekday) => t(`hours.day.${weekday}` as BuyerKey);
 }
 
 // B01 / B02: one line — «Открыто до 18:00», «Закрыто, откроется в 9:00 ПН». A closed point always says when it opens.
@@ -82,7 +82,7 @@ export function OpeningStatusLine({ hours, variant = 'default' }: { hours: Openi
 
   function statusText(current: OpeningStatus): string {
     const { key, time, day } = statusMessage(current);
-    return t(key as MessageKey, { ...(time === undefined ? {} : { time }), ...(day === undefined ? {} : { day: dayName(day) }) });
+    return t(key as BuyerKey, { ...(time === undefined ? {} : { time }), ...(day === undefined ? {} : { day: dayName(day) }) });
   }
 }
 

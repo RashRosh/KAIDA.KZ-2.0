@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import type { SellerOfferView } from '../../../modules/offers/contracts/seller-offer.contract';
 import type { OfferDraftView } from '../../../modules/offers/drafts/offer-draft.contract';
 import { previewHref } from '../../../modules/offers/preview/preview-link';
@@ -26,7 +26,7 @@ type State =
 // told apart exactly as on «Моя витрина», with «Добавить товары» for this point. Back leads to the point workspace;
 // a card or draft opened from here comes back here.
 export function SellerPointProducts({ pointId, textInputEnabled, voiceInputEnabled = false, photoInputEnabled = false }: { pointId: string; textInputEnabled: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const params = useSearchParams();
   const [state, setState] = useState<State>({ kind: 'loading' });

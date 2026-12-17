@@ -6,7 +6,7 @@ import type {
   SellerFeedbackPointSummary,
   SellerFeedbackSummary,
 } from '../../../modules/seller-feedback/contracts/seller-feedback-summary.contract';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 
@@ -28,7 +28,7 @@ function formatUpdatedTime(iso: string, locale: string): string {
 
 function contactChannelsLine(
   point: SellerFeedbackPointSummary,
-  t: ReturnType<typeof useI18n>['t'],
+  t: ReturnType<typeof useSellerI18n>['t'],
 ): string | null {
   if (point.contacts.total <= 0) return null;
   const parts: string[] = [];
@@ -41,7 +41,7 @@ function contactChannelsLine(
 // P2-18 (docs/slices/seller-feedback-summary): compact 7-day buyer interest summary per trading point on S01.
 // Loads independently of showcase cards so a summary failure never blocks card management.
 export function SellerFeedbackSummaryBlock({ enabled }: { enabled: boolean }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const [state, setState] = useState<SummaryState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);

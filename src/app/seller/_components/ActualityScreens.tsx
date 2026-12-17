@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
 import { actualityText } from '../../_components/actuality-text';
 import { formatAmount } from '../../_components/format-amount';
@@ -42,13 +42,13 @@ export function useReconfirm() {
 
 // The buyer's badge on the card photo (S15: «the same plaque the buyer sees»); none once hidden from buyers.
 export function FreshPlaque({ card }: { card: SellerCard }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const actuality = card.actuality;
   if (!actuality || actuality.days > 6 || actuality.stage === 'hidden' || actuality.stage === 'archived') return null;
   return <span className={`fresh fr${actuality.days}`}>{actualityText(actuality.days, t)}</span>;
 }
 
-export function daysLabel(days: number, t: ReturnType<typeof useI18n>['t']) {
+export function daysLabel(days: number, t: ReturnType<typeof useSellerI18n>['t']) {
   return t(pluralKey('actuality.days', days), { count: days });
 }
 
@@ -62,7 +62,7 @@ export function ActualityTask({ due, oneTap, busy, error, onCheck, onConfirmAll 
   onCheck: () => void;
   onConfirmAll: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   if (due.length === 0) return null;
   const hidden = due.filter((card) => card.actuality?.stage === 'hidden').length;
   return (
@@ -93,7 +93,7 @@ export function ActualityTask({ due, oneTap, busy, error, onCheck, onConfirmAll 
   );
 }
 
-function priceText(card: SellerCard, t: ReturnType<typeof useI18n>['t']) {
+function priceText(card: SellerCard, t: ReturnType<typeof useSellerI18n>['t']) {
   const lead = card.lead;
   const amount = card.commonPrice ?? card.lowestPrice;
   if (amount) return `${formatAmount(amount)} ₸${lead.price?.unit ? ` / ${lead.price.unit}` : ''}`;
@@ -114,7 +114,7 @@ export function ActualityScreen({ due, oneTap, bulk, externalNotice, onClose, on
   onRefresh: () => void;
   go: (query: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   // Row by row (Q10): one tap confirms one card — also a card already hidden from buyers.
   const { confirm, busy: rowBusy, error: rowError } = useReconfirm();
   const [rowDone, setRowDone] = useState(false);
@@ -208,7 +208,7 @@ export function ActualityScreen({ due, oneTap, bulk, externalNotice, onClose, on
 // S17 · Archive · List: cards unconfirmed for 14 days; opening one leads to its card screen, where «Подтвердить
 // актуальность» returns it unchanged and «Изменить» opens the editor. Nothing is deleted automatically.
 export function ArchiveScreen({ cards, onClose, go }: { cards: SellerCard[]; onClose: () => void; go: (query: string) => void }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const format = new Intl.DateTimeFormat(locale === 'kk' ? 'kk-KZ' : 'ru-KZ', { day: 'numeric', month: 'long' });
   return (
     <Phone>

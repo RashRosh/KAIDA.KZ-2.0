@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
-import type { MessageKey } from '@/i18n/messages';
+import type { BuyerKey } from '@/i18n/keys';
 import type { ReportEvidence as Evidence } from '@/modules/moderation/contracts/report.contract';
 import { PROBLEM_REASONS, type ProblemReason, type SubmitVisitOutcome, type VisitOutcomeResult } from '@/modules/moderation/contracts/visit-outcome.contract';
 import { photoUrl } from '@/modules/media/contracts/photo.contract';
@@ -40,7 +40,7 @@ export function BuyerReportFlow({offerId,onClose}:{offerId:string;onClose:()=>vo
   const [isVerified,setIsVerified]=useState(true);
   const [context,setContext]=useState<Evidence|null>(null),[reason,setReason]=useState<ProblemReason|null>(null);
   const [text,setText]=useState(''),[photoId,setPhotoId]=useState<string|null>(null);
-  const [busy,setBusy]=useState(false),[error,setError]=useState<MessageKey|''>(''),[attempt,setAttempt]=useState(0);
+  const [busy,setBusy]=useState(false),[error,setError]=useState<BuyerKey|''>(''),[attempt,setAttempt]=useState(0);
   const pending=useRef(false),alive=useRef(true),lastRequest=useRef<ProblemPayload|null>(null),heading=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
   useEffect(()=>{

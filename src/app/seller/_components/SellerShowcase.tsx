@@ -10,8 +10,8 @@ import { previewHref } from '../../../modules/offers/preview/preview-link';
 import type { SellerChangeSetView } from '../../../modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
 import type { SellerTextSubmissionSummary } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
-import { useI18n } from '../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../i18n/messages';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
 import { formatAmount } from '../../_components/format-amount';
 import { Bar, focusPointEditLabel, Ic, LoadError, LoginRequired, Nav, Phone, PointEditLabel, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS, UNDO_TOAST_MS } from '../_kaida/ui';
 import { applyQuickDeactivate, canQuickDeactivate, canQuickEditPrice, undoQuickDeactivate } from '../_kaida/quick-price-toggle';
@@ -94,7 +94,7 @@ type QuickCardActions = {
 };
 
 function useQuickActions(reload: () => Promise<boolean>) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const [busyOfferId, setBusyOfferId] = useState<string | null>(null);
   const busyRef = useRef(false);
   const [toast, setToast] = useState<QuickToast | null>(null);
@@ -150,7 +150,7 @@ const noticeText: Record<string, MessageKey> = {
 // AI-S01 «Моя витрина» · AI off (seller-showcase-editor §2): one primary action, cards grouped by product across
 // points, drafts, the incomplete-card reminder; the editor and the card screen replace it while open.
 export function SellerShowcase({ commentTranslationEnabled = false, textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, complaintsEnabled = false }: { commentTranslationEnabled?: boolean; textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean; complaintsEnabled?: boolean }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const params = useSearchParams();
   const { data, reload } = useShowcaseData(locale);
@@ -459,7 +459,7 @@ function isOverlayOpen(params: URLSearchParams, cards: SellerCard[], drafts: Off
   return Boolean(findCard(cards, params.get('edit')) || findCard(cards, params.get('point')) || findCard(cards, params.get('card')));
 }
 
-function priceLine(card: SellerCard, t: ReturnType<typeof useI18n>['t']) {
+function priceLine(card: SellerCard, t: ReturnType<typeof useSellerI18n>['t']) {
   const amount = card.commonPrice ?? card.lowestPrice;
   if (amount) {
     const unit = card.lead.price?.unit;
@@ -477,7 +477,7 @@ function badgeOffer(actuality: NonNullable<SellerCard['actuality']>): SearchOffe
 }
 
 // S01: «3 точки · Павильон 12, Лоток 4» — the count and the names of the card's points.
-function pointsLine(card: SellerCard, t: ReturnType<typeof useI18n>['t']) {
+function pointsLine(card: SellerCard, t: ReturnType<typeof useSellerI18n>['t']) {
   const points = card.offers.length;
   return `${t(pluralKey('showcase.points', points), { count: points })} · ${card.offers.map((offer) => offer.location.name).join(', ')}`;
 }
@@ -489,7 +489,7 @@ export function isOnShowcase(card: SellerCard): boolean {
 }
 
 export function CardRow({ card, onOpen, onAddPhoto, quickActions }: { card: SellerCard; onOpen: () => void; onAddPhoto: () => void; quickActions?: QuickCardActions }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const lead = card.lead;
   const cover = lead.photos?.[0];
   const missing: MessageKey[] = [];
@@ -556,7 +556,7 @@ export function CardRow({ card, onOpen, onAddPhoto, quickActions }: { card: Sell
 }
 
 export function DraftRow({ draft, onOpen }: { draft: OfferDraftView; onOpen: () => void }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const missing = missingDraftFields(draft.payload);
   const cover = draft.payload.photoIds[0];
   return (
@@ -584,7 +584,7 @@ function SourceSheet({ methods, onClose, onSelect }: {
   onClose: () => void;
   onSelect: (method: SellerInputMethod) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   return (
     <Sheet title={t('source.title')} hideTitle onClose={onClose} closeLabel={t('showcase.closeNotice')}>
       <div className={frame.sourceList}>
@@ -606,7 +606,7 @@ export function PublishedBanner({ text, onClose, onAddMore, onPreview }: {
   onAddMore: () => void;
   onPreview?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   return (
     <div className={frame.publishedBanner} role="status" data-testid="published-banner">
       <div className={frame.publishedHeader}>
@@ -722,7 +722,7 @@ function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, s
 // AI-S15 · Card · Removed by operator: the reason in plain words, no on/off switches; the only way back is to fix
 // the card and publish it again (operator-post-check §2 «Seller side»).
 function RemovedCardScreen({ card, title, backQuery, onClose, go }: { card: SellerCard; title: string; backQuery: string; onClose: () => void; go: (query: string) => void }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const removal = card.removal!;
   const cover = card.lead.photos?.[0];
   const date = new Intl.DateTimeFormat(locale === 'kk' ? 'kk-KZ' : 'ru-KZ', { day: 'numeric', month: 'long' }).format(new Date(removal.removedAt));
@@ -753,7 +753,7 @@ function RemovedCardScreen({ card, title, backQuery, onClose, go }: { card: Sell
 // AI-S15 / E6 · Card: one point — photo, status, price and actions (Published / Off); several points — every point with
 // its price and state (Points); change everywhere, in one point, or switch a point on or off.
 function CardScreen({ card, seller, back, onClose, go, onRefresh, quickActions, quickLayer }: { card: SellerCard; seller: SellerView | null; back: string | null; onClose: () => void; go: (query: string) => void; onRefresh: () => void; quickActions: QuickCardActions; quickLayer: React.ReactNode }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const cardBack = safeSellerBack(back);
   const backQuery = cardBack === '/seller' ? '' : `&back=${encodeURIComponent(cardBack)}`;
@@ -1001,7 +1001,7 @@ function useTextReviews(enabled: boolean, data: unknown) {
 }
 
 function TextReviews({ reviews }: { reviews: SellerTextSubmissionSummary[] }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   if (reviews.length === 0) return null;
   const time = new Intl.DateTimeFormat(locale === 'kk' ? 'kk-KZ' : 'ru-KZ', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return (

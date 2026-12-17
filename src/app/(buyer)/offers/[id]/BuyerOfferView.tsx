@@ -9,7 +9,7 @@ import type { BuyerOfferPage } from '@/modules/search/application/get-buyer-offe
 import type { ReportEvidence as Evidence } from '@/modules/moderation/contracts/report.contract';
 import type { VisitOutcomeResult } from '@/modules/moderation/contracts/visit-outcome.contract';
 import { useI18n } from '@/i18n/I18nProvider';
-import type { MessageKey } from '@/i18n/messages';
+import type { BuyerKey } from '@/i18n/keys';
 import { Ic } from '../../../seller/_kaida/ui';
 import { BuyerScreen, cameFromList } from '../../_ui/buyer-ui';
 import { OfferDetails, OfferRoute, readVisitSignal } from '../../_ui/offer-details';
@@ -89,7 +89,7 @@ function OfferTop({ returnTo, children }: { returnTo: string | null; children?: 
 export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOfferPage; reporting?: boolean }) {
   const [reportOpen, setReportOpen] = useState(false);
   const [outcomeBusy, setOutcomeBusy] = useState(false);
-  const [outcomeError, setOutcomeError] = useState<MessageKey | null>(null);
+  const [outcomeError, setOutcomeError] = useState<BuyerKey | null>(null);
   const [matchedResult, setMatchedResult] = useState<Pick<VisitOutcomeResult, 'duplicate' | 'isVerified'> | null>(null);
   const matchedPending = useRef(false);
   const matchedSubmissionId = useRef<string | null>(null);

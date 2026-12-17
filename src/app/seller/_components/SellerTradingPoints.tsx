@@ -17,8 +17,8 @@ import { InvalidTelegramUsernameError, normalizeTelegramUsername } from '@/modul
 import { Bar, Ic, Nav, Phone, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
-import { useI18n } from '@/i18n/I18nProvider';
-import type { MessageKey } from '@/i18n/messages';
+import { useSellerI18n } from '@/i18n/SellerI18nProvider';
+import type { MessageKey } from '@/i18n/keys';
 import { AddressSuggestionInput } from './AddressSuggestionInput';
 import { availableSellerInputMethods, orderSellerInputMethods, readLastSellerInputMethod, saveLastSellerInputMethod, type SellerInputMethod } from './input-hub';
 
@@ -62,7 +62,7 @@ type Props = {
 };
 
 export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = false, onLocationCreated, textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, editLocationId, onClose }: Props) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const router = useRouter();
   // The point products are about to be added to, and whether it was created just now.
   // A point created just now gets an inline «Добавить товары в эту точку» panel (nothing is covered); the choice of
@@ -717,7 +717,7 @@ export function AddProductsSheet({ location, methods, onSelect, onClose }: {
   onSelect: (method: SellerInputMethod) => void;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   return (
     <Sheet title={t('points.addProductsTitle', { name: location.name })} hideTitle onClose={onClose} closeLabel={t('showcase.closeNotice')}>
       <div data-testid="add-products-sheet" className={frame.sourceList}>
@@ -740,7 +740,7 @@ export function InputMethodCards({ methods, onSelect, testIds }: {
   onSelect: (method: SellerInputMethod) => void;
   testIds: Partial<Record<SellerInputMethod, string>>;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const [lastMethod] = useState(readLastSellerInputMethod);
   const ordered = orderSellerInputMethods(methods, lastMethod);
   return ordered.methods.map((method, index) => (

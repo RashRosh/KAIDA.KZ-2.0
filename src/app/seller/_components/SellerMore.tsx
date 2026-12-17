@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { announceSessionChange } from '../../_components/session-change';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { Bar, LoginRequired, Nav, Phone } from '../_kaida/ui';
 import { InlineLanguage } from '../_kaida/InlineLanguage';
 import { SellerIcon } from '../_kaida/SellerIcon';
@@ -21,7 +21,7 @@ function formatPhone(e164: string) {
 // AI-S19 · More: the account, «Добавить списком», language, the way back to the buyer screens and sign-out.
 // One account serves both roles (PO, 2026-09-29): sign-out lands on the buyer «Ещё», where «Войти» shows it took effect.
 export function SellerMore({ complaintsEnabled = false }: { complaintsEnabled?: boolean }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const router = useRouter();
   const [phone, setPhone] = useState<string | null | undefined>(undefined);
   const [loggingOut, setLoggingOut] = useState(false);

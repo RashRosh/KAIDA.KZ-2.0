@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { DuplicateCandidate, DuplicateDifference } from '../../../modules/seller-input/contracts/duplicates.contract';
 import type { HeldLineView } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
-import { useI18n } from '../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../i18n/messages';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
 import { formatAmount } from '../../_components/format-amount';
 import { Ic, Radio } from '../_kaida/ui';
 import frame from '../_kaida/seller-screen.module.css';
@@ -56,7 +56,7 @@ export function SellerTextHeld({ inputId, held, pendingChangeSetIds, confirmHref
   onChoosePrice: (index: number, price: string) => void;
   onChanged: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const [busy, setBusy] = useState<number | null>(null);
   const [failed, setFailed] = useState<number | null>(null);
   const reviewUrl = `/seller/text-input/review?input=${inputId}`;

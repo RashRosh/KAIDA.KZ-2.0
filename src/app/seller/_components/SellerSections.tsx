@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { SellerTradingPoints } from './SellerTradingPoints';
 import { Bar, LoadError, LoginRequired, Nav, Phone } from '../_kaida/ui';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 
 type SellerState = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'error' } | { kind: 'ready'; seller: SellerView | null };
 
 function useOwnedSeller() {
-  const { locale } = useI18n();
+  const { locale } = useSellerI18n();
   const [state, setState] = useState<SellerState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -41,7 +41,7 @@ function useOwnedSeller() {
 
 // AI-S12 «Мои точки»: loading, sign-in and error states around the list and the point screen.
 export function SellerPointsSection({ textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false }: { textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const router = useRouter();
   // seller-ai-text-real-parser §16: opened from the text list without a point — create one, then go back to the list
   // with that point selected (its text is kept in the tab); cancelling also goes back, the text stays.

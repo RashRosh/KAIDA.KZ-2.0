@@ -2,8 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { useI18n } from '@/i18n/I18nProvider';
-import type { MessageKey } from '@/i18n/messages';
+import { useSellerI18n } from '@/i18n/SellerI18nProvider';
+import type { MessageKey } from '@/i18n/keys';
 import type { SellerOfferView } from '@/modules/offers/contracts/seller-offer.contract';
 import { PRICE_UNIT_LABELS } from '@/modules/offers/price-unit/price-unit';
 import type { SellerChangeSetView } from '@/modules/seller-input/contracts/seller-change-set.contract';
@@ -27,7 +27,7 @@ type SubmitError = Extract<MessageKey, 'priceList.submitError' | 'priceList.conf
 const empty: Extract<LoadState, { kind: 'ready' }> = { kind: 'ready', rows: [], locations: [] };
 
 export function SellerPriceList() {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -237,7 +237,7 @@ function PriceListItem({ row, draft, multiPoint, changed, invalid, busy, onChang
   busy: boolean;
   onChange: (draft: PriceListDraft) => void;
 }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const info = [multiPoint ? row.locationName : null, row.packLabel].filter(Boolean).join(' · ');
   const errorId = `price-list-error-${row.offerId}`;
   const unit = row.priceUnitLabel ?? (locale === 'ru' ? 'ед.' : PRICE_UNIT_LABELS.kk.piece);

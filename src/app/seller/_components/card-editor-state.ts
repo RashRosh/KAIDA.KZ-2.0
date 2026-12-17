@@ -10,7 +10,7 @@ import {
 } from '../../../modules/offers/wholesale/wholesale';
 import { normalizeOfferTitle, OFFER_TITLE_MAX_LENGTH, OFFER_TITLE_MIN_LENGTH } from '../../../modules/offers/title/offer-title';
 import { SELLER_INPUT_PRICE_AMOUNT_PATTERN } from '../../../modules/seller-input/contracts/seller-change-set.contract';
-import type { MessageKey } from '../../../i18n/messages';
+import type { MessageKey } from '../../../i18n/keys';
 
 // seller-showcase-editor §2 «Editor»: field rules and request bodies of the one card editor.
 

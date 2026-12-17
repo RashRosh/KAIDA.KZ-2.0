@@ -1,6 +1,6 @@
 'use client';
 
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import type { SellerCard } from './card-model';
@@ -13,7 +13,7 @@ export function RemovalTask({ removed, onOpenCard, onShowRemoved }: {
   onOpenCard: (cardId: string) => void;
   onShowRemoved: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   if (removed.length === 0) return null;
   const only = removed.length === 1 ? removed[0]! : null;
   const title = only ? `${only.lead.product.name}${only.lead.packLabel ? ` · ${only.lead.packLabel}` : ''}` : null;

@@ -7,7 +7,7 @@ import {
   type PriceUnit,
   type PriceUnitCode,
 } from '../../../modules/offers/price-unit/price-unit';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 
 // offer-price-unit: one controlled choice (none + five codes); «другое» reveals the Seller's own value.
 export type PriceUnitDraft = { code: PriceUnitCode | ''; custom: string };
@@ -40,7 +40,7 @@ export function PriceUnitField({
   disabled?: boolean;
   showError?: boolean;
 }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const customId = `${id}-custom`;
   const errorId = `${id}-error`;
   const invalid = showError && priceUnitFromDraft(draft) === null;

@@ -11,8 +11,8 @@ import {
 } from '@/modules/locations/hours/opening-hours';
 import { formatInterval, scheduleKey } from '@/modules/locations/hours/opening-hours-view';
 import type { PointContactView } from '@/modules/locations/details/point-details.contract';
-import { useI18n } from '@/i18n/I18nProvider';
-import type { MessageKey } from '@/i18n/messages';
+import { useSellerI18n } from '@/i18n/SellerI18nProvider';
+import type { MessageKey } from '@/i18n/keys';
 import { ErrorLine, Ic } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
@@ -63,7 +63,7 @@ export function PointContactsFields({ value, onChange, disabled, sourceName, sav
   telegramSuggestion?: string | null;
   telegramError?: string | null;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const chips = contactChips(value, loginPhone, telegramSuggestion);
   const badge = (contact: PointContactView | null | undefined, draft: string) => holdsLoginNumber(draft, loginPhone)
     ? <span className={`${frame.pointBadge} ${frame.detailBadgeOk}`}><Ic name="check" />{t('pointDetails.verified')}</span>
@@ -145,7 +145,7 @@ function daysLabel(days: Weekday[], dayName: (day: Weekday) => string): string {
     : run.map((index) => dayName(WEEKDAYS[index]!)).join(', '))).join(', ');
 }
 
-function scheduleText(schedule: DaySchedule, t: ReturnType<typeof useI18n>['t']): string {
+function scheduleText(schedule: DaySchedule, t: ReturnType<typeof useSellerI18n>['t']): string {
   if (schedule.kind === 'closed') return t('hoursEditor.closed');
   if (schedule.kind === '24h') return t('hours.aroundTheClock');
   if (schedule.kind === 'unset') return t('hours.notSpecified');
@@ -167,7 +167,7 @@ export function OpeningHoursFields({ value, onChange, disabled, needsReview }: {
   disabled: boolean;
   needsReview: boolean;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const dayName = (day: Weekday) => t(dayKey(day));
   const [edit, setEdit] = useState<GroupEdit | null>(null);
   const [announce, setAnnounce] = useState('');
@@ -295,7 +295,7 @@ export function PointContactStatus({ label, contact, onVerified }: {
   contact: PointContactView;
   onVerified: () => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const [step, setStep] = useState<'idle' | 'sending' | 'code' | 'checking'>('idle');
   const [challenge, setChallenge] = useState<{ id: string; testCode?: string } | null>(null);
   const [code, setCode] = useState('');

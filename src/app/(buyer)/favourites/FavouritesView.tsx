@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { pluralForm } from '../../../i18n/format';
-import type { MessageKey } from '../../../i18n/messages';
+import type { BuyerKey } from '../../../i18n/keys';
 import type { Favourite } from '../../../modules/favourites/contracts/favourites.contract';
 import { interestsResponseSchema, type BuyerInterest } from '../../../modules/interests/contracts/interests.contract';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
@@ -251,7 +251,7 @@ export function FavouritesView() {
   const top = (
     <header className={styles.top}>
       <h1>{t('fav.title')}</h1>
-      {totalCount > 0 && <span className={styles.count}>{t(`fav.count.${pluralForm(totalCount)}` as MessageKey, { count: totalCount })}</span>}
+      {totalCount > 0 && <span className={styles.count}>{t(`fav.count.${pluralForm(totalCount)}` as BuyerKey, { count: totalCount })}</span>}
     </header>
   );
   return (

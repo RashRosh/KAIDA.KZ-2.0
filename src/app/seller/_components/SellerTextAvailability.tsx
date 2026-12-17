@@ -5,8 +5,8 @@ import type {
   AvailabilityCandidate,
   AvailabilityStatementView,
 } from '../../../modules/seller-input/contracts/availability.contract';
-import { useI18n } from '../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../i18n/messages';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
 import { formatAmount } from '../../_components/format-amount';
 import { Check, Ic } from '../_kaida/ui';
 import frame from '../_kaida/seller-screen.module.css';
@@ -46,7 +46,7 @@ export function SellerTextAvailability({ locationId, availability: views, pendin
   ticks: ReadonlyMap<number, string[]>;
   onToggle: (index: number, offerId: string, on: boolean) => void;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
 
   const warn = (text: string) => (
     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', color: 'var(--warning)' }} role="status">

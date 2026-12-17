@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useI18n } from '../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../i18n/messages';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
 import { currentPushState, enablePush, type PushState } from '../../_components/push-client';
 import { Ic } from '../_kaida/ui';
 import frame from '../_kaida/seller-screen.module.css';
@@ -16,7 +16,7 @@ const hintKey: Partial<Record<PushState, MessageKey>> = {
 };
 
 export function PushToggle({ variant }: { variant: 'task' | 'row' }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const [state, setState] = useState<PushState>('loading');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);

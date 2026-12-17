@@ -8,7 +8,7 @@ import { photoUrl } from '../../../modules/media/contracts/photo.contract';
 import { buildContactActions } from '../../../modules/sellers/contact/build-contact-actions';
 import { actualityText } from '../../_components/actuality-text';
 import { pluralForm } from '../../../i18n/format';
-import type { MessageKey } from '../../../i18n/messages';
+import type { BuyerKey } from '../../../i18n/keys';
 import { formatDistance, markBuyerOfferOpened } from './buyer-ui';
 import type { DistanceBasis } from '@/modules/geo/distance-basis';
 import { displayedDistance, rememberOfferDistance } from './offer-distance';
@@ -35,7 +35,7 @@ export function ConfirmationBadge({ offer, className = styles.confirmation }: { 
   const minutes = offer.lastConfirmedAt && now !== null ? Math.max(1, Math.floor((now - Date.parse(offer.lastConfirmedAt)) / 60_000)) : null;
   const hours = minutes === null ? null : Math.floor(minutes / 60);
   const days = hours === null ? offer.actuality.days : Math.floor(hours / 24);
-  const label = minutes === null ? actualityText(days, t) : minutes < 60 ? `${minutes} мин` : hours! < 24 ? `${hours} ${locale === 'ru' ? 'ч' : 'сағ'}` : t(`actuality.days.${pluralForm(days)}` as MessageKey, { count: days });
+  const label = minutes === null ? actualityText(days, t) : minutes < 60 ? `${minutes} мин` : hours! < 24 ? `${hours} ${locale === 'ru' ? 'ч' : 'сағ'}` : t(`actuality.days.${pluralForm(days)}` as BuyerKey, { count: days });
   const tier = hours !== null && hours < 3 ? 1 : days === 0 ? 2 : days < 3 ? 3 : days < 7 ? 4 : 5;
   return <span className={className} data-tier={tier} role="img" aria-label={t('actuality.label', { when: label })}><SearchIcon name="leaf" />{label}</span>;
 }
