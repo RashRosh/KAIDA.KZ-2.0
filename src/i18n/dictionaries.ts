@@ -1,4 +1,4 @@
-import type { Locale } from './config';
+import { parseLocale, type Locale } from './config';
 import type { BuyerKey, SellerKey } from './keys';
 
 // O-PERF-I18N (step 3.3): every dictionary is its own lazily loaded chunk — one surface, one language — so a buyer page
@@ -44,6 +44,19 @@ export function loadDictionary<S extends Surface>(surface: S, locale: Locale): P
   promise.status = 'pending';
   cache.set(id, promise as TrackedPromise<Dictionary<Surface>>);
   return promise;
+}
+
+// Called once by I18nProvider's module in the browser: the dictionaries of the page's language (the server's
+// <html lang>) are requested as soon as the app code runs, side by side, instead of one after another as React renders
+// the providers. The cabinet (everything under /seller mounts SellerI18nProvider) gets its seller texts in the same round
+// trip as the buyer ones, so hydration waits for one dictionary download, not two.
+export function preloadPageDictionaries(): void {
+  if (typeof document === 'undefined') return;
+  const locale = parseLocale(document.documentElement.lang);
+  if (!locale) return;
+  const { pathname } = window.location;
+  const surfaces: Surface[] = pathname === '/seller' || pathname.startsWith('/seller/') ? ['buyer', 'seller'] : ['buyer'];
+  for (const surface of surfaces) loadDictionary(surface, locale).catch(() => undefined);
 }
 
 export function translate<K extends string>(

@@ -2,8 +2,10 @@
 
 import { createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { LOCALE_COOKIE, type Locale } from './config';
-import { loadDictionary, translate, type Surface } from './dictionaries';
+import { loadDictionary, preloadPageDictionaries, translate, type Surface } from './dictionaries';
 import type { BuyerKey } from './keys';
+
+preloadPageDictionaries();
 
 export type Translate<K extends string> = (key: K, values?: Record<string, string | number>) => string;
 
