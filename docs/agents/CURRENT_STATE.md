@@ -1,4 +1,4 @@
-# Current state — Step 3.2, 3.3 and 3.4 merged (2026-12-17); closure of Step 3 ahead
+# Current state · D1.1 welcome flight (2026-12-18) and pending Step 3 closure
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
@@ -18,7 +18,8 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 ## Current task & next action
 
 - **Active work:** [D1.1](../slices/design-welcome-flight/SLICE_CONTRACT.md), welcome flight v5. PO 2026-12-18 authorised this isolated branch and draft PR in parallel with Step 3 closure.
-- **D1.1 next:** Playwright on `/welcome` checks the camera, landing, fallbacks and interruption through visible UI and requests. Existing buyer E2E checks navigation, language and search intent. Neither proves smoothness on a real phone, reserved for PO acceptance.
+- **D1.1 local evidence:** Playwright on `/welcome` checked the camera, landing, fallbacks and interruption. Buyer E2E covered language, navigation, seller entry and search intent (60 passed, 20 skipped by existing suite conditions). Typography and shape checks passed (7). Local production build used Webpack because Turbopack could not create a Windows junction even on the baseline.
+- **D1.1 next:** draft PR, full CI with standard build, PO review on a phone and independent Controller verdict before merge. No changes to Step 3 closure.
 - **Waits for PO:** manual check from the 3.4 contract §9 — open the draft confirmation screen in two browser tabs, press «Подтвердить» in both, expect one card, not two.
 - **Open after merge:** closure sections in the 3.2 / 3.3 / 3.4 contracts and checkpoint tags (3.4 after the PO manual check). Possible separate small task: the F-1 leftover from the report (a proposal started between writing the removal and its commit still counts as after the removal; full fix needs the card lock in proposal creation, wider than `D-1 = A`).
 - **Next action:** PO manual check of 3.4; close 3.2, 3.3 and 3.4 (closure sections, tags); then Step 4 (pilot launch gates) per `EXECUTION_PLAN.md`.

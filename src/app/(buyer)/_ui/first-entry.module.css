@@ -1,16 +1,9 @@
 .screen {
   --entry-gutter: 16px;
-  --entry-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .screen :global(.kaida-app) {
   background: var(--glass-canvas, var(--bg));
-  transition: opacity 140ms ease-out;
-}
-
-.pendingScreen :global(.kaida-app) {
-  opacity: 0;
-  transition: none;
 }
 
 .header {
@@ -30,24 +23,6 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-}
-
-.wordmarkSlot::after {
-  content: "";
-  position: absolute;
-  right: -5px;
-  top: 50%;
-  width: 30px;
-  height: 30px;
-  margin-top: -15px;
-  border-radius: var(--radius-full);
-  background: radial-gradient(circle, rgba(153, 0, 204, 0.32) 0%, rgba(153, 0, 204, 0) 70%);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.wordmarkLanded::after {
-  animation: landHalo 340ms var(--entry-ease) both;
 }
 
 .languages {
@@ -158,7 +133,7 @@
 .search > svg { color: var(--ink2); flex: none; width: 20px; height: 20px; }
 .field { position: relative; flex: 1; min-width: 0; }
 
-.search .field input, .visualQuery, .visualPlaceholder {
+.search .field input, .visualQuery {
   font: 500 1rem/calc(1.2em + 4.8px) var(--sans);
   color: var(--ink);
 }
@@ -211,83 +186,15 @@ button.arrow:focus-visible { outline: 2px solid var(--focus); outline-offset: 1p
 
 .note svg { color: var(--success); width: 16px; height: 16px; flex: none; }
 
-.pending .demo {
-  opacity: 0;
-  pointer-events: none;
-}
-
 .demo {
   display: grid;
   margin-top: 24px;
   cursor: text;
 }
 
-.loader, .card { grid-area: 1 / 1; min-width: 0; }
-
-.loader {
-  display: grid;
-  place-items: center;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.loaderTile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  will-change: transform;
-}
-
-.launchPurple {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-sheet, 16px);
-  background: var(--primary);
-  color: #ffffff;
-  pointer-events: none;
-  will-change: opacity;
-}
-
-.launchArrow {
-  display: grid;
-  place-items: center;
-  width: 65px;
-  height: 65px;
-  will-change: transform, opacity, filter;
-}
-
-.launchArrow svg {
-  width: 100%;
-  height: 100%;
-}
-
-.flyMark {
-  position: fixed;
-  z-index: 40;
-  left: 0;
-  top: 0;
-  width: 58.2px;
-  height: 86px;
-  color: var(--primary);
-  offset-anchor: 50% 50%;
-  transform-origin: 50% 50%;
-  pointer-events: none;
-  will-change: transform, offset-distance;
-}
-
-.flySvg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: currentColor;
-}
-
 .card {
   position: relative;
+  min-width: 0;
   display: grid;
   gap: 12px;
   padding: 12px;
@@ -296,17 +203,6 @@ button.arrow:focus-visible { outline: 2px solid var(--focus); outline-offset: 1p
 
 .cardHidden {
   opacity: 0;
-  pointer-events: none;
-}
-
-.cardMorphing {
-  opacity: 0;
-  will-change: clip-path, opacity;
-}
-
-.cardMorphing .photo img {
-  opacity: 0;
-  will-change: transform, opacity, filter;
 }
 
 .cardMain {
@@ -413,135 +309,49 @@ button.arrow:focus-visible { outline: 2px solid var(--focus); outline-offset: 1p
 
 .seller svg { width: 20px; height: 20px; flex: none; }
 
-/* Phase 1: typing inside search bar -> tactile press on arrow */
-.phaseTyping .search { overflow: clip; }
+.playing .field input::placeholder { opacity: var(--prompt, 0); }
 
-.phaseTyping .search::before,
-.phaseTyping .search::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-.phaseTyping .search::before {
-  border: 1.5px solid #ba63df;
-  box-shadow: inset 0 0 12px #c87ae830;
-  animation: rim 860ms ease-in-out 100ms both;
-}
-
-.phaseTyping .search::after {
-  background: linear-gradient(115deg, transparent 36%, #fff9 49%, transparent 64%);
-  opacity: 0;
-  animation: sheen 680ms ease-in-out 140ms both;
-}
-
-.visualQuery,
-.visualPlaceholder {
+.visualQuery {
   position: absolute;
   inset-inline-start: 0;
   top: 50%;
-  width: max-content;
   max-width: 100%;
   white-space: nowrap;
   transform: translateY(-50%);
   pointer-events: none;
 }
 
-.visualQueryTyping {
-  animation: typeQuery 480ms steps(10, end) 160ms both;
+/* The stage spans only the space between the reassurance and the seller link. */
+.scene {
+  position: absolute;
+  isolation: isolate;
+  z-index: 4;
+  overflow: hidden;
+  cursor: text;
 }
 
-.visualQueryExit {
-  animation: dismissQuery 280ms ease-out 40ms forwards;
-}
-
-.visualPlaceholder {
-  color: var(--ink3);
-  animation: typeQuery 340ms steps(11, end) 220ms both;
-}
-
-.visualArrow {
-  pointer-events: none;
-  animation: arrowIn 280ms var(--entry-ease) 440ms both;
-}
-
-.visualArrowGhost {
-  opacity: 0;
+.scene [data-space], .scene [data-stand], .scene svg, .scene canvas, .scene img {
+  position: absolute;
+  display: block;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
   pointer-events: none;
 }
 
-.visualArrowReturn {
-  cursor: pointer;
-  transform-origin: 50% 50%;
-  animation: arrowPopBounce 460ms cubic-bezier(0.175, 0.885, 0.32, 1.275) 520ms both;
-}
+.scene [data-space] { overflow: hidden; }
+.scene svg { overflow: visible; }
+.scene [data-kaida-mark] { fill: var(--primary); }
+.scene [data-stand], .scene img { will-change: transform, opacity; }
+.scene [data-streets] { will-change: transform; }
+.scene canvas { width: 100%; height: 100%; }
 
-.visualArrowSettled {
-  cursor: pointer;
-}
-
-.phaseMorph .fresh { animation: freshIn 280ms var(--entry-ease) 360ms both; }
-.phaseMorph .routeArc { animation: typeQuery 380ms linear 320ms both; }
-
-@keyframes arrowIn {
-  from { opacity: 0; transform: scale(0.84); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes arrowPopBounce {
-  0% { opacity: 0; transform: scale(0.06) translateY(0); }
-  18% { opacity: 1; }
-  56% { opacity: 1; transform: scale(1.14, 1.08) translateY(-6px); }
-  78% { opacity: 1; transform: scale(0.96, 1.03) translateY(1px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-@keyframes tileDropIn {
-  from {
-    opacity: 0;
-    transform: translateY(-22px) scale(0.90);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes landHalo {
-  0% { transform: scale(0.55); opacity: 0.9; }
-  100% { transform: scale(1.45); opacity: 0; }
-}
-
-@keyframes typeQuery {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
-}
-
-@keyframes dismissQuery { to { opacity: 0; } }
-
-@keyframes tap {
-  0% { opacity: 0; transform: scale(0.90); }
-  35% { opacity: 1; transform: scale(1); }
-  72% { opacity: 1; transform: scale(0.92); }
-  100% { opacity: 0; transform: scale(0.96); }
-}
-
-@keyframes rim {
-  0%, 100% { opacity: 0; }
-  30%, 78% { opacity: 1; }
-}
-
-@keyframes sheen {
-  0% { transform: translateX(-70%); opacity: 0; }
-  35%, 65% { opacity: 1; }
-  100% { transform: translateX(70%); opacity: 0; }
-}
-
-@keyframes freshIn {
-  0% { opacity: 0; transform: scale(0.88); }
-  100% { opacity: 1; transform: none; }
+.scene img {
+  width: 320px;
+  height: 320px;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
 }
 
 @media (min-width: 600px) {
@@ -549,13 +359,15 @@ button.arrow:focus-visible { outline: 2px solid var(--focus); outline-offset: 1p
   .screen main.main { padding-top: 48px; }
 }
 
+.screen main.main[data-brief] { padding-top: 16px; }
+.main[data-brief] .hero { margin-bottom: 12px; }
+.main[data-brief] .hero p { display: none; }
+.main[data-brief] .hero h1 { max-inline-size: 100%; }
+.main[data-brief] .demo { margin-top: 12px; }
+
 @media (prefers-reduced-motion: reduce) {
-  .playing *,
-  .phaseTyping .search::before,
-  .phaseTyping .search::after,
-  .wordmarkLanded::after { animation: none; }
-  .phaseTyping .search::before { opacity: 0; }
-  .visualQuery, .visualPlaceholder, .visualArrow, .visualArrowGhost, .visualArrowReturn, .visualArrowSettled, .loader, .flyMark { display: none; }
+  .scene, .visualQuery { display: none; }
+  .playing .field input::placeholder { opacity: 1; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
