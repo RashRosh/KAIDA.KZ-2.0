@@ -49,10 +49,13 @@ export async function clearRemovals(database: Db, removalIds: string[], changeSe
 }
 
 // One row per card; the active-card unique index turns a concurrent second removal into a no-op.
+// Callers hold the card lock (lockCards). removed_at is the moment after that lock is taken, not the transaction
+// start: a ChangeSet proposed while the removal waited for the lock must count as proposed before the removal.
 export async function insertRemoval(database: Db, values: {
   cardId: string; sellerId: string; reason: RemovalReason; comment: string | null; operatorUserId: string;
 }): Promise<boolean> {
   const rows = await database.insert(offerCardRemovals).values({
+    removedAt: sql`clock_timestamp()`,
     cardId: values.cardId,
     sellerId: values.sellerId,
     reason: values.reason,
