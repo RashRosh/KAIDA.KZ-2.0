@@ -23,6 +23,17 @@ async function main(): Promise<number> {
     } catch {
       add('error', 'photos-writable', 'The photo directory is missing or not writable by the application user.');
     }
+    const publicDirectory = process.env.PUBLIC_PHOTO_DIR;
+    if (publicDirectory) {
+      const publicProbe = path.join(publicDirectory, `.preflight-${randomUUID()}`);
+      try {
+        await writeFile(publicProbe, 'ok');
+        await rm(publicProbe);
+        add('info', 'public-photos-writable', 'The public photo directory is writable.');
+      } catch {
+        add('error', 'public-photos-writable', 'The public photo directory is missing or not writable by the application user.');
+      }
+    }
 
     const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1, connectionTimeoutMillis: 5000 });
     try {
