@@ -1,12 +1,13 @@
-# Current state — Step 3 contracts approved (2026-12-17), implementation of 3.2 and 3.3 starting
+# Current state — Step 3 contracts approved (2026-12-17); 3.2 merged, 3.3 in progress
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
 - **Latest checkpoint tag:** `v0.0.140-production-kb-v2` at merge `0893f80374e41eed38232fe2ee191ab2b98cd994` (PR #328, Production KB v2 44/985/985 + `word-forms` 853 groups / 10,931 forms). Merged-main CI on `0893f80`: `KAIDA verify` `49268903528` PASS; `CodeQL` `49268903523` PASS.
-- **Current main:** `8c33015` (PR #332) — docs and CI-config only after the tag (no product code changed since `v0.0.140`).
+- **Current main:** `4c40fe4` (PR #335, `O-PERF-PHOTOS` implementation, head `0a45110`, merged on PO «Влить» 2026-12-17). Includes migration `0039_public_photo_notify` and Caddy/deployment changes. No checkpoint tag after `v0.0.140` yet.
 - **Merged after the tag (PO 2026-12-17):** PR #330 CI timeout `20 → 30` min in `.github/workflows/ci.yml` (workflow `KAIDA verify`); PR #333 `O-PERF-I18N` contract; PR #331 `O-PERF-PHOTOS` contract; PR #332 `O-CONCURRENCY-AUDIT` contract.
+- **Merged-main CI on `4c40fe4`:** `CodeQL` `50097637604` PASS; `KAIDA verify` `50097637608` was in progress when this snapshot was written — check it before relying on main.
 - **Merged-main CI on `8c33015`:** `KAIDA verify` `50090091755` PASS; `CodeQL` `50090091332` PASS. Earlier runs after the tag: `88e88db` `KAIDA verify` failed on one E2E test (see risks); `7361fdc` and `a8a2725` were cancelled by the next merge.
 
 ## Current task & next action
@@ -16,8 +17,8 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
   - Step 3.3 [`O-PERF-I18N`](../slices/perf-i18n/SLICE_CONTRACT.md) — D-1 = A, D-2 = A; implementation authorized.
   - Step 3.4 [`O-CONCURRENCY-AUDIT`](../slices/concurrency-audit/SLICE_CONTRACT.md) — D-1..D-4 = A; start only on a separate PO command.
 - **Order (PO 2026-12-17):** 3.2 and 3.3 are implemented in parallel on separate `slice/…` branches (different files); each PR goes to `main` only after PO «да». 3.4 audit starts after 3.2 and 3.3 are merged, from the `main` SHA at that moment.
-- **Active work:** implementation of 3.2 and 3.3 is being started by separate sessions on their own branches; nothing of it is in `main` yet. Read the actual branch/PR before relying on this line.
-- **Next action:** finish 3.2 and 3.3 per their contracts (PO acceptance → merge → checkpoint tags), then ask PO for the 3.4 start command.
+- **Active work:** 3.2 implementation is merged (PR #335); its closure (merged-main CI, contract closure section, checkpoint tag) is owned by the 3.2 task. 3.3 implementation is in progress on its own `slice/…` branch, not in `main`. Read the actual branch/PR before relying on this line.
+- **Next action:** close 3.2 (CI → closure → tag), finish 3.3 per its contract (PO acceptance → merge → tag), then ask PO for the 3.4 start command.
 
 ## Unclosed risks and constraints
 
