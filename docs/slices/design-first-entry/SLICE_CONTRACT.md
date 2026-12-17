@@ -1,5 +1,7 @@
 # D1 — Стартовый экран `/welcome` в стиле «Светлое атмосферное стекло»
 
+Сценарий ниже описывает закрытую версию D1. Монтаж v5 и его отдельная приёмка описаны в [ревизии D1.1](../design-welcome-flight/SLICE_CONTRACT.md).
+
 - **Статус:** `CLOSED` (PO 2026-12-12/13: `D-1 = A`, `D-2` с правками PO — сценарий с фирменным индикатором `KaidaPulseLoader`, без кнопки «Повторить», без подписи «Пример», специфический товар + реальное фото; PR #311, `v0.0.131-design-welcome-d1`)
 - **База:** `main` `91ebc71` (`v0.0.130-buyer-help`)
 - **Источники:** [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) («Светлое атмосферное стекло» + дисциплина чистого фронтенд-дизайна), [EXECUTION_PLAN.md](../../product/EXECUTION_PLAN.md) (`D1`, `B-TG-PROMISE`), решения PO 2026-11-05 (стрелка при вводе), [buyer-nav-unify](../buyer-nav-unify/SLICE_CONTRACT.md) (`v0.0.112`), [CUSTOMER_JOURNEY_MAP.md](../../product/CUSTOMER_JOURNEY_MAP.md#p1-01) (`P1-01`).

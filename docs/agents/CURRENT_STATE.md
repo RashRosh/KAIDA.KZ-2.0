@@ -5,9 +5,9 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 ## Verified main checkpoint
 
 - **Latest checkpoint tag:** `v0.0.140-production-kb-v2` at merge `0893f80374e41eed38232fe2ee191ab2b98cd994` (PR #328, Production KB v2 44/985/985 + `word-forms` 853 groups / 10,931 forms). Merged-main CI on `0893f80`: `KAIDA verify` `49268903528` PASS; `CodeQL` `49268903523` PASS.
-- **Current main:** `0a32a2a` (PR #338, `O-CONCURRENCY-AUDIT`, head `9f606fa`, merged on PO «Да, вливай PR 338» 2026-12-17). No checkpoint tag after `v0.0.140` yet.
+- **Current main at D1.1 start:** `ff37cc3` (PR #339). `KAIDA verify` 50142926983 and `CodeQL` 50142927002 PASS. No checkpoint tag after `v0.0.140` yet.
 - **Merged after the tag (PO 2026-12-17):** PR #330 CI timeout `20 → 30` min in `.github/workflows/ci.yml` (workflow `KAIDA verify`); PRs #331 / #333 / #332 — contracts `O-PERF-PHOTOS` / `O-PERF-I18N` / `O-CONCURRENCY-AUDIT`; PR #335 `O-PERF-PHOTOS` implementation (merge `4c40fe4`, migration `0039_public_photo_notify`, Caddy/deployment changes); PR #334 docs; PR #336 `O-PERF-I18N` implementation; PR #337 docs; PR #338 `O-CONCURRENCY-AUDIT` (report, two fixes, tests).
-- **Merged-main CI on `0a32a2a`:** `CodeQL` `50137348512` PASS; `KAIDA verify` `50137348649` was in progress when this snapshot was written — check it before relying on main.
+- **Merged-main CI on `0a32a2a`:** `CodeQL` `50137348512` and `KAIDA verify` `50137348649` PASS.
 - **Merged-main CI on `55d0b78`:** `KAIDA verify` `50114383343` PASS; `CodeQL` `50114383297` PASS.
 
 ## Last completed
@@ -17,7 +17,8 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Active work:** none in code. Step 3.2–3.4 implementations are in `main`; Step 3 closure is not done.
+- **Active work:** [D1.1](../slices/design-welcome-flight/SLICE_CONTRACT.md), welcome flight v5. PO 2026-12-18 authorised this isolated branch and draft PR in parallel with Step 3 closure.
+- **D1.1 next:** Playwright on `/welcome` checks the camera, landing, fallbacks and interruption through visible UI and requests. Existing buyer E2E checks navigation, language and search intent. Neither proves smoothness on a real phone, reserved for PO acceptance.
 - **Waits for PO:** manual check from the 3.4 contract §9 — open the draft confirmation screen in two browser tabs, press «Подтвердить» in both, expect one card, not two.
 - **Open after merge:** closure sections in the 3.2 / 3.3 / 3.4 contracts and checkpoint tags (3.4 after the PO manual check). Possible separate small task: the F-1 leftover from the report (a proposal started between writing the removal and its commit still counts as after the removal; full fix needs the card lock in proposal creation, wider than `D-1 = A`).
 - **Next action:** PO manual check of 3.4; close 3.2, 3.3 and 3.4 (closure sections, tags); then Step 4 (pilot launch gates) per `EXECUTION_PLAN.md`.
