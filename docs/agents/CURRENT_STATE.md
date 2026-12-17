@@ -1,24 +1,26 @@
-# Current state — Step 3.2 and 3.3 merged (2026-12-17); 3.4 audit started
+# Current state — Step 3.2, 3.3 and 3.4 merged (2026-12-17); closure of Step 3 ahead
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
 - **Latest checkpoint tag:** `v0.0.140-production-kb-v2` at merge `0893f80374e41eed38232fe2ee191ab2b98cd994` (PR #328, Production KB v2 44/985/985 + `word-forms` 853 groups / 10,931 forms). Merged-main CI on `0893f80`: `KAIDA verify` `49268903528` PASS; `CodeQL` `49268903523` PASS.
-- **Current main:** `55d0b78` (PR #336, `O-PERF-I18N` implementation, head `94931ba`, merged on PO «Влить» 2026-12-17). No checkpoint tag after `v0.0.140` yet.
-- **Merged after the tag (PO 2026-12-17):** PR #330 CI timeout `20 → 30` min in `.github/workflows/ci.yml` (workflow `KAIDA verify`); PRs #331 / #333 / #332 — contracts `O-PERF-PHOTOS` / `O-PERF-I18N` / `O-CONCURRENCY-AUDIT`; PR #335 `O-PERF-PHOTOS` implementation (merge `4c40fe4`, migration `0039_public_photo_notify`, Caddy/deployment changes); PR #334 docs; PR #336 `O-PERF-I18N` implementation.
+- **Current main:** `0a32a2a` (PR #338, `O-CONCURRENCY-AUDIT`, head `9f606fa`, merged on PO «Да, вливай PR 338» 2026-12-17). No checkpoint tag after `v0.0.140` yet.
+- **Merged after the tag (PO 2026-12-17):** PR #330 CI timeout `20 → 30` min in `.github/workflows/ci.yml` (workflow `KAIDA verify`); PRs #331 / #333 / #332 — contracts `O-PERF-PHOTOS` / `O-PERF-I18N` / `O-CONCURRENCY-AUDIT`; PR #335 `O-PERF-PHOTOS` implementation (merge `4c40fe4`, migration `0039_public_photo_notify`, Caddy/deployment changes); PR #334 docs; PR #336 `O-PERF-I18N` implementation; PR #337 docs; PR #338 `O-CONCURRENCY-AUDIT` (report, two fixes, tests).
+- **Merged-main CI on `0a32a2a`:** `CodeQL` `50137348512` PASS; `KAIDA verify` `50137348649` was in progress when this snapshot was written — check it before relying on main.
 - **Merged-main CI on `55d0b78`:** `KAIDA verify` `50114383343` PASS; `CodeQL` `50114383297` PASS.
-- **Merged-main CI on `4c40fe4`:** `KAIDA verify` `50097637608` PASS; `CodeQL` `50097637604` PASS.
 
 ## Last completed
 
-- **Step 3.3 `O-PERF-I18N` merged** (PR #336, `55d0b78`): `src/i18n/messages.ts` split into `src/i18n/dictionaries/{buyer,seller}.{ru,kk}.ts`, loaded via `import()`. Buyer page dictionary: 218,645 B → 22,500 B (`ru`; gzip 50,071 → 6,566), no seller keys, no second language. 275 unused texts kept in the seller dictionary (`D-2 = A`), list for `O-TRANSL`: `docs/slices/perf-i18n/UNUSED_KEYS.md`.
+- **Step 3.4 `O-CONCURRENCY-AUDIT` merged** (PR #338, `0a32a2a`). Report: [`docs/reviews/CONCURRENCY_AUDIT_2026-12-17.md`](../reviews/CONCURRENCY_AUDIT_2026-12-17.md). `tear` models A1/A2/A3 against PostgreSQL 18 (1,000 runs × width 2 and 300 × width 3 each) pass after fixes. Two races found and fixed without visible behaviour change (`D-1 = A`): **F-1** operator removal could be cleared by a stale seller proposal (`insertRemoval` now stamps `clock_timestamp()` after the card lock); **F-2** deadlock between confirm-undo and a buyer report on a card with 2+ points (`undoReconfirmations` locks Offers in id order). 4 new tests in `tests/integration/concurrency-audit.test.ts`. No migrations, UI or text changes.
+- **Step 3.3 `O-PERF-I18N` merged** (PR #336, `55d0b78`): buyer page dictionary 218,645 B → 22,500 B (`ru`); 275 unused texts listed for `O-TRANSL` in `docs/slices/perf-i18n/UNUSED_KEYS.md`.
 
 ## Current task & next action
 
-- **Active work:** Step 3.4 [`O-CONCURRENCY-AUDIT`](../slices/concurrency-audit/SLICE_CONTRACT.md) started on PO command 2026-12-17 («Запускай»), from `main` `55d0b78`, on its own branch. Read the actual branch/PR before relying on this line.
-- **Open after merge:** closure of 3.2 and 3.3 (contract closure sections, checkpoint tags) is not done yet.
-- **Next action:** finish the 3.4 audit per its contract; close 3.2 and 3.3; then Step 4 (pilot launch gates) per `EXECUTION_PLAN.md`.
+- **Active work:** none in code. Step 3.2–3.4 implementations are in `main`; Step 3 closure is not done.
+- **Waits for PO:** manual check from the 3.4 contract §9 — open the draft confirmation screen in two browser tabs, press «Подтвердить» in both, expect one card, not two.
+- **Open after merge:** closure sections in the 3.2 / 3.3 / 3.4 contracts and checkpoint tags (3.4 after the PO manual check). Possible separate small task: the F-1 leftover from the report (a proposal started between writing the removal and its commit still counts as after the removal; full fix needs the card lock in proposal creation, wider than `D-1 = A`).
+- **Next action:** PO manual check of 3.4; close 3.2, 3.3 and 3.4 (closure sections, tags); then Step 4 (pilot launch gates) per `EXECUTION_PLAN.md`.
 
 ## Unclosed risks and constraints
 
