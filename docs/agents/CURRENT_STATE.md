@@ -12,7 +12,7 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 - **Current task:** None active — clean planned pause (3–4 days, PO 2026-12-14) after closing Step 1 (`v0.0.133`–`v0.0.135`), `D-H1-SCALE` (`v0.0.136`), Step 2 Seller AI Input (`S18` Voice `v0.0.137` + `S19` Photo `v0.0.138`), Step 3.1 (`O-PERF-SEARCH-GEO` `v0.0.139`), and **Production KB v2 + `word-forms` (`v0.0.140`)**.
 - **Next action after pause:**
-  1. Quick CI housekeeping (recommended first): bump `timeout-minutes: 20 → 30` in `.github/workflows/verify.yml` (full `pnpm verify` now takes 17–19.5 min with 985 products and 853 word-form groups).
+  1. ✅ CI housekeeping done (PO 2026-12-17, maintenance branch `maintenance/ci-timeout-30`): `timeout-minutes: 20 → 30` in `.github/workflows/ci.yml` (workflow `KAIDA verify`; full `pnpm verify` takes 17–19.5 min with 985 products and 853 word-form groups).
   2. Agree Slice Contract with PO for **Step 3.2: `O-PERF-PHOTOS`** (derived read-only public photo projection for Caddy static serving while keeping `PHOTO_STORAGE_DIR` immutable for R2 backup/restore), then **Step 3.3: `O-PERF-I18N`** (`src/i18n/messages.ts` split by locale & surface, ~-90% buyer payload), then **Step 3.4: `O-CONCURRENCY-AUDIT`**.
 - **No implementation authorized** until PO resumes and approves the next Slice Contract.
 
