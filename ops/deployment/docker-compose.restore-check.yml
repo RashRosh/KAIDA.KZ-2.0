@@ -22,12 +22,15 @@ services:
       IDENTITY_COOKIE_SECURE: "true"
       SEARCH_EVENTS_ORIGIN: test
       PHOTO_STORAGE_DIR: /data/photos
+      PUBLIC_PHOTO_DIR: /data/public-photos
       SELLER_COMMENT_TRANSLATOR: off
     volumes:
       - photos:/data/photos
+      - public_photos:/data/public-photos
     depends_on:
       postgres:
         condition: service_healthy
 volumes:
   pg_data:
   photos:
+  public_photos:

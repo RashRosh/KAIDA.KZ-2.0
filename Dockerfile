@@ -61,7 +61,7 @@ COPY --from=build --chown=node:node /app/public ./public
 # Search reads this immutable dictionary by path at request time; keep its attribution alongside it.
 COPY --chown=node:node src/modules/search/word-forms/word-forms.v1.csv src/modules/search/word-forms/PROVENANCE.md ./src/modules/search/word-forms/
 COPY --chown=node:node package.json next.config.ts ./
-RUN mkdir -p /data/photos && chown node:node /data/photos \
+RUN mkdir -p /data/photos /data/public-photos && chown node:node /data/photos /data/public-photos \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 USER 1000:1000
@@ -78,6 +78,6 @@ COPY --chown=node:node package.json drizzle.config.ts tsconfig.json ./
 COPY --chown=node:node drizzle ./drizzle
 COPY --chown=node:node src ./src
 COPY --chown=node:node ops ./ops
-RUN mkdir -p /data/photos && chown node:node /data/photos
+RUN mkdir -p /data/photos /data/public-photos && chown node:node /data/photos /data/public-photos
 USER 1000:1000
 CMD ["pnpm", "db:migrate"]

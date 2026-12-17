@@ -23,7 +23,9 @@ Copy `ops/deployment/env.template` to an absolute path **outside the checkout**,
 | `INTERNAL_JOB_SECRET` | Optional; protects manual internal reminder trigger. | Reminder configuration |
 | `KAIDA_IMAGE_TAG` | Optional; use a tested SHA tag for updates/rollback. | Compose image references |
 
-The containers receive `DATABASE_URL` assembled from the DB variables and `PHOTO_STORAGE_DIR=/data/photos`. PostgreSQL has no host-published port. DB and photos persist in `kaida-deploy-check_pg_data` and `kaida-deploy-check_photos`; non-root UID/GID 1000 owns the photo directory. Do not scale the application: one application process owns its in-process jobs.
+The containers receive `DATABASE_URL` assembled from the DB variables, `PHOTO_STORAGE_DIR=/data/photos` and `PUBLIC_PHOTO_DIR=/data/public-photos`. PostgreSQL has no host-published port. DB and photos persist in `kaida-deploy-check_pg_data` and `kaida-deploy-check_photos`; non-root UID/GID 1000 owns both photo directories.
+
+**Public photo copies** ([perf-photos](../slices/perf-photos/SLICE_CONTRACT.md)): the volume `kaida-deploy-check_public_photos` holds copies of both variants of every photo that is public now (attached to an active Offer whose card the operator has not removed). The application keeps it in step by itself: at start, within seconds of a change in the database (triggers + `LISTEN`), every 60 seconds as a safety net and right after a lost database connection is back. The directory is **derived**: it may be deleted whole, the application rebuilds it; it is never part of an R2 backup. Preflight refuses `PUBLIC_PHOTO_DIR` equal to or nested with `PHOTO_STORAGE_DIR` (either way) and checks it is writable. Without `PUBLIC_PHOTO_DIR` nothing of this runs and the application serves every photo itself, as before. Do not scale the application: one application process owns its in-process jobs.
 
 LAN mode is only for deliberate **private testing with Test OTP**. Never forward ports or use it on a public network. Removing these restrictions requires O-AUTH and a separate PO decision. Direct Compose defaults to loopback but bypasses preflight; `deploy:up` is the supported start command.
 
@@ -39,7 +41,7 @@ pnpm deploy:up --env-file "$R3_ENV" --tls-check
 
 The command validates access/configuration before mutation, builds tools and runtime **sequentially**, starts the isolated database, applies migrations, imports Production KB, runs online preflight, then starts app and Caddy. No demo seed. Repeat is safe: migrations and import are idempotent. Online preflight checks write access, DB connectivity, every migration hash and Production KB identity/counts of the default package, Production KB v2 (985 products, 985 aliases, 44 categories; taken from the shared pinned metadata `PRODUCTION_KB_PACKAGE_CURRENT`). Extra seller-created products are allowed.
 
-Open `https://localhost:8443`. Accept the expected self-signed certificate warning for this local test. Caddy uses `tls internal`, proxies to app:3000 and publishes only loopback. `http://localhost:3400/api/health` reports 200 when DB is reachable, otherwise 503, with `Cache-Control: no-store` and no internal details. Use HTTPS for login. Secure-cookie behavior on ordinary HTTP is tested using a test hostname resolved to loopback; browsers can treat localhost specially.
+Open `https://localhost:8443`. Accept the expected self-signed certificate warning for this local test. Caddy uses `tls internal`, proxies to app:3000 and publishes only loopback. For `GET`/`HEAD` of exactly `/media/photos/<lowercase uuid>/(display|thumb)` Caddy first looks in the public photo copies, mounted read-only: a copy is served from disk with the application's headers (`image/webp`, `nosniff`, `public, max-age=86400, immutable`), also while the app container is stopped. No copy (a private photo, a copy not made yet) → the request goes to the application exactly as before. No other path is served from disk and directory listing is off. The original photo volume is never mounted in Caddy. `http://localhost:3400/api/health` reports 200 when DB is reachable, otherwise 503, with `Cache-Control: no-store` and no internal details. Use HTTPS for login. Secure-cookie behavior on ordinary HTTP is tested using a test hostname resolved to loopback; browsers can treat localhost specially.
 
 Convenient explicit Compose wrapper (always includes the env file):
 
@@ -98,7 +100,7 @@ rc run --rm --user 0 app chown -R 1000:1000 /data/photos
 rc up -d --wait app
 ```
 
-Verify the app internally with `docker exec` and compare public search/photo bytes against the source. R2 checks every table count and referenced photo checksum. A failed restore remains NOT READY; do not start it or overwrite it. Follow [R2 recovery](BACKUP_RESTORE.md) with a newly created empty target. Delete only the named restore project after proof: `rc down -v`. The source reference stack stays available for PO acceptance. Never use a global prune.
+Verify the app internally with `docker exec` and compare public search/photo bytes against the source. The restored app rebuilds its own public photo copies in its `public_photos` volume after start (`docker exec kaida-deploy-restore-check-app-1 find /data/public-photos -type f`); the backup never contained them. R2 checks every table count and referenced photo checksum. A failed restore remains NOT READY; do not start it or overwrite it. Follow [R2 recovery](BACKUP_RESTORE.md) with a newly created empty target. Delete only the named restore project after proof: `rc down -v`. The source reference stack stays available for PO acceptance. Never use a global prune.
 
 ## Security verification and limits
 

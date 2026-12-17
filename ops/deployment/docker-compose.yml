@@ -1,4 +1,5 @@
-# R3 reference stack (docs/ops/DEPLOYMENT.md): application + PostgreSQL + persistent photo volume.
+# R3 reference stack (docs/ops/DEPLOYMENT.md): application + PostgreSQL + persistent photo volume + derived public photo
+# copies (perf-photos; rebuilt by the application from the database and the photo volume, never part of a backup).
 # A reference example, not a provider configuration. Fixed project name: every resource (containers, network, volume) is
 # separate from the development stack in the repository root, so `down` on THIS file removes only what it created.
 # Published ports are loopback by default; PostgreSQL is never published. Start it with `pnpm deploy:up`.
@@ -16,6 +17,7 @@ x-app-environment: &app-environment
   WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
   INTERNAL_JOB_SECRET: ${INTERNAL_JOB_SECRET:-}
   PHOTO_STORAGE_DIR: /data/photos
+  PUBLIC_PHOTO_DIR: /data/public-photos
   KAIDA_BIND_ADDRESS: ${KAIDA_BIND_ADDRESS:-127.0.0.1}
   KAIDA_PRIVATE_TEST_ACK: ${KAIDA_PRIVATE_TEST_ACK:-}
 
@@ -46,6 +48,7 @@ services:
     environment: *app-environment
     volumes:
       - photos:/data/photos
+      - public_photos:/data/public-photos
     depends_on:
       postgres:
         condition: service_healthy
@@ -63,6 +66,7 @@ services:
       - "${KAIDA_BIND_ADDRESS:-127.0.0.1}:${KAIDA_APP_PORT:-3400}:3000"
     volumes:
       - photos:/data/photos
+      - public_photos:/data/public-photos
     depends_on:
       postgres:
         condition: service_healthy
@@ -71,3 +75,4 @@ services:
 volumes:
   pg_data:
   photos:
+  public_photos:

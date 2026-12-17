@@ -1,3 +1,5 @@
+import { publicPhotoDirectoryOverlaps } from '../../src/modules/media/config/public-photos.config';
+
 // R3 (docs/slices/r3-deployment-preparation): pure rules of the deployment preflight. No I/O, no secrets in any message.
 // Used by `pnpm deploy:up` (host, offline rules) and `pnpm deploy:preflight` (tools container, adds the online checks).
 
@@ -100,6 +102,10 @@ export function checkRuntimeEnvironment(env: Environment): Finding[] {
   if (env.IDENTITY_COOKIE_SECURE !== 'true') add('error', 'cookie-secure', 'IDENTITY_COOKIE_SECURE must be true.');
   if (env.SEARCH_EVENTS_ORIGIN === 'organic') add('error', 'organic', 'SEARCH_EVENTS_ORIGIN=organic is blocked (O-D0-ORG, outside R3).');
   if (!env.PHOTO_STORAGE_DIR) add('error', 'missing', 'PHOTO_STORAGE_DIR is required.');
+  // perf-photos: the derived public copies (optional) live apart from the original photos that R2 backs up.
+  if (env.PHOTO_STORAGE_DIR && env.PUBLIC_PHOTO_DIR && publicPhotoDirectoryOverlaps(env.PHOTO_STORAGE_DIR, env.PUBLIC_PHOTO_DIR)) {
+    add('error', 'public-photos-dir', 'PUBLIC_PHOTO_DIR must differ from PHOTO_STORAGE_DIR and must not be inside it or contain it.');
+  }
   const bind = decideBindAddress(env.KAIDA_BIND_ADDRESS, env.KAIDA_PRIVATE_TEST_ACK);
   if (!bind.ok) add('error', 'bind-address', bind.reason);
   add('warn', 'test-auth', TEST_AUTH_NOTICE);
