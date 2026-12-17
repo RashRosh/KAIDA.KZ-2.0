@@ -1,34 +1,29 @@
-# Current state — post Production KB v2 closure (`v0.0.140`, 2026-12-14, planned 3–4 day pause)
+# Current state — Step 3 contracts approved (2026-12-17), implementation of 3.2 and 3.3 starting
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Latest checkpoint tag:** `v0.0.140-production-kb-v2` at merge `0893f80374e41eed38232fe2ee191ab2b98cd994` (PR #328, Production KB v2 44/985/985 + deterministic `word-forms` rebuild 853 groups / 10,931 forms, exact head `5da1ae2`); previous `v0.0.139-perf-search-geo` at merge `278d0d1` (PR #326, `O-PERF-SEARCH-GEO`).
-- **Current main:** `0893f80374e41eed38232fe2ee191ab2b98cd994`.
-- **Merged-main CI on `v0.0.140` (`0893f80`):** `KAIDA verify` `49268903528` PASS; `CodeQL` `49268903523` PASS.
+- **Latest checkpoint tag:** `v0.0.140-production-kb-v2` at merge `0893f80374e41eed38232fe2ee191ab2b98cd994` (PR #328, Production KB v2 44/985/985 + `word-forms` 853 groups / 10,931 forms). Merged-main CI on `0893f80`: `KAIDA verify` `49268903528` PASS; `CodeQL` `49268903523` PASS.
+- **Current main:** `8c33015` (PR #332) — docs and CI-config only after the tag (no product code changed since `v0.0.140`).
+- **Merged after the tag (PO 2026-12-17):** PR #330 CI timeout `20 → 30` min in `.github/workflows/ci.yml` (workflow `KAIDA verify`); PR #333 `O-PERF-I18N` contract; PR #331 `O-PERF-PHOTOS` contract; PR #332 `O-CONCURRENCY-AUDIT` contract.
+- **Merged-main CI after the tag:** `KAIDA verify` on `88e88db` (#333) failed on one E2E test (see risks); runs on `7361fdc` and `a8a2725` were cancelled by the next merge (`CodeQL` `a8a2725` PASS); `KAIDA verify` `50090091755` on `8c33015` was still running when this snapshot was written. Check it before relying on main.
 
 ## Current task & next action
 
-- **Current task:** None active — clean planned pause (3–4 days, PO 2026-12-14) after closing Step 1 (`v0.0.133`–`v0.0.135`), `D-H1-SCALE` (`v0.0.136`), Step 2 Seller AI Input (`S18` Voice `v0.0.137` + `S19` Photo `v0.0.138`), Step 3.1 (`O-PERF-SEARCH-GEO` `v0.0.139`), and **Production KB v2 + `word-forms` (`v0.0.140`)**.
-- **Next action after pause:**
-  1. ✅ CI housekeeping done (PO 2026-12-17, maintenance branch `maintenance/ci-timeout-30`): `timeout-minutes: 20 → 30` in `.github/workflows/ci.yml` (workflow `KAIDA verify`; full `pnpm verify` takes 17–19.5 min with 985 products and 853 word-form groups).
-  2. Agree Slice Contract with PO for **Step 3.2: `O-PERF-PHOTOS`** (derived read-only public photo projection for Caddy static serving while keeping `PHOTO_STORAGE_DIR` immutable for R2 backup/restore), then **Step 3.3: `O-PERF-I18N`** (`src/i18n/messages.ts` split by locale & surface, ~-90% buyer payload), then **Step 3.4: `O-CONCURRENCY-AUDIT`**.
-- **No implementation authorized** until PO resumes and approves the next Slice Contract.
-
-## Closed evidence
-
-- **Production KB v2 + `word-forms`** PR #328 / `0893f80` / `v0.0.140-production-kb-v2` (`KAIDA verify` `49268903528`, `CodeQL` `49268903523`).
-- `O-PERF-SEARCH-GEO` (Step 3.1) PR #326 / `278d0d1` / `v0.0.139-perf-search-geo` (`KAIDA verify` `49218502135`, `CodeQL` `49218502171`).
-- `S19` Seller Photo Input (`P2-10`) PR #322 / `b4953f4` / `v0.0.138-seller-photo-input` (`KAIDA verify` `49160598629`, `CodeQL` `49160598668`).
-- `S18` Seller Voice Input (`P2-09`) PR #320 / `c1f8d29` / `v0.0.137-seller-voice-input` (`KAIDA verify` `49113417584`, `CodeQL` `49113417462`).
-- `D-H1-SCALE` PR #318 / `5f3a1ce` / `v0.0.136-design-h1-scale`; Step 1 `v0.0.133`–`v0.0.135`; `D-H1-ITALIC` `v0.0.132`; `D1` + `B-TG-PROMISE` `v0.0.131`.
-- Full closure history and queue are owned by `EXECUTION_PLAN.md`.
+- **Pause ended (PO 2026-12-17).** All three Step 3 contracts are **APPROVED by PO 2026-12-17**:
+  - Step 3.2 [`O-PERF-PHOTOS`](../slices/perf-photos/SLICE_CONTRACT.md) — Q1 = A, Q2 = A; implementation authorized.
+  - Step 3.3 [`O-PERF-I18N`](../slices/perf-i18n/SLICE_CONTRACT.md) — D-1 = A, D-2 = A; implementation authorized.
+  - Step 3.4 [`O-CONCURRENCY-AUDIT`](../slices/concurrency-audit/SLICE_CONTRACT.md) — D-1..D-4 = A; start only on a separate PO command.
+- **Order (PO 2026-12-17):** 3.2 and 3.3 are implemented in parallel on separate `slice/…` branches (different files); each PR goes to `main` only after PO «да». 3.4 audit starts after 3.2 and 3.3 are merged, from the `main` SHA at that moment.
+- **Active work:** implementation of 3.2 and 3.3 is being started by separate sessions on their own branches; nothing of it is in `main` yet. Read the actual branch/PR before relying on this line.
+- **Next action:** finish 3.2 and 3.3 per their contracts (PO acceptance → merge → checkpoint tags), then ask PO for the 3.4 start command.
 
 ## Unclosed risks and constraints
 
+- **Possible flaky E2E:** `tests/e2e/seller-photo-input.spec.ts:156` ([mobile] «two photos become drafts…», `naturalWidth > 0` of blob previews was `false`) failed on docs-only merge `88e88db` (run `50074563595`, 529 passed / 1 failed). No product code changed, so it looks unstable rather than broken; if it fails again on `8c33015`, treat it as a real blocker before 3.2 work touches photos.
 - Production text parser (`SELLER_TEXT_INPUT`), voice input (`SELLER_VOICE_INPUT`) and photo input (`SELLER_PHOTO_INPUT`) remain `off`; buyer rating display remains gated behind `BUYER_REPORTS_LOCAL_TESTING=1` until launch gates (KZ server/LLM, real OTP, anti-abuse, retention).
 - `B-SUPPORT-TG` remains paused until PO provides a real Telegram `@username`.
 - Formal Kazakh reviewer pass on new/updated KB v2 `KK` strings is deferred to a later localization pass (provisional KK policy).
-- Cloud DB/E2E requires Docker and deterministic setup: `docker compose up -d --wait`, `pnpm db:migrate` (also syncs 10,931 `word_form_groups` from `word-forms.v1.csv`), `pnpm db:seed`, `pnpm db:test:prepare`; E2E runs on production build (`pnpm build`, then `pnpm test:e2e`).
+- Cloud DB/E2E requires Docker and deterministic setup: `docker compose up -d --wait`, `pnpm db:migrate` (also syncs 10,931 `word_form_groups` from `word-forms.v1.csv`), `pnpm db:seed`, `pnpm db:test:prepare`; E2E runs on production build (`pnpm build`, then `pnpm test:e2e`). Full `pnpm verify` takes 17–19.5 min; CI limit is now 30 min.
 - Never commit `tmp/`, `scripts/`, `.vscode/`, the personal PO review file or model identifiers.
