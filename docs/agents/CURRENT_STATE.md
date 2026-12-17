@@ -7,7 +7,7 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 - **Latest checkpoint tag:** `v0.0.140-production-kb-v2` at merge `0893f80374e41eed38232fe2ee191ab2b98cd994` (PR #328, Production KB v2 44/985/985 + `word-forms` 853 groups / 10,931 forms). Merged-main CI on `0893f80`: `KAIDA verify` `49268903528` PASS; `CodeQL` `49268903523` PASS.
 - **Current main:** `8c33015` (PR #332) — docs and CI-config only after the tag (no product code changed since `v0.0.140`).
 - **Merged after the tag (PO 2026-12-17):** PR #330 CI timeout `20 → 30` min in `.github/workflows/ci.yml` (workflow `KAIDA verify`); PR #333 `O-PERF-I18N` contract; PR #331 `O-PERF-PHOTOS` contract; PR #332 `O-CONCURRENCY-AUDIT` contract.
-- **Merged-main CI after the tag:** `KAIDA verify` on `88e88db` (#333) failed on one E2E test (see risks); runs on `7361fdc` and `a8a2725` were cancelled by the next merge (`CodeQL` `a8a2725` PASS); `KAIDA verify` `50090091755` on `8c33015` was still running when this snapshot was written. Check it before relying on main.
+- **Merged-main CI on `8c33015`:** `KAIDA verify` `50090091755` PASS; `CodeQL` `50090091332` PASS. Earlier runs after the tag: `88e88db` `KAIDA verify` failed on one E2E test (see risks); `7361fdc` and `a8a2725` were cancelled by the next merge.
 
 ## Current task & next action
 
@@ -21,7 +21,7 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Unclosed risks and constraints
 
-- **Possible flaky E2E:** `tests/e2e/seller-photo-input.spec.ts:156` ([mobile] «two photos become drafts…», `naturalWidth > 0` of blob previews was `false`) failed on docs-only merge `88e88db` (run `50074563595`, 529 passed / 1 failed). No product code changed, so it looks unstable rather than broken; if it fails again on `8c33015`, treat it as a real blocker before 3.2 work touches photos.
+- **Possible flaky E2E:** `tests/e2e/seller-photo-input.spec.ts:156` ([mobile] «two photos become drafts…», `naturalWidth > 0` of blob previews was `false`) failed once on docs-only merge `88e88db` (run `50074563595`, 529 passed / 1 failed) and passed on `8c33015`. Cause not found; if it fails again, investigate before 3.2 work touches photos.
 - Production text parser (`SELLER_TEXT_INPUT`), voice input (`SELLER_VOICE_INPUT`) and photo input (`SELLER_PHOTO_INPUT`) remain `off`; buyer rating display remains gated behind `BUYER_REPORTS_LOCAL_TESTING=1` until launch gates (KZ server/LLM, real OTP, anti-abuse, retention).
 - `B-SUPPORT-TG` remains paused until PO provides a real Telegram `@username`.
 - Formal Kazakh reviewer pass on new/updated KB v2 `KK` strings is deferred to a later localization pass (provisional KK policy).
