@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { Sheet } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import { photosFor, photoUrlsFor } from './photo-memory';
@@ -14,7 +14,7 @@ import styles from './photo-input.module.css';
 // The viewer is a sheet: several full photos need a layer over the review, which stays as it was underneath. It is
 // rendered into the phone shell like every seller sheet, not inside the scrolling review.
 export function PhotoReviewSource({ inputId }: { inputId: string }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const [count] = useState(() => photosFor(inputId)?.length ?? 0);
   const [viewer, setViewer] = useState<{ urls: string[]; host: Element } | null>(null);
   const section = useRef<HTMLElement>(null);

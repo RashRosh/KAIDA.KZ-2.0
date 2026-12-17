@@ -12,8 +12,8 @@ import {
   type TextUnifiedProposalBody,
 } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
-import { useI18n } from '../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../i18n/messages';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
 import { formatAmount } from '../../_components/format-amount';
 import { Bar, Ic, LoadError, LoginRequired, Phone } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
@@ -77,7 +77,7 @@ export function SellerTextInputReviewScreen() {
 }
 
 function SellerTextInputReview({ inputId, fromVoice, fromPhoto }: { inputId: string | null; fromVoice: boolean; fromPhoto: boolean }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const [review, setReview] = useState<Review>({ kind: 'loading' });
   const [rawText, setRawText] = useState<string | null>(null);

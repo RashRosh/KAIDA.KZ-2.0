@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import type { SellerOfferView } from '@/modules/offers/contracts/seller-offer.contract';
 import type { SellerChangeSetItemView, SellerChangeSetView } from '@/modules/seller-input/contracts/seller-change-set.contract';
-import { useI18n } from '../../../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../../../i18n/messages';
+import { useSellerI18n } from '../../../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../../../i18n/keys';
 import { formatOfferPrice } from '../../../_components/cabinet-data';
 import { photoUrl } from '../../../../../modules/media/contracts/photo.contract';
 import { formatAmount } from '../../../../_components/format-amount';
@@ -63,7 +63,7 @@ function Kv({ label, value, old }: { label: string; value: string; old?: string 
 }
 
 export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const params = useSearchParams();
   const targetOfferId = params.get('offer');

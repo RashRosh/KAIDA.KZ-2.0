@@ -1,23 +1,22 @@
-import type { Locale } from '@/i18n/config';
 import { pluralForm } from '@/i18n/format';
-import { useI18n } from '@/i18n/I18nProvider';
-import { messages } from '@/i18n/messages';
+import { useI18n, type Translate } from '@/i18n/I18nProvider';
+import type { BuyerKey } from '@/i18n/keys';
 import type { BuyerSellerRating as Rating } from '@/modules/seller-rating/contracts/seller-rating.contract';
 import styles from './offer.module.css';
 
-export function formatBuyerSellerRating(locale: Locale, rating?: Rating) {
-  const copy = messages[locale];
-  if (rating === undefined) return copy['offer.sellerRole'];
-  if (!rating.shown || rating.sharePercent === null) return copy['offer.ratingInsufficient'];
+// O-PERF-I18N: reads the texts through the buyer dictionary of the page (no direct import of the whole dictionary).
+export function formatBuyerSellerRating(t: Translate<BuyerKey>, rating?: Rating) {
+  if (rating === undefined) return t('offer.sellerRole');
+  if (!rating.shown || rating.sharePercent === null) return t('offer.ratingInsufficient');
 
-  const countText = copy[`offer.ratingCount.${pluralForm(rating.count)}`].replace('{count}', String(rating.count));
-  const [beforeShare, afterShare] = copy['offer.ratingSummary'].replace('{ratings}', countText).split('{share}');
+  const countText = t(`offer.ratingCount.${pluralForm(rating.count)}`, { count: rating.count });
+  const [beforeShare, afterShare] = t('offer.ratingSummary', { ratings: countText }).split('{share}');
   return { beforeShare, share: `${rating.sharePercent}%`, afterShare };
 }
 
 export function BuyerSellerRating({ rating }: { rating?: Rating }) {
-  const { locale } = useI18n();
-  const line = formatBuyerSellerRating(locale, rating);
+  const { t } = useI18n();
+  const line = formatBuyerSellerRating(t, rating);
 
   if (typeof line === 'string') {
     return <p className={styles.caption} data-testid={rating === undefined ? undefined : 'buyer-seller-rating'}>{line}</p>;

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { formatBuyerSellerRating } from '../../src/app/(buyer)/_ui/BuyerSellerRating';
+import { formatBuyerSellerRating as formatWith } from '../../src/app/(buyer)/_ui/BuyerSellerRating';
+import type { Locale } from '../../src/i18n/config';
+import { translate } from '../../src/i18n/dictionaries';
+import { buyerKk } from '../../src/i18n/dictionaries/buyer.kk';
+import { buyerRu } from '../../src/i18n/dictionaries/buyer.ru';
+import type { BuyerKey } from '../../src/i18n/keys';
+
+// O-PERF-I18N: the formatter reads the page's buyer translator; here it is the buyer dictionary of each language.
+const formatBuyerSellerRating = (locale: Locale, rating?: Parameters<typeof formatWith>[1]) => {
+  const dictionary = locale === 'ru' ? buyerRu : buyerKk;
+  return formatWith((key, values) => translate((name: BuyerKey) => dictionary[name], key, values), rating);
+};
 
 describe('buyer seller rating copy', () => {
   it.each([

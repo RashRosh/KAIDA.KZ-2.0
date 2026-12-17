@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SellerComplaint, SellerComplaintsView, SellerRating } from '../../../modules/seller-rating/contracts/seller-rating.contract';
-import type { MessageKey } from '../../../i18n/messages';
-import { useI18n } from '../../../i18n/I18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { Bar, LoadError, LoginRequired, Phone, SkeletonRows, Toast, TOAST_MS } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
@@ -38,7 +38,7 @@ function dateTime(iso: string, locale: string) {
 }
 
 export function RatingLine({ rating }: { rating: SellerRating }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   return (
     <p className={css.value} data-testid="seller-rating-value">
       {rating.shown && rating.sharePercent !== null
@@ -60,7 +60,7 @@ function statusOf(complaint: SellerComplaint): { key: MessageKey; tone: string; 
 }
 
 function ComplaintItem({ complaint, onReplied }: { complaint: SellerComplaint; onReplied: () => void }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const [choice, setChoice] = useState<'fixed' | 'disagree' | null>(null);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -125,7 +125,7 @@ function ComplaintItem({ complaint, onReplied }: { complaint: SellerComplaint; o
 
 // seller-rating 2a §3.4/§3.7: complaints from verified buyers, a reply within 72 hours, and the seller's own rating.
 export function SellerComplaints() {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const router = useRouter();
   const noticeKind = useSearchParams().get('notice');
   const { state, reload } = useComplaints();
@@ -195,7 +195,7 @@ export function SellerComplaints() {
 
 // S01 task: shown only while some complaint waits for the seller's reply.
 export function ComplaintsTask({ enabled }: { enabled: boolean }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const { state } = useComplaints(enabled);
   if (!enabled || state.kind !== 'ready' || state.view.awaitingCount === 0) return null;
   return (

@@ -1,7 +1,7 @@
 import type { SellerOfferView } from '../../../modules/offers/contracts/seller-offer.contract';
 import type { OfferDraftPayload, OfferDraftView } from '../../../modules/offers/drafts/offer-draft.contract';
 import { pluralForm } from '../../../i18n/format';
-import type { MessageKey } from '../../../i18n/messages';
+import type { MessageKey } from '../../../i18n/keys';
 
 // seller-showcase-editor: the Seller's Offers grouped into product cards (one product in one or more points).
 

@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 
 type Preview = { locale: 'ru' | 'kk'; text: string }[];
 type PreviewResponse = { preview?: { translations?: Preview } };
 
 // Hidden, not disabled, while the translator is off. The preview is read-only and never touches the draft.
 export function CommentTranslationAssist({ enabled, comment }: { enabled: boolean; comment: string }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const [preview, setPreview] = useState<{ source: string; translations: Preview } | null>(null);
   const [failedFor, setFailedFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

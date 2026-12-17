@@ -6,13 +6,13 @@ import { useEffect, useState } from 'react';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { SellerBatchChangeSetCreate } from '../_components/SellerBatchChangeSetCreate';
 import { Bar, Ic, LoginRequired, Phone } from '../_kaida/ui';
-import { useI18n } from '@/i18n/I18nProvider';
+import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 
 type ApiError = { error?: { message?: string } };
 type SellerResponse = { seller: SellerView | null } & ApiError;
 
 export default function SellerBatchPage() {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const [state, setState] = useState<'loading' | 'anonymous' | 'ready'>('loading');
   const [seller, setSeller] = useState<SellerView | null>(null);

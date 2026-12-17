@@ -21,8 +21,8 @@ export function InlineLanguage() {
   // The active language is a no-op; another one applies at once and the page re-renders in place.
   function choose(next: Locale) {
     if (next === locale) return;
-    setLocale(next);
-    router.refresh();
+    // O-PERF-I18N (PO D-1 = A): the texts switch once the other language has arrived; without network nothing changes.
+    void setLocale(next).then((applied) => { if (applied) router.refresh(); });
   }
 
   return (

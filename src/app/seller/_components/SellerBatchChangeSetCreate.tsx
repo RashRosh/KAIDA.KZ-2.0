@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { SellerOfferView } from '@/modules/offers/contracts/seller-offer.contract';
 import type { SellerChangeSetView } from '@/modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
-import { useI18n } from '@/i18n/I18nProvider';
+import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import { Ic, shakeErrors } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
@@ -45,7 +45,7 @@ function newDraft(locationId: string): DraftItem {
 }
 
 export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const automaticLocationId = seller.locations.length === 1 ? seller.locations[0]!.id : '';
   const [offers, setOffers] = useState<SellerOfferView[]>([]);

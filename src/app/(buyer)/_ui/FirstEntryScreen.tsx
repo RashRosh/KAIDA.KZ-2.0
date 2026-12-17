@@ -478,8 +478,8 @@ export function FirstEntryScreen() {
   // The language applies at once: the demo is not replayed, the typed text and the route stay.
   function chooseLanguage(next: Locale) {
     if (next === locale) return;
-    setLocale(next);
-    router.refresh();
+    // O-PERF-I18N (PO D-1 = A): the texts switch once the other language has arrived; without network nothing changes.
+    void setLocale(next).then((applied) => { if (applied) router.refresh(); });
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {

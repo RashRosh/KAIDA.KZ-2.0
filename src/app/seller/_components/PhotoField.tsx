@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction } from 'react';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
-import { useI18n } from '../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../i18n/messages';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
 
 export const PHOTO_LIMIT = 5;
 const LONG_PRESS_MS = 300;
@@ -70,7 +70,7 @@ export function PhotoField({ tiles, setTiles, disabled, blockedMessage, addInput
   blockedMessage?: MessageKey;
   addInputId?: string;
 }) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const ids = useId();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);

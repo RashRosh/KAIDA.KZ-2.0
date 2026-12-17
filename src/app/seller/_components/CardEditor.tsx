@@ -22,8 +22,8 @@ import {
 import { WholesaleLine } from '../../(buyer)/_ui/WholesaleLine';
 import type { SellerChangeSetView } from '../../../modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
-import { useI18n } from '../../../i18n/I18nProvider';
-import type { MessageKey } from '../../../i18n/messages';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import type { MessageKey } from '../../../i18n/keys';
 import { formatAmount } from '../../_components/format-amount';
 import { Bar, Check, ErrorLine, focusPointEditLabel, Ic, Phone, PointEditLabel, Radio, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
@@ -142,7 +142,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
   // «Обновить» after a change from another device: re-read the card and reopen with the Seller's values on top.
   onReload: (values: CardValues, photoIds: string[]) => void;
 }) {
-  const { locale, t } = useI18n();
+  const { locale, t } = useSellerI18n();
   const router = useRouter();
   const ids = useId();
   const [seller, setSeller] = useState<SellerView | null>(initialSeller);

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useI18n } from '../../../i18n/I18nProvider';
+import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import type { SellerOfferView } from '../../../modules/offers/contracts/seller-offer.contract';
 import { formatAmount } from '../../_components/format-amount';
 import { applyQuickPrice, validateQuickPrice } from '../_kaida/quick-price-toggle';
@@ -19,7 +19,7 @@ type QuickPriceSheetProps = {
 };
 
 export function QuickPriceSheet({ card, offer, multiPoint, commonPrice, onClose, onSuccess, onRefresh, onOpenFullEditor }: QuickPriceSheetProps) {
-  const { t } = useI18n();
+  const { t } = useSellerI18n();
   const id = useId();
   const [raw, setRaw] = useState('');
   const [pending, setPending] = useState<'save' | 'refresh' | null>(null);
