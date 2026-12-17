@@ -10,6 +10,8 @@ services:
       - "127.0.0.1:${KAIDA_TLS_PORT:-8443}:8443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Public photo copies only (perf-photos), read-only; the original photo volume is never mounted here.
+      - public_photos:/srv/public-photos:ro
     depends_on:
       app:
         condition: service_healthy
