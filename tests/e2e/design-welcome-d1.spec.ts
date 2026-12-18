@@ -10,100 +10,85 @@ test.use({
   ...(captureDir ? { deviceScaleFactor: 2 } : {}),
 });
 
-test('first visit plays the radar and reveals the honey card, then stays still on reload', async ({ page }, testInfo) => {
+test('first visit moves in before the routes arrive, flashes close up and lands in the honey card', async ({ page }, testInfo) => {
   if (captureDir) await page.setViewportSize({ width: 360, height: 844 });
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/kaida/welcome-flight/')) requests.push(request.url());
+  });
+  // Stop the browser clock at the start. Decoding and network time are independent of the choreography.
+  await page.clock.install({ time: new Date('2026-12-18T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-18T00:00:01Z'));
   await page.goto('/welcome');
   const live = page.locator('main.fe-live');
-  const loader = page.getByTestId('welcome-loader-stage');
-  const flyingMark = page.getByTestId('welcome-flying-mark');
+  const scene = page.getByTestId('welcome-flight');
   const wordmarkQ = page.locator('header [data-kaida-wordmark-q="true"]');
   const card = page.getByTestId('welcome-demo-card');
   const field = page.getByRole('searchbox');
+  const photo = card.locator('img[src="/kaida/welcome-demo-honey.webp"]');
 
-  await expect(live).toHaveCount(1);
-  await expect(wordmarkQ).toHaveCSS('opacity', '0');
+  await expect(wordmarkQ).toHaveCSS('opacity', '1');
+  await expect(scene).toHaveAttribute('data-running', 'true');
+  await expect(scene.locator('[data-kaida-mark]')).toBeVisible();
+  await expect(card).toHaveCSS('opacity', '0');
+  await page.clock.runFor(720);
   await expect(field).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Искать' })).toHaveCount(0);
-
-  // Wait for radar phase (after arrow launch spin-morph) and verify `?` is centered inside the glass tile.
-  await expect(page.locator('main[data-demo-phase="radar"]')).toHaveCount(1, { timeout: 5000 });
-  await expect(loader).toBeVisible();
-  await page.waitForTimeout(450);
-  const centerDelta = await loader.evaluate((el) => {
-    const tile = el.firstElementChild as HTMLElement | null;
-    const svg = tile?.querySelector('svg[data-kaida-mark="true"]');
-    if (!tile || !svg) return null;
-    const tr = tile.getBoundingClientRect();
-    const sr = svg.getBoundingClientRect();
-    return {
-      dx: Math.abs((sr.left + sr.width / 2) - (tr.left + tr.width / 2)),
-      dy: Math.abs((sr.top + sr.height / 2) - (tr.top + tr.height / 2)),
-    };
-  });
-  expect(centerDelta).not.toBeNull();
-  expect(centerDelta!.dx).toBeLessThanOrEqual(4);
-  expect(centerDelta!.dy).toBeLessThanOrEqual(4);
-
+  await expect(page.getByRole('search').getByText('Мёд горный')).toBeVisible();
+  const roads = scene.locator('svg[data-streets]');
+  const light = scene.locator('svg[data-glint]');
+  const remaining = () => roads.locator('path[stroke-dashoffset]').evaluateAll((paths) =>
+    paths.map((p) => Number(p.getAttribute('stroke-dashoffset'))));
+  const initial = await remaining();
+  expect(initial).toHaveLength(4); // two lines with white outlines
+  const before = await roads.evaluate((el) => getComputedStyle(el).transform);
+  await page.clock.runFor(368);
+  expect(await roads.evaluate((el) => getComputedStyle(el).transform)).not.toBe(before);
+  const inFlight = await remaining();
+  expect(inFlight.every((n, i) => n > 0 && n < initial[i])).toBe(true);
+  await expect(light).toHaveCSS('opacity', '0');
   if (captureDir && testInfo.project.name === 'mobile') {
-    await page.screenshot({ path: join(captureDir, 'welcome-loader-ru-360.png') });
-  }
-
-  // Wait for fly phase where `?` follows the smooth quadratic Bézier arc up into `kaida?`.
-  await expect(flyingMark).toBeAttached({ timeout: 6000 });
-
-  // Verify the final keyframe of the arc flight lands within 1.5px of the real `?` path in `KaidaWordmark`.
-  const landingError = await page.evaluate(async () => {
-    const fly = document.querySelector('[data-testid="welcome-flying-mark"]');
-    const q = document.querySelector('header [data-kaida-wordmark-q="true"]');
-    if (!fly || !q) return null;
-    const anim = fly.getAnimations()[0];
-    if (!anim) return null;
-    const prevTime = anim.currentTime;
-    const duration = Number(anim.effect?.getTiming().duration ?? 0);
-    anim.pause();
-    anim.currentTime = duration;
-    await anim.ready;
-    const fr = fly.getBoundingClientRect();
-    const qr = q.getBoundingClientRect();
-    if (typeof prevTime === 'number') anim.currentTime = prevTime;
-    anim.play();
-    return {
-      dx: Math.abs(fr.left - qr.left),
-      dy: Math.abs(fr.top - qr.top),
-      dw: Math.abs(fr.width - qr.width),
-      dh: Math.abs(fr.height - qr.height),
-    };
-  });
-  expect(landingError).not.toBeNull();
-  expect(landingError!.dx).toBeLessThanOrEqual(1.5);
-  expect(landingError!.dy).toBeLessThanOrEqual(1.5);
-  expect(landingError!.dw).toBeLessThanOrEqual(1.5);
-  expect(landingError!.dh).toBeLessThanOrEqual(1.5);
-
-  if (captureDir && testInfo.project.name === 'mobile') {
-    await page.waitForTimeout(300);
     await page.screenshot({ path: join(captureDir, 'welcome-flight-ru-360.png') });
   }
 
-  await expect(live).toHaveCount(0, { timeout: 8000 });
-  await expect(loader).toHaveCount(0);
-  await expect(flyingMark).toHaveCount(0);
+  // Advance one frame at a time while new views are decoded with the real browser clock.
+  const advanceTo = (element: typeof light) => expect.poll(async () => {
+    await page.clock.runFor(16);
+    return Number(await element.evaluate((el) => getComputedStyle(el).opacity));
+  }, { intervals: [16] });
+  await advanceTo(light).toBeGreaterThan(0.68);
+  expect((await remaining()).every((n, i) => n < inFlight[i])).toBe(true);
+  await advanceTo(scene.locator('img')).toBe(1);
+  await expect(card).toHaveCSS('opacity', '0');
+  await page.clock.runFor(592);
+  const landing = await scene.locator('img').boundingBox();
+  const target = await photo.boundingBox();
+  for (const prop of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(landing![prop] - target![prop])).toBeLessThan(2);
+  }
+  await page.clock.runFor(800);
+  await page.clock.resume();
+  await expect(live).toHaveCount(0);
+  await expect(scene).toHaveCount(0);
+  await expect(field).toHaveAttribute('placeholder', 'Что ищете?');
   await expect(wordmarkQ).toHaveCSS('opacity', '1');
   await expect(card).toBeVisible();
   await expect(card).toHaveCSS('opacity', '1');
   for (const text of ['Мёд горный', /3\s800 ₸ \/ 500 г/, '15 мин', '1,8 км · по прямой']) {
     await expect(card).toContainText(text);
   }
-  const photo = card.locator('img[src="/kaida/welcome-demo-honey.webp"]');
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByText(/Пример/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Повторить|Посмотреть ещё раз/ })).toHaveCount(0);
   await expect(page.locator('[data-contact-channel="telegram"], [aria-label*="Telegram" i], img[src*="24ad95a4b3664ef668a9dad80a7f425a"], a[href*="t.me/"]')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('kaida_fe_demo_seen'))).toBe('1');
 
+  expect(requests.length).toBeGreaterThan(0);
+  requests.length = 0;
   await page.reload();
   await expect(live).toHaveCount(0);
-  await expect(loader).toHaveCount(0);
+  await expect(scene).toHaveCount(0);
+  expect(requests).toHaveLength(0);
   await expect(card).toBeVisible();
   await expect(card).toHaveCSS('opacity', '1');
   await card.click();
@@ -119,8 +104,7 @@ test('focus interrupts the demo and the real arrow follows the trimmed query acr
   await expect(page.locator('main.fe-live')).toHaveCount(1);
   await field.focus();
   await expect(page.getByTestId('welcome-demo-card')).toHaveCount(0);
-  await expect(page.getByTestId('welcome-loader-stage')).toHaveCount(0);
-  await expect(page.getByTestId('welcome-flying-mark')).toHaveCount(0);
+  await expect(page.getByTestId('welcome-flight')).toHaveCount(0);
   await expect(page.locator('header [data-kaida-wordmark-q="true"]')).toHaveCSS('opacity', '1');
   await expect(arrow).toHaveCount(0);
   await field.fill('  ');
@@ -142,6 +126,54 @@ test('focus interrupts the demo and the real arrow follows the trimmed query acr
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(field).toHaveValue('мёд');
   await expect(page).toHaveURL(/\/welcome$/);
+});
+
+test('media failure leaves a usable static example and tapping the example focuses search', async ({ page }) => {
+  await page.route('**/kaida/welcome-flight/*.webp', (route) => route.abort());
+  const request = page.waitForRequest('**/kaida/welcome-flight/*.webp');
+  await page.goto('/welcome');
+  await request;
+  const card = page.getByTestId('welcome-demo-card');
+  await expect(page.getByTestId('welcome-flight')).toHaveCount(0);
+  await expect(card).toHaveCSS('opacity', '1');
+  await card.click();
+  const field = page.getByRole('searchbox');
+  await expect(field).toBeFocused();
+  await field.pressSequentially('сыр');
+  await expect(field).toHaveValue('сыр');
+  await expect(page.getByRole('button', { name: 'Искать' })).toBeVisible();
+});
+
+test('the first keystroke wins even if the flight is still loading', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/kaida/welcome-flight/*.webp', async (route) => {
+    await held;
+    await route.abort();
+  });
+  const request = page.waitForRequest('**/kaida/welcome-flight/*.webp');
+  await page.goto('/welcome');
+  await request;
+  const field = page.getByRole('searchbox');
+  await field.pressSequentially('м');
+  release();
+  await expect(page.getByTestId('welcome-flight')).toHaveCount(0);
+  await expect(page.getByTestId('welcome-demo-card')).toHaveCount(0);
+  await expect(field).toHaveValue('м');
+  await expect(page.getByRole('button', { name: 'Искать' })).toBeVisible();
+});
+
+test('tapping the moving scene in Kazakh opens an empty search without replaying', async ({ page, context }) => {
+  await setLocaleCookie(context, 'kk');
+  await page.goto('/welcome');
+  const scene = page.getByTestId('welcome-flight');
+  await expect(scene).toHaveAttribute('data-running', 'true');
+  await expect(page.getByRole('search').getByText('Тау балы')).toBeVisible();
+  await scene.click();
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(scene).toHaveCount(0);
+  await expect(page.getByTestId('welcome-demo-card')).toHaveCount(0);
 });
 
 test('all four buyer tabs are available from First Entry', async ({ page }) => {
@@ -177,6 +209,10 @@ test('a search result without a photo shows the canonical slanted mark', async (
 
 for (const locale of ['ru', 'kk'] as const) {
   test(`the ${locale} static card and controls fit 360px and 320px with 200% text`, async ({ page, context }, testInfo) => {
+    const media: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/kaida/welcome-flight/')) media.push(request.url());
+    });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await setLocaleCookie(context, locale);
 
@@ -191,8 +227,9 @@ for (const locale of ['ru', 'kk'] as const) {
       const card = page.getByTestId('welcome-demo-card');
       await expect(card).toContainText(locale === 'ru' ? 'Мёд горный' : 'Тау балы');
       await expect(page.locator('main.fe-live')).toHaveCount(0);
-      await expect(page.getByTestId('welcome-loader-stage')).toHaveCount(0);
+      await expect(page.getByTestId('welcome-flight')).toHaveCount(0);
       await expect(card).toHaveCSS('opacity', '1');
+      expect(media).toEqual([]);
 
       const dimensions = await page.evaluate(() => {
         const root = document.documentElement;
