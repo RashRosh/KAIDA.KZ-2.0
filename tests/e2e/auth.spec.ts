@@ -156,3 +156,64 @@ test('direct /login uses the same modal flow and expired challenge is rejected',
     await cleanup(phone);
   }
 });
+
+for (const { locale, title, getCode, close } of [
+  { locale: 'ru' as const, title: 'Вход в KAIDA.KZ', getCode: 'Получить код', close: 'Закрыть' },
+  { locale: 'kk' as const, title: 'KAIDA.KZ жүйесіне кіру', getCode: 'Код алу', close: 'Жабу' },
+]) {
+  test(`direct /login on «${locale}» hydrates cleanly, traps focus, accepts input and dismisses to /`, async ({ page, context }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    const hydrationWarnings: string[] = [];
+    page.on('console', (message) => {
+      const text = message.text();
+      if (message.type() === 'error') consoleErrors.push(text);
+      if (/hydrat|did not match|server rendered|#418|#423|#425/i.test(text)) hydrationWarnings.push(text);
+    });
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+
+    await context.addCookies([{ name: 'kaida_locale', value: locale, domain: '127.0.0.1', path: '/', sameSite: 'Lax' }]);
+    await page.goto('/login');
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+
+    const dialog = page.getByRole('dialog', { name: title });
+    await expect(dialog).toBeVisible();
+    const phoneInput = dialog.getByRole('textbox', { name: 'Телефон', exact: true });
+    await expect(phoneInput).toBeVisible();
+    await expect(dialog.getByRole('button', { name: getCode, exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => {
+      const el = document.querySelector('[role="dialog"]');
+      return Boolean(el && document.activeElement && el.contains(document.activeElement));
+    })).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await phoneInput.fill('+77001234567');
+    await expect(phoneInput).toHaveValue('+7 700 123 45 67');
+
+    // Dismiss via Escape -> /
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
+
+    // Dismiss via Close button -> /
+    await page.goto('/login');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: close, exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    // Dismiss via backdrop -> /
+    await page.goto('/login');
+    await expect(dialog).toBeVisible();
+    await page.getByTestId('auth-backdrop').click({ position: { x: 4, y: 4 } });
+    await expect(page).toHaveURL(/\/$/);
+
+    const me = await page.request.get('/api/auth/me');
+    expect(me.status()).toBe(200);
+    expect(await me.json()).toEqual({ user: null });
+
+    expect(consoleErrors, 'console.error on /login').toEqual([]);
+    expect(pageErrors, 'pageerror on /login').toEqual([]);
+    expect(hydrationWarnings, 'hydration warnings on /login').toEqual([]);
+  });
+}

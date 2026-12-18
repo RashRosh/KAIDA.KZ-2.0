@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, MouseEvent, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { FormEvent, MouseEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { normalizeKzPhone } from '@/modules/identity/phone/normalize-phone';
 import { announceSessionChange } from './session-change';
@@ -39,8 +39,14 @@ function formatKzPhoneInput(raw: string): string {
   return groups.length ? `+7 ${groups.join(' ')}` : '+7';
 }
 
+const subscribeToNothing = () => () => {};
+const getClientHydrated = () => true;
+const getServerHydrated = () => false;
+
 export function AuthModal({ open, onClose, onAuthenticated, description }: AuthModalProps) {
   const { t } = useI18n();
+  const hydrated = useSyncExternalStore(subscribeToNothing, getClientHydrated, getServerHydrated);
+  const active = open && hydrated;
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
   const [canonicalPhone, setCanonicalPhone] = useState('');
@@ -74,18 +80,18 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
   }
 
   useEffect(() => {
-    if (!open) { invalidateOperation(); return; }
+    if (!active) { invalidateOperation(); return; }
     return invalidateOperation;
-  }, [open, invalidateOperation]);
+  }, [active, invalidateOperation]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     const timer = setInterval(() => {
       setRemaining(Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
       setSourceRemaining(Math.max(0, Math.ceil((sourceRetryAt - Date.now()) / 1000)));
     }, 1000);
     return () => clearInterval(timer);
-  }, [open, retryAt, sourceRetryAt]);
+  }, [active, retryAt, sourceRetryAt]);
 
   const resetAndClose = useCallback(() => {
     operation.current++;
@@ -105,7 +111,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
   }, [onClose]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -118,10 +124,10 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, resetAndClose]);
+  }, [active, resetAndClose]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     const containFocus = () => {
       const dialog = dialogRef.current;
       if (dialog && !dialog.contains(document.activeElement)) {
@@ -131,7 +137,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
     containFocus();
     document.addEventListener('focusin', containFocus);
     return () => document.removeEventListener('focusin', containFocus);
-  }, [open]);
+  }, [active]);
 
   function handleDialogKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key !== 'Tab' || event.defaultPrevented) return;
@@ -260,7 +266,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
     setError('');
   }
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!active) return null;
 
   // buyer-screens-mockup: the sign-in sheet in the mockup's classes (AI-B04 · Auth); flows, texts and ids unchanged.
   // It is portalled to the page body, so it carries its own .kaida frame (kaida-app.css .kaida-portal).

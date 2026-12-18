@@ -89,7 +89,6 @@ for (const locale of ['ru', 'kk'] as const) {
       expect(html, `${path}: server HTML lang`).toContain(`<html lang="${locale}"`);
 
       const scriptsOf = collectScripts(page);
-      const warningsBefore = hydration.length;
       await page.goto(path);
       await settle(page);
       const scripts = await scriptsOf();
@@ -97,10 +96,6 @@ for (const locale of ['ru', 'kk'] as const) {
 
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await expectNoRawKeys(page);
-      // Known and older than this slice (same on main before the split): the sign-in sheet renders nothing on the
-      // server and a portal in the browser (AuthModal `typeof document`), so /login reports React #418 on both. It is not
-      // a dictionary mismatch and is tracked separately; every other page must hydrate without a warning.
-      if (path === '/login') hydration.splice(warningsBefore);
 
       expect(SELLER_KEYS.filter((key) => bundle.includes(`${JSON.stringify(key)}:`)), `${path}: seller keys in the bundle`).toEqual([]);
       const otherLanguage = BUYER_KEYS.filter((key) => other[key] !== own[key] && bundle.includes(dictionaryEntry(key, other[key])));
