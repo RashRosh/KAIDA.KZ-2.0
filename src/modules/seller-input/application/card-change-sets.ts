@@ -3,7 +3,7 @@ import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
 import { resolveProduct } from '../../catalog/application/resolve-product';
 import { findCatalogProductById } from '../../catalog/infrastructure/products.repository';
-import { lockCards } from '../../moderation/infrastructure/card-lock';
+import { lockCards, lockCardsForProposal } from '../../moderation/infrastructure/card-lock';
 import { findActiveRemovals } from '../../moderation/infrastructure/moderation.repository';
 import { findOfferPhotoIdsByOffer, findOwnedOfferForManagement, lockCardOffers } from '../../offers/infrastructure/offers.repository';
 import { samePack, type Pack } from '../../offers/pack/pack';
@@ -145,6 +145,7 @@ export async function updateCardChangeSet(
   const database = dependencies.database ?? getDatabase();
   return database.transaction(async (tx) => {
     const seller = await requireSeller(tx, ownerUserId);
+    await lockCardsForProposal(tx, [cardId]);
     const cardOffers = await lockCardOffers(tx, cardId, seller.id);
     if (cardOffers.length === 0) throw new CardNotFoundError();
 

@@ -1,5 +1,5 @@
 import { findActiveRemovalsBySeller } from '../../moderation/infrastructure/moderation.repository';
-import { lockCards } from '../../moderation/infrastructure/card-lock';
+import { lockCardsForProposal } from '../../moderation/infrastructure/card-lock';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
@@ -834,7 +834,9 @@ export async function proposeTextPrices(
 
     let changeSetId: string;
     try {
-      changeSetId = await createPriceUpdateChangeSet(tx, seller.id, [...targets.values()]);
+      await lockCardsForProposal(tx, [...targets.values()].map(({ cardId }) => cardId));
+      const orderedTargets = [...targets.values()].sort((a, b) => (a.offerId < b.offerId ? -1 : a.offerId > b.offerId ? 1 : 0));
+      changeSetId = await createPriceUpdateChangeSet(tx, seller.id, orderedTargets);
     } catch (error) {
       if (error instanceof OfferChangedError) throw new TextPriceChangedError(body.lines.map((line) => line.index));
       throw error;
@@ -952,7 +954,14 @@ export async function proposeTextUnified(
       ? selectAvailabilityTargets((await availabilityOf(tx, ownerUserId, row, locale, states)).availability, availability)
       : new Map<string, number>();
 
-    await lockCards(tx, [...heldTargets.values()].map(({ cardId }) => cardId));
+    try {
+      await lockCardsForProposal(tx, [...heldTargets.values()].map(({ cardId }) => cardId));
+    } catch (error) {
+      if (error instanceof OfferChangedError) {
+        throw new TextPriceChangedError(held.map(({ index }) => index));
+      }
+      throw error;
+    }
     const { id: changeSetId } = await createChangeSet(tx, seller.id);
     await insertDraftChangeItems(tx, changeSetId, locationId, cards);
     for (const offerId of [...heldTargets.keys()].sort()) {

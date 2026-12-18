@@ -1,29 +1,39 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Pool } from 'pg';
+import { NextRequest } from 'next/server';
 import type { Database } from '../../src/db/client';
 import { createDatabase } from '../../src/db/client';
 import { randomUUID } from 'node:crypto';
+import { POST as postBatchChangeSet } from '../../src/app/api/seller/change-sets/batch/route';
+import { POST as postOfferManagementChangeSet } from '../../src/app/api/seller/offers/[id]/change-sets/route';
+import { digestSessionToken } from '../../src/modules/identity/crypto/session-token';
+import { SESSION_COOKIE_NAME } from '../../src/modules/identity/session/session-cookie';
 import { createOwnedLocation } from '../../src/modules/locations/application/create-owned-location';
-import { loadReportContext, submitReport } from '../../src/modules/moderation/application/offer-reports';
+import { loadReport, loadReportContext, resolveReport, submitReport } from '../../src/modules/moderation/application/offer-reports';
 import { removeCard } from '../../src/modules/moderation/application/operator-post-check';
 import { submitReportSchema } from '../../src/modules/moderation/contracts/report.contract';
 import { listOwnedOffers } from '../../src/modules/offers/application/list-owned-offers';
 import { createCardChangeSet, updateCardChangeSet } from '../../src/modules/seller-input/application/card-change-sets';
 import { confirmSellerChangeSet } from '../../src/modules/seller-input/application/confirm-seller-change-set';
+import { createBatchSellerChangeSet } from '../../src/modules/seller-input/application/create-batch-seller-change-set';
+import { createOfferManagementChangeSet } from '../../src/modules/seller-input/application/create-offer-management-change-set';
 import { reconfirmCards, undoReconfirmations } from '../../src/modules/seller-input/application/reconfirm-actuality';
 import { cardCreateBodySchema, cardUpdateBodySchema } from '../../src/modules/seller-input/contracts/seller-card.contract';
 import { CardRemovedByOperatorError } from '../../src/modules/moderation/contracts/moderation.contract';
-import { applySellerTextInput, proposeTextUnified } from '../../src/modules/seller-text-input/application/apply-seller-text-input';
+import { applySellerTextInput, proposeTextPrices, proposeTextUnified } from '../../src/modules/seller-text-input/application/apply-seller-text-input';
+import { TextPriceChangedError } from '../../src/modules/seller-text-input/contracts/seller-text-input.contract';
 import { purgeExpiredSubmissions } from '../../src/modules/seller-text-input/infrastructure/text-submissions.repository';
 import { OfferChangedError } from '../../src/modules/seller-input/contracts/seller-change-set.contract';
 import { setupSeller } from '../../src/modules/sellers/application/setup-seller';
 import { connectTestDatabase, testDatabaseUrl } from './database';
 
-// O-CONCURRENCY-AUDIT (step 3.4): pairs found by the audit. Each race is forced into one order by a lock that the
-// test holds, so the result does not depend on timing.
+// O-CONCURRENCY-AUDIT (step 3.4) & concurrency-f1-lock: pairs found by the audit. Each race is forced into one order by
+// a lock that the test holds, so the result does not depend on timing.
 
 let db: Database;
 let pool: Pool;
+let testDbUrl: string;
+const originalDatabaseUrl = process.env.DATABASE_URL;
 
 const T0 = new Date('2026-12-17T06:00:00.000Z');
 const clock = () => T0;
@@ -45,6 +55,7 @@ async function cleanup() {
   await pool.query(`DELETE FROM offers WHERE seller_id IN (${sellers})`);
   await pool.query(`DELETE FROM locations WHERE seller_id IN (${sellers})`);
   await pool.query('DELETE FROM sellers WHERE owner_user_id=$1', [SELLER.id]);
+  await pool.query('DELETE FROM auth_sessions WHERE user_id = ANY($1::uuid[])', [[SELLER.id, OPERATOR.id, BUYER.id]]);
   await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[]) OR phone_e164 = ANY($2::text[])', [[SELLER.id, OPERATOR.id, BUYER.id], [SELLER.phone, OPERATOR.phone, BUYER.phone]]);
 }
 
@@ -92,8 +103,8 @@ async function waitForLockWaiters(count: number) {
   throw new Error(`fewer than ${count} backends wait for a lock`);
 }
 
-// Waits until another backend is blocked on this card's moderation lock.
-async function waitForCardLockWaiter(cardId: string) {
+// Waits until at least `count` other backends are blocked on this card's moderation lock.
+async function waitForCardLockWaiter(cardId: string, count = 1) {
   for (let attempt = 0; attempt < 200; attempt += 1) {
     const waiting = await pool.query(
       `SELECT count(*)::int AS n FROM pg_locks l
@@ -101,49 +112,451 @@ async function waitForCardLockWaiter(cardId: string) {
           AND ((l.classid::bigint << 32) | l.objid::bigint) = (hashtextextended($1, 0) & x'ffffffffffffffff'::bigint)`,
       [`moderation-card:${cardId}`],
     );
+    if (waiting.rows[0].n >= count) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`fewer than ${count} backends wait for the card lock`);
+}
+
+// Waits until another backend is blocked on trigger 0038's lock_card_removal_state(cardId),
+// which runs AFTER INSERT INTO offer_card_removals (clock_timestamp() already written) and BEFORE COMMIT.
+async function waitForCardRemovalTriggerWaiter(cardId: string) {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    const waiting = await pool.query(
+      `SELECT count(*)::int AS n FROM pg_locks l
+        WHERE l.locktype = 'advisory' AND NOT l.granted AND l.objsubid = 2
+          AND (l.classid::bigint & x'ffffffff'::bigint) = (hashtext('kaida:card-removal')::bigint & x'ffffffff'::bigint)
+          AND (l.objid::bigint & x'ffffffff'::bigint) = (hashtext($1)::bigint & x'ffffffff'::bigint)`,
+      [cardId],
+    );
     if (waiting.rows[0].n > 0) return;
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
-  throw new Error('nobody waits for the card lock');
+  throw new Error('nobody waits for the kaida:card-removal trigger lock');
+}
+
+function isDeadlockError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { code?: unknown; cause?: unknown };
+  return candidate.code === '40P01' || isDeadlockError(candidate.cause);
+}
+
+async function assertRemovalActive(cardId: string) {
+  const log = await pool.query('SELECT cleared_at FROM offer_card_removals WHERE card_id=$1', [cardId]);
+  expect(log.rows).toEqual([{ cleared_at: null }]);
+  const hidden = await pool.query('SELECT bool_and(is_operator_removed) AS removed FROM offers WHERE card_id=$1', [cardId]);
+  expect(hidden.rows[0].removed).toBe(true);
+}
+
+// Freezes removeCard strictly between insertRemoval (clock_timestamp()) and COMMIT by holding
+// trigger 0038's kaida:card-removal advisory lock, runs the seller proposal concurrently,
+// releases the removal to commit, and returns whether the proposal waited on lockCards and its outcome.
+async function runInRemovalCommitWindow<T>(
+  cardId: string,
+  runProposal: (sellerDb: Database) => Promise<T>,
+): Promise<{ waitedForCardLock: boolean; result: { ok: true; value: T } | { ok: false; error: unknown } }> {
+  const operator = createDatabase(testDbUrl);
+  const seller = createDatabase(testDbUrl);
+  const holder = await pool.connect();
+  try {
+    await holder.query('BEGIN');
+    await holder.query(`SELECT pg_advisory_xact_lock(hashtext('kaida:card-removal'), hashtext($1))`, [cardId]);
+    const removing = removeCard(OPERATOR.id, cardId, { reason: 'photo_mismatch', comment: null }, { database: operator.db, pushSender: null });
+    await waitForCardRemovalTriggerWaiter(cardId);
+
+    const proposalResult = runProposal(seller.db).then(
+      (value): { ok: true; value: T } => ({ ok: true, value }),
+      (error: unknown): { ok: false; error: unknown } => ({ ok: false, error }),
+    );
+    const race = await Promise.race([
+      proposalResult.then(() => 'finished_early' as const),
+      waitForCardLockWaiter(cardId).then(() => 'waited_for_lock' as const),
+    ]);
+    await holder.query('COMMIT');
+    await removing;
+    return { waitedForCardLock: race === 'waited_for_lock', result: await proposalResult };
+  } finally {
+    await holder.query('ROLLBACK').catch(() => undefined);
+    holder.release();
+    await operator.pool.end();
+    await seller.pool.end();
+  }
+}
+
+async function createSellerSessionToken() {
+  const token = randomUUID();
+  await pool.query(
+    "INSERT INTO auth_sessions (id, user_id, token_digest, created_at, expires_at) VALUES ($1, $2, $3, now(), now() + interval '1 day')",
+    [randomUUID(), SELLER.id, digestSessionToken(token)],
+  );
+  return token;
 }
 
 beforeAll(async () => {
+  testDbUrl = testDatabaseUrl();
   const connection = await connectTestDatabase();
   db = connection.db;
   pool = connection.pool;
+  process.env.DATABASE_URL = testDbUrl;
 });
 
 afterAll(async () => {
   await cleanup();
   await pool.end();
+  if (originalDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+  else process.env.DATABASE_URL = originalDatabaseUrl;
 });
 
 describe('operator removal ↔ seller proposal', () => {
-  it('a proposal made while the removal waits for the card lock is stale and does not clear the removal', async () => {
+  it('a proposal queued behind an operator removal on the card lock is refused and never clears the removal', async () => {
     const point = await prepare();
     const cardId = await publishCard('Аудит курага', point);
+    const offers = (await listOwnedOffers(SELLER.id, { database: db, clock })).filter((offer) => offer.cardId === cardId);
+    const operator = createDatabase(testDbUrl);
+    const seller = createDatabase(testDbUrl);
     const holder = await pool.connect();
-    const operator = createDatabase(testDatabaseUrl());
+    let removing: Promise<unknown> | undefined;
+    let proposing: Promise<unknown> | undefined;
     try {
       // Another card decision (confirmation, report resolution) holds the card lock.
       await holder.query('BEGIN');
       await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`moderation-card:${cardId}`]);
-      const removing = removeCard(OPERATOR.id, cardId, { reason: 'photo_mismatch', comment: null }, { database: operator.db });
-      await waitForCardLockWaiter(cardId);
-      // The Seller makes a proposal from the card as it was before the removal, while the removal still waits.
-      const stale = await updateProposal(cardId, 'Аудит курага старая');
+      removing = removeCard(OPERATOR.id, cardId, { reason: 'photo_mismatch', comment: null }, { database: operator.db, pushSender: null });
+      await waitForCardLockWaiter(cardId, 1);
+      // The Seller starts a proposal while the removal waits for the card lock; it queues behind the removal.
+      proposing = settled(updateCardChangeSet(SELLER.id, cardId, cardUpdateBodySchema.parse({
+        ...base, title: 'Аудит курага старая', price: '3100',
+        offers: offers.map((offer) => ({ offerId: offer.id, revision: offer.revision, applyPrice: true })),
+        addPoints: [],
+      }), { database: seller.db }));
+      await waitForCardLockWaiter(cardId, 2);
       await holder.query('COMMIT');
       await removing;
 
-      await expect(confirmSellerChangeSet(SELLER.id, stale.id, { database: db, clock })).rejects.toBeInstanceOf(OfferChangedError);
-      const log = await pool.query('SELECT cleared_at FROM offer_card_removals WHERE card_id=$1', [cardId]);
-      expect(log.rows).toEqual([{ cleared_at: null }]);
-      const hidden = await pool.query('SELECT bool_and(is_operator_removed) AS removed FROM offers WHERE card_id=$1', [cardId]);
-      expect(hidden.rows[0].removed).toBe(true);
+      expect(await proposing).toBeInstanceOf(OfferChangedError);
+      await assertRemovalActive(cardId);
+    } finally {
+      await holder.query('ROLLBACK').catch(() => undefined);
+      await Promise.allSettled([removing, proposing]);
+      holder.release();
+      await operator.pool.end();
+      await seller.pool.end();
+    }
+  });
+
+  it('a proposal committed just before removeCard is refused on confirm and does not clear the removal', async () => {
+    const point = await prepare();
+    const cardId = await publishCard('Аудит курага до снятия', point);
+    const stale = await updateProposal(cardId, 'Аудит курага правка до снятия');
+    await removeCard(OPERATOR.id, cardId, { reason: 'photo_mismatch', comment: null }, { database: db, pushSender: null });
+
+    await expect(confirmSellerChangeSet(SELLER.id, stale.id, { database: db, clock })).rejects.toBeInstanceOf(OfferChangedError);
+    await assertRemovalActive(cardId);
+  });
+
+  it('deliberate republish started after removeCard commits still clears the removal', async () => {
+    const point = await prepare();
+    const cardId = await publishCard('Аудит курага возврат', point);
+    await removeCard(OPERATOR.id, cardId, { reason: 'photo_mismatch', comment: null }, { database: db, pushSender: null });
+    await assertRemovalActive(cardId);
+
+    const republish = await updateProposal(cardId, 'Аудит курага исправлена');
+    const confirmed = await confirmSellerChangeSet(SELLER.id, republish.id, { database: db, clock });
+    expect(confirmed.status).toBe('confirmed');
+    const log = await pool.query('SELECT cleared_at, cleared_by_change_set_id FROM offer_card_removals WHERE card_id=$1', [cardId]);
+    expect(log.rows).toHaveLength(1);
+    expect(log.rows[0].cleared_at).not.toBeNull();
+    expect(log.rows[0].cleared_by_change_set_id).toBe(republish.id);
+    const hidden = await pool.query('SELECT bool_or(is_operator_removed) AS removed FROM offers WHERE card_id=$1', [cardId]);
+    expect(hidden.rows[0].removed).toBe(false);
+  });
+
+  it('F-1 window [insertRemoval, COMMIT]: updateCardChangeSet waits on lockCards and rejects with OfferChangedError', async () => {
+    const point = await prepare();
+    const cardId = await publishCard('Аудит окно редактор', point);
+    const offers = (await listOwnedOffers(SELLER.id, { database: db, clock })).filter((offer) => offer.cardId === cardId);
+
+    const { waitedForCardLock, result } = await runInRemovalCommitWindow(cardId, (sellerDb) =>
+      updateCardChangeSet(SELLER.id, cardId, cardUpdateBodySchema.parse({
+        ...base, title: 'Аудит окно редактор новая', price: '3100',
+        offers: offers.map((offer) => ({ offerId: offer.id, revision: offer.revision, applyPrice: true })),
+        addPoints: [],
+      }), { database: sellerDb }),
+    );
+
+    expect(waitedForCardLock).toBe(true);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(OfferChangedError);
+    await assertRemovalActive(cardId);
+  });
+
+  it('F-1 window [insertRemoval, COMMIT]: createOfferManagementChangeSet and its HTTP route reject with 409 OFFER_CHANGED', async () => {
+    const point = await prepare();
+    const cardId = await publishCard('Аудит окно одиночное', point);
+    const offer = (await listOwnedOffers(SELLER.id, { database: db, clock })).find((candidate) => candidate.cardId === cardId)!;
+
+    const direct = await runInRemovalCommitWindow(cardId, (sellerDb) =>
+      createOfferManagementChangeSet(SELLER.id, offer.id, {
+        action: 'update_offer',
+        price: { amount: '3200', unit: { code: 'kg' } },
+        sellerComment: 'Аудит',
+      }, { database: sellerDb }),
+    );
+    expect(direct.waitedForCardLock).toBe(true);
+    expect(direct.result.ok).toBe(false);
+    if (!direct.result.ok) expect(direct.result.error).toBeInstanceOf(OfferChangedError);
+    await assertRemovalActive(cardId);
+
+    // HTTP route mapping check on a fresh card in the same [insertRemoval, COMMIT] window.
+    const routeCardId = await publishCard('Аудит окно одиночное HTTP', point);
+    const routeOffer = (await listOwnedOffers(SELLER.id, { database: db, clock })).find((candidate) => candidate.cardId === routeCardId)!;
+    const token = await createSellerSessionToken();
+    const viaHttp = await runInRemovalCommitWindow(routeCardId, () =>
+      postOfferManagementChangeSet(
+        new NextRequest(`http://localhost/api/seller/offers/${routeOffer.id}/change-sets`, {
+          method: 'POST',
+          headers: { cookie: `${SESSION_COOKIE_NAME}=${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update_offer',
+            price: { amount: '3300', unit: { code: 'kg' } },
+            sellerComment: 'Аудит',
+          }),
+        }),
+        { params: Promise.resolve({ id: routeOffer.id }) },
+      ),
+    );
+    expect(viaHttp.waitedForCardLock).toBe(true);
+    expect(viaHttp.result.ok).toBe(true);
+    if (viaHttp.result.ok) {
+      expect(viaHttp.result.value.status).toBe(409);
+      const body = await viaHttp.result.value.json();
+      expect(body.error?.code).toBe('OFFER_CHANGED');
+    }
+    await assertRemovalActive(routeCardId);
+  });
+
+  it('F-1 window [insertRemoval, COMMIT]: createBatchSellerChangeSet and its HTTP route reject with 409 OFFER_CHANGED', async () => {
+    const point = await prepare();
+    const cardA = await publishCard('Аудит окно пакет А', point);
+    const cardB = await publishCard('Аудит окно пакет Б', point);
+    const offers = await listOwnedOffers(SELLER.id, { database: db, clock });
+    const offerA = offers.find((candidate) => candidate.cardId === cardA)!;
+    const offerB = offers.find((candidate) => candidate.cardId === cardB)!;
+
+    const direct = await runInRemovalCommitWindow(cardA, (sellerDb) =>
+      createBatchSellerChangeSet(SELLER.id, {
+        items: [
+          { action: 'update_offer', offerId: offerB.id, price: { amount: '3250', unit: { code: 'kg' } }, sellerComment: 'Аудит' },
+          { action: 'update_offer', offerId: offerA.id, price: { amount: '3200', unit: { code: 'kg' } }, sellerComment: 'Аудит' },
+        ],
+      }, { database: sellerDb }),
+    );
+    expect(direct.waitedForCardLock).toBe(true);
+    expect(direct.result.ok).toBe(false);
+    if (!direct.result.ok) expect(direct.result.error).toBeInstanceOf(OfferChangedError);
+    await assertRemovalActive(cardA);
+
+    // HTTP route mapping check on a fresh pair in the same [insertRemoval, COMMIT] window.
+    const routeCardA = await publishCard('Аудит окно пакет HTTP А', point);
+    const routeCardB = await publishCard('Аудит окно пакет HTTP Б', point);
+    const routeOffers = await listOwnedOffers(SELLER.id, { database: db, clock });
+    const routeOfferA = routeOffers.find((candidate) => candidate.cardId === routeCardA)!;
+    const routeOfferB = routeOffers.find((candidate) => candidate.cardId === routeCardB)!;
+    const token = await createSellerSessionToken();
+    const viaHttp = await runInRemovalCommitWindow(routeCardA, () =>
+      postBatchChangeSet(
+        new NextRequest('http://localhost/api/seller/change-sets/batch', {
+          method: 'POST',
+          headers: { cookie: `${SESSION_COOKIE_NAME}=${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: [
+              { action: 'update_offer', offerId: routeOfferB.id, price: { amount: '3350', unit: { code: 'kg' } }, sellerComment: 'Аудит' },
+              { action: 'update_offer', offerId: routeOfferA.id, price: { amount: '3300', unit: { code: 'kg' } }, sellerComment: 'Аудит' },
+            ],
+          }),
+        }),
+      ),
+    );
+    expect(viaHttp.waitedForCardLock).toBe(true);
+    expect(viaHttp.result.ok).toBe(true);
+    if (viaHttp.result.ok) {
+      expect(viaHttp.result.value.status).toBe(409);
+      const body = await viaHttp.result.value.json();
+      expect(body.error?.code).toBe('OFFER_CHANGED');
+    }
+    await assertRemovalActive(routeCardA);
+  });
+
+  it('F-1 window [insertRemoval, COMMIT]: proposeTextPrices waits on lockCards and rejects with TextPriceChangedError', async () => {
+    const point = await prepare();
+    const cardId = await publishCard('Аудит курага текст цена', point);
+    const offer = (await listOwnedOffers(SELLER.id, { database: db, clock })).find((candidate) => candidate.cardId === cardId)!;
+    const review = await applySellerTextInput(SELLER.id, 'Аудит курага текст цена 3500 за кг.', {
+      database: db, env: { SELLER_TEXT_INPUT: 'fake' }, locationId: point,
+    });
+    const heldLine = review.held.find((line) => line.candidates.some((candidate) => candidate.offerId === offer.id))!;
+    expect(heldLine).toBeDefined();
+
+    const { waitedForCardLock, result } = await runInRemovalCommitWindow(cardId, (sellerDb) =>
+      proposeTextPrices(SELLER.id, review.inputId, {
+        lines: [{
+          index: heldLine.index,
+          shown: heldLine.candidates.map((candidate) => ({ offerId: candidate.offerId, revision: candidate.revision })),
+          offerId: offer.id,
+          price: '3500',
+        }],
+      }, { database: sellerDb }),
+    );
+
+    expect(waitedForCardLock).toBe(true);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(TextPriceChangedError);
+    await assertRemovalActive(cardId);
+  });
+
+  it('F-1 window [insertRemoval, COMMIT]: proposeTextUnified waits on lockCards and rejects with TextPriceChangedError', async () => {
+    const point = await prepare();
+    const cardId = await publishCard('Аудит курага текст единый', point);
+    const offer = (await listOwnedOffers(SELLER.id, { database: db, clock })).find((candidate) => candidate.cardId === cardId)!;
+    const review = await applySellerTextInput(SELLER.id, 'Аудит курага текст единый 3600 за кг.', {
+      database: db, env: { SELLER_TEXT_INPUT: 'fake' }, locationId: point,
+    });
+    const heldLine = review.held.find((line) => line.candidates.some((candidate) => candidate.offerId === offer.id))!;
+    expect(heldLine).toBeDefined();
+
+    const { waitedForCardLock, result } = await runInRemovalCommitWindow(cardId, (sellerDb) =>
+      proposeTextUnified(SELLER.id, review.inputId, {
+        drafts: [],
+        held: [{
+          index: heldLine.index,
+          shown: heldLine.candidates.map((candidate) => ({ offerId: candidate.offerId, revision: candidate.revision })),
+          offerId: offer.id,
+          price: '3600',
+        }],
+        availability: [],
+      }, { database: sellerDb }),
+    );
+
+    expect(waitedForCardLock).toBe(true);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(TextPriceChangedError);
+    await assertRemovalActive(cardId);
+  });
+});
+
+describe('deadlock freedom under multi-card proposals, removal, report and undo', () => {
+  it('opposite-order batch proposals [A, B] and [B, A] with concurrent removeCard complete without deadlock (40P01)', async () => {
+    const point = await prepare();
+    const cardA = await publishCard('Дедлок пакет А', point);
+    const cardB = await publishCard('Дедлок пакет Б', point);
+    const [lowCard, highCard] = cardA < cardB ? [cardA, cardB] : [cardB, cardA];
+    const offers = await listOwnedOffers(SELLER.id, { database: db, clock });
+    const lowOffer = offers.find((candidate) => candidate.cardId === lowCard)!;
+    const highOffer = offers.find((candidate) => candidate.cardId === highCard)!;
+
+    const batch1Db = createDatabase(testDbUrl);
+    const batch2Db = createDatabase(testDbUrl);
+    const operatorDb = createDatabase(testDbUrl);
+    const holder = await pool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`moderation-card:${lowCard}`]);
+
+      const batchAB = settled(createBatchSellerChangeSet(SELLER.id, {
+        items: [
+          { action: 'update_offer', offerId: lowOffer.id, price: { amount: '3100', unit: { code: 'kg' } }, sellerComment: 'Аудит' },
+          { action: 'update_offer', offerId: highOffer.id, price: { amount: '3200', unit: { code: 'kg' } }, sellerComment: 'Аудит' },
+        ],
+      }, { database: batch1Db.db }));
+      const batchBA = settled(createBatchSellerChangeSet(SELLER.id, {
+        items: [
+          { action: 'update_offer', offerId: highOffer.id, price: { amount: '3300', unit: { code: 'kg' } }, sellerComment: 'Аудит' },
+          { action: 'update_offer', offerId: lowOffer.id, price: { amount: '3400', unit: { code: 'kg' } }, sellerComment: 'Аудит' },
+        ],
+      }, { database: batch2Db.db }));
+      const removing = settled(removeCard(OPERATOR.id, highCard, { reason: 'other', comment: null }, { database: operatorDb.db, pushSender: null }));
+
+      await waitForCardLockWaiter(lowCard, 2);
+      await holder.query('COMMIT');
+
+      const outcomes = await Promise.all([batchAB, batchBA, removing]);
+      for (const outcome of outcomes) expect(isDeadlockError(outcome)).toBe(false);
+      expect(outcomes[2]).toBeNull();
+      await assertRemovalActive(highCard);
     } finally {
       await holder.query('ROLLBACK').catch(() => undefined);
       holder.release();
-      await operator.pool.end();
+      await batch1Db.pool.end();
+      await batch2Db.pool.end();
+      await operatorDb.pool.end();
+    }
+  });
+
+  it('concurrent card/offer/text proposals, report resolution, buyer report and undoReconfirmations finish without deadlock (40P01)', async () => {
+    const first = await prepare();
+    const second = (await createOwnedLocation(SELLER.id, { name: 'Аудит Б', type: 'shop', addressText: 'Almaty audit B' }, { database: db })).id;
+    const cardId = await publishCard('Дедлок микс финики', first, second);
+    const offers = (await listOwnedOffers(SELLER.id, { database: db, clock })).filter((candidate) => candidate.cardId === cardId);
+    const offerFirst = offers.find((candidate) => candidate.location.id === first)!;
+    expect(offerFirst).toBeDefined();
+    await pool.query("UPDATE offers SET last_confirmed_at = $2::timestamptz - interval '3 days' WHERE card_id=$1", [cardId, T0]);
+    const reconfirmed = await reconfirmCards(SELLER.id, [cardId], { database: db, clock });
+    const freshOffers = (await listOwnedOffers(SELLER.id, { database: db, clock })).filter((candidate) => candidate.cardId === cardId);
+
+    const reportCtx = await loadReportContext(offerFirst!.id, 'ru', { database: db, clock });
+    const submitted = await submitReport(BUYER.id, submitReportSchema.parse({
+      submissionId: randomUUID(), offerId: offerFirst!.id, version: reportCtx.evidence.version, locale: 'ru', reason: 'price_mismatch', text: 'Цена другая',
+    }), { database: db, clock });
+    const reportDetail = await loadReport(submitted.receipt, { database: db, clock });
+
+    const review = await applySellerTextInput(SELLER.id, 'Дедлок микс финики 3700 за кг.', {
+      database: db, env: { SELLER_TEXT_INPUT: 'fake' }, locationId: first,
+    });
+    const heldLine = review.held.find((line) => line.candidates.some((candidate) => candidate.offerId === offerFirst!.id))!;
+
+    const dbs = Array.from({ length: 6 }, () => createDatabase(testDbUrl));
+    const holder = await pool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`moderation-card:${cardId}`]);
+
+      const tasks = [
+        settled(updateCardChangeSet(SELLER.id, cardId, cardUpdateBodySchema.parse({
+          ...base, title: 'Дедлок микс финики правка', price: '3150',
+          offers: freshOffers.map((candidate) => ({ offerId: candidate.id, revision: candidate.revision, applyPrice: true })),
+          addPoints: [],
+        }), { database: dbs[0]!.db })),
+        settled(createOfferManagementChangeSet(SELLER.id, offerFirst!.id, {
+          action: 'update_offer', price: { amount: '3160', unit: { code: 'kg' } }, sellerComment: 'Аудит',
+        }, { database: dbs[1]!.db })),
+        settled(proposeTextUnified(SELLER.id, review.inputId, {
+          drafts: [],
+          held: [{
+            index: heldLine.index,
+            shown: heldLine.candidates.map((candidate) => ({ offerId: candidate.offerId, revision: candidate.revision })),
+            offerId: offerFirst!.id,
+            price: '3700',
+          }],
+          availability: [],
+        }, { database: dbs[2]!.db })),
+        settled(resolveReport(OPERATOR.id, submitted.receipt, {
+          token: reportDetail.current!.token, disposition: 'removed', reason: 'photo_mismatch', sellerComment: '', rationale: '',
+        }, { database: dbs[3]!.db, clock })),
+        settled(submitReport(BUYER.id, submitReportSchema.parse({
+          submissionId: randomUUID(), offerId: offerFirst!.id, version: reportCtx.evidence.version, locale: 'ru', reason: 'price_mismatch', text: 'Повторная жалоба',
+        }), { database: dbs[4]!.db, clock })),
+        settled(undoReconfirmations(SELLER.id, [reconfirmed.id], { database: dbs[5]!.db, clock })),
+      ];
+
+      await waitForCardLockWaiter(cardId, 4);
+      await holder.query('COMMIT');
+
+      const outcomes = await Promise.all(tasks);
+      for (const outcome of outcomes) expect(isDeadlockError(outcome)).toBe(false);
+    } finally {
+      await holder.query('ROLLBACK').catch(() => undefined);
+      holder.release();
+      await Promise.all(dbs.map((conn) => conn.pool.end()));
     }
   });
 });
@@ -166,9 +579,9 @@ describe('undo of a reconfirmation ↔ buyer report', () => {
     expect(reconfirmation).not.toBe('');
     const context = await loadReportContext(offers[0]!, 'ru', { database: db, clock });
 
+    const seller = createDatabase(testDbUrl);
+    const buyer = createDatabase(testDbUrl);
     const holder = await pool.connect();
-    const seller = createDatabase(testDatabaseUrl());
-    const buyer = createDatabase(testDatabaseUrl());
     try {
       // Someone briefly holds the higher point (for example a Seller edit of that point).
       await holder.query('BEGIN');
@@ -200,9 +613,9 @@ describe('reconfirmation ↔ operator removal', () => {
     const cardId = await publishCard('Аудит финики', point);
     await pool.query("UPDATE offers SET last_confirmed_at = $2::timestamptz - interval '3 days' WHERE card_id=$1", [cardId, T0]);
     const before = (await pool.query('SELECT last_confirmed_at, revision FROM offers WHERE card_id=$1', [cardId])).rows[0];
+    const operator = createDatabase(testDbUrl);
+    const seller = createDatabase(testDbUrl);
     const holder = await pool.connect();
-    const operator = createDatabase(testDatabaseUrl());
-    const seller = createDatabase(testDatabaseUrl());
     try {
       await holder.query('BEGIN');
       await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`moderation-card:${cardId}`]);
@@ -235,9 +648,9 @@ describe('purge of expired submissions ↔ confirmation of their proposal', () =
     await pool.query(`UPDATE seller_text_submissions SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE request_id = $1`, [review.inputId]);
     const offersBefore = (await pool.query('SELECT id, title, price_amount, revision FROM offers WHERE seller_id = (SELECT id FROM sellers WHERE owner_user_id=$1) ORDER BY id', [SELLER.id])).rows;
 
+    const confirmer = createDatabase(testDbUrl);
+    const purger = createDatabase(testDbUrl);
     const holder = await pool.connect();
-    const confirmer = createDatabase(testDatabaseUrl());
-    const purger = createDatabase(testDatabaseUrl());
     try {
       await holder.query('BEGIN');
       await holder.query('SELECT 1 FROM seller_text_submissions WHERE request_id=$1 FOR UPDATE', [review.inputId]);

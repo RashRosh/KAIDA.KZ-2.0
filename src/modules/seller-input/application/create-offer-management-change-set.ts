@@ -2,6 +2,7 @@ import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
 import { findOfferPhotoIds, findOwnedOfferForManagement, type OfferWriteDb } from '../../offers/infrastructure/offers.repository';
 import { CardRemovedByOperatorError } from '../../moderation/contracts/moderation.contract';
+import { lockCardsForProposal } from '../../moderation/infrastructure/card-lock';
 import { findActiveRemovals } from '../../moderation/infrastructure/moderation.repository';
 import { samePriceUnit, type PriceUnit } from '../../offers/price-unit/price-unit';
 import { canonicalDecimal } from '../../offers/wholesale/wholesale';
@@ -121,6 +122,10 @@ export async function createOfferManagementChangeSet(
   return database.transaction(async (tx) => {
     const seller = await findSellerByOwner(tx, ownerUserId);
     if (!seller) throw new SellerRequiredError();
+
+    const initial = await findOwnedOfferForManagement(tx, offerId, seller.id);
+    if (!initial) throw new OfferNotFoundError();
+    await lockCardsForProposal(tx, [initial.cardId]);
 
     const offer = await findOwnedOfferForManagement(tx, offerId, seller.id);
     if (!offer) throw new OfferNotFoundError();
