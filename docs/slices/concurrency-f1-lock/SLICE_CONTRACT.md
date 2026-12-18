@@ -1,6 +1,6 @@
 # Закрытие остатка гонки F-1 (`insertRemoval` ↔ создание предложения продавца) — Slice Contract
 
-**Статус:** `APPROVED — PO 2026-12-18`
+**Статус:** `CLOSED — 2026-12-18 (PR #343, v0.0.146-concurrency-f1-lock)`
 
 **Base:** `main` `df817f5` (после закрытия Шага 3, `D1.1` и хвоста 1 `login-hydration-fix`, чекпоинт `v0.0.145-login-hydration-fix`).
 
@@ -193,3 +193,12 @@
 ## 12. Открытые решения для PO
 
 **Продуктовых развилок и дополнительных решений не требуется** — это чистая внутренняя защита конкурентности в PostgreSQL без миграций БД, без изменений UI, текстов, публичного API и поведения закрытых контрактов. Просим PO утвердить контракт для перехода к реализации.
+
+## 13. Закрытие
+
+- **Статус:** `CLOSED` (2026-12-18, Этап 2, технический хвост 2).
+- **PR:** #343 (`slice/concurrency-f1-lock`), final head `22dc442066d2c782f2aed7563cd8bccb87a0b769` (`22dc442`), merge commit `e2a37573d07570c7dd5d7312ed39ebccc987c5a1` (`e2a3757`).
+- **Branch CI & проверка:** полный integration suite 586/586 PASS на PostgreSQL 18; детерминированные тесты окна F-1 и отсутствия deadlock в `tests/integration/concurrency-audit.test.ts` — 20/20 прогонов подряд без флейков; независимая проверка KAIDA Controller — PASS; все branch CI checks PR #343 PASS.
+- **Merged-main CI:** `KAIDA verify` `50348255622` PASS; `CodeQL` `50348255778` PASS.
+- **Annotated checkpoint tag:** `v0.0.146-concurrency-f1-lock` (на `e2a37573d07570c7dd5d7312ed39ebccc987c5a1`).
+- **Итог:** остаток гонки F-1 (`insertRemoval` ↔ создание предложения продавца) полностью закрыт через `lockCardsForProposal(tx, cardIds)` на всех путях предложений по существующим карточкам с сохранением канонического порядка блокировок и HTTP-маппингом `OfferChangedError → 409 OFFER_CHANGED`; 0 миграций БД и 0 изменений UI/текстов/пакетов. Работы в этом slice больше нет.
