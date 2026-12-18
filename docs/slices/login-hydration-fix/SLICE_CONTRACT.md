@@ -1,6 +1,6 @@
 # Исправление ошибки гидратации `/login` (`AuthModal`, React #418) — Slice Contract
 
-**Status:** `APPROVED — PO 2026-12-18`
+**Status:** `CLOSED — 2026-12-18 (PR #342, v0.0.145-login-hydration-fix)`
 
 **Base:** `main` `fd9511f` (после закрытия Шага 3 и `D1.1`, последний чекпоинт `v0.0.144-concurrency-audit` / `v0.0.141-design-welcome-flight`).
 
@@ -119,3 +119,11 @@
 ## 13. Открытые решения для PO
 
 **Решений не требуется** — развилок по UX, API, текстам или закрытым контрактам нет. Просим PO утвердить контракт для перехода к реализации.
+
+## 14. Закрытие
+
+- **Статус:** `CLOSED` (2026-12-18, Этап 2, технический хвост 1).
+- **PR:** #342 (`slice/login-hydration-fix`), final head `5ed1ab0`, merge commit `df817f5fc01cf54607088c97b968ffc16437cb71`.
+- **Merged-main CI:** `KAIDA verify` `50326652113` PASS; `CodeQL` `50326652033` PASS.
+- **Annotated checkpoint tag:** `v0.0.145-login-hydration-fix` (на `df817f5fc01cf54607088c97b968ffc16437cb71`).
+- **Итог:** устранено расхождение SSR/гидратации `AuthModal` на `/login` (React `#418`) на `ru` и `kk` через `useSyncExternalStore`, убрано временное исключение `/login` из `tests/e2e/perf-i18n.spec.ts`, сохранены клавиатурный фокус, закрытие и редиректы без изменений API, текстов, CSS и БД. Работы в этом slice больше нет.
