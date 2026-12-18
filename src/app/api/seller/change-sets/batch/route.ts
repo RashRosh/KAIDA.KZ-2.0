@@ -8,6 +8,7 @@ import {
   BatchOfferConflictError,
   LocationNotFoundError,
   OfferAlreadyInactiveError,
+  OfferChangedError,
   OfferNotFoundError,
   OfferPriceRequiredError,
   OfferUpdateNoChangesError,
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       error instanceof ProductAmbiguousError
       || error instanceof OfferUpdateNoChangesError
       || error instanceof OfferAlreadyInactiveError
+      || error instanceof OfferChangedError
       || error instanceof OfferPriceRequiredError
       || error instanceof BatchOfferConflictError
       || error instanceof CardSharedFieldsError

@@ -6,6 +6,7 @@ import { createOfferManagementChangeSet } from '@/modules/seller-input/applicati
 import { CardSharedFieldsError, WholesaleReviewRequiredError } from '@/modules/seller-input/contracts/seller-card.contract';
 import {
   OfferAlreadyInactiveError,
+  OfferChangedError,
   OfferNotFoundError,
   OfferPriceRequiredError,
   OfferUpdateNoChangesError,
@@ -58,6 +59,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     if (
       error instanceof OfferUpdateNoChangesError
       || error instanceof OfferAlreadyInactiveError
+      || error instanceof OfferChangedError
       || error instanceof OfferPriceRequiredError
       || error instanceof CardSharedFieldsError
       || error instanceof WholesaleReviewRequiredError

@@ -3,6 +3,7 @@ import { getDatabase } from '../../../db/client';
 import { resolveProduct } from '../../catalog/application/resolve-product';
 import { newCatalogCard, perOfferUpdateCardFields } from './card-fields';
 import { CardRemovedByOperatorError } from '../../moderation/contracts/moderation.contract';
+import { lockCardsForProposal } from '../../moderation/infrastructure/card-lock';
 import { findOwnedOfferForManagement } from '../../offers/infrastructure/offers.repository';
 import type { PriceUnit } from '../../offers/price-unit/price-unit';
 import { findSellerByOwner } from '../../sellers/infrastructure/sellers.repository';
@@ -230,6 +231,14 @@ export async function createBatchSellerChangeSet(
   return database.transaction(async (tx) => {
     const seller = await findSellerByOwner(tx, ownerUserId);
     if (!seller) throw new SellerRequiredError();
+
+    const cardIds: string[] = [];
+    for (const item of input.items) {
+      if (item.action === 'create_offer') continue;
+      const offer = await findOwnedOfferForManagement(tx, item.offerId, seller.id);
+      if (offer) cardIds.push(offer.cardId);
+    }
+    await lockCardsForProposal(tx, cardIds);
 
     const prepared: PreparedItem[] = [];
     for (const item of input.items) {
