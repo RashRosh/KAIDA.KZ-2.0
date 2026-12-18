@@ -304,6 +304,29 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
                 {error && <div className="fld"><p className="emsg" role="alert"><span className="ic i-alert" aria-hidden="true" />{error}</p></div>}
                 {wait > 0 && <p className="c c2" style={{ fontVariantNumeric: 'tabular-nums' }} {...(sourceRemaining > 0 ? { 'aria-live': 'off' as const } : { role: 'status' })}>{waitMessage}</p>}
                 <button type="submit" className="btn btn-p lg w" disabled={loading || wait > 0}>{loading ? t('auth.gettingCode') : t('auth.getCode')}</button>
+                <p className="c c2" data-testid="auth-consent" style={{ lineHeight: 1.45, overflowWrap: 'anywhere' }}>
+                  {t('auth.consentPrefix')}
+                  <a
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="auth-consent-terms"
+                    style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}
+                  >
+                    {t('auth.consentTerms')}
+                  </a>
+                  {t('auth.consentAnd')}
+                  <a
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="auth-consent-privacy"
+                    style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}
+                  >
+                    {t('auth.consentPrivacy')}
+                  </a>
+                  {t('auth.consentSuffix')}
+                </p>
               </form>
             </>
           ) : (

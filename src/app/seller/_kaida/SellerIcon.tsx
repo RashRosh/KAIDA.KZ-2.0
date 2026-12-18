@@ -1,5 +1,5 @@
 // E1: line icons transcribed from the current S01/S15/S16 canvas (24 px, stroke 2), not the legacy icon pack.
-export type SellerIconName = 'grid' | 'pin' | 'more' | 'plus' | 'clock' | 'check' | 'checkCircle' | 'pause' | 'eyeOff' | 'shield' | 'alert' | 'list' | 'right' | 'down' | 'leaf' | 'refresh' | 'pencil' | 'tag' | 'user' | 'layers' | 'search' | 'left' | 'close' | 'power' | 'eye' | 'mic' | 'play' | 'stop' | 'camera' | 'image';
+export type SellerIconName = 'grid' | 'pin' | 'more' | 'plus' | 'clock' | 'check' | 'checkCircle' | 'pause' | 'eyeOff' | 'shield' | 'alert' | 'list' | 'right' | 'down' | 'leaf' | 'refresh' | 'pencil' | 'tag' | 'user' | 'layers' | 'search' | 'left' | 'close' | 'power' | 'eye' | 'mic' | 'play' | 'stop' | 'camera' | 'image' | 'telegram';
 
 export function SellerIcon({ name, size = 24, className }: { name: SellerIconName; size?: number; className?: string }) {
   const paths: Record<SellerIconName, React.ReactNode> = {
@@ -33,6 +33,7 @@ export function SellerIcon({ name, size = 24, className }: { name: SellerIconNam
     stop: <rect x="6.5" y="6.5" width="11" height="11" rx="2" />,
     camera: <><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></>,
     image: <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="M20.5 16l-5-5-8.5 8.5" /></>,
+    telegram: <path d="M15 10l-4 4 6 6 4-16-18 7 4 2 2 6 3-4" />,
   };
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={className}>

@@ -9,7 +9,9 @@ import { AuthModal } from '../../_components/AuthModal';
 import { forgetPushOnThisDevice } from '../../_components/push-client';
 import { Bar, Ic } from '../../seller/_kaida/ui';
 import { InlineLanguage } from '../../seller/_kaida/InlineLanguage';
+import type { SupportTelegram } from '@/modules/legal/support-telegram';
 import { BuyerScreen } from '../_ui/buyer-ui';
+import { SearchIcon } from '../_ui/SearchIcon';
 import { useSellerEntry } from '../_ui/seller-entry';
 import styles from './buyer-more.module.css';
 
@@ -22,7 +24,7 @@ function formatPhone(e164: string) {
   return `+7 ${digits.slice(1, 4)} ${digits.slice(4, 7)} ${digits.slice(7, 9)} ${digits.slice(9)}`;
 }
 
-export function BuyerMore() {
+export function BuyerMore({ supportTelegram = null }: { supportTelegram?: SupportTelegram | null }) {
   const { t } = useI18n();
   const router = useRouter();
   const seller = useSellerEntry();
@@ -107,8 +109,27 @@ export function BuyerMore() {
           <Link href="/more/help" className="li" data-testid="buyer-more-help" style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}>
             <Ic name="info" className="c2" /><div className="mid"><div className="ts">{t('help.entry')}</div></div><Ic name="right" className="c2" />
           </Link>
+          {supportTelegram && (
+            <a
+              href={supportTelegram.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="li"
+              data-testid="buyer-more-support"
+              style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}
+            >
+              <span className={styles.rowIcon} aria-hidden="true"><SearchIcon name="telegram" /></span>
+              <div className="mid"><div className="ts">{t('more.supportTelegram')}</div></div>
+              <Ic name="right" className="c2" />
+            </a>
+          )}
+          <Link href="/privacy" className="li" data-testid="buyer-more-privacy" style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}>
+            <Ic name="shield" className="c2" /><div className="mid"><div className="ts">{t('more.privacy')}</div></div><Ic name="right" className="c2" />
+          </Link>
+          <Link href="/terms" className="li" data-testid="buyer-more-terms" style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}>
+            <Ic name="scale" className="c2" /><div className="mid"><div className="ts">{t('more.terms')}</div></div><Ic name="right" className="c2" />
+          </Link>
         </div>
-        <p className="c" style={{ color: 'var(--ink3)' }}>{t('common.disclaimer')}</p>
       </main>
     </BuyerScreen>
   );
