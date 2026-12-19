@@ -1,6 +1,6 @@
 # P2 (`pilot-auth-telegram-otp`) — Доставка OTP через Telegram-бота, fail-closed отключение тестового кода, ручная подстраховка оператором и пилотный allowlist продавцов — Slice Contract
 
-- **Статус:** `APPROVED — PO 2026-12-19 (1A, 2A, 3A, 4B)`
+- **Статус:** `CLOSED` (`v0.0.148-pilot-auth-telegram-otp`, PR #348, merge `c3fcd53`; PO approval 2026-12-19: `1A, 2A, 3A, 4B`)
 - **База:** `main` `4b9cd09` (PR #347 — закрытие P1; последний чекпоинт-тег `v0.0.147-pilot-legal-support-copy` на `920f338`)
 - **Покрываемые ID:** `O-AUTH`, `O-PILOT` (1A — закрытый круг 10–30 продавцов при свободном поиске покупателей), оставшаяся часть `O-PRELAUNCH-COPY` (fail-closed отключение `testOtpDelivery` / `auth.testCode` в production для входа и подтверждения контактов точки) — `EXECUTION_PLAN.md` §2, §4, §4.1, §5.2
 - **Визуальный стандарт:** [DESIGN_BASELINE.md](../../product/DESIGN_BASELINE.md) («Светлое атмосферное стекло», `Medeo Sans`, радиусы `4/8/12/16 px`, WCAG AA ≥ 4.5:1, цели ≥ 44 / 52 px; `src/app/seller/kaida.css` не изменяется; клиентский словарь покупателя остаётся под бюджетом `O-PERF-I18N` `≤ 25 %`)
@@ -246,3 +246,19 @@
    - Номер входа по-прежнему подтверждается автоматически без кода (`S-CONTACT-DEFAULT`). Дополнительный номер точки подтверждается через Telegram-бота KAIDA, а при отсутствии Telegram доступна та же аудируемая подстраховка оператором для допущенных продавцов.
 4. **Порядок доставки — принято `4B`:**
    - Полная реализация на `slice/pilot-auth-telegram-otp`, локальная верификация и независимая проверка KAIDA Controller перед commit / push / PR / merge.
+
+---
+
+## 9. Закрытие
+
+- **Статус:** `CLOSED` (2026-12-19)
+- **PR:** `#348` (`slice/pilot-auth-telegram-otp` → `main`)
+- **Final head SHA:** `bca7499b1df91bd7f0efe1c753edf274f8b5632d`
+- **Merge SHA (`main`):** `c3fcd531af6102667203643ffe78fdf6a1373e74`
+- **Branch CI (PR #348):** `verify` (`50458430051` push, `50458470508` PR attempt 2 after single unrelated timeout flake on `seller-text-journey.spec.ts:153`), `Analyze JavaScript / TypeScript` (`50458470501`), `CodeQL`, `Review dependency changes` (`50458470546`) — все PASS.
+- **Merged-main CI (`c3fcd53`):** `KAIDA verify` `50462173110` PASS (attempt 2 after single unrelated `ux1a-app-shell.spec.ts:42` style-load flake); `CodeQL` `50462173118` PASS.
+- **Annotated checkpoint tag (`origin`):** `v0.0.148-pilot-auth-telegram-otp` на `c3fcd531af6102667203643ffe78fdf6a1373e74` (проверен на `origin` через `git ls-remote --tags origin`).
+- **Независимый аудит KAIDA Controller:** PASS (после закрытия 2 pre-PR блокеров и повторной проверки).
+- **Миграция БД:** аддитивная `drizzle/migrations/0040_pilot_auth_telegram_otp.sql` (`telegram_otp_links`, `telegram_otp_link_tokens`, `operator_manual_otp_events`, `pilot_seller_allowlist`), проверена на clean + upgrade.
+- **Закрытый объём:** бесплатная доставка OTP через Telegram-бота KAIDA (`O-AUTH`, 0 ₸, AES-256-GCM ephemeral envelope с немедленным стиранием, `timingSafeEqual` webhook, `contact.user_id === from.id` + exact phone match), fail-closed отключение `testOtpDelivery` / `auth.testCode` в production для входа и подтверждения контактов точки (`O-PRELAUNCH-COPY` закрыт полностью), аудируемая ручная подстраховка оператором и DB/env allowlist пилотных продавцов на `/operator/pilot-access` (`O-PILOT`, покупательский контур полностью открыт).
+- **Явные отложенные границы:** платный SMS-провайдер и `O-OTP-AUTOFILL` остаются отложенными до появления бюджета / широкого запуска; периметр Caddy (`X-Kaida-Client-IP`), rate-limits публичных POST и расписания очистки/ротации (`O-ABUSE`, `O-D0-ORG`) вынесены в **P3 (`pilot-perimeter-retention`)**. Новой работы в P2 нет.
