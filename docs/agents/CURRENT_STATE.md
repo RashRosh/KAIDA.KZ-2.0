@@ -19,8 +19,14 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Active queue:** Empty. Codebase is pilot-ready (P1–P3 closed); remaining live-ops launch actions require only VPS rental & deployment when budget allows (`O-PAID-INFRA`).
-- **Next action:** PO decision on either (a) pausing code work until VPS deployment (`O-PAID-INFRA`), or (b) selecting the next zero-cost (0 ₸) backlog item(s) from `docs/product/EXECUTION_PLAN.md` (requires PO approval + Slice Contract before any code).
+- **Active task:** `B-FUZZY-SUGGEST` (`docs/slices/fuzzy-suggest/SLICE_CONTRACT.md`, `APPROVED — PO 2026-12-19`, `D-1 = A`, `D-2 = A`, `3B`) on branch `slice/fuzzy-suggest` (base `d46fbd9`).
+- **TDD seams:**
+  - `rankSuggestions` / `suggestionLevel` (unit): ловит приоритет уровней 1–10, детерминизм, RU/KK/смешанный и негативный корпуса (`машина`, `аранина`); пропускает SQL-отбор и `pg_trgm` recall.
+  - `createPublicRateLimiter` scope `'catalog-suggestions'` (unit): ловит порог `120 / 60 с`, `off`/`trusted-proxy`/`429`/`503`, отсутствие сырых IP; пропускает HTTP route wiring.
+  - `setFirstEntryHandoff` / `consumeFirstEntryHandoff` (unit): ловит передачу `productId` и `entry='suggestion'` в one-shot handoff; пропускает навигацию браузера.
+  - `suggestCatalogProducts` + `GET /api/catalog/suggestions` на PostgreSQL 18 с Production KB v2 (integration): ловит реальный `pg_trgm` recall, `word_form_groups`, 985/985 reachability, негативный корпус, p95 ≤ 50 мс, `429` + `Retry-After` и 0 записей в `search_events`; пропускает UI/клавиатуру/вёрстку.
+  - `/` и `/welcome` в браузере (Playwright E2E на production build): ловит RU/KK ввод с опечатками, клавиатуру/ARIA, `AbortController`, деградацию `429`/`503`, `variant="menu"` светлое стекло, 320 px + 200 % без overflow, `/welcome` после `D1.1` и 0 `search_events` при наборе; пропускает продакшн-трафик.
+- **Next action:** Завершить реализацию `B-FUZZY-SUGGEST` по TDD, прогнать локальную проверку (lint, typecheck, unit, integration, build, E2E) и передать diff независимому KAIDA Controller.
 
 ## Unclosed risks and constraints
 

@@ -43,19 +43,31 @@ export class IntentSuppression {
 // First Entry navigates with `router.push('/?q=…')`, which Search reads as a restoration of the address. The one-shot handoff tells
 // Search that this particular arrival IS the deliberate search: it is consumed once, expires, must match the query, and is gone
 // after a reload (module state) — so reload, Back and restoration never replay it.
-type Handoff = { key: string; at: number };
+type Handoff = { key: string; at: number; entry: SearchIntent };
 let handoff: Handoff | null = null;
 
-export function setFirstEntryHandoff(query: string, now: number = Date.now()): void {
-  handoff = { key: intentKey(query), at: now };
+export function setFirstEntryHandoff(
+  query: string,
+  now: number = Date.now(),
+  options?: { productId?: string; entry?: SearchIntent },
+): void {
+  handoff = {
+    key: intentKey(query, options?.productId),
+    at: now,
+    entry: options?.entry ?? 'submit',
+  };
 }
 
-export function consumeFirstEntryHandoff(addressQuery: string, now: number = Date.now()): SearchIntent | null {
+export function consumeFirstEntryHandoff(
+  addressQuery: string,
+  now: number = Date.now(),
+  addressProductId?: string,
+): SearchIntent | null {
   const current = handoff;
   handoff = null;
   if (current === null) return null;
   if (now - current.at > HANDOFF_TTL_MS) return null;
-  return current.key === intentKey(addressQuery) ? 'submit' : null;
+  return current.key === intentKey(addressQuery, addressProductId) ? current.entry : null;
 }
 
 export function resetFirstEntryHandoff(): void {

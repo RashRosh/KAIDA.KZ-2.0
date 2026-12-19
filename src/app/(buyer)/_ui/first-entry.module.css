@@ -186,6 +186,19 @@ button.arrow:focus-visible { outline: 2px solid var(--focus); outline-offset: 1p
 
 .note svg { color: var(--success); width: 16px; height: 16px; flex: none; }
 
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.suggestionsLabel {
+  font: 500 0.8125rem/calc(1.2em + 2.4px) var(--sans);
+  letter-spacing: var(--track-body);
+  color: var(--ink2);
+}
+
 .demo {
   display: grid;
   margin-top: 24px;

@@ -51,6 +51,7 @@ describe('P3 public rate limiter (HMAC-IP, zero-dep, bounded memory)', () => {
     expect(PUBLIC_RATE_LIMIT_RULES['search-post']).toEqual({ limit: 60, windowMs: 60_000 });
     expect(PUBLIC_RATE_LIMIT_RULES['search-get-event']).toEqual({ limit: 30, windowMs: 60_000 });
     expect(PUBLIC_RATE_LIMIT_RULES['action-events-post']).toEqual({ limit: 40, windowMs: 60_000 });
+    expect(PUBLIC_RATE_LIMIT_RULES['catalog-suggestions']).toEqual({ limit: 120, windowMs: 60_000 });
 
     for (let i = 0; i < rule.limit; i += 1) {
       expect(limiter.consume('visit-outcome-guest', '203.0.113.5', TRUSTED_ENV)).toEqual({ allowed: true });
@@ -129,5 +130,24 @@ describe('P3 public rate limiter (HMAC-IP, zero-dep, bounded memory)', () => {
     nowMs += 61_000;
     expect(limiter.consume('search-post', '198.51.100.99', TRUSTED_ENV)).toEqual({ allowed: true });
     expect(limiter.size()).toBe(1);
+  });
+
+  it('enforces the B-FUZZY-SUGGEST catalog-suggestions scope (120 / 60s) without storing raw IPs', () => {
+    let nowMs = 1_700_000_000_000;
+    const limiter = createPublicRateLimiter({ now: () => nowMs });
+    for (let i = 0; i < 120; i += 1) {
+      expect(limiter.consume('catalog-suggestions', '198.51.100.42', TRUSTED_ENV)).toEqual({ allowed: true });
+    }
+    const blocked = limiter.consume('catalog-suggestions', '198.51.100.42', TRUSTED_ENV);
+    expect(blocked).toEqual({ allowed: false, status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 60 });
+    expect(JSON.stringify(blocked)).not.toContain('198.51.100.42');
+    for (const key of limiter.inspectKeys()) {
+      expect(key).not.toContain('198.51.100.42');
+    }
+    // Unrelated scope still admitted for the same IP
+    expect(limiter.consume('search-post', '198.51.100.42', TRUSTED_ENV)).toEqual({ allowed: true });
+    // Allowed again after 60s
+    nowMs += 60_000;
+    expect(limiter.consume('catalog-suggestions', '198.51.100.42', TRUSTED_ENV)).toEqual({ allowed: true });
   });
 });
