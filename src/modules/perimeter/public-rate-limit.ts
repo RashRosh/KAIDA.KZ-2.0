@@ -10,7 +10,8 @@ export type PublicRateLimitScope =
   | 'search-get-event'
   | 'action-events-post'
   | 'visit-outcome-guest'
-  | 'visit-outcome-user';
+  | 'visit-outcome-user'
+  | 'catalog-suggestions';
 
 export type PublicRateLimitRule = Readonly<{
   limit: number;
@@ -25,6 +26,7 @@ export const PUBLIC_RATE_LIMIT_RULES: Readonly<Record<PublicRateLimitScope, Publ
   'action-events-post': { limit: 40, windowMs: 60_000 },
   'visit-outcome-guest': { limit: 15, windowMs: 15 * 60_000 },
   'visit-outcome-user': { limit: 30, windowMs: 15 * 60_000 },
+  'catalog-suggestions': { limit: 120, windowMs: 60_000 },
 };
 
 export type PublicRateLimitDecision =

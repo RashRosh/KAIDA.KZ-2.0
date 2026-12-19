@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent,
   type RefObject,
 } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
@@ -16,6 +17,7 @@ import { searchQuerySchema } from '../../../modules/search/contracts/search.cont
 import { Ic } from '../../seller/_kaida/ui';
 import { BuyerScreen } from './buyer-ui';
 import { KaidaMark } from './KaidaMark';
+import { ProductSuggestionList, useProductSuggestions, type SuggestedProduct } from './product-suggestions';
 import { KaidaWordmark, SearchIcon } from './SearchIcon';
 import { writeIntroMarker } from './intro-marker';
 import { setFirstEntryHandoff } from './search-intent';
@@ -58,8 +60,14 @@ export function FirstEntryScreen() {
   const [invalid, setInvalid] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [phase, setPhase] = useState<DemoPhase>('pending');
+  const [suggestFocused, setSuggestFocused] = useState(false);
+  const [suggestDismissed, setSuggestDismissed] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const playing = phase === 'playing';
   const demoQuery = t('start.demoQuery');
+  // B-FUZZY-SUGGEST (D-2 = A): catalog suggestions on /welcome activate strictly after the D1.1 demo stops (`phase === 'off'`).
+  const suggestions = useProductSuggestions(query, locale, phase === 'off' && suggestFocused && !leaving);
+  const suggestOpen = phase === 'off' && suggestFocused && !suggestDismissed && !leaving && suggestions.length > 0;
 
   // First Entry is shown: the intro marker is set (separate from the demo flag below).
   useEffect(() => { writeIntroMarker(); }, []);
@@ -152,9 +160,38 @@ export function FirstEntryScreen() {
       return;
     }
     setLeaving(true);
+    setSuggestDismissed(true);
+    setActiveSuggestion(-1);
     // S15C / D0: this navigation is a deliberate search; the one-shot in-memory handoff tells Search so (never in the URL).
     setFirstEntryHandoff(parsed.data);
     router.push(`/?${new URLSearchParams({ q: parsed.data })}`);
+  }
+
+  function chooseSuggestion(suggestion: SuggestedProduct) {
+    if (leaving) return;
+    setLeaving(true);
+    setSuggestDismissed(true);
+    setActiveSuggestion(-1);
+    setFirstEntryHandoff(suggestion.name, undefined, { productId: suggestion.id, entry: 'suggestion' });
+    router.push(`/?${new URLSearchParams({ q: suggestion.name, product: suggestion.id })}`);
+  }
+
+  function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    stopDemo();
+    if (!suggestOpen) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveSuggestion((index) => (index + 1) % suggestions.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveSuggestion((index) => (index <= 0 ? suggestions.length - 1 : index - 1));
+    } else if (event.key === 'Enter' && activeSuggestion >= 0) {
+      event.preventDefault();
+      chooseSuggestion(suggestions[activeSuggestion]!);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setSuggestDismissed(true);
+    }
   }
 
   const focusField = () => { stopDemo(); input.current?.focus(); };
@@ -210,10 +247,20 @@ export function FirstEntryScreen() {
               placeholder={t('start.placeholder')}
               value={query}
               readOnly={leaving}
-              onChange={(event) => { stopDemo(); setQuery(event.target.value); setInvalid(false); }}
+              onChange={(event) => {
+                stopDemo();
+                setQuery(event.target.value);
+                setInvalid(false);
+                setSuggestDismissed(false);
+                setActiveSuggestion(-1);
+              }}
               onPointerDown={stopDemo}
-              onFocus={stopDemo}
-              onKeyDown={stopDemo}
+              onFocus={() => { stopDemo(); setSuggestFocused(true); }}
+              onBlur={() => { setSuggestFocused(false); setActiveSuggestion(-1); }}
+              onKeyDown={onInputKeyDown}
+              aria-autocomplete="list"
+              aria-controls={suggestOpen ? 'welcome-product-suggestions' : undefined}
+              aria-activedescendant={activeSuggestion >= 0 && suggestOpen ? `welcome-product-suggestions-option-${activeSuggestion}` : undefined}
               aria-invalid={invalid}
               aria-describedby={invalid ? 'search-validation' : undefined}
               autoComplete="off"
@@ -229,6 +276,20 @@ export function FirstEntryScreen() {
         </form>
         <p ref={noteRef} className={styles.note}><SearchIcon name="check" />{t('start.note')}</p>
         {invalid && <div className="fld"><p id="search-validation" className="emsg" role="alert"><Ic name="alert" />{t('search.validation')}</p></div>}
+        {suggestOpen && (
+          <div className={styles.suggestions}>
+            <span className={styles.suggestionsLabel} aria-hidden="true">{t('search.catalogProducts')}</span>
+            <ProductSuggestionList
+              id="welcome-product-suggestions"
+              label={t('card.suggestions')}
+              suggestions={suggestions}
+              activeIndex={activeSuggestion}
+              onChoose={chooseSuggestion}
+              variant="rows"
+              query={query}
+            />
+          </div>
+        )}
         {phase !== 'off' && (
           <div className={styles.demo} aria-hidden="true" onClick={focusField}>
             <WelcomeDemoCard cardRef={cardRef} hidden={playing || phase === 'pending'} />
