@@ -1,6 +1,6 @@
 # P1 (`pilot-legal-support-copy`) — Юридические страницы, поддержка в Telegram, согласие, ответственность и демо-дисклеймер — Slice Contract
 
-- **Статус:** `APPROVED — PO 2026-12-19` *(решения PO: `1A` + email `propenza@gmail.com`, `2A`, `3B`)*
+- **Статус:** `CLOSED — v0.0.147-pilot-legal-support-copy (2026-12-19)` *(решения PO: `1A` + email `propenza@gmail.com`, `2A`, `3B`; PR #346)*
 - **База:** `main` `a911dc2` (PR #345 — фиксация решений PO по Шагу 4 и очереди P1 → P2 → P3; последний чекпоинт-тег `v0.0.146-concurrency-f1-lock`)
 - **Покрываемые ID:** `O-LEGAL`, `B-PRIVACY-LINK`, `B-SUPPORT-TG`, демо-дисклеймер из `O-PRELAUNCH-COPY` (`EXECUTION_PLAN.md` §4, §4.1, §5.2, §5.7)
 - **Связанный черновик текстов:** [LEGAL_TEXTS_DRAFT.md](LEGAL_TEXTS_DRAFT.md)
@@ -171,3 +171,18 @@
 | `shouldShowConfirmResponsibility(items)` | Unit | Ловит все комбинации `create_offer`, `update_offer`, `activate_offer`, `deactivate_offer`, `reconfirm_offer`, `undo_reconfirm_offer` (одиночные и пакетные). Пропускает интеграцию с `SellerConfirmChange`. |
 | `perf-i18n-dictionaries.test.ts` | Unit | Ловит паритет `ru`/`kk`, непересечение `buyer`/`seller`, непустые переводы, отсутствие `common.disclaimer`, запрет клиентского импорта `messages.ts` и отсутствие юридических секций в клиентском словаре. Пропускает реальный webpack-бандл (закрывается `perf-i18n.spec.ts`). |
 | `/privacy`, `/terms`, `/more`, `/seller/more`, `AuthModal`, `SellerConfirmChange` | Playwright E2E | Ловит SSR/гидратацию, `ru`/`kk`, работу `NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME` (задан vs пуст), навигацию Back, `AuthModal` consent + focus-trap, `confirm.responsibility` в `/seller/price-list`, удаление `common.disclaimer`, бюджет словаря `≤ 25 %` (`perf-i18n.spec.ts`), `0 px` overflow на `360 px` и `320 px + 200%`. |
+
+---
+
+## 8. Закрытие
+
+- **Статус:** `CLOSED` (2026-12-19)
+- **PR:** `#346` (`slice/pilot-legal-support-copy` → `main`)
+- **Final head SHA:** `0f6d50b1e11d8cc80addd34f3d5d04a946c3fec9`
+- **Merge SHA (`main`):** `920f33823c8d1cfdc7f74d8fd0854480f0cd3a69`
+- **Branch CI (PR #346):** `verify` (`50407168103`, `50407246874`), `Analyze JavaScript / TypeScript` (`50407246719`), `CodeQL`, `Review dependency changes` (`50407247088`) — все PASS.
+- **Merged-main CI (`920f338`):** `KAIDA verify` `50445331330` PASS; `CodeQL` `50445331298` PASS.
+- **Annotated checkpoint tag (`origin`):** `v0.0.147-pilot-legal-support-copy` (проверен на `origin` через `git ls-remote --tags origin`).
+- **Независимый аудит KAIDA Controller:** PASS.
+- **Закрытый объём:** `O-LEGAL` (`/privacy`, `/terms` `RU + KK` как Server Components без роста клиентского словаря, строка согласия в `AuthModal`, полный охват `confirm.responsibility` в `SellerConfirmChange`), `B-PRIVACY-LINK`, `B-SUPPORT-TG` (fail-closed `NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME` в `/more`, `/seller/more`, `/privacy`, `/terms`) и удаление демо-дисклеймера `common.disclaimer` из `O-PRELAUNCH-COPY`.
+- **Явная граница:** отключение `testOtpDelivery` / `auth.testCode` в production остаётся в **P2 (`pilot-auth-telegram-otp`)**. Новой работы в P1 нет.
