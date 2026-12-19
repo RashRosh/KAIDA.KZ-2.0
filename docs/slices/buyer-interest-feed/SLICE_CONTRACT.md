@@ -1,6 +1,6 @@
 # `B-INTEREST-FEED` (S14 «Для вас») — Лента актуальных предложений по явным интересам покупателя — Slice Contract
 
-- **Статус:** `APPROVED — PO 2026-12-19 (D-1 = A, D-2 = A, D-3 = A, 4B)`
+- **Статус:** `CLOSED` (`v0.0.151-buyer-interest-feed`, PR #354, merge `55f0e5f`, PO 2026-12-19 `D-1 = A, D-2 = A, D-3 = A, 4B`)
 - **База:** `main` `40e3c3f` (после `v0.0.150-fuzzy-suggest`, PR #352 / docs closure PR #353), локальная ветка `slice/buyer-interest-feed`
 - **Требование:** `B-INTEREST-FEED` / `S14` (`docs/product/EXECUTION_PLAN.md` §5.8, `docs/product/FEATURE_MAP.md` `S14`, `docs/product/CUSTOMER_JOURNEY_MAP.md` `P1-12` и связанные `P1-05`, `P1-06`, `P1-09`, `P1-10`, `P1-13`, `P1-16`)
 - **Визуальный стандарт:** `docs/product/DESIGN_BASELINE.md` («Светлое атмосферное стекло», `Medeo Sans`, радиусы `4/8/12/16 px`, порядок `-webkit-backdrop-filter` перед `backdrop-filter` для Turbopack/LightningCSS, WCAG AA ≥ 4.5:1, touch ≥ 44 px, `320 px` / `360 px` + `200 %` / desktop)
@@ -190,3 +190,17 @@
 - **D-2 = A (Утверждено):** По умолчанию лента открывается **по актуальности** (свежие сверху, `GET`, **без** авто-запроса геопозиции), с явной опциональной кнопкой **«Показать расстояние · Сначала ближе»** (`POST` с транзиентным `buyerLocation`, без сохранения координат).
 - **D-3 = A (Утверждено):** Сверху полоса чипов отслеживаемых товаров (`Все · N` + каждый `Product` со счётчиком активных предложений и inline-снятием интереса через `DELETE /api/interests/{productId}`).
 - **4B (Утверждено):** Полный цикл поставки через PR, зелёный branch CI, независимый аудит `KAIDA Controller`, merge и checkpoint tag `v0.0.151-buyer-interest-feed`.
+
+---
+
+## 14. Закрытие
+
+- **PO authorization:** 2026-12-19 (`D-1 = A`, `D-2 = A`, `D-3 = A`, режим `4B` — публикация, merge и тег после независимого PASS от KAIDA Controller и зелёного CI).
+- **KAIDA Controller:** независимая проверка — **PASS**.
+- **Локальная верификация:** 603 / 603 integration-тестов на PostgreSQL 18 PASS, 37 / 37 Playwright E2E PASS, `O-PERF-I18N` бюджет клиента `buyer.ru` 11.23 % / `buyer.kk` 11.40 % (`≤ 25 %`).
+- **PR и финальный head:** PR #354 (`slice/buyer-interest-feed`), final head `d3148b3eb544fa5c1a43c76098f2938cb7a3e907`.
+- **Branch CI на `d3148b3`:** `KAIDA verify` (push `50524118882`, PR `50524156838`) PASS, `CodeQL` / `Analyze JavaScript / TypeScript` (`50524156850`) PASS, `Review dependency changes` (`50524156848`) PASS.
+- **Merge в `main`:** `55f0e5f8665745a3d0cb59b71cc3719c2cb42308` (2026-12-19).
+- **Merged-main CI на `55f0e5f`:** `KAIDA verify` `50526398850` PASS; `CodeQL` `50526398780` PASS.
+- **Аннотированный тег (`origin`):** `v0.0.151-buyer-interest-feed` на `55f0e5f8665745a3d0cb59b71cc3719c2cb42308`.
+- **Границы:** 0 миграций БД, 0 записей в `search_events`, 0 скрытого профилирования/уведомлений, 4-вкладочная нижняя навигация (`buyer-nav-unify`) сохранена. Уведомления (`B-NOTIFY`), ожидания (`M-D2`) и рекомендации (`B-RECS`) остаются отдельными задачами.
