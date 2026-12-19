@@ -279,7 +279,12 @@ export function FavouritesView() {
         )}
         {showEmpty && <>
           <div className={styles.empty}><Illustration guest={false} /><h2>{t('fav.emptyTitle')}</h2><p>{t('fav.emptyText')}</p></div>
-          <div className={styles.actions}><Link href="/" className={styles.primary}>{t('fav.find')}</Link></div>
+          <div className={styles.actions}>
+            <Link href="/" className={styles.primary}>{t('fav.find')}</Link>
+            {tracked.state.kind === 'ready' && (
+              <Link href="/for-you" className={styles.link} data-testid="favourites-for-you-link">{t('forYou.openFeed')}</Link>
+            )}
+          </div>
         </>}
         {offers.length > 0 && (
           <section className={styles.section} data-testid="saved-offers-section" aria-label={t('saved.section.offers', { count: offers.length })}>
@@ -300,6 +305,13 @@ export function FavouritesView() {
         {products.length > 0 && (
           <section className={styles.section} data-testid="saved-products-section" aria-label={t('saved.section.products', { count: products.length })}>
             <h2 className={styles.sectionTitle}>{t('saved.section.products', { count: products.length })}</h2>
+            <Link href="/for-you" className={styles.forYouEntry} data-testid="favourites-for-you-link">
+              <span className={styles.forYouEntryText}>
+                <span className={styles.forYouEntryTitle}>{t('forYou.openFeed')}</span>
+                <span className={styles.forYouEntryHint}>{t('forYou.homeHint')}</span>
+              </span>
+              <SearchIcon name="right" />
+            </Link>
             {products.map((item) => (
               <TrackedProductCard
                 key={item.product.id}
@@ -311,6 +323,17 @@ export function FavouritesView() {
               />
             ))}
           </section>
+        )}
+        {offers.length > 0 && products.length === 0 && tracked.state.kind === 'ready' && (
+          <div className={styles.section}>
+            <Link href="/for-you" className={styles.forYouEntry} data-testid="favourites-for-you-link">
+              <span className={styles.forYouEntryText}>
+                <span className={styles.forYouEntryTitle}>{t('forYou.openFeed')}</span>
+                <span className={styles.forYouEntryHint}>{t('forYou.homeHint')}</span>
+              </span>
+              <SearchIcon name="right" />
+            </Link>
+          </div>
         )}
       </main>
     </BuyerScreen>

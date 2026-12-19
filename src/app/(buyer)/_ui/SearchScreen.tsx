@@ -19,6 +19,8 @@ import {
 } from '../../../modules/search/contracts/search.contract';
 import { normalizeGeoDependentState, readLastSearchState, writeLastSearchState } from '../../../modules/search/last-search-state';
 import { Ic } from '../../seller/_kaida/ui';
+import { watchSessionChanges } from '../../_components/session-change';
+import { interestsResponseSchema } from '../../../modules/interests/contracts/interests.contract';
 import { BuyerScreen, markNearbyIntent } from './buyer-ui';
 import { ProductSuggestionList, useProductSuggestions, type SuggestedProduct } from './product-suggestions';
 import { SortControl } from './SortPopover';
@@ -62,8 +64,10 @@ function orderParams(sort: SearchSortMode, direction: SearchSortDirection): Reco
   return sort === 'relevance' ? { sort } : { sort, direction };
 }
 
-export function SearchScreen() {
+export function SearchScreen({ initialInterestCount = 0, hasSession = false }: { initialInterestCount?: number; hasSession?: boolean } = {}) {
   const { locale, t } = useI18n();
+  const [interestCount, setInterestCount] = useState(initialInterestCount);
+  useEffect(() => { setInterestCount(initialInterestCount); }, [initialInterestCount]);
   // The query kept in the address (replaceState below is synced into the router), so Back from an offer page
   // reopens the same results even when the router restores this page from its cache.
   const addressParams = useSearchParams();
@@ -113,6 +117,30 @@ export function SearchScreen() {
   const loading = state.kind === 'loading';
   useEffect(() => { localeRef.current = locale; }, [locale]);
   useEffect(() => { preferencesRef.current = { sort, direction }; }, [sort, direction]);
+
+  // B-INTEREST-FEED (PO D-1 = A): keep the optional Search Home «Для вас» link synced for signed-in buyers without
+  // issuing any request for guests (zero 401 noise, zero flash on Search Home).
+  useEffect(() => {
+    let active = true;
+    const refreshInterests = async () => {
+      try {
+        const response = await fetch(`/api/interests?locale=${localeRef.current}`, { cache: 'no-store' });
+        if (!active) return;
+        if (response.status === 401) { setInterestCount(0); return; }
+        if (!response.ok) return;
+        const parsed = interestsResponseSchema.parse(await response.json());
+        if (active) setInterestCount(parsed.interests.length);
+      } catch {
+        // Optional shortcut stays silent on transient errors.
+      }
+    };
+    const off = watchSessionChanges((revalidate) => {
+      if (!revalidate) { setInterestCount(0); return; }
+      void refreshInterests();
+    });
+    if (hasSession && !started) void refreshInterests();
+    return () => { active = false; off(); };
+  }, [hasSession, started]);
 
   // A language change re-reads the shown results with the same request (query, location, sort, direction): pack and unit
   // labels and comment translations follow the locale; the applied sorting and the results are kept.
@@ -511,6 +539,15 @@ export function SearchScreen() {
               ))}
             </div>
           </div>
+          {interestCount > 0 && (
+            <Link href="/for-you" className={home.forYouLink} data-testid="home-for-you-link">
+              <span className={home.forYouText}>
+                <span className={home.forYouTitle}>{t('forYou.homeLink', { count: interestCount })}</span>
+                <span className={home.forYouHint}>{t('forYou.homeHint')}</span>
+              </span>
+              <SearchIcon name="right" />
+            </Link>
+          )}
         </main>
       </BuyerScreen>
     );

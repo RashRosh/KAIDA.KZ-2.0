@@ -1,0 +1,447 @@
+/* B-INTEREST-FEED (S14 «Для вас»): AG-2 light atmospheric glass, -webkit-backdrop-filter before backdrop-filter. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  flex: none;
+  min-height: 64px;
+  padding: 12px 16px 8px;
+  background: var(--glass-bar-bg);
+  -webkit-backdrop-filter: blur(var(--glass-bar-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-bar-blur)) saturate(140%);
+  box-shadow: inset 0 -1px 0 var(--glass-card-border);
+}
+.top h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font: 700 1.375rem/max(1.25em, calc(1.1em + 3.8px)) var(--display);
+  font-style: italic;
+  letter-spacing: var(--track-title);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.count {
+  flex: none;
+  font: 500 0.8125rem/calc(1.2em + 2.4px) var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink2);
+}
+.body {
+  gap: 12px !important;
+  padding: 8px 16px 24px !important;
+}
+.reason {
+  margin: 0;
+  font: 400 0.875rem/calc(1.3em + 2px) var(--sans);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.chipAll {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--glass-card-bg);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  backdrop-filter: blur(var(--glass-card-blur));
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  color: var(--ink);
+  font: 500 0.875rem/1.3 var(--sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+  transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+.chipAll[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.chipItem {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--glass-card-bg);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  backdrop-filter: blur(var(--glass-card-blur));
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  overflow: hidden;
+  transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+.chipItem[data-active='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.chipSelect {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 8px 6px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.875rem/1.3 var(--sans);
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.chipItem[data-active='true'] .chipSelect {
+  color: var(--primary);
+}
+.chipCount {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-tag, 4px);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: 500 0.75rem/1.3 var(--sans);
+  letter-spacing: var(--track-small);
+  font-variant-numeric: tabular-nums;
+}
+.chipItem[data-active='true'] .chipCount {
+  background: rgba(153, 0, 204, 0.14);
+  color: var(--primary);
+}
+.chipRemove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--glass-card-border);
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+  transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+.chipRemove svg {
+  width: 16px;
+  height: 16px;
+}
+.chipRemove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.geoBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--glass-card-bg);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  backdrop-filter: blur(var(--glass-card-blur));
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  color: var(--ink);
+  font: 500 0.875rem/1.3 var(--sans);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+.geoBtn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--primary);
+}
+.geoBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.geoActiveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.geoActiveLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: 500 0.875rem/1.3 var(--sans);
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.geoActiveLabel svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.geoResetBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--glass-card-bg);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  backdrop-filter: blur(var(--glass-card-blur));
+  color: var(--ink);
+  font: 500 0.875rem/1.3 var(--sans);
+  cursor: pointer;
+}
+
+.geoNotice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  backdrop-filter: blur(var(--glass-card-blur));
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  color: var(--ink);
+  font: 400 0.875rem/1.35 var(--sans);
+}
+.geoNotice > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--ink2);
+}
+.geoNotice p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 48px 8px 8px;
+}
+.empty svg {
+  width: 160px;
+  height: 120px;
+}
+.empty h2,
+.emptyCompact h2 {
+  margin: 0;
+  font: 500 1.25rem/1.25 var(--display);
+  letter-spacing: var(--track-title);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.empty p,
+.emptyCompact p {
+  margin: 0;
+  color: var(--ink2);
+  font: 400 0.9375rem/1.4 var(--sans);
+  overflow-wrap: anywhere;
+}
+.emptyCompact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 20px 12px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  backdrop-filter: blur(var(--glass-card-blur));
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin-top: 8px;
+}
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control, 8px);
+  background: var(--primary);
+  color: var(--on-primary, #fff);
+  font: 500 0.9375rem/1.3 var(--sans);
+  text-decoration: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.actions .primary,
+.actions .primary:hover {
+  color: var(--on-primary, #fff);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: 500 0.875rem/1.3 var(--sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.actions .link {
+  align-self: center;
+}
+.actions .link,
+.actions .link:hover,
+.geoNotice .link,
+.geoNotice .link:hover {
+  color: var(--primary);
+}
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-card, 12px);
+  background: var(--danger-soft);
+  font: 400 0.875rem/1.35 var(--sans);
+  color: var(--ink);
+}
+.notice > div {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.notice > div > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--danger);
+}
+.notice p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.notice strong {
+  font-weight: 500;
+}
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--glass-card-bg);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  backdrop-filter: blur(var(--glass-card-blur));
+  box-shadow: var(--glass-card-shine);
+  color: var(--ink);
+  font: 500 0.875rem/1.3 var(--sans);
+  cursor: pointer;
+}
+.notice .secondary {
+  align-self: flex-start;
+  margin-left: 34px;
+}
+.secondary svg {
+  width: 20px;
+  height: 20px;
+}
+.errmsg {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0;
+  color: var(--danger);
+  font: 400 0.8125rem/1.35 var(--sans);
+}
+.errmsg svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+:is(.chipAll, .chipSelect, .chipRemove, .geoBtn, .geoResetBtn, .primary, .secondary, .link):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover { background: var(--primary-hover, #7a06a3); }
+  .chipAll:hover, .geoBtn:hover, .geoResetBtn:hover, .secondary:hover { border-color: var(--primary); background: var(--surface); }
+  .chipRemove:not(:disabled):hover { color: var(--danger); background: var(--danger-soft); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.primary, .secondary, .chipAll, .geoBtn, .geoResetBtn):active { transform: scale(.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.primary, .secondary, .chipAll, .geoBtn, .geoResetBtn):active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .top, .chipAll, .chipItem, .geoBtn, .geoResetBtn, .geoNotice, .emptyCompact, .secondary {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+}
+@media (min-width: 600px) {
+  .top { padding-left: 24px; padding-right: 24px; }
+  .body { padding-left: 24px !important; padding-right: 24px !important; }
+}

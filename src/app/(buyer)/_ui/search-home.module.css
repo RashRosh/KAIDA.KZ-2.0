@@ -36,6 +36,17 @@
 @media (prefers-reduced-motion:no-preference) { .chip:not(:disabled):active, .go:not(:disabled):active { transform:scale(.97); } }
 @media (min-width:600px) { .top { padding-left:24px; padding-right:24px; } .body { padding-left:24px; padding-right:24px; } }
 
+/* B-INTEREST-FEED (PO D-1 = A): compact entry to /for-you shown only to signed-in buyers with >= 1 interest. */
+.forYouLink { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; max-width:100%; padding:10px 14px; border:1px solid var(--glass-card-border); border-radius:var(--radius-card, 12px); background:var(--glass-card-bg); -webkit-backdrop-filter:blur(var(--glass-card-blur)); backdrop-filter:blur(var(--glass-card-blur)); box-shadow:var(--glass-card-shine), var(--glass-card-shadow); color:var(--ink); text-decoration:none; transition:border-color 120ms var(--ease-out), background-color 120ms var(--ease-out); }
+.forYouLink, .forYouLink:hover { color:var(--ink); }
+.forYouText { display:flex; flex-direction:column; gap:2px; flex:1 1 auto; min-width:0; }
+.forYouTitle { font:500 0.9375rem/1.3 var(--sans); font-variant-numeric:tabular-nums; color:var(--primary); overflow-wrap:anywhere; }
+.forYouHint { font:400 0.8125rem/1.3 var(--sans); color:var(--ink2); overflow-wrap:anywhere; }
+.forYouLink > svg { flex:none; width:20px; height:20px; color:var(--ink2); }
+.forYouLink:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+@media (hover:hover) and (pointer:fine) { .forYouLink:hover { border-color:var(--primary); background:var(--surface); } }
+@media (prefers-reduced-transparency:reduce) { .forYouLink { -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--surface); } }
+
 /* Full wordmark (design system v20, motion.md «Логотип»): the question-mark mark jumps once, 900 ms. */
 .wordmark .q { transform-box:fill-box; transform-origin:50% 100%; }
 .hop .q { animation:kd-wm-hop 900ms both; }

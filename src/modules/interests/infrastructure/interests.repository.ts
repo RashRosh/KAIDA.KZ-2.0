@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, count, eq } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import type { Locale } from '../../../i18n/config';
 import { products } from '../../catalog/db/products.table';
@@ -45,6 +45,14 @@ export async function listInterestsByUser(
       };
     })
     .sort((a, b) => a.product.name.localeCompare(b.product.name, locale) || a.product.id.localeCompare(b.product.id));
+}
+
+export async function countInterestsByUser(database: InterestsDb, userId: string): Promise<number> {
+  const rows = await database
+    .select({ total: count() })
+    .from(buyerInterests)
+    .where(eq(buyerInterests.userId, userId));
+  return rows[0]?.total ?? 0;
 }
 
 export async function insertInterest(database: InterestsDb, userId: string, productId: string): Promise<void> {

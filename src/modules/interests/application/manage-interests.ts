@@ -2,6 +2,7 @@ import { getDatabase, type Database } from '../../../db/client';
 import type { Locale } from '../../../i18n/config';
 import type { BuyerInterest } from '../contracts/interests.contract';
 import {
+  countInterestsByUser,
   deleteInterest,
   findProductById,
   insertInterest,
@@ -20,6 +21,10 @@ type Dependencies = { database?: Database; locale?: Locale };
 
 export async function listBuyerInterests(userId: string, dependencies: Dependencies = {}): Promise<BuyerInterest[]> {
   return listInterestsByUser(dependencies.database ?? getDatabase(), userId, dependencies.locale ?? 'ru');
+}
+
+export async function countBuyerInterests(userId: string, dependencies: Pick<Dependencies, 'database'> = {}): Promise<number> {
+  return countInterestsByUser(dependencies.database ?? getDatabase(), userId);
 }
 
 export async function putBuyerInterest(
