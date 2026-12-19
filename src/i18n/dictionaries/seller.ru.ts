@@ -1131,6 +1131,11 @@ export const sellerRu = {
   'complaints.reason.photo_mismatch': 'Не как на фото',
   'complaints.reason.point_closed': 'Точка закрыта',
   'complaints.reason.other': 'Другое',
+  'pilotSeller.title': 'Пилот KAIDA для продавцов',
+  'pilotSeller.body': 'Размещение товаров сейчас открыто по приглашению для ограниченного круга продавцов (10–30 точек). Покупательский поиск, избранное и просмотр витрин доступны свободно.',
+  'pilotSeller.supportCta': 'Написать в поддержку в Telegram',
+  'pilotSeller.backToSearch': 'Вернуться к поиску',
+  'pilotSeller.inviteOnlyError': 'Кабинет продавца открыт по приглашению в пилот KAIDA.',
 } as const;
 
 export type SellerKey = keyof typeof sellerRu;

@@ -11,6 +11,7 @@ import {
 } from '@/modules/locations/hours/opening-hours';
 import { formatInterval, scheduleKey } from '@/modules/locations/hours/opening-hours-view';
 import type { PointContactView } from '@/modules/locations/details/point-details.contract';
+import type { OtpDeliveryReceipt } from '@/modules/identity/delivery/otp-delivery';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import type { MessageKey } from '@/i18n/keys';
 import { ErrorLine, Ic } from '../_kaida/ui';
@@ -297,7 +298,7 @@ export function PointContactStatus({ label, contact, onVerified }: {
 }) {
   const { t } = useSellerI18n();
   const [step, setStep] = useState<'idle' | 'sending' | 'code' | 'checking'>('idle');
-  const [challenge, setChallenge] = useState<{ id: string; testCode?: string } | null>(null);
+  const [challenge, setChallenge] = useState<{ id: string; delivery?: OtpDeliveryReceipt } | null>(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
 
@@ -308,9 +309,9 @@ export function PointContactStatus({ label, contact, onVerified }: {
       const response = await fetch('/api/seller/points/contact-codes', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: contact.e164 }),
       });
-      const data = await response.json() as { challenge?: { id: string }; delivery?: { code?: string } };
+      const data = await response.json() as { challenge?: { id: string }; delivery?: OtpDeliveryReceipt };
       if (!response.ok || !data.challenge) throw new Error('request');
-      setChallenge({ id: data.challenge.id, testCode: data.delivery?.code });
+      setChallenge({ id: data.challenge.id, delivery: data.delivery });
       setStep('code');
     } catch {
       setError(t('pointDetails.codeRequestError'));
@@ -364,7 +365,36 @@ export function PointContactStatus({ label, contact, onVerified }: {
         // Not a <form>: this block sits inside the point form, and Enter must confirm the code, not save the point.
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <p className="t c2">{t('pointDetails.codeSent', { phone: contact.e164 })}</p>
-          {challenge?.testCode && <p className="c">{t('auth.testCode', { code: challenge.testCode })}</p>}
+          {challenge?.delivery?.mode === 'test' && <p className="c">{t('auth.testCode', { code: challenge.delivery.code })}</p>}
+          {challenge?.delivery?.mode === 'telegram' && challenge.delivery.status === 'sent' && (
+            <div className="banner info" role="status" data-testid="point-contact-telegram-sent" style={{ padding: 12, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, overflowWrap: 'anywhere' }}>
+              <span className="c">{t('auth.tgSent', { bot: `@${challenge.delivery.botUsername}` })}</span>
+              <a
+                className="btn btn-o w"
+                href={`https://t.me/${challenge.delivery.botUsername}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ minHeight: 44 }}
+              >
+                {t('auth.tgOpen')}
+              </a>
+            </div>
+          )}
+          {challenge?.delivery?.mode === 'telegram' && challenge.delivery.status === 'link_required' && (
+            <div className="banner info" role="status" data-testid="point-contact-telegram-link" style={{ padding: 12, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, overflowWrap: 'anywhere' }}>
+              <span className="c" style={{ lineHeight: 1.45 }}>{t('auth.tgSteps')}</span>
+              <a
+                className="btn btn-o lg w"
+                href={challenge.delivery.botUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="point-contact-telegram-bot-link"
+                style={{ minHeight: 48 }}
+              >
+                {t('auth.tgOpenBot')}
+              </a>
+            </div>
+          )}
           <div className="fld">
             <label htmlFor={`code-${contact.e164}`}>{t('auth.otp')}</label>
             <input id={`code-${contact.e164}`} className={`inp num otp${error ? ' er' : ''}`} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value)} disabled={step === 'checking'} aria-invalid={error ? true : undefined}

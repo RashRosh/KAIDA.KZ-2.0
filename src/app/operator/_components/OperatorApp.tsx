@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ReportsLink } from './ReportsLink';
 import { CatalogSection } from './OperatorCatalog';
@@ -199,7 +200,12 @@ export function OperatorApp({ reporting=false, initialCardId=null }: {reporting?
     <Phone>
       <Bar title="Опубликовано недавно" />
       <main className="body" style={{ gap: 12 }}>
-        {reporting && <ReportsLink />}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {reporting && <div style={{ flex: 1, minWidth: 130 }}><ReportsLink /></div>}
+          <Link className="btn btn-o w" style={{ flex: 1, minWidth: 130 }} href="/operator/pilot-access" data-testid="operator-pilot-access-link">
+            Пилот · Доступ
+          </Link>
+        </div>
         <div className="chips" role="group" aria-label="Какие карточки показать">
           <button type="button" className={`chip ${styles.wrap}${tab === 'new' ? ' on' : ''}`} aria-pressed={tab === 'new'} onClick={() => setTab('new')}>
             Новые с моего последнего просмотра{page ? ` · ${page.newCount}` : ''}

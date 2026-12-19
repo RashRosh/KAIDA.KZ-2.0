@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { getOwnedSeller } from '@/modules/sellers/application/get-owned-seller';
+import { isPilotSellerAllowed } from '@/modules/sellers/application/pilot-seller-access';
 import { localeFromApiRequest } from '../../../../i18n/api';
 
 export const runtime = 'nodejs';
@@ -30,8 +31,11 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 
   try {
-    const seller = await getOwnedSeller(user.id);
-    return NextResponse.json({ seller }, { status: 200, headers: noStore });
+    const [seller, pilotSellerAllowed] = await Promise.all([
+      getOwnedSeller(user.id),
+      isPilotSellerAllowed(user),
+    ]);
+    return NextResponse.json({ seller, pilotSellerAllowed }, { status: 200, headers: noStore });
   } catch {
     console.error('Owned seller loading failed');
     return NextResponse.json(

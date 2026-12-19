@@ -3,15 +3,18 @@
 import { FormEvent, MouseEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { normalizeKzPhone } from '@/modules/identity/phone/normalize-phone';
+import type { OtpDeliveryReceipt } from '@/modules/identity/delivery/otp-delivery';
 import { announceSessionChange } from './session-change';
 import { useI18n } from '@/i18n/I18nProvider';
 
 type User = { id: string; phone: string };
+type SupportHint = { handle: string; url: string };
 type ErrorPayload = { error?: { code?: string; message?: string; retryAfterSeconds?: number; preservesCurrentCode?: boolean } };
 type RequestSuccess = {
   challenge: { id: string; expiresAt: string };
-  delivery: { mode: 'test'; code: string };
+  delivery: OtpDeliveryReceipt;
   retryAfterSeconds: number;
+  support?: SupportHint;
 };
 type VerifySuccess = { user: User };
 
@@ -51,7 +54,8 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
   const [phone, setPhone] = useState('');
   const [canonicalPhone, setCanonicalPhone] = useState('');
   const [challengeId, setChallengeId] = useState('');
-  const [testCode, setTestCode] = useState('');
+  const [delivery, setDelivery] = useState<OtpDeliveryReceipt | null>(null);
+  const [support, setSupport] = useState<SupportHint | null>(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -101,7 +105,8 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
     setPhone('');
     setCanonicalPhone('');
     setChallengeId('');
-    setTestCode('');
+    setDelivery(null);
+    setSupport(null);
     setCode('');
     setError('');
     setSourceGuidance(false); setSourceRetryAt(0); setSourceRemaining(0);
@@ -193,7 +198,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
           return;
         }
         if (response.status >= 500 && step === 'otp') {
-          setUnusableCode(true); setTestCode(''); setError(t('error.requestCodeUncertain')); return;
+          setUnusableCode(true); setDelivery(null); setSupport(null); setError(t('error.requestCodeUncertain')); return;
         }
         const key = data.error?.code === 'INVALID_PHONE' ? 'error.INVALID_PHONE' : data.error?.code === 'AUTH_UNAVAILABLE' ? 'error.AUTH_UNAVAILABLE' : 'error.requestCode';
         setError(t(key));
@@ -201,7 +206,8 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
       }
       setCanonicalPhone(normalizedPhone);
       setChallengeId(data.challenge.id);
-      setTestCode(data.delivery.code);
+      setDelivery(data.delivery);
+      setSupport(data.support ?? null);
       setCode('');
       setUnusableCode(false);
       setSourceGuidance(false); setSourceRetryAt(0); setSourceRemaining(0);
@@ -210,7 +216,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
       setStep('otp');
     } catch {
       if (current !== operation.current) return;
-      if (step === 'otp') { setUnusableCode(true); setTestCode(''); }
+      if (step === 'otp') { setUnusableCode(true); setDelivery(null); setSupport(null); }
       setError(t('error.requestCodeUncertain'));
     } finally {
       if (current === operation.current) { pending.current = false; setLoading(false); }
@@ -261,7 +267,8 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
     setUnusableCode(false);
     setStep('phone');
     setChallengeId('');
-    setTestCode('');
+    setDelivery(null);
+    setSupport(null);
     setCode('');
     setError('');
   }
@@ -332,10 +339,54 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
           ) : (
             <>
               <p id="auth-description" className="c c2">{t('auth.codeFor', { phone: canonicalPhone })}</p>
-              <div className="banner info" role="status" style={{ padding: '10px 12px', borderRadius: 10, gap: 2 }}>
-                <span className="c">{t('auth.testMode')}</span>
-                {testCode && <strong className="ts" style={{ fontVariantNumeric: 'tabular-nums' }}>{t('auth.testCode', { code: testCode })}</strong>}
-              </div>
+              {delivery?.mode === 'test' && (
+                <div className="banner info" role="status" style={{ padding: '10px 12px', borderRadius: 12, gap: 2 }}>
+                  <span className="c">{t('auth.testMode')}</span>
+                  {delivery.code && <strong className="ts" style={{ fontVariantNumeric: 'tabular-nums' }}>{t('auth.testCode', { code: delivery.code })}</strong>}
+                </div>
+              )}
+              {delivery?.mode === 'telegram' && delivery.status === 'sent' && (
+                <div className="banner info" role="status" data-testid="auth-telegram-sent" style={{ padding: 12, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, overflowWrap: 'anywhere' }}>
+                  <span className="c">{t('auth.tgSent', { bot: `@${delivery.botUsername}` })}</span>
+                  <a
+                    className="btn btn-o w"
+                    href={`https://t.me/${delivery.botUsername}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="auth-telegram-open"
+                    style={{ minHeight: 44 }}
+                  >
+                    {t('auth.tgOpen')}
+                  </a>
+                </div>
+              )}
+              {delivery?.mode === 'telegram' && delivery.status === 'link_required' && (
+                <div className="banner info" role="status" data-testid="auth-telegram-link" style={{ padding: 12, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, overflowWrap: 'anywhere' }}>
+                  <span className="c" style={{ lineHeight: 1.45 }}>{t('auth.tgSteps')}</span>
+                  <a
+                    className="btn btn-o lg w"
+                    href={delivery.botUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="auth-telegram-bot-link"
+                    style={{ minHeight: 48 }}
+                  >
+                    {t('auth.tgOpenBot')}
+                  </a>
+                  {support && (
+                    <a
+                      className="c c2"
+                      href={support.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="auth-telegram-support"
+                      style={{ textDecoration: 'underline', textUnderlineOffset: 3, alignSelf: 'flex-start', paddingBlock: 4 }}
+                    >
+                      {t('auth.tgSupport', { handle: support.handle })}
+                    </a>
+                  )}
+                </div>
+              )}
               <form onSubmit={verifyCode} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div className="fld">
                   <label htmlFor="auth-otp">{t('auth.otp')}</label>

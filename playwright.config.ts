@@ -5,6 +5,15 @@ import { returningVisitorState } from './tests/e2e/browser-state';
 import { REAL_PARSER_E2E_PHONES, REPLAY_STUB_PORT } from './tests/e2e/real-parser-e2e';
 import { VOICE_E2E_PHONES } from './tests/e2e/voice-input-e2e';
 import { PHOTO_E2E_PHONES } from './tests/e2e/photo-input-e2e';
+import {
+  E2E_TELEGRAM_BOT_TOKEN,
+  E2E_TELEGRAM_BOT_USERNAME,
+  E2E_TELEGRAM_WEBHOOK_SECRET,
+  PILOT_AUTH_OPERATOR_PHONES,
+  PILOT_AUTH_SERVER_PORT,
+  TELEGRAM_STUB_BASE_URL,
+  TELEGRAM_STUB_PORT,
+} from './tests/e2e/pilot-auth-e2e';
 
 const identityTestSecret = '1111111111111111111111111111111111111111111111111111111111111111';
 // seller-ai-text-real-parser: test-only key of the loopback replay stub (never used outside E2E).
@@ -70,6 +79,9 @@ export default defineConfig({
       IDENTITY_SESSION_TTL_SECONDS: '2592000',
       IDENTITY_OTP_HMAC_SECRET_HEX: identityTestSecret,
       IDENTITY_COOKIE_SECURE: 'false',
+      OTP_DELIVERY_MODE: 'test',
+      OTP_ALLOW_TEST_DELIVERY_IN_LOCAL_BUILD: '1',
+      PILOT_SELLER_ALLOWLIST_MODE: 'off',
       NEXT_TELEMETRY_DISABLED: '1',
       OPERATOR_PHONES: '+77000038001,+77000039001,+77000991303,+77000991403,+77000992503,+77000994001,+77000994101,+77000997801,+77000997901',
       // S15C / D0: events written by E2E runs are test data, never organic demand.
@@ -82,10 +94,42 @@ export default defineConfig({
       WEB_PUSH_SUBJECT: 'mailto:e2e@kaida.invalid',
     },
   })), {
+    command: `pnpm start --hostname 127.0.0.1 --port ${PILOT_AUTH_SERVER_PORT}`,
+    url: `http://127.0.0.1:${PILOT_AUTH_SERVER_PORT}`,
+    reuseExistingServer: false,
+    timeout: 120000,
+    env: {
+      DATABASE_URL: testDatabaseUrl(),
+      NEARBY_RADIUS_METERS: String(NEARBY_RADIUS_METERS_DEFAULT),
+      IDENTITY_OTP_TTL_SECONDS: '300',
+      IDENTITY_SESSION_TTL_SECONDS: '2592000',
+      IDENTITY_OTP_HMAC_SECRET_HEX: identityTestSecret,
+      IDENTITY_COOKIE_SECURE: 'false',
+      OTP_DELIVERY_MODE: 'telegram',
+      TELEGRAM_BOT_TOKEN: E2E_TELEGRAM_BOT_TOKEN,
+      TELEGRAM_BOT_USERNAME: E2E_TELEGRAM_BOT_USERNAME,
+      TELEGRAM_BOT_WEBHOOK_SECRET: E2E_TELEGRAM_WEBHOOK_SECRET,
+      TELEGRAM_API_BASE_URL: TELEGRAM_STUB_BASE_URL,
+      PILOT_SELLER_ALLOWLIST_MODE: 'allowlist',
+      PILOT_SELLER_PHONES: '',
+      NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME: '@kaidasup',
+      NEXT_TELEMETRY_DISABLED: '1',
+      OPERATOR_PHONES: PILOT_AUTH_OPERATOR_PHONES.join(','),
+      SEARCH_EVENTS_ORIGIN: 'test',
+      BUYER_ACTION_EVENTS_ORIGIN: 'test',
+      BUYER_REPORTS_LOCAL_TESTING: '1',
+    },
+  }, {
     command: `pnpm exec tsx tests/support/c2-replay-stub-server.ts ${REPLAY_STUB_PORT}`,
     url: `http://127.0.0.1:${REPLAY_STUB_PORT}/__stats`,
     reuseExistingServer: false,
     timeout: 60000,
     env: { STUB_PARSER_API_KEY: replayStubKey },
+  }, {
+    command: `pnpm exec tsx tests/support/telegram-bot-stub-server.ts ${TELEGRAM_STUB_PORT}`,
+    url: `${TELEGRAM_STUB_BASE_URL}/__stats`,
+    reuseExistingServer: false,
+    timeout: 60000,
+    env: { STUB_TELEGRAM_BOT_TOKEN: E2E_TELEGRAM_BOT_TOKEN },
   }],
 });

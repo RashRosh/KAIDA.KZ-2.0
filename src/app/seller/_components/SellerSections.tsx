@@ -3,11 +3,17 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
+import type { SupportTelegram } from '@/modules/legal/support-telegram';
 import { SellerTradingPoints } from './SellerTradingPoints';
+import { PilotSellerInviteOnly } from './PilotSellerInviteOnly';
 import { Bar, LoadError, LoginRequired, Nav, Phone } from '../_kaida/ui';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 
-type SellerState = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'error' } | { kind: 'ready'; seller: SellerView | null };
+type SellerState =
+  | { kind: 'loading' }
+  | { kind: 'anonymous' }
+  | { kind: 'error' }
+  | { kind: 'ready'; seller: SellerView | null; pilotSellerAllowed: boolean };
 
 function useOwnedSeller() {
   const { locale } = useSellerI18n();
@@ -24,8 +30,8 @@ function useOwnedSeller() {
           return;
         }
         if (!response.ok) throw new Error('seller');
-        const data = await response.json() as { seller: SellerView | null };
-        if (alive) setState({ kind: 'ready', seller: data.seller });
+        const data = await response.json() as { seller: SellerView | null; pilotSellerAllowed?: boolean };
+        if (alive) setState({ kind: 'ready', seller: data.seller, pilotSellerAllowed: data.pilotSellerAllowed ?? true });
       } catch {
         if (alive) setState({ kind: 'error' });
       }
@@ -34,13 +40,13 @@ function useOwnedSeller() {
   }, [locale, attempt]);
   return {
     state,
-    setSeller: (seller: SellerView) => setState({ kind: 'ready', seller }),
+    setSeller: (seller: SellerView) => setState({ kind: 'ready', seller, pilotSellerAllowed: true }),
     retry: () => { setState({ kind: 'loading' }); setAttempt((value) => value + 1); },
   };
 }
 
 // AI-S12 «Мои точки»: loading, sign-in and error states around the list and the point screen.
-export function SellerPointsSection({ textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false }: { textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean }) {
+export function SellerPointsSection({ textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, supportTelegram = null }: { textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean; supportTelegram?: SupportTelegram | null }) {
   const { t } = useSellerI18n();
   const router = useRouter();
   // seller-ai-text-real-parser §16: opened from the text list without a point — create one, then go back to the list
@@ -48,6 +54,9 @@ export function SellerPointsSection({ textInputEnabled = false, voiceInputEnable
   const fromTextInput = useSearchParams().get('return') === 'text-input';
   const { state, setSeller, retry } = useOwnedSeller();
   if (state.kind === 'ready') {
+    if (!state.seller && !state.pilotSellerAllowed) {
+      return <PilotSellerInviteOnly activeTab="points" title={t('points.title')} supportTelegram={supportTelegram} />;
+    }
     return (
       <SellerTradingPoints
         seller={state.seller}

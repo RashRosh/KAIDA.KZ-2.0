@@ -72,7 +72,7 @@ async function main(): Promise<number> {
     console.log(`\n== ${name}`);
     if ((await compose(...args)) !== 0) { console.error(`Step failed: ${name}.`); return 3; }
   }
-  console.log('\nThe stack is up. Test OTP is active: private testing only, do not expose it.');
+  console.log('\nThe stack is up. Telegram Bot OTP delivery is active; test OTP delivery is disabled.');
   return 0;
 }
 

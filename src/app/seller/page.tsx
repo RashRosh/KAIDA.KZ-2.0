@@ -8,6 +8,7 @@ import { isTextInputEnabledForSession } from '@/modules/seller-text-input/applic
 import { isVoiceInputEnabledForSession } from '@/modules/seller-voice-input/application/voice-input-access';
 import { isPhotoInputEnabledForSession } from '@/modules/seller-photo-input/application/photo-input-access';
 import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
+import { getSupportTelegramFromEnv } from '@/modules/legal/support-telegram';
 
 export default async function Page() {
   // The translation switch is read per request, not at build time.
@@ -24,6 +25,7 @@ export default async function Page() {
         voiceInputEnabled={voiceInputEnabled}
         photoInputEnabled={photoInputEnabled}
         complaintsEnabled={reportsEnabled()}
+        supportTelegram={getSupportTelegramFromEnv()}
       />
     </Suspense>
   );

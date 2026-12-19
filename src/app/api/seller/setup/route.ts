@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
+import { isPilotSellerAllowed } from '@/modules/sellers/application/pilot-seller-access';
 import { SellerAlreadyExistsError, setupSeller } from '@/modules/sellers/application/setup-seller';
 import { sellerSetupBodySchema } from '@/modules/sellers/contracts/seller.contract';
 import { AddressDirectoryEntryNotFoundError } from '@/modules/address-directory/application/address-directory-errors';
@@ -39,6 +40,13 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   try {
+    const allowed = await isPilotSellerAllowed(user);
+    if (!allowed) {
+      return NextResponse.json(
+        { error: { code: 'PILOT_SELLER_INVITE_ONLY', message: 'Кабинет продавца открыт по приглашению в пилот KAIDA.' } },
+        { status: 403, headers: noStore },
+      );
+    }
     const seller = await setupSeller(user.id, parsed.data);
     return NextResponse.json({ seller }, { status: 201, headers: noStore });
   } catch (error) {

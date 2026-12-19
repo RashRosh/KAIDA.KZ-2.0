@@ -37,3 +37,5 @@ export { otpSourceEvents, otpSourceMaintenance } from '../modules/identity/db/ot
 export { buyerOfferFavourites } from '../modules/favourites/db/favourites.table';
 export { sellerTextSubmissions } from '../modules/seller-text-input/db/seller-text-submissions.table';
 export { sellerRatingFlags, offerReportSellerReplies, visitOutcomeRatingExclusions } from '../modules/seller-rating/db/seller-rating.tables';
+export { telegramOtpLinks, telegramOtpLinkTokens, operatorManualOtpEvents } from '../modules/identity/db/telegram-otp.tables';
+export { pilotSellerAllowlist } from '../modules/sellers/db/pilot-seller-allowlist.table';
