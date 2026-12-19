@@ -5,6 +5,7 @@ import { buyerActionEventSchema } from '@/modules/buyer-action-events/contracts/
 import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
+import { consumePublicRateLimit } from '@/modules/perimeter/public-rate-limit';
 import { guestKeyHash, setVisitorCookie, visitorToken } from '../../_visitor';
 import { privateHeaders, sameOrigin } from '../../../reports/_http';
 
@@ -17,6 +18,19 @@ const error = (code: string, status: number) => NextResponse.json({ error: { cod
 // 204 whether or not the event was finally written: the answer never tells the caller what was recorded.
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(request)) return error('FORBIDDEN', 403);
+  const rateLimit = consumePublicRateLimit(request, 'action-events-post');
+  if (!rateLimit.allowed) {
+    if (rateLimit.status === 429) {
+      return NextResponse.json(
+        { error: { code: 'RATE_LIMITED' } },
+        { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': String(rateLimit.retryAfterSeconds) } },
+      );
+    }
+    return NextResponse.json(
+      { error: { code: 'ACTION_EVENTS_UNAVAILABLE' } },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
   const parsedId = uuidSchema.safeParse((await context.params).id);
   if (!parsedId.success) return error('NOT_FOUND', 404);
   // sendBeacon may send the JSON as text/plain, so the body is read as text.

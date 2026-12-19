@@ -5,6 +5,7 @@ import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
 import { submitVisitOutcomeSchema, VisitOutcomeError } from '@/modules/moderation/contracts/visit-outcome.contract';
 import { submitVisitOutcome } from '@/modules/moderation/application/visit-outcomes';
+import { consumePublicRateLimit } from '@/modules/perimeter/public-rate-limit';
 import { existingVisitorToken, guestKeyHash, setVisitorCookie, visitorToken } from '../../_visitor';
 import { missing, privateHeaders, sameOrigin } from '../../../reports/_http';
 
@@ -28,6 +29,19 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   try {
     const user = await resolveCurrentUser(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+    const rateLimit = consumePublicRateLimit(request, user ? 'visit-outcome-user' : 'visit-outcome-guest');
+    if (!rateLimit.allowed) {
+      if (rateLimit.status === 429) {
+        return NextResponse.json(
+          { error: { code: 'RATE_LIMITED' } },
+          { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': String(rateLimit.retryAfterSeconds) } },
+        );
+      }
+      return NextResponse.json(
+        { error: { code: 'OUTCOME_UNAVAILABLE' } },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
     let mintVisitorToken: string | null = null;
     const browserToken = existingVisitorToken(request);
     const actor = user

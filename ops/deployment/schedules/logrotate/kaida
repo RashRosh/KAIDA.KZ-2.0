@@ -1,0 +1,12 @@
+# KAIDA host maintenance log rotation (30 days retention, O-ABUSE 2A).
+# Install to /etc/logrotate.d/kaida (chmod 644, owned by root).
+/var/log/kaida/*.log {
+    daily
+    rotate 30
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    create 0640 root adm
+}

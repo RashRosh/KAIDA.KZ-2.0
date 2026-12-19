@@ -1,0 +1,10 @@
+[Unit]
+Description=Run KAIDA daily retention purge at 03:15
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+Unit=kaida-purge-daily.service
+
+[Install]
+WantedBy=timers.target

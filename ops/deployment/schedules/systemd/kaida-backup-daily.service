@@ -1,0 +1,12 @@
+[Unit]
+Description=KAIDA daily R2 backup and rotation (default 14 days, keeps last valid bundle)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/kaida
+EnvironmentFile=-/etc/kaida/backup.env
+ExecStart=/opt/kaida/ops/deployment/scripts/rotate-backups.sh
+StandardOutput=append:/var/log/kaida/backup.log
+StandardError=append:/var/log/kaida/backup.log

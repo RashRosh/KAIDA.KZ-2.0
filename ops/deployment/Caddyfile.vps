@@ -1,0 +1,66 @@
+{
+	# Direct-VPS production perimeter (P3 pilot-perimeter-retention, O-ABUSE 1A).
+	# Automatic Let's Encrypt HTTPS is enabled for {$KAIDA_PUBLIC_DOMAIN}.
+	# IMPORTANT: Cloudflare MUST be configured in DNS-only mode (grey cloud).
+	# Proxied CDN mode (orange cloud) is NOT trusted here and would require a separate
+	# trusted-proxy IP range verification (see docs/ops/AUTH_OTP_SOURCE.md and PILOT_PERIMETER_RETENTION.md).
+	admin off
+}
+
+{$KAIDA_PUBLIC_DOMAIN} {
+	request_body {
+		max_size 16MB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 50MiB
+			roll_keep 30
+			roll_keep_for 720h
+		}
+	}
+
+	# perf-photos (docs/slices/perf-photos/SLICE_CONTRACT.md §3.3): public photo copies served read-only from disk.
+	# The original PHOTO_STORAGE_DIR volume is never mounted into Caddy.
+	@photoPath {
+		method GET HEAD
+		path_regexp publicPhoto ^/media/photos/([0-9a-f]{2})([0-9a-f]{6}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/(display|thumb)$
+	}
+	handle @photoPath {
+		@onDisk file {
+			root /srv/public-photos
+			try_files /{re.publicPhoto.1}/{re.publicPhoto.1}{re.publicPhoto.2}.{re.publicPhoto.3}.webp
+		}
+		handle @onDisk {
+			root * /srv/public-photos
+			rewrite * {file_match.relative}
+			header Content-Type image/webp
+			header X-Content-Type-Options nosniff
+			header Cache-Control "public, max-age=86400, immutable"
+			file_server
+		}
+		handle {
+			reverse_proxy app:3000 {
+				header_up X-Kaida-Client-IP {http.request.remote.host}
+				header_up -Forwarded
+				header_up -X-Forwarded-For
+				header_up -X-Real-IP
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy app:3000 {
+			header_up X-Kaida-Client-IP {http.request.remote.host}
+			header_up -Forwarded
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+		}
+	}
+}

@@ -1,13 +1,14 @@
-import { randomUUID } from 'node:crypto';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { Pool } from 'pg';
+import { createDatabase } from '../../src/db/client';
+import { loadSourceProtection } from '../../src/modules/identity/source/source-protection';
+import { sourceWorkerHealthy } from '../../src/modules/identity/source/source.repository';
 import { checkRuntimeEnvironment, formatFinding, hasErrors, type Finding } from './preflight-rules';
 import { productionKbMatches, readProductionKbState } from './production-kb-state';
 
-// R3 `pnpm deploy:preflight`: configuration and state checks inside the tools container, after the database is up and the
-// migrations and the Production KB import have run. Prints findings only; never prints a secret or a connection string.
+// R3 + P2 + P3 `pnpm deploy:preflight`: configuration and state checks inside the tools container, after the database is up
+// and the migrations and the Production KB import have run. Prints findings only; never prints a secret or connection string.
 
 async function main(): Promise<number> {
   const findings: Finding[] = checkRuntimeEnvironment(process.env);
@@ -35,7 +36,7 @@ async function main(): Promise<number> {
       }
     }
 
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1, connectionTimeoutMillis: 5000 });
+    const { db, pool } = createDatabase(process.env.DATABASE_URL as string);
     try {
       await pool.query('select 1');
       add('info', 'database', 'The database answers.');
@@ -51,6 +52,19 @@ async function main(): Promise<number> {
         add('info', 'catalog', `Production KB installed (${kb.products} products, ${kb.kbAliases} aliases, ${kb.categories} categories).`);
       } else {
         add('error', 'catalog', 'Production KB does not match the approved package. Run the import step.');
+      }
+
+      if ((process.env.IDENTITY_OTP_SOURCE_PROTECTION ?? 'off').trim() === 'trusted-proxy') {
+        try {
+          const sourceConfig = loadSourceProtection(process.env);
+          if (sourceConfig && await sourceWorkerHealthy(db, sourceConfig)) {
+            add('info', 'otp-source-worker', 'OTP source cleanup worker heartbeat is healthy.');
+          } else {
+            add('warn', 'otp-source-worker', 'OTP source cleanup worker heartbeat is missing or stale (>15 min). Ensure otp-source-cleanup is running before live OTP traffic.');
+          }
+        } catch {
+          add('error', 'otp-source-worker', 'OTP source protection configuration could not be validated online.');
+        }
       }
     } catch {
       add('error', 'database', 'The database is unreachable or its schema is incomplete (no details are printed on purpose).');

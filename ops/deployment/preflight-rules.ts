@@ -1,7 +1,7 @@
 import { publicPhotoDirectoryOverlaps } from '../../src/modules/media/config/public-photos.config';
 import { validateTelegramBotConfig } from '../../src/modules/identity/delivery/otp-delivery.config';
 
-// R3 (docs/slices/r3-deployment-preparation): pure rules of the deployment preflight. No I/O, no secrets in any message.
+// R3 + P2 + P3: pure rules of the deployment preflight. No I/O, no secrets in any message.
 // Used by `pnpm deploy:up` (host, offline rules) and `pnpm deploy:preflight` (tools container, adds the online checks).
 
 export type Finding = { level: 'error' | 'warn' | 'info'; code: string; message: string };
@@ -9,6 +9,9 @@ export type Environment = Readonly<Record<string, string | undefined>>;
 
 export const TELEGRAM_AUTH_NOTICE =
   'Telegram Bot OTP delivery is configured; test OTP delivery is disabled fail-closed.';
+
+const HEX_64 = /^[0-9a-fA-F]{64}$/;
+const SOURCE_GENERATION = /^[a-zA-Z0-9_-]{1,64}$/;
 
 function checkOtpDeliveryProductionConfig(
   env: Environment,
@@ -27,6 +30,76 @@ function checkOtpDeliveryProductionConfig(
     add('error', 'telegram-otp', telegram.reason);
   } else {
     add('info', 'telegram-otp', TELEGRAM_AUTH_NOTICE);
+  }
+}
+
+function checkPerimeterAndRetentionConfig(
+  env: Environment,
+  add: (level: Finding['level'], code: string, message: string) => void,
+): void {
+  // 1. OTP source protection (`off` | `trusted-proxy`)
+  const sourceMode = (env.IDENTITY_OTP_SOURCE_PROTECTION ?? 'off').trim();
+  const otpSecret = (env.IDENTITY_OTP_HMAC_SECRET_HEX ?? '').trim();
+  const sourceSecret = (env.IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX ?? '').trim();
+  if (sourceMode !== '' && sourceMode !== 'off' && sourceMode !== 'trusted-proxy') {
+    add('error', 'source-protection', 'IDENTITY_OTP_SOURCE_PROTECTION must be off or trusted-proxy.');
+  } else if (sourceMode === 'trusted-proxy') {
+    if ((env.IDENTITY_OTP_SOURCE_INGRESS ?? '').trim() !== 'isolated-proxy') {
+      add('error', 'source-ingress', 'IDENTITY_OTP_SOURCE_INGRESS must be isolated-proxy when IDENTITY_OTP_SOURCE_PROTECTION=trusted-proxy.');
+    }
+    if (!HEX_64.test(sourceSecret)) {
+      add('error', 'source-secret', 'IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX must be 64 hexadecimal characters when IDENTITY_OTP_SOURCE_PROTECTION=trusted-proxy.');
+    } else if (otpSecret !== '' && sourceSecret.toLowerCase() === otpSecret.toLowerCase()) {
+      add('error', 'source-secret-reuse', 'IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX must differ from IDENTITY_OTP_HMAC_SECRET_HEX.');
+    }
+    if (!SOURCE_GENERATION.test((env.IDENTITY_OTP_SOURCE_KEY_GENERATION ?? '').trim())) {
+      add('error', 'source-generation', 'IDENTITY_OTP_SOURCE_KEY_GENERATION must be 1..64 ASCII letters, digits, underscores, or hyphens.');
+    }
+    if (
+      (env.IDENTITY_OTP_SOURCE_INGRESS ?? '').trim() === 'isolated-proxy'
+      && HEX_64.test(sourceSecret)
+      && (otpSecret === '' || sourceSecret.toLowerCase() !== otpSecret.toLowerCase())
+      && SOURCE_GENERATION.test((env.IDENTITY_OTP_SOURCE_KEY_GENERATION ?? '').trim())
+    ) {
+      add('info', 'source-protection', 'OTP source protection is configured in trusted-proxy mode (isolated-proxy).');
+    }
+  }
+
+  // 2. Public POST rate limiter (`off` | `trusted-proxy`)
+  const rateLimitMode = (env.PUBLIC_RATE_LIMIT_MODE ?? 'off').trim();
+  if (rateLimitMode !== '' && rateLimitMode !== 'off' && rateLimitMode !== 'trusted-proxy') {
+    add('error', 'public-rate-limit-mode', 'PUBLIC_RATE_LIMIT_MODE must be off or trusted-proxy.');
+  } else if (rateLimitMode === 'trusted-proxy') {
+    if (!HEX_64.test(sourceSecret)) {
+      add('error', 'public-rate-limit-secret', 'PUBLIC_RATE_LIMIT_MODE=trusted-proxy requires a valid 64-hex IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX.');
+    }
+    if (sourceMode !== 'trusted-proxy') {
+      add('warn', 'public-rate-limit-proxy', 'PUBLIC_RATE_LIMIT_MODE=trusted-proxy is active while IDENTITY_OTP_SOURCE_PROTECTION is not trusted-proxy.');
+    }
+  }
+
+  // 3. Organic analytics events gate (O-D0-ORG)
+  const searchOrganic = env.SEARCH_EVENTS_ORIGIN === 'organic';
+  const buyerActionOrganic = env.BUYER_ACTION_EVENTS_ORIGIN === 'organic';
+  if (searchOrganic || buyerActionOrganic) {
+    if ((env.PURGE_SCHEDULER_VERIFIED ?? '').trim() !== 'yes') {
+      const vars = [
+        ...(searchOrganic ? ['SEARCH_EVENTS_ORIGIN=organic'] : []),
+        ...(buyerActionOrganic ? ['BUYER_ACTION_EVENTS_ORIGIN=organic'] : []),
+      ].join(' and ');
+      add('error', 'organic', `${vars} is blocked fail-closed until the daily purge schedule is installed, verified, and PURGE_SCHEDULER_VERIFIED=yes is set (O-D0-ORG).`);
+    } else {
+      add('info', 'organic', 'Organic analytics recording is enabled with PURGE_SCHEDULER_VERIFIED=yes.');
+    }
+  }
+
+  // 4. Moderation retention period (30..3650 days, default 365)
+  const rawRetention = (env.MODERATION_RETENTION_DAYS ?? '').trim();
+  if (rawRetention !== '') {
+    const parsed = Number(rawRetention);
+    if (!/^\d+$/.test(rawRetention) || !Number.isInteger(parsed) || parsed < 30 || parsed > 3650) {
+      add('error', 'moderation-retention', 'MODERATION_RETENTION_DAYS must be an integer between 30 and 3650.');
+    }
   }
 }
 
@@ -55,7 +128,7 @@ export function decideBindAddress(address: string | undefined, acknowledgement: 
   const isPrivate = a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
   if (!isPrivate) return { ok: false, reason: 'KAIDA_BIND_ADDRESS is not a loopback or private-network address and is refused.' };
   if (acknowledgement !== 'yes') {
-    return { ok: false, reason: 'A private-network address needs KAIDA_PRIVATE_TEST_ACK=yes (private testing only: the stack uses Test OTP).' };
+    return { ok: false, reason: 'A private-network address needs KAIDA_PRIVATE_TEST_ACK=yes (private network testing only; production VPS must use Caddy on 80/443 with no app host port).' };
   }
   return { ok: true, mode: 'private-test' };
 }
@@ -68,14 +141,13 @@ export function checkEnvironment(env: Environment): Finding[] {
     if (!env[name]) add('error', 'missing', `${name} is required.`);
   }
   const secret = env.IDENTITY_OTP_HMAC_SECRET_HEX;
-  if (secret && !/^[0-9a-fA-F]{64}$/.test(secret)) add('error', 'secret-format', 'IDENTITY_OTP_HMAC_SECRET_HEX must be 64 hexadecimal characters.');
+  if (secret && !HEX_64.test(secret)) add('error', 'secret-format', 'IDENTITY_OTP_HMAC_SECRET_HEX must be 64 hexadecimal characters.');
   const password = env.KAIDA_DB_PASSWORD;
   if (password && !/^[A-Za-z0-9]{16,}$/.test(password)) add('error', 'db-password', 'KAIDA_DB_PASSWORD must be at least 16 letters or digits (it is used inside a connection URL).');
   const database = env.KAIDA_DB_NAME;
   if (database && DEVELOPMENT_DATABASES.includes(database)) add('error', 'db-name', `KAIDA_DB_NAME must not be a development database (${DEVELOPMENT_DATABASES.join(', ')}).`);
   if (database && !/^[a-z][a-z0-9_]{2,62}$/.test(database)) add('error', 'db-name-format', 'KAIDA_DB_NAME must be lowercase letters, digits and underscores.');
   if (env.IDENTITY_COOKIE_SECURE !== 'true') add('error', 'cookie-secure', 'IDENTITY_COOKIE_SECURE must be true (the stack is served over HTTPS).');
-  if (env.SEARCH_EVENTS_ORIGIN === 'organic') add('error', 'organic', 'SEARCH_EVENTS_ORIGIN=organic is blocked: the daily purge must be scheduled and verified first (O-D0-ORG, outside R3).');
   if (env.KAIDA_DB_USER && !/^[a-z][a-z0-9_]{2,62}$/.test(env.KAIDA_DB_USER)) add('error', 'db-user', 'KAIDA_DB_USER must be lowercase letters, digits and underscores.');
   for (const name of ['KAIDA_APP_PORT', 'KAIDA_TLS_PORT']) {
     const port = env[name];
@@ -86,9 +158,10 @@ export function checkEnvironment(env: Environment): Finding[] {
 
   const bind = decideBindAddress(env.KAIDA_BIND_ADDRESS, env.KAIDA_PRIVATE_TEST_ACK);
   if (!bind.ok) add('error', 'bind-address', bind.reason);
-  else if (bind.mode === 'private-test') add('warn', 'private-test', 'Published on a private-network address: private testing only (Test OTP).');
+  else if (bind.mode === 'private-test') add('warn', 'private-test', 'Published on a private-network address: private network testing only (do not expose app port directly on a public VPS).');
 
   checkOtpDeliveryProductionConfig(env, add);
+  checkPerimeterAndRetentionConfig(env, add);
   return findings;
 }
 
@@ -118,9 +191,8 @@ export function checkRuntimeEnvironment(env: Environment): Finding[] {
       add('error', 'database-url', 'DATABASE_URL is not a valid URL.');
     }
   }
-  if (!/^[0-9a-fA-F]{64}$/.test(env.IDENTITY_OTP_HMAC_SECRET_HEX ?? '')) add('error', 'secret-format', 'IDENTITY_OTP_HMAC_SECRET_HEX must be 64 hexadecimal characters.');
+  if (!HEX_64.test(env.IDENTITY_OTP_HMAC_SECRET_HEX ?? '')) add('error', 'secret-format', 'IDENTITY_OTP_HMAC_SECRET_HEX must be 64 hexadecimal characters.');
   if (env.IDENTITY_COOKIE_SECURE !== 'true') add('error', 'cookie-secure', 'IDENTITY_COOKIE_SECURE must be true.');
-  if (env.SEARCH_EVENTS_ORIGIN === 'organic') add('error', 'organic', 'SEARCH_EVENTS_ORIGIN=organic is blocked (O-D0-ORG, outside R3).');
   if (!env.PHOTO_STORAGE_DIR) add('error', 'missing', 'PHOTO_STORAGE_DIR is required.');
   // perf-photos: the derived public copies (optional) live apart from the original photos that R2 backs up.
   if (env.PHOTO_STORAGE_DIR && env.PUBLIC_PHOTO_DIR && publicPhotoDirectoryOverlaps(env.PHOTO_STORAGE_DIR, env.PUBLIC_PHOTO_DIR)) {
@@ -129,5 +201,6 @@ export function checkRuntimeEnvironment(env: Environment): Finding[] {
   const bind = decideBindAddress(env.KAIDA_BIND_ADDRESS, env.KAIDA_PRIVATE_TEST_ACK);
   if (!bind.ok) add('error', 'bind-address', bind.reason);
   checkOtpDeliveryProductionConfig(env, add);
+  checkPerimeterAndRetentionConfig(env, add);
   return findings;
 }

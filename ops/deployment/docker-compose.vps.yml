@@ -1,0 +1,46 @@
+# Direct-VPS production overlay (P3 pilot-perimeter-retention, docs/ops/PILOT_PERIMETER_RETENTION.md).
+# Use together with docker-compose.yml:
+#   docker compose -f ops/deployment/docker-compose.yml -f ops/deployment/docker-compose.vps.yml --env-file /etc/kaida/pilot.env up -d
+#
+# Guarantees:
+# 1. `app` publishes NO host ports (`ports: !reset []`), so Caddy is the sole ingress and X-Kaida-Client-IP cannot be bypassed.
+# 2. `otp-source-cleanup` runs continuously by default (profiles cleared).
+# 3. `caddy` serves automatic Let's Encrypt HTTPS for {$KAIDA_PUBLIC_DOMAIN} and read-only perf-photos (/srv/public-photos).
+#    Original PHOTO_STORAGE_DIR is never mounted into Caddy.
+services:
+  app:
+    ports: !reset []
+
+  otp-source-cleanup:
+    profiles: !reset []
+
+  caddy:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      KAIDA_PUBLIC_DOMAIN: ${KAIDA_PUBLIC_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile.vps:/etc/caddy/Caddyfile:ro
+      # Public photo copies only (perf-photos), read-only; the original photo volume is never mounted here.
+      - public_photos:/srv/public-photos:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
+  caddy_logs:

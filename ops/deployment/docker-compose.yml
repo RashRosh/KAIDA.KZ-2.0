@@ -5,10 +5,20 @@
 # Published ports are loopback by default; PostgreSQL is never published. Start it with `pnpm deploy:up`.
 name: kaida-deploy-check
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-app-environment: &app-environment
   DATABASE_URL: postgresql://${KAIDA_DB_USER}:${KAIDA_DB_PASSWORD}@postgres:5432/${KAIDA_DB_NAME}
   IDENTITY_OTP_HMAC_SECRET_HEX: ${IDENTITY_OTP_HMAC_SECRET_HEX}
   IDENTITY_COOKIE_SECURE: ${IDENTITY_COOKIE_SECURE:-true}
+  IDENTITY_OTP_SOURCE_PROTECTION: ${IDENTITY_OTP_SOURCE_PROTECTION:-off}
+  IDENTITY_OTP_SOURCE_INGRESS: ${IDENTITY_OTP_SOURCE_INGRESS:-}
+  IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: ${IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX:-}
+  IDENTITY_OTP_SOURCE_KEY_GENERATION: ${IDENTITY_OTP_SOURCE_KEY_GENERATION:-}
   OTP_DELIVERY_MODE: ${OTP_DELIVERY_MODE:-telegram}
   TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
   TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
@@ -19,6 +29,10 @@ x-app-environment: &app-environment
   NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME: ${NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME:-}
   OPERATOR_PHONES: ${OPERATOR_PHONES:-}
   SEARCH_EVENTS_ORIGIN: ${SEARCH_EVENTS_ORIGIN:-dev}
+  BUYER_ACTION_EVENTS_ORIGIN: ${BUYER_ACTION_EVENTS_ORIGIN:-dev}
+  PURGE_SCHEDULER_VERIFIED: ${PURGE_SCHEDULER_VERIFIED:-}
+  PUBLIC_RATE_LIMIT_MODE: ${PUBLIC_RATE_LIMIT_MODE:-off}
+  MODERATION_RETENTION_DAYS: ${MODERATION_RETENTION_DAYS:-365}
   SELLER_COMMENT_TRANSLATOR: ${SELLER_COMMENT_TRANSLATOR:-off}
   WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
   WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
@@ -43,6 +57,7 @@ services:
       interval: 2s
       timeout: 5s
       retries: 30
+    logging: *default-logging
 
   # One-off commands (migrate, import-kb, preflight, purge): `docker compose run --rm tools <command>`.
   tools:
@@ -60,6 +75,26 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    logging: *default-logging
+
+  # Continuous OTP source cleanup worker (24h IP-hash retention; every 5 min).
+  # Active under profile `source-protection` locally, or enabled by default in docker-compose.vps.yml.
+  otp-source-cleanup:
+    profiles: ["source-protection"]
+    image: kaida-tools:${KAIDA_IMAGE_TAG:-local}
+    environment: *app-environment
+    command: ["node", "node_modules/tsx/dist/cli.mjs", "src/cli/otp-source-maintenance.ts", "worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "node_modules/tsx/dist/cli.mjs", "src/cli/otp-source-maintenance.ts", "health"]
+      interval: 60s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
+    logging: *default-logging
+    restart: unless-stopped
 
   app:
     image: kaida-app:${KAIDA_IMAGE_TAG:-local}
@@ -78,6 +113,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    logging: *default-logging
     restart: unless-stopped
 
 volumes:
