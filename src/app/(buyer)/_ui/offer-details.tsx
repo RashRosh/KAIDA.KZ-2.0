@@ -16,6 +16,7 @@ import { ConfirmationBadge } from './SearchResultCard';
 import { SearchIcon } from './SearchIcon';
 import { KaidaMark } from './KaidaMark';
 import { BuyerSellerRating } from './BuyerSellerRating';
+import { MarketLocationLines } from './MarketLocationLines';
 import styles from './offer.module.css';
 import { formatDistance, markBuyerOfferOpened } from './buyer-ui';
 import type { OfferDistance } from './offer-distance';
@@ -250,6 +251,7 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
               <p className={styles.label}>{offer.location.name}</p>
             )}
             <p className={styles.caption} data-testid="offer-address">{offer.location.addressText}</p>
+            <MarketLocationLines market={offer.location.market} testId="offer-market-location" landmarkTestId="offer-market-landmark" />
               {distance && <p className={styles.caption} data-testid="offer-distance">{formatDistance(distance.meters, t)}{distance.basis === 'straight' ? ` · ${t('offer.distanceStraightLine')}` : ''}</p>}
           </div>
         </div>

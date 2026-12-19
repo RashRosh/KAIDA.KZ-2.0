@@ -1,3 +1,5 @@
+import { formatMarketLocation } from '../../locations/market/format-market-location';
+import { marketJoinCondition, marketLocationSelection, marketPartsFromColumns, markets } from '../../locations/market/markets.repository';
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { locations } from '../../locations/db/locations.table';
@@ -117,6 +119,7 @@ function candidateSelection() {
     locationPhoneE164: locations.phoneE164,
     locationWhatsappPhoneE164: locations.whatsappPhoneE164,
     locationTelegramUsername: locations.telegramUsername,
+    locationMarket: marketLocationSelection,
     priceAmount: offers.priceAmount,
     priceCurrency: offers.priceCurrency,
     priceUnitCode: offers.priceUnitCode,
@@ -135,6 +138,7 @@ function candidateQuery(db: Database, locale: 'ru' | 'kk') {
   return db.select(candidateSelection()).from(offers)
     .innerJoin(sellers, eq(sellers.id, offers.sellerId))
     .innerJoin(locations, eq(locations.id, offers.locationId))
+    .leftJoin(markets, marketJoinCondition)
     .leftJoin(offerCommentTranslations, currentCommentTranslationJoin(locale))
     .$dynamic();
 }
@@ -146,6 +150,7 @@ function keyedCandidateQuery(db: Database, locale: 'ru' | 'kk', area: NearbyArea
     .from(offers)
     .innerJoin(sellers, eq(sellers.id, offers.sellerId))
     .innerJoin(locations, eq(locations.id, offers.locationId))
+    .leftJoin(markets, marketJoinCondition)
     .leftJoin(offerCommentTranslations, currentCommentTranslationJoin(locale))
     .$dynamic();
 }
@@ -336,6 +341,7 @@ async function projectCandidates(
     locationPhoneE164,
     locationWhatsappPhoneE164,
     locationTelegramUsername,
+    locationMarket,
     lastConfirmedAt,
     locationLatitude,
     locationLongitude,
@@ -360,6 +366,7 @@ async function projectCandidates(
     }
     const pack = formatPack(packFromColumns(packAmount, packUnit), locale);
     const unit = formatPriceUnit(priceUnitFromColumns(priceUnitCode, priceUnitValue), locale);
+    const market = formatMarketLocation(marketPartsFromColumns(locationMarket), locale);
 
     const resolvedTitle = resolveBuyerOfferTitle(
       { title, productId, catalogNames: productId ? catalogNamesByProduct.get(productId) ?? null : null },
@@ -377,6 +384,8 @@ async function projectCandidates(
       location: {
         ...rest.location,
         ...projectPointPublicContacts({ phoneE164: locationPhoneE164, whatsappPhoneE164: locationWhatsappPhoneE164, telegramUsername: locationTelegramUsername }, verifiedBySeller.get(rest.seller.id)),
+        // B-MARKET-TEXT: the same text place inside a market as in Search (one formatter)
+        ...(market ? { market } : {}),
       },
       price: priceAmount === null ? null : { amount: priceAmount, currency: 'KZT', unit },
       // wholesale-price / wholesale-only: the same line as in Search

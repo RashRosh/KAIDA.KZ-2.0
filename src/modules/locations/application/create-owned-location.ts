@@ -7,6 +7,8 @@ import { createLocation } from '../infrastructure/locations.repository';
 import { SellerRequiredError } from './location-errors';
 import { findActiveAddressDirectoryEntry } from '../../address-directory/infrastructure/address-directory.repository';
 import { AddressDirectoryEntryNotFoundError } from '../../address-directory/application/address-directory-errors';
+import { marketColumnsFor } from '../market/market-location';
+import { assertActiveMarket } from '../market/markets.repository';
 
 export async function createOwnedLocation(
   ownerUserId: string,
@@ -21,6 +23,8 @@ export async function createOwnedLocation(
       ? await findActiveAddressDirectoryEntry(tx, input.addressDirectoryEntryId)
       : null;
     if (input.addressDirectoryEntryId && !selected) throw new AddressDirectoryEntryNotFoundError();
+    const market = marketColumnsFor(input);
+    await assertActiveMarket(tx, market.marketId);
 
     // point-contacts-hours §2: a new point starts with the contacts and hours of the Seller's latest point.
     const latest = await findLatestPointDetails(tx, seller.id);
@@ -30,6 +34,7 @@ export async function createOwnedLocation(
       type: input.type,
       addressText: selected?.addressText ?? input.addressText,
       ...(selected ? { geo: { latitude: selected.latitude, longitude: selected.longitude } } : {}),
+      market,
       ...(latest ? {
         details: {
           phoneE164: latest.phoneE164,

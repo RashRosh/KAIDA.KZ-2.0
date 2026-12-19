@@ -5,6 +5,8 @@ import type { SellerSetupInput, SellerView } from '../contracts/seller.contract'
 import { createSeller, findSellerByOwner } from '../infrastructure/sellers.repository';
 import { findActiveAddressDirectoryEntry } from '../../address-directory/infrastructure/address-directory.repository';
 import { AddressDirectoryEntryNotFoundError } from '../../address-directory/application/address-directory-errors';
+import { marketColumnsFor } from '../../locations/market/market-location';
+import { assertActiveMarket } from '../../locations/market/markets.repository';
 
 export class SellerAlreadyExistsError extends Error {
   readonly code = 'SELLER_ALREADY_EXISTS' as const;
@@ -41,6 +43,8 @@ export async function setupSeller(
         ? await findActiveAddressDirectoryEntry(tx, input.location.addressDirectoryEntryId)
         : null;
       if (input.location.addressDirectoryEntryId && !selected) throw new AddressDirectoryEntryNotFoundError();
+      const market = marketColumnsFor(input.location);
+      await assertActiveMarket(tx, market.marketId);
 
       const seller = await createSeller(tx, {
         ownerUserId,
@@ -52,6 +56,7 @@ export async function setupSeller(
         addressText: selected?.addressText ?? input.location.addressText.trim(),
         type: input.location.type,
         ...(selected ? { geo: { latitude: selected.latitude, longitude: selected.longitude } } : {}),
+        market,
       });
       return { ...seller, locations: [location] };
     });

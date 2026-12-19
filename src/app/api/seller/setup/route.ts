@@ -5,6 +5,7 @@ import { isPilotSellerAllowed } from '@/modules/sellers/application/pilot-seller
 import { SellerAlreadyExistsError, setupSeller } from '@/modules/sellers/application/setup-seller';
 import { sellerSetupBodySchema } from '@/modules/sellers/contracts/seller.contract';
 import { AddressDirectoryEntryNotFoundError } from '@/modules/address-directory/application/address-directory-errors';
+import { MarketNotFoundError } from '@/modules/locations/market/market-errors';
 
 export const runtime = 'nodejs';
 
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest): Promise<Response> {
         { status: 409, headers: noStore },
       );
     }
-    if (error instanceof AddressDirectoryEntryNotFoundError) {
+    if (error instanceof AddressDirectoryEntryNotFoundError || error instanceof MarketNotFoundError) {
       return NextResponse.json(
         { error: { code: error.code, message: error.message } },
         { status: 409, headers: noStore },

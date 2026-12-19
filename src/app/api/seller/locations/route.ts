@@ -5,6 +5,7 @@ import { locationIdentitySchema } from '../../../../modules/locations/contracts/
 import { resolveCurrentUser } from '../../../../modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '../../../../modules/identity/session/session-cookie';
 import { AddressDirectoryEntryNotFoundError } from '../../../../modules/address-directory/application/address-directory-errors';
+import { MarketNotFoundError } from '../../../../modules/locations/market/market-errors';
 
 export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     if (error instanceof SellerRequiredError) {
       return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 409, headers: noStore });
     }
-    if (error instanceof AddressDirectoryEntryNotFoundError) {
+    if (error instanceof AddressDirectoryEntryNotFoundError || error instanceof MarketNotFoundError) {
       return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 409, headers: noStore });
     }
     console.error('Location create failed');

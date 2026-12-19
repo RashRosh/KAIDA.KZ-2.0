@@ -8,6 +8,8 @@ import {
 import { calculateOfferCutoff, systemClock, type Clock } from '../../offers/lifecycle/offer-lifecycle';
 import { sellerRatingOf } from '../../seller-rating/application/rating-store';
 import { toBuyerSellerRating, type BuyerSellerRating } from '../../seller-rating/contracts/seller-rating.contract';
+import { formatMarketLocation, type FormattedMarketLocation } from '../../locations/market/format-market-location';
+import { marketPartsFromColumns, type MarketLocationColumns } from '../../locations/market/markets.repository';
 import type { SearchOffer } from '../contracts/search.contract';
 import { findBuyerVisibleSellerPoints } from '../infrastructure/search.repository';
 
@@ -15,7 +17,8 @@ const MAX_SELLER_POINTS = 100;
 
 export type BuyerSellerPoints = {
   seller: SearchOffer['seller'];
-  points: Awaited<ReturnType<typeof findBuyerVisibleSellerPoints>>[number]['point'][];
+  // B-MARKET-TEXT: market (in the buyer's locale) only on a point that describes its place inside a market
+  points: (Omit<Awaited<ReturnType<typeof findBuyerVisibleSellerPoints>>[number]['point'], keyof MarketLocationColumns> & { market?: FormattedMarketLocation })[];
   sellerRating?: BuyerSellerRating;
 };
 
@@ -34,7 +37,10 @@ export async function getBuyerSellerPoints(
   const seller = rows[0]?.seller;
   if (!seller) return null;
 
-  const points = rows.map(({ point }) => point).sort((a, b) => (
+  const points = rows.map(({ point: { marketNameRu, marketNameKk, marketCustomName, marketPavilion, marketRow, marketStall, marketLandmark, ...point } }) => {
+    const market = formatMarketLocation(marketPartsFromColumns({ marketNameRu, marketNameKk, marketCustomName, marketPavilion, marketRow, marketStall, marketLandmark }), locale);
+    return market ? { ...point, market } : point;
+  }).sort((a, b) => (
     b.latestConfirmedAt.getTime() - a.latestConfirmedAt.getTime()
     || b.activeOffersCount - a.activeOffersCount
     || a.name.localeCompare(b.name, locale)

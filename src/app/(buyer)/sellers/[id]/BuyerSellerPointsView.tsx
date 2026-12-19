@@ -11,6 +11,7 @@ import { BuyerSellerRating } from '../../_ui/BuyerSellerRating';
 import { BuyerScreen, cameFromList, markBuyerOfferOpened } from '../../_ui/buyer-ui';
 import { SearchIcon } from '../../_ui/SearchIcon';
 import { ShareButton } from '../../_ui/ShareButton';
+import { MarketLocationLines } from '../../_ui/MarketLocationLines';
 import offerStyles from '../../_ui/offer.module.css';
 import styles from './seller-points.module.css';
 
@@ -90,6 +91,7 @@ export function BuyerSellerPointsView({ sellerPoints }: { sellerPoints: BuyerSel
                           ))}
                         </h4>
                         <p className={offerStyles.caption}>{point.addressText}</p>
+                        <MarketLocationLines market={point.market} testId="seller-point-market" landmarkTestId="seller-point-market-landmark" />
                         <div className={styles.meta}>
                           <OpeningStatusLine hours={point.openingHours} variant="offer" />
                           <span className={styles.metaCount}>· {offersCountLabel}</span>

@@ -3,6 +3,7 @@ import type { Database } from '../../../db/client';
 import { locations } from '../db/locations.table';
 import { unsetOpeningHours, type OpeningHours } from '../hours/opening-hours';
 import type { LocationGeo, LocationIdentityInput, LocationType, LocationView } from '../contracts/location.contract';
+import { locationMarketFromColumns, marketColumnsFor, type LocationMarketColumns } from '../market/market-location';
 
 export type LocationDb = Pick<Database, 'insert' | 'select' | 'update'>;
 
@@ -13,7 +14,7 @@ type LocationRow = {
   type: string;
   latitude: number | null;
   longitude: number | null;
-};
+} & Required<LocationMarketColumns>;
 
 const locationSelection = {
   id: locations.id,
@@ -22,6 +23,12 @@ const locationSelection = {
   type: locations.type,
   latitude: locations.latitude,
   longitude: locations.longitude,
+  marketId: locations.marketId,
+  marketCustomName: locations.marketCustomName,
+  marketPavilion: locations.marketPavilion,
+  marketRow: locations.marketRow,
+  marketStall: locations.marketStall,
+  marketLandmark: locations.marketLandmark,
 };
 
 function toLocationView(row: LocationRow): LocationView {
@@ -33,12 +40,15 @@ function toLocationView(row: LocationRow): LocationView {
     ? null
     : { latitude: row.latitude, longitude: row.longitude as number };
 
+  // B-MARKET-TEXT: the market fields are part of the view only when the point has any of them.
+  const market = locationMarketFromColumns(row);
   return {
     id: row.id,
     name: row.name,
     addressText: row.addressText,
     type: row.type as LocationType,
     geo,
+    ...(market ? { market } : {}),
   };
 }
 
@@ -50,6 +60,8 @@ export async function createLocation(
     addressText: string;
     type: LocationType;
     geo?: LocationGeo;
+    // B-MARKET-TEXT: the point's market columns (marketColumnsFor), already checked against the directory
+    market?: LocationMarketColumns;
     // Omitted: no contacts and hours «не указано» for every day (seller-ai-text-real-parser §18: nothing invented).
     details?: { phoneE164: string | null; whatsappPhoneE164: string | null; openingHours: OpeningHours; openingHoursNeedsReview: boolean };
   },
@@ -63,6 +75,7 @@ export async function createLocation(
       type: values.type,
       latitude: values.geo?.latitude,
       longitude: values.geo?.longitude,
+      ...(values.market ?? {}),
       ...(values.details ?? { openingHours: unsetOpeningHours(), openingHoursNeedsReview: false }),
     })
     .returning(locationSelection);
@@ -104,6 +117,7 @@ export async function updateLocationIdentity(
       name: values.identity.name,
       type: values.identity.type,
       addressText: values.identity.addressText,
+      ...marketColumnsFor(values.identity),
       ...(values.selectedGeo ? { latitude: values.selectedGeo.latitude, longitude: values.selectedGeo.longitude } : {}),
     })
     .where(and(eq(locations.id, values.locationId), eq(locations.sellerId, values.sellerId)))

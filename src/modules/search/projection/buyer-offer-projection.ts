@@ -2,6 +2,7 @@ import type { Locale } from '../../../i18n/config';
 import { resolveBuyerOfferTitle, type CatalogProductNames } from '../../catalog/projection/localized-product-name';
 import type { OpeningHours } from '../../locations/hours/opening-hours';
 import { projectPointPublicContacts } from '../../locations/details/point-public-contacts';
+import { formatMarketLocation, type MarketLocationParts } from '../../locations/market/format-market-location';
 import { formatPack, packFromColumns } from '../../offers/pack/pack';
 import { formatPriceUnit, priceUnitFromColumns } from '../../offers/price-unit/price-unit';
 import { formatWholesaleBatch, type Wholesale } from '../../offers/wholesale/wholesale';
@@ -27,6 +28,8 @@ export type BuyerOfferFields = {
   locationWhatsappPhoneE164: string | null;
   // §17: the point's saved Telegram username (public when saved)
   locationTelegramUsername?: string | null;
+  // B-MARKET-TEXT: the point's text place inside a market (directory names + the Seller's fields), when read
+  locationMarket?: MarketLocationParts | null;
   // the verified phone numbers of the Seller: only a verified number becomes a public contact
   verifiedPhones: Set<string> | undefined;
   priceAmount: string | null;
@@ -44,6 +47,7 @@ export function projectBuyerOffer(fields: BuyerOfferFields, locale: Locale): { o
   const locationGeo = fields.locationLatitude === null || fields.locationLongitude === null
     ? null
     : { latitude: fields.locationLatitude, longitude: fields.locationLongitude };
+  const market = formatMarketLocation(fields.locationMarket, locale);
   const pack = formatPack(packFromColumns(fields.packAmount, fields.packUnit), locale);
   const unit = formatPriceUnit(priceUnitFromColumns(fields.priceUnitCode, fields.priceUnitValue), locale);
   const resolvedTitle = resolveBuyerOfferTitle(
@@ -63,6 +67,7 @@ export function projectBuyerOffer(fields: BuyerOfferFields, locale: Locale): { o
     location: {
       ...fields.location,
       ...projectPointPublicContacts({ phoneE164: fields.locationPhoneE164, whatsappPhoneE164: fields.locationWhatsappPhoneE164, telegramUsername: fields.locationTelegramUsername }, fields.verifiedPhones),
+      ...(market ? { market } : {}),
     },
     price: fields.priceAmount === null ? null : { amount: fields.priceAmount, currency: 'KZT', unit },
     ...(fields.wholesale === null ? {} : {

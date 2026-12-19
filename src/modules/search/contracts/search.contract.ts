@@ -76,6 +76,13 @@ export const searchOfferSchema = z.object({
     addressText: z.string(),
     contacts: pointPublicContactsSchema.optional(),
     openingHours: openingHoursSchema,
+    // B-MARKET-TEXT: the Seller's text place inside a market, already in the buyer's locale; present only when set.
+    // D-3 = B: a compact result card reads marketName only; detail screens read summaryLine and landmarkLine.
+    market: z.object({
+      marketName: z.string().nullable(),
+      summaryLine: z.string().nullable(),
+      landmarkLine: z.string().nullable(),
+    }).optional(),
   }),
   price: z.object({
     amount: z.string().regex(/^\d+(?:\.\d+)?$/),

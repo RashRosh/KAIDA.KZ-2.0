@@ -6,6 +6,7 @@ import { LocationNotFoundError } from '../../../../../modules/locations/applicat
 import { updateOwnedLocation } from '../../../../../modules/locations/application/update-owned-location';
 import { locationIdentitySchema } from '../../../../../modules/locations/contracts/location.contract';
 import { AddressDirectoryEntryNotFoundError } from '../../../../../modules/address-directory/application/address-directory-errors';
+import { MarketNotFoundError } from '../../../../../modules/locations/market/market-errors';
 
 export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
@@ -40,7 +41,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     if (error instanceof LocationNotFoundError) {
       return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 404, headers: noStore });
     }
-    if (error instanceof AddressDirectoryEntryNotFoundError) {
+    if (error instanceof AddressDirectoryEntryNotFoundError || error instanceof MarketNotFoundError) {
       return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 409, headers: noStore });
     }
     console.error('Location update failed');

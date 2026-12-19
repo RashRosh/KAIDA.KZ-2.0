@@ -4,6 +4,7 @@ import { sellers } from '../../sellers/db/sellers.table';
 import { findCatalogProductNamesByIds } from '../../catalog/infrastructure/products.repository';
 import { findVerifiedPhonesBySellers } from '../../locations/details/point-details.repository';
 import { locations } from '../../locations/db/locations.table';
+import { marketJoinCondition, marketLocationSelection, marketPartsFromColumns, markets } from '../../locations/market/markets.repository';
 import { offers } from '../../offers/db/offers.table';
 import { offerCoverPhotoIdSelection } from '../../offers/infrastructure/offer-cover-photo.projection';
 import { buyerVisibleOffersPredicate } from '../../offers/visibility/buyer-offer-visibility';
@@ -99,18 +100,20 @@ export function findBuyerVisibleSellerPoints(db: Database, sellerId: string, cut
       name: locations.name,
       addressText: locations.addressText,
       openingHours: locations.openingHours,
+      ...marketLocationSelection,
       activeOffersCount: count(),
       latestConfirmedAt: max(offers.lastConfirmedAt).mapWith(offers.lastConfirmedAt),
     },
   }).from(offers)
     .innerJoin(sellers, eq(sellers.id, offers.sellerId))
     .innerJoin(locations, eq(locations.id, offers.locationId))
+    .leftJoin(markets, marketJoinCondition)
     .where(and(
       eq(offers.sellerId, sellerId),
       eq(locations.sellerId, sellerId),
       buyerVisibleOffersPredicate(cutoff),
     ))
-    .groupBy(locations.id, sellers.id);
+    .groupBy(locations.id, sellers.id, markets.id);
 }
 
 async function findBuyerVisibleOffers(
@@ -131,6 +134,7 @@ async function findBuyerVisibleOffers(
     locationPhoneE164: locations.phoneE164,
     locationWhatsappPhoneE164: locations.whatsappPhoneE164,
     locationTelegramUsername: locations.telegramUsername,
+    locationMarket: marketLocationSelection,
     priceAmount: offers.priceAmount,
     priceCurrency: offers.priceCurrency,
     priceUnitCode: offers.priceUnitCode,
@@ -145,6 +149,7 @@ async function findBuyerVisibleOffers(
   }).from(offers)
     .innerJoin(sellers, eq(sellers.id, offers.sellerId))
     .innerJoin(locations, eq(locations.id, offers.locationId))
+    .leftJoin(markets, marketJoinCondition)
     .leftJoin(offerCommentTranslations, currentCommentTranslationJoin(locale))
     .where(and(
       'offerId' in filter
@@ -169,6 +174,7 @@ async function findBuyerVisibleOffers(
     locationPhoneE164,
     locationWhatsappPhoneE164,
     locationTelegramUsername,
+    locationMarket,
     lastConfirmedAt,
     locationLatitude,
     locationLongitude,
@@ -205,6 +211,7 @@ async function findBuyerVisibleOffers(
       locationPhoneE164,
       locationWhatsappPhoneE164,
       locationTelegramUsername,
+      locationMarket: marketPartsFromColumns(locationMarket),
       verifiedPhones: verifiedBySeller.get(rest.seller.id),
       priceAmount,
       priceUnitCode,
