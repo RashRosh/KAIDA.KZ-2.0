@@ -1,6 +1,6 @@
 # P3 (`pilot-perimeter-retention`) — Периметр Caddy (`X-Kaida-Client-IP`), базовые лимиты публичных POST и расписания хранения/ротации — Slice Contract
 
-- **Статус:** `APPROVED — PO 2026-12-19 (1A, 2B)`
+- **Статус:** `CLOSED — PO 2026-12-19 (1A, 2B), v0.0.149-pilot-perimeter-retention`
 - **База:** `main` `6f829a0` (PR #349 — закрытие P2; последний чекпоинт-тег `v0.0.148-pilot-auth-telegram-otp` на `c3fcd53`)
 - **Покрываемые ID:** `O-ABUSE` (1A + 2A — прямой Caddy на VPS в КЗ, перенос `X-Kaida-Client-IP` и включение `IDENTITY_OTP_SOURCE_PROTECTION=trusted-proxy`, базовые серверные лимиты на публичные POST, сроки хранения: 24 ч OTP-IP, 30 дней логи, 14–30 дней бэкапы, 90 дней события поиска/кликов, 1 год жалобы и журнал снятий), `O-D0-ORG` (расписание ежедневных `search-events:purge` и `buyer-action-events:purge` + управляемое снятие блокировки `organic` в preflight) — `EXECUTION_PLAN.md` §4, §4.1, §4.2, §5.1, §5.2
 - **Бюджет и зависимости:** **0 ₸** (`O-PAID-INFRA`, `PROJECT_RULES.md` §10.1) — без платных WAF/CDN/Redis/SaaS; один процесс Next.js + PostgreSQL 18 + Caddy на VPS в КЗ
@@ -199,3 +199,18 @@
 2. **Порядок доставки P3 — принято `2B`:**
    - ~~2A: остановиться до commit / push / PR.~~
    - **2B (утверждено):** полная реализация на `slice/pilot-perimeter-retention`, локальная верификация и независимый аудит KAIDA Controller, и при PASS — полный цикл commit / push / PR / зелёный CI / merge / чекпоинт-тег `v0.0.149-pilot-perimeter-retention` + docs closure PR.
+
+---
+
+## 8. Закрытие
+
+- **Статус:** `CLOSED` (2026-12-19)
+- **PR:** `#350` (`slice/pilot-perimeter-retention` → `main`)
+- **Final head SHA:** `251d281a74dcfb256a6e509c9c320e9d1dd4bde0`
+- **Merge SHA (`main`):** `8284d487e688102cb0fc65d59af930b1812eb4df`
+- **Independent KAIDA Controller:** PASS (после устранения 3 пред-PR блокеров в VPS-скриптах).
+- **Local & Ops proof:** 598 integration tests PASS (PostgreSQL 18), 44 deployment preflight unit tests + `public-rate-limit` unit tests PASS, `caddy validate` PASS для `ops/deployment/Caddyfile` и `ops/deployment/Caddyfile.vps`, Linux bash проверка `ops/deployment/scripts/rotate-backups.sh` PASS.
+- **Branch CI (PR #350):** `verify` (`50482732448` PR, `50482709202` push), `Analyze JavaScript / TypeScript` (`50482732470`), `CodeQL`, `Review dependency changes` (`50482732496`) — все PASS с первой попытки.
+- **Merged-main CI (`8284d48`):** `KAIDA verify` `50484932141` PASS (attempt 2 after single unrelated `read ECONNRESET` keep-alive flake in `offer-price-unit.spec.ts:137`); `CodeQL` `50484932103` PASS.
+- **Annotated checkpoint tag (`origin`):** `v0.0.149-pilot-perimeter-retention` на `8284d487e688102cb0fc65d59af930b1812eb4df` (проверен на `origin` через `git ls-remote --tags origin`).
+- **Остаточный live-ops scope:** фактическая аренда VPS, настройка DNS-only и запуск `docker-compose.vps.yml` + `systemd`/`cron` остаются в `O-PAID-INFRA` до выделения бюджета.
