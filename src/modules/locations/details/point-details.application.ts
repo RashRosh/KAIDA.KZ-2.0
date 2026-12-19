@@ -1,7 +1,8 @@
+import type { Locale } from '../../../i18n/config';
 import { getDatabase, type Database } from '../../../db/client';
 import { consumeContactVerification, requestContactVerification } from '../../identity/application/contact-verification';
-import type { OtpDelivery, TestOtpDeliveryReceipt } from '../../identity/delivery/otp-delivery';
-import { testOtpDelivery } from '../../identity/delivery/otp-delivery';
+import type { OtpDelivery, OtpDeliveryReceipt } from '../../identity/delivery/otp-delivery';
+import { resolveOtpDelivery } from '../../identity/delivery/otp-delivery.config';
 import { InvalidPhoneError, normalizeKzPhone } from '../../identity/phone/normalize-phone';
 import type { IdentityClock } from '../../identity/time/identity-clock';
 import { systemIdentityClock } from '../../identity/time/identity-clock';
@@ -90,7 +91,7 @@ export async function replaceOwnedPointDetails(
 export async function requestPointContactCode(
   ownerUserId: string,
   rawPhone: string,
-  dependencies: { database?: Database; delivery?: OtpDelivery<TestOtpDeliveryReceipt>; clock?: IdentityClock } = {},
+  dependencies: { database?: Database; delivery?: OtpDelivery<OtpDeliveryReceipt>; clock?: IdentityClock; locale?: Locale } = {},
 ) {
   const database = dependencies.database ?? getDatabase();
   const phoneE164 = normalize(rawPhone, 'phone')!;
@@ -98,9 +99,10 @@ export async function requestPointContactCode(
   // Codes go only to numbers the Seller has put on a point, never to arbitrary numbers.
   if (!await isNumberOnSellerPoint(database, seller.id, phoneE164)) throw new PointContactNotOnPointError();
   const result = await requestContactVerification(ownerUserId, phoneE164, {
-    delivery: dependencies.delivery ?? testOtpDelivery,
+    delivery: dependencies.delivery ?? resolveOtpDelivery({ database, clock: dependencies.clock }),
     database,
     clock: dependencies.clock,
+    locale: dependencies.locale,
   });
   return { ...result, phoneE164 };
 }

@@ -22,7 +22,7 @@ import type { MessageKey } from '@/i18n/keys';
 import { AddressSuggestionInput } from './AddressSuggestionInput';
 import { availableSellerInputMethods, orderSellerInputMethods, readLastSellerInputMethod, saveLastSellerInputMethod, type SellerInputMethod } from './input-hub';
 
-type ApiError = { error?: { message?: string } };
+type ApiError = { error?: { code?: string; message?: string } };
 type LocationResponse = { location?: LocationView } & ApiError;
 type SellerResponse = { seller?: SellerView } & ApiError;
 
@@ -331,7 +331,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
       const savedSeller = firstSetup ? data.seller : null;
       const savedLocation = firstSetup ? savedSeller?.locations[0] : data.location;
       if (!response.ok || !savedLocation) {
-        setError(t('points.saveError'));
+        setError(data.error?.code === 'PILOT_SELLER_INVITE_ONLY' ? t('pilotSeller.inviteOnlyError') : t('points.saveError'));
         return;
       }
 

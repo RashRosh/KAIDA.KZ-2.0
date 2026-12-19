@@ -1,13 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { LOCALE_COOKIE, resolveLocale } from '@/i18n/config';
 import { requestOtp } from '@/modules/identity/application/request-otp';
 import { AuthError, requestOtpBodySchema } from '@/modules/identity/contracts/auth.contract';
-import { testOtpDelivery } from '@/modules/identity/delivery/otp-delivery';
+import { resolveOtpDelivery } from '@/modules/identity/delivery/otp-delivery.config';
+import { getSupportTelegramFromEnv } from '@/modules/legal/support-telegram';
 
 export const runtime = 'nodejs';
 
 const noStore = { 'Cache-Control': 'no-store' };
 
-export async function POST(request: Request): Promise<Response> {
+export async function POST(request: NextRequest): Promise<Response> {
   const body = await request.json().catch(() => null);
   const parsed = requestOtpBodySchema.safeParse(body);
   if (!parsed.success) {
@@ -15,11 +17,21 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const result = await requestOtp({ ...parsed.data, sourceIp: request.headers.get('x-kaida-client-ip') ?? undefined }, { delivery: testOtpDelivery });
+    const delivery = resolveOtpDelivery();
+    const locale = resolveLocale(
+      request.cookies.get(LOCALE_COOKIE)?.value,
+      request.headers.get('accept-language'),
+    );
+    const result = await requestOtp(
+      { ...parsed.data, sourceIp: request.headers.get('x-kaida-client-ip') ?? undefined, locale },
+      { delivery },
+    );
+    const support = result.delivery.mode === 'telegram' ? getSupportTelegramFromEnv() : null;
     return NextResponse.json({
       challenge: { id: result.challenge.id, expiresAt: result.challenge.expiresAt.toISOString() },
       delivery: result.delivery,
       retryAfterSeconds: result.retryAfterSeconds,
+      ...(support ? { support: { handle: support.handle, url: support.url } } : {}),
     }, { status: 201, headers: noStore });
   } catch (error) {
     if (error instanceof AuthError) {

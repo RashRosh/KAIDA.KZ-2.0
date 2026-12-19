@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Locale } from '../../../i18n/config';
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
 import { AuthError } from '../contracts/auth.contract';
@@ -22,7 +23,7 @@ export interface RequestOtpDependencies<Receipt> {
 }
 
 export async function requestOtp<Receipt>(
-  input: { phone: string; sourceIp?: string },
+  input: { phone: string; sourceIp?: string; locale?: Locale },
   dependencies: RequestOtpDependencies<Receipt>,
 ): Promise<{ challenge: { id: string; expiresAt: Date }; delivery: Receipt; retryAfterSeconds: number }> {
   let phoneE164: string;
@@ -48,7 +49,14 @@ export async function requestOtp<Receipt>(
     expiresAt: new Date(now.getTime() + config.otpTtlSeconds * 1000),
   }), source);
   const expiresAt = challenge.expiresAt;
-  const delivery = await dependencies.delivery.deliver({ challengeId, phoneE164, code, expiresAt });
+  const delivery = await dependencies.delivery.deliver({
+    challengeId,
+    phoneE164,
+    code,
+    expiresAt,
+    purpose: 'login',
+    locale: input.locale ?? 'ru',
+  });
 
   return { challenge: { id: challengeId, expiresAt }, delivery, retryAfterSeconds };
 }

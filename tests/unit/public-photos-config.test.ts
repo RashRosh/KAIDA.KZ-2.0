@@ -12,6 +12,10 @@ const runtime = {
   IDENTITY_OTP_HMAC_SECRET_HEX: 'a'.repeat(64),
   IDENTITY_COOKIE_SECURE: 'true',
   PHOTO_STORAGE_DIR: '/data/photos',
+  OTP_DELIVERY_MODE: 'telegram',
+  TELEGRAM_BOT_TOKEN: '123456789:AAH_preflight_token_000000000000',
+  TELEGRAM_BOT_USERNAME: 'kaida_auth_bot',
+  TELEGRAM_BOT_WEBHOOK_SECRET: 'w'.repeat(40),
 };
 
 function publicDirError(env: Record<string, string | undefined>) {

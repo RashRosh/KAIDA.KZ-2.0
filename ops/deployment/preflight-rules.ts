@@ -1,4 +1,5 @@
 import { publicPhotoDirectoryOverlaps } from '../../src/modules/media/config/public-photos.config';
+import { validateTelegramBotConfig } from '../../src/modules/identity/delivery/otp-delivery.config';
 
 // R3 (docs/slices/r3-deployment-preparation): pure rules of the deployment preflight. No I/O, no secrets in any message.
 // Used by `pnpm deploy:up` (host, offline rules) and `pnpm deploy:preflight` (tools container, adds the online checks).
@@ -6,9 +7,28 @@ import { publicPhotoDirectoryOverlaps } from '../../src/modules/media/config/pub
 export type Finding = { level: 'error' | 'warn' | 'info'; code: string; message: string };
 export type Environment = Readonly<Record<string, string | undefined>>;
 
-export const TEST_AUTH_NOTICE =
-  'Test OTP is active: the login code is returned to the client. Any instance reachable from a network lets anyone log in as any phone. '
-  + 'Do not expose this stack publicly; real authentication is a separate decision (O-AUTH).';
+export const TELEGRAM_AUTH_NOTICE =
+  'Telegram Bot OTP delivery is configured; test OTP delivery is disabled fail-closed.';
+
+function checkOtpDeliveryProductionConfig(
+  env: Environment,
+  add: (level: Finding['level'], code: string, message: string) => void,
+): void {
+  const rawMode = (env.OTP_DELIVERY_MODE ?? '').trim().toLowerCase();
+  if (rawMode !== '' && rawMode !== 'telegram') {
+    add('error', 'otp-delivery-mode', 'OTP_DELIVERY_MODE must be telegram in deployment (test OTP is forbidden).');
+  }
+  const allowLocalTest = (env.OTP_ALLOW_TEST_DELIVERY_IN_LOCAL_BUILD ?? '').trim();
+  if (allowLocalTest !== '' && allowLocalTest !== '0') {
+    add('error', 'otp-test-override', 'OTP_ALLOW_TEST_DELIVERY_IN_LOCAL_BUILD must not be set in deployment.');
+  }
+  const telegram = validateTelegramBotConfig(env);
+  if (!telegram.ok) {
+    add('error', 'telegram-otp', telegram.reason);
+  } else {
+    add('info', 'telegram-otp', TELEGRAM_AUTH_NOTICE);
+  }
+}
 
 const DEVELOPMENT_DATABASES = ['kaida', 'kaida_test'];
 
@@ -68,7 +88,7 @@ export function checkEnvironment(env: Environment): Finding[] {
   if (!bind.ok) add('error', 'bind-address', bind.reason);
   else if (bind.mode === 'private-test') add('warn', 'private-test', 'Published on a private-network address: private testing only (Test OTP).');
 
-  add('warn', 'test-auth', TEST_AUTH_NOTICE);
+  checkOtpDeliveryProductionConfig(env, add);
   return findings;
 }
 
@@ -108,6 +128,6 @@ export function checkRuntimeEnvironment(env: Environment): Finding[] {
   }
   const bind = decideBindAddress(env.KAIDA_BIND_ADDRESS, env.KAIDA_PRIVATE_TEST_ACK);
   if (!bind.ok) add('error', 'bind-address', bind.reason);
-  add('warn', 'test-auth', TEST_AUTH_NOTICE);
+  checkOtpDeliveryProductionConfig(env, add);
   return findings;
 }

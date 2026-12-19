@@ -9,6 +9,7 @@ import { requestRetryAfterSeconds, type OtpPolicy } from '../application/otp-pol
 import type { IdentityClock } from '../time/identity-clock';
 import type { SourceAdmission } from '../source/source-protection';
 import { chargeSource, lockSourceAdmission, sourceAdmissionWait } from '../source/source.repository';
+import { wipeEncryptedOtpForChallenge } from '../delivery/telegram-otp.repository';
 
 export interface NewOtpChallenge {
   id: string;
@@ -84,12 +85,24 @@ export async function verifyChallengeCreateSession(
     const verifyNow = clock();
     const [challenge] = await tx.select().from(authOtpChallenges).where(eq(authOtpChallenges.id, challengeId)).limit(1);
     if (!challenge) return { error: new AuthError('INVALID_OTP_CHALLENGE', 400, 'Код больше недоступен. Запросите новый.') };
-    if (challenge.consumedAt || challenge.supersededAt) return { error: new AuthError('OTP_NOT_ACTIVE', 409, 'Код больше недействителен. Запросите новый.') };
-    if (verifyNow.getTime() >= challenge.expiresAt.getTime()) return { error: new AuthError('OTP_EXPIRED', 410, 'Срок действия кода истёк. Запросите новый.') };
-    if (challenge.failedAttempts >= maxFailures) return { error: new AuthError('OTP_ATTEMPTS_EXHAUSTED', 409, 'Попытки исчерпаны. Запросите новый код.') };
+    if (challenge.consumedAt || challenge.supersededAt) {
+      await wipeEncryptedOtpForChallenge(tx, challengeId);
+      return { error: new AuthError('OTP_NOT_ACTIVE', 409, 'Код больше недействителен. Запросите новый.') };
+    }
+    if (verifyNow.getTime() >= challenge.expiresAt.getTime()) {
+      await wipeEncryptedOtpForChallenge(tx, challengeId);
+      return { error: new AuthError('OTP_EXPIRED', 410, 'Срок действия кода истёк. Запросите новый.') };
+    }
+    if (challenge.failedAttempts >= maxFailures) {
+      await wipeEncryptedOtpForChallenge(tx, challengeId);
+      return { error: new AuthError('OTP_ATTEMPTS_EXHAUSTED', 409, 'Попытки исчерпаны. Запросите новый код.') };
+    }
     if (!matchesCode(challenge)) {
       const failedAttempts = challenge.failedAttempts + 1;
       await tx.update(authOtpChallenges).set({ failedAttempts }).where(eq(authOtpChallenges.id, challengeId));
+      if (failedAttempts >= maxFailures) {
+        await wipeEncryptedOtpForChallenge(tx, challengeId);
+      }
       // Returning the error commits the counter. Throw only after the transaction completes.
       return { error: failedAttempts >= maxFailures
         ? new AuthError('OTP_ATTEMPTS_EXHAUSTED', 409, 'Попытки исчерпаны. Запросите новый код.')
@@ -107,6 +120,7 @@ export async function verifyChallengeCreateSession(
       .returning({ phoneE164: authOtpChallenges.phoneE164 });
 
     if (!consumed) return { error: new AuthError('OTP_NOT_ACTIVE', 409, 'Код больше недействителен. Запросите новый.') };
+    await wipeEncryptedOtpForChallenge(tx, challengeId);
 
     const [created] = await tx.insert(users)
       .values({ id: randomUUID(), phoneE164: consumed.phoneE164, createdAt: verifyNow })

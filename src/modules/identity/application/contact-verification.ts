@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
+import type { Locale } from '../../../i18n/config';
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
 import { AuthError } from '../contracts/auth.contract';
@@ -7,6 +8,7 @@ import { loadIdentityConfig, type IdentityConfig } from '../config/identity.conf
 import { createOtpDigest, generateOtp, verifyOtpDigest } from '../crypto/otp';
 import { contactVerificationChallenges } from '../db/contact-verification-challenges.table';
 import type { OtpDelivery } from '../delivery/otp-delivery';
+import { wipeEncryptedOtpForChallenge } from '../delivery/telegram-otp.repository';
 import { systemIdentityClock, type IdentityClock } from '../time/identity-clock';
 
 // OTP with the purpose «contact verification» (point-contacts-hours §2). Same code, TTL and delivery rules as login;
@@ -17,6 +19,7 @@ type Dependencies<Receipt> = {
   clock?: IdentityClock;
   config?: IdentityConfig;
   generateCode?: () => string;
+  locale?: Locale;
 };
 
 export async function requestContactVerification<Receipt>(
@@ -47,7 +50,14 @@ export async function requestContactVerification<Receipt>(
       expiresAt,
     });
   });
-  const delivery = await dependencies.delivery.deliver({ challengeId: id, phoneE164, code, expiresAt });
+  const delivery = await dependencies.delivery.deliver({
+    challengeId: id,
+    phoneE164,
+    code,
+    expiresAt,
+    purpose: 'point_contact',
+    locale: dependencies.locale ?? 'ru',
+  });
   return { challenge: { id, expiresAt }, delivery };
 }
 
@@ -65,8 +75,14 @@ export async function consumeContactVerification(
     eq(contactVerificationChallenges.ownerUserId, ownerUserId),
   )).limit(1);
   if (!challenge) throw new AuthError('INVALID_OTP_CHALLENGE', 400, 'Код больше недоступен. Запросите новый.');
-  if (challenge.consumedAt || challenge.supersededAt) throw new AuthError('OTP_NOT_ACTIVE', 409, 'Код больше недействителен. Запросите новый.');
-  if (now.getTime() >= challenge.expiresAt.getTime()) throw new AuthError('OTP_EXPIRED', 410, 'Срок действия кода истёк. Запросите новый.');
+  if (challenge.consumedAt || challenge.supersededAt) {
+    await wipeEncryptedOtpForChallenge(tx, challenge.id);
+    throw new AuthError('OTP_NOT_ACTIVE', 409, 'Код больше недействителен. Запросите новый.');
+  }
+  if (now.getTime() >= challenge.expiresAt.getTime()) {
+    await wipeEncryptedOtpForChallenge(tx, challenge.id);
+    throw new AuthError('OTP_EXPIRED', 410, 'Срок действия кода истёк. Запросите новый.');
+  }
   if (!verifyOtpDigest(config.otpHmacSecret, challenge.id, challenge.phoneE164, input.code, challenge.otpDigest)) {
     throw new AuthError('INVALID_OTP', 401, 'Неверный код.');
   }
@@ -77,5 +93,6 @@ export async function consumeContactVerification(
     gt(contactVerificationChallenges.expiresAt, now),
   )).returning({ phoneE164: contactVerificationChallenges.phoneE164 });
   if (!consumed) throw new AuthError('OTP_NOT_ACTIVE', 409, 'Код больше недействителен. Запросите новый.');
+  await wipeEncryptedOtpForChallenge(tx, challenge.id);
   return consumed.phoneE164;
 }

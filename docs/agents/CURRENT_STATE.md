@@ -19,8 +19,12 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Active queue (PO 2026-12-19):** P1 CLOSED → **P2 (`pilot-auth-telegram-otp`)** NEXT → P3 (`pilot-perimeter-retention`) PENDING.
-- **Next action:** PO review and approval of the P2 (`pilot-auth-telegram-otp`) Slice Contract (`docs/slices/pilot-auth-telegram-otp/SLICE_CONTRACT.md` on local branch `slice/pilot-auth-telegram-otp` — Telegram Bot OTP via `OtpDelivery`, operator manual OTP fallback, fail-closed production disabling of `testOtpDelivery` / `auth.testCode` in login and point phone verify, and pilot seller allowlist). No P2 code changes before PO approval.
+- **Active queue (PO 2026-12-19):** P1 CLOSED → **P2 (`pilot-auth-telegram-otp`)** APPROVED (`1A, 2A, 3A, 4B`), IN PROGRESS on `slice/pilot-auth-telegram-otp` (base `4b9cd09`) → P3 (`pilot-perimeter-retention`) PENDING.
+- **Next action:** Implement P2 (`pilot-auth-telegram-otp`) via TDD and verify locally before independent KAIDA Controller audit.
+  - **Seams (what catches / what misses):**
+    - Unit (`otp-delivery.config`, `otp-envelope`, `telegram-webhook`, `pilot-seller-allowlist`, `preflight-rules`, `perf-i18n-dictionaries`): catches config/fail-closed matrix, AES-256-GCM AAD/tamper, secret `timingSafeEqual`, update filtering, allowlist parsing, preflight env checks, buyer i18n budget ≤ 25%; misses real PostgreSQL transactions and browser rendering.
+    - Integration (PostgreSQL 18: migration `0040` upgrade, Telegram link+deliver+wipe+403 re-link, webhook spoof rejections, bot-vs-operator atomic claim race, operator `/api/operator/pilot/*` 404/403/audit, `/api/seller/setup` `403 PILOT_SELLER_INVITE_ONLY`, `requestPointContactCode` fail-closed): catches SQL constraints, concurrency races, API auth/privacy invariants; misses CSS/layout/browser focus.
+    - E2E (Playwright mobile+desktop on production build + loopback Telegram stub): catches deep-link + webhook login, repeat login, point phone verify, `/operator/pilot-access` allowlist + manual OTP, `pilot-seller-invite-only` screen + open buyer flows, 0 px overflow (`360 px` & `320 px + 200%`, `ru`+`kk`), zero console/hydration errors; misses real external `api.telegram.org` network.
 
 ## Unclosed risks and constraints
 

@@ -1131,4 +1131,9 @@ export const sellerKk = {
   'complaints.reason.photo_mismatch': 'Фотодағыдай емес',
   'complaints.reason.point_closed': 'Нүкте жабық',
   'complaints.reason.other': 'Басқа',
+  'pilotSeller.title': 'Сатушыларға арналған KAIDA пилоты',
+  'pilotSeller.body': 'Тауар орналастыру қазір шектеулі сатушылар тобына (10–30 нүкте) шақыру бойынша ашық. Сатып алушылар үшін іздеу, таңдаулылар және витриналар еркін қолжетімді.',
+  'pilotSeller.supportCta': 'Telegram-да қолдауға жазу',
+  'pilotSeller.backToSearch': 'Іздеуге оралу',
+  'pilotSeller.inviteOnlyError': 'Сатушы кабинеті KAIDA пилотына шақыру бойынша ашық.',
 } satisfies Record<SellerKey, string>;

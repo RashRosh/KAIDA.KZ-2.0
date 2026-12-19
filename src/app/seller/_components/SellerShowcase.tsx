@@ -9,6 +9,7 @@ import { photoUrl } from '../../../modules/media/contracts/photo.contract';
 import { previewHref } from '../../../modules/offers/preview/preview-link';
 import type { SellerChangeSetView } from '../../../modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
+import type { SupportTelegram } from '../../../modules/legal/support-telegram';
 import type { SellerTextSubmissionSummary } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import type { MessageKey } from '../../../i18n/keys';
@@ -32,12 +33,13 @@ import { ComplaintsTask } from './SellerComplaints';
 import { countShowcaseByPoint, filterShowcaseEntries, filterShowcaseTab, normalizeShowcaseQuery, resolveShowcaseTab, shouldShowShowcaseSearch } from './showcase-filter';
 import { RemovalTask } from './RemovalTask';
 import { QuickPriceSheet } from './QuickPriceSheet';
+import { PilotSellerInviteOnly } from './PilotSellerInviteOnly';
 
 type Data =
   | { kind: 'loading' }
   | { kind: 'anonymous' }
   | { kind: 'error' }
-  | { kind: 'ready'; seller: SellerView | null; offers: SellerOfferView[]; drafts: OfferDraftView[] };
+  | { kind: 'ready'; seller: SellerView | null; pilotSellerAllowed: boolean; offers: SellerOfferView[]; drafts: OfferDraftView[] };
 
 function useShowcaseData(locale: string) {
   const [data, setData] = useState<Data>({ kind: 'loading' });
@@ -52,9 +54,9 @@ function useShowcaseData(locale: string) {
       if (controller.signal.aborted) return false;
       if (sellerResponse.status === 401) { setData({ kind: 'anonymous' }); return true; }
       if (!sellerResponse.ok) throw new Error('seller');
-      const { seller } = await sellerResponse.json() as { seller: SellerView | null };
+      const { seller, pilotSellerAllowed = true } = await sellerResponse.json() as { seller: SellerView | null; pilotSellerAllowed?: boolean };
       if (controller.signal.aborted) return false;
-      if (!seller) { setData({ kind: 'ready', seller: null, offers: [], drafts: [] }); return true; }
+      if (!seller) { setData({ kind: 'ready', seller: null, pilotSellerAllowed, offers: [], drafts: [] }); return true; }
       const [offersResponse, draftsResponse] = await Promise.all([
         fetch(`/api/seller/offers?locale=${locale}`, options),
         fetch('/api/seller/drafts', options),
@@ -63,7 +65,7 @@ function useShowcaseData(locale: string) {
       const { offers } = await offersResponse.json() as { offers: SellerOfferView[] };
       const { drafts } = await draftsResponse.json() as { drafts: OfferDraftView[] };
       if (controller.signal.aborted) return false;
-      setData({ kind: 'ready', seller, offers, drafts });
+      setData({ kind: 'ready', seller, pilotSellerAllowed, offers, drafts });
       return true;
     } catch {
       // Keep already shown data if a refresh fails.
@@ -149,7 +151,7 @@ const noticeText: Record<string, MessageKey> = {
 
 // AI-S01 «Моя витрина» · AI off (seller-showcase-editor §2): one primary action, cards grouped by product across
 // points, drafts, the incomplete-card reminder; the editor and the card screen replace it while open.
-export function SellerShowcase({ commentTranslationEnabled = false, textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, complaintsEnabled = false }: { commentTranslationEnabled?: boolean; textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean; complaintsEnabled?: boolean }) {
+export function SellerShowcase({ commentTranslationEnabled = false, textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, complaintsEnabled = false, supportTelegram = null }: { commentTranslationEnabled?: boolean; textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean; complaintsEnabled?: boolean; supportTelegram?: SupportTelegram | null }) {
   const { locale, t } = useSellerI18n();
   const router = useRouter();
   const params = useSearchParams();
@@ -242,6 +244,9 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   if (data.kind === 'anonymous') return screen(<LoginRequired />);
   if (data.kind === 'loading') return screen(<main className={`body ${frame.list}`} aria-busy="true">{cta}<SkeletonRows /></main>);
   if (data.kind === 'error') return screen(<main className={`body ${frame.list}`}>{cta}<LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
+  if (!data.seller && !data.pilotSellerAllowed) {
+    return <PilotSellerInviteOnly activeTab="showcase" title={t('showcase.title')} supportTelegram={supportTelegram} />;
+  }
 
   const cards = groupCards(data.offers);
   const screenCard = params.get('card');
