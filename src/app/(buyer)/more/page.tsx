@@ -1,6 +1,10 @@
+import { connection } from 'next/server';
+import { getSupportTelegramFromEnv } from '@/modules/legal/support-telegram';
 import { BuyerMore } from './BuyerMore';
 
-// buyer-screens-mockup: buyer «Ещё» — sign-in / sign-out, language, the seller cabinet.
-export default function BuyerMorePage() {
-  return <BuyerMore />;
+// buyer-screens-mockup + pilot-legal-support-copy: buyer «Ещё» — sign-in / sign-out, language,
+// seller cabinet, help, legal documents and optional Telegram support (read per request).
+export default async function BuyerMorePage() {
+  await connection();
+  return <BuyerMore supportTelegram={getSupportTelegramFromEnv()} />;
 }

@@ -10,3 +10,16 @@
   overflow: visible;
   text-overflow: clip;
 }
+.rowIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--ink2);
+}
+.rowIcon svg {
+  width: 22px;
+  height: 22px;
+}

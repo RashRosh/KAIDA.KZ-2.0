@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { announceSessionChange } from '../../_components/session-change';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import type { SupportTelegram } from '@/modules/legal/support-telegram';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { Bar, LoginRequired, Nav, Phone } from '../_kaida/ui';
 import { InlineLanguage } from '../_kaida/InlineLanguage';
@@ -20,7 +21,13 @@ function formatPhone(e164: string) {
 
 // AI-S19 · More: the account, «Добавить списком», language, the way back to the buyer screens and sign-out.
 // One account serves both roles (PO, 2026-09-29): sign-out lands on the buyer «Ещё», where «Войти» shows it took effect.
-export function SellerMore({ complaintsEnabled = false }: { complaintsEnabled?: boolean }) {
+export function SellerMore({
+  complaintsEnabled = false,
+  supportTelegram = null,
+}: {
+  complaintsEnabled?: boolean;
+  supportTelegram?: SupportTelegram | null;
+}) {
   const { t } = useSellerI18n();
   const router = useRouter();
   const [phone, setPhone] = useState<string | null | undefined>(undefined);
@@ -71,6 +78,31 @@ export function SellerMore({ complaintsEnabled = false }: { complaintsEnabled?: 
             </div>
           )}
           <PushToggle variant="row" />
+          <div className={`card ${frame.detailActions}`}>
+            {supportTelegram && (
+              <a
+                className={`li ${frame.detailActionRow}`}
+                href={supportTelegram.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="seller-more-support"
+              >
+                <SellerIcon name="telegram" size={20} className="c2" />
+                <div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('more.supportTelegram')}</div></div>
+                <SellerIcon name="right" />
+              </a>
+            )}
+            <Link className={`li ${frame.detailActionRow}`} href="/privacy" data-testid="seller-more-privacy">
+              <SellerIcon name="shield" size={20} className="c2" />
+              <div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('more.privacy')}</div></div>
+              <SellerIcon name="right" />
+            </Link>
+            <Link className={`li ${frame.detailActionRow}`} href="/terms" data-testid="seller-more-terms">
+              <SellerIcon name="list" size={20} className="c2" />
+              <div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('more.terms')}</div></div>
+              <SellerIcon name="right" />
+            </Link>
+          </div>
           <div className={`card ${frame.detailActions}`}>
             <InlineLanguage />
             <Link className={`li ${frame.detailActionRow}`} href="/">

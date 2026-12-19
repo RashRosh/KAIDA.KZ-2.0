@@ -16,6 +16,7 @@ import { buildConfirmEditHref, safeSellerBack } from '../../../_components/input
 import { Bar, Ic, LoadError, LoginRequired, Phone, Thumb } from '../../../_kaida/ui';
 import { SellerIcon } from '../../../_kaida/SellerIcon';
 import frame from '../../../_kaida/seller-screen.module.css';
+import { shouldShowConfirmResponsibility } from './confirm-responsibility';
 
 type ApiResponse = { changeSet?: SellerChangeSetView; error?: { code?: string } };
 type Phase = 'pending' | 'confirming' | 'failed' | 'conflict';
@@ -257,7 +258,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
     </div>
   );
   const responsibility = (
-    <div className={frame.pointNotice} role="note">
+    <div className={frame.pointNotice} role="note" data-testid="confirm-responsibility">
       <SellerIcon name="shield" size={20} /><p className={frame.pointNoticeText}>{t('confirm.responsibility')}</p>
     </div>
   );
@@ -520,7 +521,7 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       {withoutPhotos && phase === 'pending' && noPhotoBanner}
       {renderItems(true)}
       {!groupTextItems && <p className="t" style={{ fontWeight: 500 }}><Ic name="layers" className="sm" style={{ verticalAlign: -4 }} /> {t('confirm.count', { count: items.length })}</p>}
-      {textDraftBatch || groupTextItems ? responsibility : <p className={frame.cap}>{t('confirm.hint')}</p>}
+      {shouldShowConfirmResponsibility(items) ? (!busy && responsibility) : <p className={frame.cap}>{t('confirm.hint')}</p>}
     </>
   ), (
     <>
