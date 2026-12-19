@@ -365,7 +365,19 @@ describe('perf-photos 0038 -> 0039 upgrade on PostgreSQL 18', () => {
 
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
-      expect(await dump()).toEqual(before);
+      // Later additive migration 0041 (B-MARKET-TEXT) adds nullable market columns to locations: they must be NULL on
+      // every pre-existing row, and every pre-0041 column must stay identical.
+      const after = await dump();
+      const marketColumns = ['market_id', 'market_custom_name', 'market_pavilion', 'market_row', 'market_stall', 'market_landmark'];
+      const locationsAfter = (after.locations as Array<Record<string, unknown>>).map((row) => {
+        const rest = { ...row };
+        for (const column of marketColumns) {
+          expect(rest).toHaveProperty(column, null);
+          delete rest[column];
+        }
+        return rest;
+      });
+      expect({ ...after, locations: locationsAfter }).toEqual(before);
       const triggers = (await migrationPool.query(`SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE '%notify_public_photos' ORDER BY tgname`)).rows.map((row) => row.tgname);
       expect(triggers).toEqual(['offer_photos_notify_public_photos', 'offers_notify_public_photos', 'offers_truncate_notify_public_photos']);
 
