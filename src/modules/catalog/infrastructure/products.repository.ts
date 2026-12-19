@@ -1,5 +1,6 @@
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
+import { foldSuggestionPhonetic, FUZZY_MIN_WORD_LENGTH } from '../application/rank-suggestions';
 import type { CatalogProductNames } from '../projection/localized-product-name';
 import { productAliases } from '../db/product-aliases.table';
 import { productCategories } from '../db/product-categories.table';
@@ -85,17 +86,36 @@ export async function findCatalogProductNamesByIds(
   return byId;
 }
 
-// S15B-1: every catalog name, localized name and alias that contains all query words as substrings, with the product's
-// name in the interface language. No ordering or LIMIT here: relevance ranking and the top-5 cut happen after the exact
-// word-prefix filter (application layer), so no eligible product is lost to an early alphabetical cut.
+const escapeLike = (word: string) => word.replace(/[\\%_]/g, (character) => `\\${character}`);
+
+const FUZZY_CANDIDATE_LIMIT = 150;
+const FUZZY_TRGM_MIN_SIMILARITY = 0.28;
+
+export type CatalogSuggestionRow = {
+  id: string;
+  name: string;
+  matched: string;
+  kind: 'name' | 'alias';
+};
+
+// S15B-1 + B-FUZZY-SUGGEST (Pass 1): every catalog name, localized name and alias that contains all query words (or
+// their verified word forms when supplied) as substrings, with the product's name in the interface language. No ordering
+// or LIMIT here: relevance ranking and the top-5 cut happen in the application layer so no eligible product is lost.
 export async function findCatalogSuggestionCandidates(
   database: Pick<Database, 'execute'>,
   words: string[],
   locale: 'ru' | 'kk',
-) {
-  const escape = (word: string) => word.replace(/[\\%_]/g, (character) => `\\${character}`);
-  const likes = words.map((word) => sql`replace(lower(n.matched), 'ё', 'е') like ${`%${escape(word)}%`}`);
-  const result = await database.execute<{ id: string; name: string; matched: string; kind: 'name' | 'alias' }>(sql`
+  options?: { wordForms?: ReadonlyMap<string, readonly string[]> },
+): Promise<CatalogSuggestionRow[]> {
+  const likes = words.map((word) => {
+    const forms = options?.wordForms?.get(word);
+    if (!forms || forms.length === 0) {
+      return sql`replace(lower(n.matched), 'ё', 'е') like ${`%${escapeLike(word)}%`}`;
+    }
+    const patterns = [...new Set([word, ...forms])].map((form) => `%${escapeLike(form)}%`);
+    return sql`replace(lower(n.matched), 'ё', 'е') like any(array[${sql.join(patterns.map((pattern) => sql`${pattern}`), sql`, `)}])`;
+  });
+  const result = await database.execute<CatalogSuggestionRow>(sql`
     select p.id,
       case when ${locale} = 'kk'
         then coalesce((select pln.name from product_localized_names pln where pln.product_id = p.id and pln.locale = 'kk'), p.name)
@@ -108,6 +128,66 @@ export async function findCatalogSuggestionCandidates(
     ) n
     inner join products p on p.id = n.product_id
     where ${sql.join(likes, sql` and `)}
+  `);
+  return result.rows;
+}
+
+// B-FUZZY-SUGGEST (Pass 2): bounded pg_trgm recall over phonetic/KK-folded catalog strings (~3 940 rows on KB v2, 0
+// migrations). Exact weighted edit-distance and false-positive guards run in the application ranker afterward.
+export async function findCatalogFuzzySuggestionCandidates(
+  database: Pick<Database, 'execute'>,
+  words: string[],
+  locale: 'ru' | 'kk',
+  options?: { wordForms?: ReadonlyMap<string, readonly string[]>; limit?: number },
+): Promise<CatalogSuggestionRow[]> {
+  const limit = options?.limit ?? FUZZY_CANDIDATE_LIMIT;
+  const wordPredicates = words.map((word) => {
+    const folded = foldSuggestionPhonetic(word);
+    const likePattern = `%${escapeLike(folded)}%`;
+    const forms = options?.wordForms?.get(word);
+    const formPatterns = forms && forms.length > 0
+      ? [...new Set(forms.map((form) => `%${escapeLike(foldSuggestionPhonetic(form))}%`))]
+      : null;
+
+    if (word.length < FUZZY_MIN_WORD_LENGTH) {
+      if (formPatterns) {
+        return sql`(f.folded like ${likePattern} or f.folded like any(array[${sql.join(formPatterns.map((p) => sql`${p}`), sql`, `)}]))`;
+      }
+      return sql`f.folded like ${likePattern}`;
+    }
+
+    if (formPatterns) {
+      return sql`(f.folded like ${likePattern} or f.folded like any(array[${sql.join(formPatterns.map((p) => sql`${p}`), sql`, `)}]) or word_similarity(${folded}, f.folded) >= ${FUZZY_TRGM_MIN_SIMILARITY})`;
+    }
+    return sql`(f.folded like ${likePattern} or word_similarity(${folded}, f.folded) >= ${FUZZY_TRGM_MIN_SIMILARITY})`;
+  });
+
+  const similarityTerms = words.map((word) => sql`word_similarity(${foldSuggestionPhonetic(word)}, f.folded)`);
+  const scoreExpression = sql.join(similarityTerms, sql` + `);
+
+  const result = await database.execute<CatalogSuggestionRow>(sql`
+    with raw_names as (
+      select id as product_id, name as matched, 'name'::text as kind from products
+      union all select product_id, name, 'name'::text from product_localized_names
+      union all select product_id, name, 'alias'::text from product_aliases
+    ),
+    top_candidates as (
+      select r.product_id, r.matched, r.kind
+      from raw_names r
+      cross join lateral (
+        select translate(replace(lower(r.matched), 'ё', 'е'), 'әғқңөұүһіоеый', 'агкнауухиаиии') as folded
+      ) f
+      where ${sql.join(wordPredicates, sql` and `)}
+      order by (${scoreExpression}) desc, length(r.matched) asc, r.product_id asc
+      limit ${limit}
+    )
+    select p.id,
+      case when ${locale} = 'kk'
+        then coalesce((select pln.name from product_localized_names pln where pln.product_id = p.id and pln.locale = 'kk'), p.name)
+        else p.name end as name,
+      t.matched, t.kind
+    from top_candidates t
+    inner join products p on p.id = t.product_id
   `);
   return result.rows;
 }

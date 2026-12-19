@@ -259,7 +259,7 @@ export function SearchScreen() {
         }
         const next = preferences ?? preferencesRef.current;
         // S15C / D0: an arrival from First Entry is the deliberate search; the one-shot handoff is consumed here (never replayed).
-        const arrived = consumeFirstEntryHandoff(addressQuery);
+        const arrived = consumeFirstEntryHandoff(addressQuery, undefined, addressProduct);
         if (arrived !== null) pendingIntent.current = { entry: arrived, key: intentKey(addressQuery, addressProduct) };
         void executeSearch(addressQuery, locationRef.current, next.sort, next.direction, addressProduct, undefined, addressTyped);
       } else if (stored) {
@@ -441,7 +441,7 @@ export function SearchScreen() {
             onClick={() => { setQuery(''); setSelected(null); input.current?.focus(); }}>{compact ? <SearchIcon name="close" /> : <Ic name="close" className="c2" />}</button>
         )}
       </div>
-      {suggestOpen && <ProductSuggestionList id="product-suggestions" label={t('card.suggestions')} suggestions={suggestions} activeIndex={activeSuggestion} onChoose={chooseSuggestion} />}
+      {suggestOpen && <ProductSuggestionList id="product-suggestions" label={t('card.suggestions')} suggestions={suggestions} activeIndex={activeSuggestion} onChoose={chooseSuggestion} query={query} />}
       </div>
     </form>
   );

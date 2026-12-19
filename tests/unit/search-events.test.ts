@@ -175,4 +175,15 @@ describe('the one-shot First Entry handoff', () => {
   it('is gone without a handoff (reload, Back, restoration have none)', () => {
     expect(consumeFirstEntryHandoff('Баранина', 1000)).toBeNull();
   });
+  it('carries optional productId and suggestion entry from /welcome (B-FUZZY-SUGGEST D-2 = A)', () => {
+    const productId = '10000000-0000-4000-8000-000000000001';
+    setFirstEntryHandoff('Помидоры', 1000, { productId, entry: 'suggestion' });
+    expect(consumeFirstEntryHandoff('Помидоры', 1200, productId)).toBe('suggestion');
+    expect(consumeFirstEntryHandoff('Помидоры', 1201, productId)).toBeNull();
+
+    // Mismatched productId spends and rejects the handoff
+    setFirstEntryHandoff('Помидоры', 1000, { productId, entry: 'suggestion' });
+    expect(consumeFirstEntryHandoff('Помидоры', 1200, undefined)).toBeNull();
+    expect(consumeFirstEntryHandoff('Помидоры', 1201, productId)).toBeNull();
+  });
 });
