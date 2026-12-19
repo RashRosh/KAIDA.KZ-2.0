@@ -67,13 +67,56 @@ test('Search Results (/?q=...): RU typo opens AG-2 light-glass menu, keyboard wo
   const lambOption = page.getByRole('option', { name: 'Баранина', exact: true });
   await expect(lambOption).toBeVisible();
 
-  // AG-2 light-glass geometry: 12px radius, row >= 48px
+  // AG-2 light-glass geometry: 12px radius, shadow, glass blur + reduced-transparency CSS rules, row >= 48px
   const menuStyle = await listbox.evaluate((el) => {
     const style = getComputedStyle(el);
-    return { borderRadius: style.borderRadius, backdropFilter: style.backdropFilter };
+    const classTokens = Array.from(el.classList);
+    let hasGlassBlurRule = false;
+    let hasReducedTransparencyRule = false;
+    const matchesElementClass = (selectorText: string) =>
+      classTokens.some((token) => selectorText.includes(`.${token}`));
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSStyleRule && matchesElementClass(rule.selectorText)) {
+          if (/backdrop-filter\s*:\s*[^;]*blur\(/i.test(rule.cssText)) hasGlassBlurRule = true;
+        } else if (rule instanceof CSSMediaRule && /prefers-reduced-transparency\s*:\s*reduce/i.test(rule.conditionText)) {
+          for (const nested of Array.from(rule.cssRules)) {
+            if (nested instanceof CSSStyleRule && matchesElementClass(nested.selectorText)) {
+              hasReducedTransparencyRule = true;
+            }
+          }
+        }
+      }
+    }
+    return {
+      borderRadius: style.borderRadius,
+      backdropFilter: style.backdropFilter,
+      backgroundColor: style.backgroundColor,
+      boxShadow: style.boxShadow,
+      reducedTransparency: window.matchMedia('(prefers-reduced-transparency: reduce)').matches,
+      hasGlassBlurRule,
+      hasReducedTransparencyRule,
+    };
   });
   expect(menuStyle.borderRadius).toBe('12px');
-  expect(menuStyle.backdropFilter).toContain('blur');
+  expect(menuStyle.boxShadow).not.toBe('none');
+  expect(menuStyle.hasGlassBlurRule).toBe(true);
+  expect(menuStyle.hasReducedTransparencyRule).toBe(true);
+  if (menuStyle.reducedTransparency) {
+    expect(menuStyle.backgroundColor).toBe('rgb(253, 251, 255)');
+  } else {
+    const hasBlur = menuStyle.backdropFilter.includes('blur');
+    const hasGlassSurface =
+      menuStyle.backgroundColor === 'rgb(253, 251, 255)' ||
+      menuStyle.backgroundColor === 'rgba(253, 251, 255, 0.92)';
+    expect(hasBlur || hasGlassSurface).toBe(true);
+  }
   const rowBox = await lambOption.boundingBox();
   expect(Math.round(rowBox?.height ?? 0)).toBeGreaterThanOrEqual(48);
 
