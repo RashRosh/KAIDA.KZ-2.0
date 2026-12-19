@@ -18,8 +18,9 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Active task:** None in implementation (post-`v0.0.151` clean state).
-- **Next action:** PO approval of Task 3 **`B-MARKET-TEXT`** (#10 — starter market directory + optional pavilion/row/stall/landmark text in seller point & buyer card) Slice Contract (`docs/slices/market-text/SLICE_CONTRACT.md` on local branch `slice/market-text`).
+- **Active task:** Task 3 **`B-MARKET-TEXT`** (#10) — APPROVED PO 2026-12-20 (D-1 = A, D-2 = A, D-3 = B, 4B); implementation on local branch `slice/market-text` (base `9667130`), not committed.
+- **Next action:** finish TDD implementation + local verification, then independent KAIDA Controller audit before commit/PR.
+- **Seams (TDD):** unit `formatMarketLocation` (labels RU/KK, dedupe, compact = market name only) and `locationIdentitySchema` (lengths, `marketId` xor `customMarketName`); PG18 integration: `0041` upgrade + idempotent seed, `GET /api/markets`, point create/update/setup with market fields (409 unknown market, clearing on `shop`), projection into Search / Nearby / For-You / B08 / `/points/[id]` / `/sellers/[id]` / card-preview; E2E `market-text.spec.ts` (seller form → buyer surfaces, RU/KK, 360/320+200%). Misses: real browser fonts/visual review by PO.
 
 ## Unclosed risks and constraints
 

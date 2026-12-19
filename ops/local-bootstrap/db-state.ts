@@ -10,8 +10,9 @@ import { productionKbMatches, readProductionKbState } from '../deployment/produc
 const CATALOG_TABLES = ['products', 'product_aliases', 'product_localized_names', 'product_categories', 'product_category_links'];
 const TECHNICAL_TABLES = ['kb_package_install'];
 // Static runtime dictionary data, not business data: `pnpm db:migrate` syncs the word-form dictionary into it
-// (src/cli/sync-word-forms.ts), so a clean database holds it right after the migrate step.
-const RUNTIME_DICTIONARY_TABLES = ['word_form_groups'];
+// (src/cli/sync-word-forms.ts), so a clean database holds it right after the migrate step. The KAIDA market
+// directory `markets` is reference data of the same kind: migration 0041 seeds it (B-MARKET-TEXT).
+const RUNTIME_DICTIONARY_TABLES = ['word_form_groups', 'markets'];
 
 export type DbStateMode = 'clean' | 'demo';
 

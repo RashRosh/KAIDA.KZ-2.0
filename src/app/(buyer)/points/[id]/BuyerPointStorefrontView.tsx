@@ -18,6 +18,7 @@ import { KaidaMark } from '../../_ui/KaidaMark';
 import { ShareButton } from '../../_ui/ShareButton';
 import { BuyerSellerRating } from '../../_ui/BuyerSellerRating';
 import { WholesaleLine } from '../../_ui/WholesaleLine';
+import { MarketLocationLines } from '../../_ui/MarketLocationLines';
 import { useFavourites } from '../../_ui/use-favourites';
 import offerStyles from '../../_ui/offer.module.css';
 import styles from './point-storefront.module.css';
@@ -96,6 +97,7 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                 <p className={offerStyles.caption} data-testid="point-storefront-address">
                   {storefront.location.addressText}
                 </p>
+                <MarketLocationLines market={storefront.location.market} testId="point-storefront-market" landmarkTestId="point-storefront-market-landmark" />
               </div>
             </div>
             <div className={offerStyles.kv}>

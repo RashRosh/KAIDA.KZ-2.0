@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { boolean, check, doublePrecision, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sellers } from '../../sellers/db/sellers.table';
 import { templateOpeningHours, type OpeningHours } from '../hours/opening-hours';
+import { markets } from './markets.table';
 
 export const locations = pgTable('locations', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -20,7 +21,22 @@ export const locations = pgTable('locations', {
   // True while the hours are the template nobody has saved yet (migration or a point created without hours).
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   openingHoursNeedsReview: boolean('opening_hours_needs_review').notNull().default(true),
+  // B-MARKET-TEXT (0041): the Seller's optional text place inside a market — a directory market or another market's name,
+  // pavilion, row, stall and landmark. A description by the Seller, never a verified place on a market scheme.
+  marketId: uuid('market_id').references(() => markets.id, { onDelete: 'restrict' }),
+  marketCustomName: text('market_custom_name'),
+  marketPavilion: text('market_pavilion'),
+  marketRow: text('market_row'),
+  marketStall: text('market_stall'),
+  marketLandmark: text('market_landmark'),
 }, (table) => [
+  index('locations_market_id_idx').on(table.marketId).where(sql`${table.marketId} IS NOT NULL`),
+  check('locations_market_custom_name_length', sql`${table.marketCustomName} IS NULL OR char_length(btrim(${table.marketCustomName})) BETWEEN 1 AND 120`),
+  check('locations_market_choice_exclusive', sql`NOT (${table.marketId} IS NOT NULL AND ${table.marketCustomName} IS NOT NULL)`),
+  check('locations_market_pavilion_length', sql`${table.marketPavilion} IS NULL OR char_length(btrim(${table.marketPavilion})) BETWEEN 1 AND 60`),
+  check('locations_market_row_length', sql`${table.marketRow} IS NULL OR char_length(btrim(${table.marketRow})) BETWEEN 1 AND 40`),
+  check('locations_market_stall_length', sql`${table.marketStall} IS NULL OR char_length(btrim(${table.marketStall})) BETWEEN 1 AND 40`),
+  check('locations_market_landmark_length', sql`${table.marketLandmark} IS NULL OR char_length(btrim(${table.marketLandmark})) BETWEEN 1 AND 200`),
   index('locations_seller_id_idx').on(table.sellerId),
   // perf-search-geo (0038): the Nearby bounding-box range scan.
   index('locations_lat_lng_idx').on(table.latitude, table.longitude)

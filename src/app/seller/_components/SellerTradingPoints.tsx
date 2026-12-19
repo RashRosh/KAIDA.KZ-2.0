@@ -20,6 +20,10 @@ import frame from '../_kaida/seller-screen.module.css';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import type { MessageKey } from '@/i18n/keys';
 import { AddressSuggestionInput } from './AddressSuggestionInput';
+import { MarketLocationFields, useMarketDirectory } from './MarketLocationFields';
+import { emptyMarketDraft, marketDraftOf, marketPartsOf, marketPayload, type MarketDraft } from './market-draft';
+import { isMarketLocationType } from '@/modules/locations/market/market-location';
+import { formatMarketLocation } from '@/modules/locations/market/format-market-location';
 import { availableSellerInputMethods, orderSellerInputMethods, readLastSellerInputMethod, saveLastSellerInputMethod, type SellerInputMethod } from './input-hub';
 
 type ApiError = { error?: { code?: string; message?: string } };
@@ -62,7 +66,7 @@ type Props = {
 };
 
 export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = false, onLocationCreated, textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, editLocationId, onClose }: Props) {
-  const { t } = useSellerI18n();
+  const { t, locale } = useSellerI18n();
   const router = useRouter();
   // The point products are about to be added to, and whether it was created just now.
   // A point created just now gets an inline «Добавить товары в эту точку» panel (nothing is covered); the choice of
@@ -82,6 +86,10 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
   const [type, setType] = useState<LocationType>(embeddedLocation?.type ?? 'shop');
   const [addressText, setAddressText] = useState(embeddedLocation?.addressText ?? '');
   const [addressDirectoryEntryId, setAddressDirectoryEntryId] = useState<string | null>(null);
+  // B-MARKET-TEXT: the optional place inside a market (market and pavilion points, D-2 = A)
+  const [market, setMarket] = useState<MarketDraft>(() => marketDraftOf(embeddedLocation?.market));
+  // the directory is read for the form and, for the list, only when a point names a directory market
+  const marketDirectory = useMarketDirectory(mode !== 'closed' || locations.some((location) => Boolean(location.market?.marketId)));
   const [submitting, setSubmitting] = useState(false);
   const [geoBusyId, setGeoBusyId] = useState<string | null>(null);
   const [manualGeoLocationId, setManualGeoLocationId] = useState<string | null>(null);
@@ -191,6 +199,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     setType('shop');
     setAddressText('');
     setAddressDirectoryEntryId(null);
+    setMarket(emptyMarketDraft());
     setEditingId(null);
     setError('');
   }
@@ -211,6 +220,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     setType(location.type);
     setAddressText(location.addressText);
     setAddressDirectoryEntryId(null);
+    setMarket(marketDraftOf(location.market));
     setEditingId(location.id);
     fillDetails(await detailsOf(location.id));
     setCopiedFrom(null);
@@ -238,7 +248,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     setContacts(next);
   }
 
-  const snapshot = () => JSON.stringify({ name: name.trim(), type, addressText: addressText.trim(), addressDirectoryEntryId, contacts, hours });
+  const snapshot = () => JSON.stringify({ name: name.trim(), type, addressText: addressText.trim(), addressDirectoryEntryId, market: marketPayload(type, market), contacts, hours });
   const dirty = embedded && formReady && baseline !== null && snapshot() !== baseline;
   function goBack() {
     if (dirty) setConfirmDiscard(true);
@@ -277,6 +287,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
         type: embeddedLocation.type,
         addressText: embeddedLocation.addressText.trim(),
         addressDirectoryEntryId: null,
+        market: marketPayload(embeddedLocation.type, marketDraftOf(embeddedLocation.market)),
         contacts: contactsOf(source),
         hours: source?.openingHours ?? unsetOpeningHours(),
       }));
@@ -324,8 +335,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
         method: mode === 'edit' ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(firstSetup
-          ? { seller: { displayName: sellerDisplayName.trim() || normalizedName }, location: { name: normalizedName, type, addressText: normalizedAddress, ...(addressDirectoryEntryId ? { addressDirectoryEntryId } : {}) } }
-          : { name: normalizedName, type, addressText: normalizedAddress, ...(addressDirectoryEntryId ? { addressDirectoryEntryId } : {}) }),
+          ? { seller: { displayName: sellerDisplayName.trim() || normalizedName }, location: { name: normalizedName, type, addressText: normalizedAddress, ...(addressDirectoryEntryId ? { addressDirectoryEntryId } : {}), ...marketPayload(type, market) } }
+          : { name: normalizedName, type, addressText: normalizedAddress, ...(addressDirectoryEntryId ? { addressDirectoryEntryId } : {}), ...marketPayload(type, market) }),
       });
       const data = await response.json() as LocationResponse & SellerResponse;
       const savedSeller = firstSetup ? data.seller : null;
@@ -516,6 +527,16 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               <option value="other">{t('points.type.other')}</option>
             </select>
           </div>
+          {isMarketLocationType(type) && (
+            <MarketLocationFields idPrefix={ids} value={market} onChange={setMarket} markets={marketDirectory.markets} failed={marketDirectory.failed} disabled={submitting}
+              onMarketChosen={(chosen) => {
+                // only an empty address is filled with the market's address hint; it stays editable (no coordinates)
+                if (addressText.trim() === '') {
+                  setAddressText(chosen.addressText);
+                  setAddressDirectoryEntryId(null);
+                }
+              }} />
+          )}
           <div className="fld">
             <AddressSuggestionInput
               id="trading-location-address"
@@ -659,6 +680,15 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                   <div className={frame.pointInfo}>
                     <div className={frame.pointName}>{location.name}</div>
                     <p className={frame.cap}>{t(typeLabelKeys[location.type])} · {location.addressText}</p>
+                    {(() => {
+                      const place = formatMarketLocation(marketPartsOf(location.market, marketDirectory.markets), locale);
+                      return place && (
+                        <>
+                          {place.summaryLine && <p className={frame.cap} data-testid={`point-market-line-${location.id}`}>{place.summaryLine}</p>}
+                          {place.landmarkLine && <p className={frame.cap} data-testid={`point-landmark-line-${location.id}`}>{place.landmarkLine}</p>}
+                        </>
+                      );
+                    })()}
                     {channels.length > 0 ? (
                       <div className={frame.pointMeta}>
                         {channels.includes('phone') && <Ic name="phone" className="xs c2" />}

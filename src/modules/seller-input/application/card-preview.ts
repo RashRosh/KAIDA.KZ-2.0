@@ -1,3 +1,4 @@
+import { marketJoinCondition, marketLocationSelection, marketPartsFromColumns, markets } from '../../locations/market/markets.repository';
 import { and, eq, inArray } from 'drizzle-orm';
 import { getDatabase, type Database } from '../../../db/client';
 import type { Locale } from '../../../i18n/config';
@@ -94,7 +95,8 @@ export async function buildCardPreview(
     telegramUsername: locations.telegramUsername,
     latitude: locations.latitude,
     longitude: locations.longitude,
-  }).from(locations).where(and(inArray(locations.id, locationIds), eq(locations.sellerId, seller.id)));
+    market: marketLocationSelection,
+  }).from(locations).leftJoin(markets, marketJoinCondition).where(and(inArray(locations.id, locationIds), eq(locations.sellerId, seller.id)));
   if (places.length !== locationIds.length) throw new LocationNotFoundError();
   const place = new Map(places.map((row) => [row.id, row]));
   const verifiedPhones = (await findVerifiedPhonesBySellers(db, [seller.id])).get(seller.id);
@@ -124,6 +126,7 @@ export async function buildCardPreview(
       locationPhoneE164: where.phoneE164,
       locationWhatsappPhoneE164: where.whatsappPhoneE164,
       locationTelegramUsername: where.telegramUsername,
+      locationMarket: marketPartsFromColumns(where.market),
       verifiedPhones,
       priceAmount: row.priceAmount,
       priceUnitCode: unit === null ? null : unit.code,

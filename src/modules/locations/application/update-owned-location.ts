@@ -6,6 +6,8 @@ import { updateLocationIdentity } from '../infrastructure/locations.repository';
 import { LocationNotFoundError } from './location-errors';
 import { findActiveAddressDirectoryEntry } from '../../address-directory/infrastructure/address-directory.repository';
 import { AddressDirectoryEntryNotFoundError } from '../../address-directory/application/address-directory-errors';
+import { marketColumnsFor } from '../market/market-location';
+import { assertActiveMarket } from '../market/markets.repository';
 
 export async function updateOwnedLocation(
   ownerUserId: string,
@@ -21,6 +23,7 @@ export async function updateOwnedLocation(
       ? await findActiveAddressDirectoryEntry(tx, input.addressDirectoryEntryId)
       : null;
     if (input.addressDirectoryEntryId && !selected) throw new AddressDirectoryEntryNotFoundError();
+    await assertActiveMarket(tx, marketColumnsFor(input).marketId);
 
     const location = await updateLocationIdentity(tx, {
       sellerId: seller.id,

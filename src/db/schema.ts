@@ -6,6 +6,7 @@ export { productCategoryLinks } from '../modules/catalog/db/product-category-lin
 export { kbPackageInstall } from '../modules/catalog/db/kb-package-install.table';
 export { sellers } from '../modules/sellers/db/sellers.table';
 export { locations } from '../modules/locations/db/locations.table';
+export { markets } from '../modules/locations/db/markets.table';
 export { offers } from '../modules/offers/db/offers.table';
 export { wordFormGroups } from '../modules/search/db/word-form-groups.table';
 export { offerCommentTranslations } from '../modules/offers/db/offer-comment-translations.table';

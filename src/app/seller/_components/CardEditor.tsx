@@ -34,6 +34,9 @@ import { PhotoField, readyPhotoIds, readyTiles, type PhotoTile } from './PhotoFi
 import { CardPreviewScreen, type PreviewState } from './CardPreviewScreen';
 import { SellerTradingPoints } from './SellerTradingPoints';
 import { AddressSuggestionInput } from './AddressSuggestionInput';
+import { MarketLocationFields, useMarketDirectory } from './MarketLocationFields';
+import { emptyMarketDraft, marketPayload, type MarketDraft } from './market-draft';
+import { isMarketLocationType } from '@/modules/locations/market/market-location';
 import { pluralKey, type SellerCard } from './card-model';
 import {
   createBody,
@@ -170,6 +173,9 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
   const [pointSaved, setPointSaved] = useState(false);
   const [newPoint, setNewPoint] = useState<NewPoint>({ name: '', addressText: '', addressDirectoryEntryId: null, type: 'shop', sellerName: '' });
   const [newPointErrors, setNewPointErrors] = useState<{ name?: boolean; address?: boolean }>({});
+  // B-MARKET-TEXT: the same optional place inside a market as on «Мои точки» (P2-02.1: one point scenario)
+  const [newPointMarket, setNewPointMarket] = useState<MarketDraft>(emptyMarketDraft);
+  const marketDirectory = useMarketDirectory(view === 'newPoint');
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [titleFocused, setTitleFocused] = useState(false);
   const [suggestDismissed, setSuggestDismissed] = useState(false);
@@ -473,7 +479,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
     busyRef.current = true;
     setBusy('send');
     try {
-      const location = { name: newPoint.name, type: newPoint.type, addressText: newPoint.addressText, ...(newPoint.addressDirectoryEntryId ? { addressDirectoryEntryId: newPoint.addressDirectoryEntryId } : {}) };
+      const location = { name: newPoint.name, type: newPoint.type, addressText: newPoint.addressText, ...(newPoint.addressDirectoryEntryId ? { addressDirectoryEntryId: newPoint.addressDirectoryEntryId } : {}), ...marketPayload(newPoint.type, newPointMarket) };
       let created: LocationView | undefined;
       if (!seller) {
         const { ok, data } = await post('/api/seller/setup', { seller: { displayName: derivedSellerName(newPoint.sellerName, newPoint.name) }, location });
@@ -487,6 +493,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
       if (!created) { setFailure('send'); return; }
       update({ points: { ...values.points, [created.id]: { selected: true, ownPrice: null } } });
       setNewPoint({ name: '', addressText: '', addressDirectoryEntryId: null, type: 'shop', sellerName: '' });
+      setNewPointMarket(emptyMarketDraft());
       setView('form');
       setPointAdded(true);
       window.setTimeout(() => setPointAdded(false), TOAST_MS);
@@ -654,6 +661,16 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
               {LOCATION_TYPES.map((type) => <option key={type} value={type}>{t(`points.type.${type}`)}</option>)}
             </select>
           </div>
+          {isMarketLocationType(newPoint.type) && (
+            <MarketLocationFields idPrefix={`${ids}-point`} value={newPointMarket} onChange={setNewPointMarket} markets={marketDirectory.markets} failed={marketDirectory.failed} disabled={disabled}
+              onMarketChosen={(chosen) => {
+                // only an empty address is filled with the market's address hint; it stays editable (no coordinates)
+                if (newPoint.addressText.trim() === '') {
+                  setNewPoint((current) => ({ ...current, addressText: chosen.addressText, addressDirectoryEntryId: null }));
+                  setNewPointErrors((current) => ({ ...current, address: false }));
+                }
+              }} />
+          )}
           {!seller && (
             <div className="fld">
               <label htmlFor={`${ids}-seller-name`}>{t('point.sellerName')} <span className="req">· необязательно</span></label>

@@ -45,6 +45,10 @@ export function SearchResultCard({ offer, heart, distanceBasis, detailHref }: { 
   const distance = displayedDistance(offer, distanceBasis);
   const contacts = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
   const basis = offer.price ? priceBasisText(offer.price.unit, offer.pack) : null;
+  // B-MARKET-TEXT D-3 = B: a compact card names the market only (never pavilion, row, stall or landmark), and not twice
+  // when the point's own name already says it.
+  const marketName = offer.location.market?.marketName ?? null;
+  const showMarket = marketName !== null && !offer.location.name.toLocaleLowerCase().includes(marketName.toLocaleLowerCase());
   return <article className={`linkcard ${styles.resultCard}`} aria-labelledby={`offer-${offer.id}`}>
     <div className={styles.cardMain}>
       <div className={styles.photo}>
@@ -58,7 +62,7 @@ export function SearchResultCard({ offer, heart, distanceBasis, detailHref }: { 
         <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}><Link href={detailHref ?? `/offers/${offer.id}`} className="stretch" onNavigate={() => { markBuyerOfferOpened(); rememberOfferDistance(offer, distanceBasis); }}>{offer.product.name}</Link></h3>
         {offer.price && <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>}
         <WholesaleLine offer={offer} />
-        <p className={styles.point} data-testid="card-point">{offer.location.name}</p>
+        <p className={styles.point} data-testid="card-point">{offer.location.name}{showMarket && <span className={styles.pointMarket} data-testid="card-market"> · {marketName}</span>}</p>
         <p className={styles.address} data-testid="card-place" title={[offer.location.addressText, offer.seller.displayName].filter(Boolean).join(' · ')}>{offer.location.addressText}<span>{offer.location.addressText && offer.seller.displayName ? ' · ' : ''}{offer.seller.displayName}</span></p>
       </div>
     </div>

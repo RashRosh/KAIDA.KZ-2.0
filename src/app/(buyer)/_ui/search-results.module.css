@@ -31,6 +31,7 @@
 .cardText > div { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px; margin:2px 0 4px; }
 .screen .cardText :global(.pr) { font:700 22px/26px var(--display); letter-spacing:var(--track-title); }
 .screen .point { font:500 .875rem/calc(1.2em + 3.2px) var(--sans); color:var(--ink); margin:0; overflow-wrap:anywhere; }
+.screen .pointMarket { font-weight:400; color:var(--ink2); }
 .screen .address { font:400 .8125rem/calc(1.2em + 2.4px) var(--sans); color:var(--ink2); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .screen .cardFooter, .card [data-part='actions'] { display:flex; align-items:center; flex-wrap:wrap; gap:0; padding:4px 8px 4px 6px; border-top:1px solid var(--glass-card-border); }
 .screen .contact, .screen .route { position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; border-radius:var(--radius-control, 8px); text-decoration:none; color:var(--ink2); transition:color 100ms var(--ease-out),background-color 100ms var(--ease-out),border-color 100ms var(--ease-out),transform 100ms var(--ease-out); }

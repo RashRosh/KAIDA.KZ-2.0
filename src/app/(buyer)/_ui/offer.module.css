@@ -80,6 +80,8 @@
 .pointLink > span { min-width:0; overflow-wrap:anywhere; }
 .pointLink > svg { flex:none; width:18px; height:18px; }
 .caption { margin:0; font:400 0.8125rem/calc(1.2em + 2.4px) var(--sans); font-variant-numeric:tabular-nums; color:var(--ink2); overflow-wrap:anywhere; }
+/* B-MARKET-TEXT: the Seller's text place inside a market (buyer-readability 14/20 secondary). */
+.marketLine { margin:0; font:400 0.875rem/1.25rem var(--sans); letter-spacing:var(--track-body); color:var(--ink2); overflow-wrap:anywhere; }
 .ratingLine { margin:0; font:400 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); font-variant-numeric:tabular-nums; color:var(--ink); overflow-wrap:anywhere; }
 .ratingShare { font-weight:600; }
 .ratingCount { color:var(--ink2); white-space:nowrap; }

@@ -60,7 +60,8 @@ async function cleanup(phone: string) {
 
 async function chooseGreenMarket(address: Locator) {
   await address.fill('Зелёный');
-  const option = address.page().getByRole('option', { name: /Зелёный базар/ });
+  // the suggestion (name + address); a market point also lists «Зелёный базар» in its market select (market-text)
+  const option = address.page().getByRole('option', { name: /Зелёный базар Алматы/ });
   await expect(option).toBeVisible();
   await expect(address.page().getByText('© OpenStreetMap contributors · ODbL').first()).toBeVisible();
   await option.click();
