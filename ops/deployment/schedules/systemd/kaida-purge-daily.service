@@ -1,0 +1,16 @@
+[Unit]
+Description=KAIDA daily retention purge (search_events 90d, buyer_action_events 90d, moderation 365d)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/kaida
+Environment="KAIDA_ENV_FILE=/etc/kaida/pilot.env"
+Environment="KAIDA_COMPOSE_FILES=-f ops/deployment/docker-compose.yml -f ops/deployment/docker-compose.vps.yml"
+ExecStart=/bin/sh -eu -c '\
+  docker compose ${KAIDA_COMPOSE_FILES} --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm search-events:purge; \
+  docker compose ${KAIDA_COMPOSE_FILES} --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm buyer-action-events:purge; \
+  docker compose ${KAIDA_COMPOSE_FILES} --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm moderation:purge'
+StandardOutput=append:/var/log/kaida/purge.log
+StandardError=append:/var/log/kaida/purge.log

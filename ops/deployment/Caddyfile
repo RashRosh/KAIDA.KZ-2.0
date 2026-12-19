@@ -8,6 +8,24 @@
 https://localhost:8443 {
 	tls internal
 
+	request_body {
+		max_size 16MB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 50MiB
+			roll_keep 30
+			roll_keep_for 720h
+		}
+	}
+
 	# perf-photos (docs/slices/perf-photos/SLICE_CONTRACT.md §3.3): a public photo whose copy is in the read-only public
 	# directory is served from disk with the application's own headers. Only this exact path shape is ever looked up on
 	# disk; anything else, and a photo without a copy (private, not yet copied), goes to the application as before.
@@ -29,11 +47,21 @@ https://localhost:8443 {
 			file_server
 		}
 		handle {
-			reverse_proxy app:3000
+			reverse_proxy app:3000 {
+				header_up X-Kaida-Client-IP {http.request.remote.host}
+				header_up -Forwarded
+				header_up -X-Forwarded-For
+				header_up -X-Real-IP
+			}
 		}
 	}
 
 	handle {
-		reverse_proxy app:3000
+		reverse_proxy app:3000 {
+			header_up X-Kaida-Client-IP {http.request.remote.host}
+			header_up -Forwarded
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
+		}
 	}
 }

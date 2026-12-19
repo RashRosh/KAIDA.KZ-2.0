@@ -1,0 +1,12 @@
+# KAIDA daily retention purge & R2 backup rotation (cron alternative for hosts without systemd).
+# Install to /etc/cron.d/kaida-maintenance (chmod 644, owned by root) and ensure /var/log/kaida exists.
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+KAIDA_REPO_DIR=/opt/kaida
+KAIDA_ENV_FILE=/etc/kaida/pilot.env
+
+# 03:15 daily: 90d search_events + 90d buyer_action_events + 365d moderation purge
+15 3 * * * root cd "${KAIDA_REPO_DIR}" && docker compose -f ops/deployment/docker-compose.yml -f ops/deployment/docker-compose.vps.yml --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm search-events:purge >> /var/log/kaida/purge.log 2>&1 && docker compose -f ops/deployment/docker-compose.yml -f ops/deployment/docker-compose.vps.yml --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm buyer-action-events:purge >> /var/log/kaida/purge.log 2>&1 && docker compose -f ops/deployment/docker-compose.yml -f ops/deployment/docker-compose.vps.yml --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm moderation:purge >> /var/log/kaida/purge.log 2>&1
+
+# 04:00 daily: R2 backup creation + rotation (default KAIDA_BACKUP_RETENTION_DAYS=14; set vars in /etc/kaida/backup.env)
+0 4 * * * root set -a && . /etc/kaida/backup.env && set +a && "${KAIDA_REPO_DIR}/ops/deployment/scripts/rotate-backups.sh" >> /var/log/kaida/backup.log 2>&1

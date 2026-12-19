@@ -1,0 +1,10 @@
+[Unit]
+Description=Run KAIDA daily R2 backup and rotation at 04:00
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+Unit=kaida-backup-daily.service
+
+[Install]
+WantedBy=timers.target

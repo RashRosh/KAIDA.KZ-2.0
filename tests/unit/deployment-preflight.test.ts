@@ -113,7 +113,7 @@ describe('R3 + P2 deployment preflight: environment', () => {
     }
   });
 
-  it('forwards every runtime-required and P2 env var in ops/deployment/docker-compose.yml', () => {
+  it('forwards every runtime-required, P2, and P3 env var in ops/deployment/docker-compose.yml', () => {
     const compose = readFileSync(join(process.cwd(), 'ops', 'deployment', 'docker-compose.yml'), 'utf8');
     const blockMatch = /x-app-environment:\s*&app-environment\r?\n([\s\S]*?)\r?\n\r?\nservices:/.exec(compose);
     expect(blockMatch, 'x-app-environment block in docker-compose.yml').not.toBeNull();
@@ -123,6 +123,7 @@ describe('R3 + P2 deployment preflight: environment', () => {
       'IDENTITY_OTP_HMAC_SECRET_HEX',
       'IDENTITY_COOKIE_SECURE',
       'PHOTO_STORAGE_DIR',
+      'PUBLIC_PHOTO_DIR',
       'OTP_DELIVERY_MODE',
       'TELEGRAM_BOT_TOKEN',
       'TELEGRAM_BOT_USERNAME',
@@ -131,9 +132,214 @@ describe('R3 + P2 deployment preflight: environment', () => {
       'PILOT_SELLER_ALLOWLIST_MODE',
       'PILOT_SELLER_PHONES',
       'NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME',
+      'IDENTITY_OTP_SOURCE_PROTECTION',
+      'IDENTITY_OTP_SOURCE_INGRESS',
+      'IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX',
+      'IDENTITY_OTP_SOURCE_KEY_GENERATION',
+      'SEARCH_EVENTS_ORIGIN',
+      'BUYER_ACTION_EVENTS_ORIGIN',
+      'PURGE_SCHEDULER_VERIFIED',
+      'PUBLIC_RATE_LIMIT_MODE',
+      'MODERATION_RETENTION_DAYS',
     ];
     for (const key of requiredKeys) {
       expect(block, `docker-compose.yml x-app-environment missing ${key}`).toMatch(new RegExp(`^\\s+${key}:`, 'm'));
     }
+    expect(compose).toContain('otp-source-cleanup:');
+    expect(compose).toContain('otp-source-maintenance.ts');
+    expect(compose).toContain('max-size: "10m"');
+    expect(compose).toContain('max-file: "3"');
+  });
+});
+
+describe('P3 deployment preflight: source protection, rate limits, organic gate, and perimeter config', () => {
+  const sourceSecret = 'b'.repeat(64);
+  const protectedEnv = {
+    ...good,
+    IDENTITY_OTP_SOURCE_PROTECTION: 'trusted-proxy',
+    IDENTITY_OTP_SOURCE_INGRESS: 'isolated-proxy',
+    IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: sourceSecret,
+    IDENTITY_OTP_SOURCE_KEY_GENERATION: 'pilot-2026-12',
+    PUBLIC_RATE_LIMIT_MODE: 'trusted-proxy',
+  };
+  const protectedRuntime = {
+    ...goodRuntime,
+    IDENTITY_OTP_SOURCE_PROTECTION: 'trusted-proxy',
+    IDENTITY_OTP_SOURCE_INGRESS: 'isolated-proxy',
+    IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: sourceSecret,
+    IDENTITY_OTP_SOURCE_KEY_GENERATION: 'pilot-2026-12',
+    PUBLIC_RATE_LIMIT_MODE: 'trusted-proxy',
+  };
+
+  it('passes valid trusted-proxy OTP source protection and public rate-limit config', () => {
+    const envFindings = checkEnvironment(protectedEnv);
+    expect(hasErrors(envFindings)).toBe(false);
+    expect(envFindings.some((f) => f.level === 'warn')).toBe(false);
+    expect(envFindings.some((f) => f.level === 'info' && f.code === 'source-protection')).toBe(true);
+
+    const runtimeFindings = checkRuntimeEnvironment(protectedRuntime);
+    expect(hasErrors(runtimeFindings)).toBe(false);
+    expect(runtimeFindings.some((f) => f.level === 'warn')).toBe(false);
+  });
+
+  it.each([
+    ['invalid source protection mode', { ...good, IDENTITY_OTP_SOURCE_PROTECTION: 'direct' }, 'source-protection'],
+    ['trusted-proxy without isolated-proxy ingress', { ...protectedEnv, IDENTITY_OTP_SOURCE_INGRESS: 'public' }, 'source-ingress'],
+    ['trusted-proxy without source secret', { ...protectedEnv, IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: '' }, 'source-secret'],
+    ['trusted-proxy with short source secret', { ...protectedEnv, IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: 'abcd' }, 'source-secret'],
+    ['trusted-proxy reusing OTP secret as source secret', { ...protectedEnv, IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: good.IDENTITY_OTP_HMAC_SECRET_HEX.toUpperCase() }, 'source-secret-reuse'],
+    ['trusted-proxy without key generation', { ...protectedEnv, IDENTITY_OTP_SOURCE_KEY_GENERATION: '' }, 'source-generation'],
+    ['trusted-proxy with invalid key generation', { ...protectedEnv, IDENTITY_OTP_SOURCE_KEY_GENERATION: 'bad generation!' }, 'source-generation'],
+    ['invalid PUBLIC_RATE_LIMIT_MODE', { ...good, PUBLIC_RATE_LIMIT_MODE: 'redis' }, 'public-rate-limit-mode'],
+    ['PUBLIC_RATE_LIMIT_MODE=trusted-proxy without valid source secret', { ...good, PUBLIC_RATE_LIMIT_MODE: 'trusted-proxy', IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: '' }, 'public-rate-limit-secret'],
+    ['BUYER_ACTION_EVENTS_ORIGIN=organic without PURGE_SCHEDULER_VERIFIED', { ...good, BUYER_ACTION_EVENTS_ORIGIN: 'organic' }, 'organic'],
+    ['SEARCH_EVENTS_ORIGIN=organic with PURGE_SCHEDULER_VERIFIED=no', { ...good, SEARCH_EVENTS_ORIGIN: 'organic', PURGE_SCHEDULER_VERIFIED: 'no' }, 'organic'],
+    ['invalid MODERATION_RETENTION_DAYS below 30', { ...good, MODERATION_RETENTION_DAYS: '10' }, 'moderation-retention'],
+    ['invalid MODERATION_RETENTION_DAYS non-numeric', { ...good, MODERATION_RETENTION_DAYS: 'abc' }, 'moderation-retention'],
+  ])('refuses %s in both host and runtime preflight', (_label, env, code) => {
+    const envFindings = checkEnvironment(env);
+    expect(hasErrors(envFindings)).toBe(true);
+    expect(envFindings.some((f) => f.level === 'error' && f.code === code)).toBe(true);
+
+    const runtimeEnv = { ...goodRuntime, ...env };
+    const runtimeFindings = checkRuntimeEnvironment(runtimeEnv);
+    expect(hasErrors(runtimeFindings)).toBe(true);
+    expect(runtimeFindings.some((f) => f.level === 'error' && f.code === code)).toBe(true);
+  });
+
+  it('warns when PUBLIC_RATE_LIMIT_MODE=trusted-proxy while IDENTITY_OTP_SOURCE_PROTECTION is off', () => {
+    const findings = checkEnvironment({
+      ...good,
+      PUBLIC_RATE_LIMIT_MODE: 'trusted-proxy',
+      IDENTITY_OTP_SOURCE_PROTECTION: 'off',
+      IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: sourceSecret,
+    });
+    expect(hasErrors(findings)).toBe(false);
+    expect(findings.some((f) => f.level === 'warn' && f.code === 'public-rate-limit-proxy')).toBe(true);
+  });
+
+  it('unlocks organic search and buyer-action events when PURGE_SCHEDULER_VERIFIED=yes', () => {
+    const organicEnv = {
+      ...good,
+      SEARCH_EVENTS_ORIGIN: 'organic',
+      BUYER_ACTION_EVENTS_ORIGIN: 'organic',
+      PURGE_SCHEDULER_VERIFIED: 'yes',
+    };
+    const envFindings = checkEnvironment(organicEnv);
+    expect(hasErrors(envFindings)).toBe(false);
+    expect(envFindings.some((f) => f.level === 'info' && f.code === 'organic')).toBe(true);
+
+    const runtimeFindings = checkRuntimeEnvironment({ ...goodRuntime, ...organicEnv });
+    expect(hasErrors(runtimeFindings)).toBe(false);
+    expect(runtimeFindings.some((f) => f.level === 'info' && f.code === 'organic')).toBe(true);
+  });
+
+  it('never leaks source HMAC secret in findings and contains no stale Test OTP wording in private-test messages', () => {
+    const secretVal = 'bad_source_secret_val_999';
+    const findings = checkEnvironment({
+      ...protectedEnv,
+      IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: secretVal,
+      KAIDA_BIND_ADDRESS: '192.168.1.20',
+      KAIDA_PRIVATE_TEST_ACK: 'yes',
+    });
+    for (const f of findings) {
+      expect(f.message).not.toContain(secretVal);
+      if (f.code === 'private-test') expect(f.message).not.toMatch(/test otp/i);
+    }
+    const denied = decideBindAddress('192.168.1.20', undefined);
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.reason).not.toMatch(/test otp/i);
+  });
+
+  it.each(['Caddyfile', 'Caddyfile.vps'])('ops/deployment/%s enforces trusted X-Kaida-Client-IP, strips spoofed headers, keeps perf-photos, and rotates logs 30d', (filename) => {
+    const content = readFileSync(join(process.cwd(), 'ops', 'deployment', filename), 'utf8');
+    // Preserves perf-photos read-only static serving
+    expect(content).toContain('/srv/public-photos');
+    expect(content).toContain('^/media/photos/([0-9a-f]{2})([0-9a-f]{6}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/(display|thumb)$');
+    expect(content).toContain('header Content-Type image/webp');
+    // Security headers + 16MB request body limit + 30-day log rotation
+    expect(content).toContain('X-Content-Type-Options nosniff');
+    expect(content).toContain('Referrer-Policy strict-origin-when-cross-origin');
+    expect(content).toContain('X-Frame-Options DENY');
+    expect(content).toContain('max_size 16MB');
+    expect(content).toContain('roll_keep_for 720h');
+    // Every reverse_proxy app:3000 block sets X-Kaida-Client-IP and strips spoofed headers
+    const proxyBlocks = [...content.matchAll(/reverse_proxy\s+app:3000\s*\{([\s\S]*?)\r?\n\t+\}/g)];
+    expect(proxyBlocks.length).toBe(2);
+    for (const [, block] of proxyBlocks) {
+      expect(block).toContain('header_up X-Kaida-Client-IP {http.request.remote.host}');
+      expect(block).toContain('header_up -Forwarded');
+      expect(block).toContain('header_up -X-Forwarded-For');
+      expect(block).toContain('header_up -X-Real-IP');
+    }
+    if (filename === 'Caddyfile.vps') {
+      expect(content).toContain('{$KAIDA_PUBLIC_DOMAIN}');
+      expect(content).toMatch(/DNS-only/i);
+    }
+  });
+
+  it('ops/deployment/docker-compose.vps.yml resets app host ports, mounts Caddyfile.vps, and enables otp-source-cleanup', () => {
+    const vps = readFileSync(join(process.cwd(), 'ops', 'deployment', 'docker-compose.vps.yml'), 'utf8');
+    expect(vps).toContain('ports: !reset []');
+    expect(vps).toContain('./Caddyfile.vps:/etc/caddy/Caddyfile:ro');
+    expect(vps).toContain('otp-source-cleanup:');
+    expect(vps).toContain('public_photos:/srv/public-photos:ro');
+  });
+
+  it('ships complete P3 schedules (systemd, cron, logrotate), rotate-backups.sh (14d default, LF), and runbook', () => {
+    const root = process.cwd();
+    const purgeService = readFileSync(join(root, 'ops', 'deployment', 'schedules', 'systemd', 'kaida-purge-daily.service'), 'utf8');
+    expect(purgeService).toContain('pnpm search-events:purge');
+    expect(purgeService).toContain('pnpm buyer-action-events:purge');
+    expect(purgeService).toContain('pnpm moderation:purge');
+    expect(purgeService).toContain('Environment="KAIDA_COMPOSE_FILES=-f ops/deployment/docker-compose.yml -f ops/deployment/docker-compose.vps.yml"');
+
+    const purgeTimer = readFileSync(join(root, 'ops', 'deployment', 'schedules', 'systemd', 'kaida-purge-daily.timer'), 'utf8');
+    expect(purgeTimer).toContain('OnCalendar=*-*-* 03:15:00');
+    expect(purgeTimer).toContain('Persistent=true');
+
+    const backupService = readFileSync(join(root, 'ops', 'deployment', 'schedules', 'systemd', 'kaida-backup-daily.service'), 'utf8');
+    expect(backupService).toContain('rotate-backups.sh');
+
+    for (const serviceContent of [purgeService, backupService]) {
+      for (const match of serviceContent.matchAll(/^Environment=(.+)$/gm)) {
+        const value = match[1]!.trim();
+        if (value.includes(' ')) {
+          expect(value, `systemd Environment= with spaces must be double-quoted: ${value}`).toMatch(/^"[^"]+"$/);
+        }
+      }
+    }
+
+    const backupTimer = readFileSync(join(root, 'ops', 'deployment', 'schedules', 'systemd', 'kaida-backup-daily.timer'), 'utf8');
+    expect(backupTimer).toContain('OnCalendar=*-*-* 04:00:00');
+    expect(backupTimer).toContain('Persistent=true');
+
+    const cron = readFileSync(join(root, 'ops', 'deployment', 'schedules', 'cron', 'kaida-maintenance.cron'), 'utf8');
+    expect(cron).toContain('pnpm search-events:purge');
+    expect(cron).toContain('pnpm buyer-action-events:purge');
+    expect(cron).toContain('pnpm moderation:purge');
+    expect(cron).toContain('set -a && . /etc/kaida/backup.env && set +a');
+    expect(cron).toContain('rotate-backups.sh');
+
+    const logrotate = readFileSync(join(root, 'ops', 'deployment', 'schedules', 'logrotate', 'kaida'), 'utf8');
+    expect(logrotate).toContain('rotate 30');
+    expect(logrotate).toContain('daily');
+    expect(logrotate).toContain('compress');
+
+    const rotateScript = readFileSync(join(root, 'ops', 'deployment', 'scripts', 'rotate-backups.sh'), 'utf8');
+    expect(rotateScript).not.toContain('\r'); // must be LF for Linux bash
+    expect(rotateScript).toContain('KAIDA_BACKUP_RETENTION_DAYS:-14');
+    expect(rotateScript).toContain('^[1-9][0-9]*$');
+    expect(rotateScript).toContain('/|/bin|');
+    expect(rotateScript).toContain('pnpm backup:create');
+    expect(rotateScript).toContain('manifest.json');
+
+    const runbook = readFileSync(join(root, 'docs', 'ops', 'PILOT_PERIMETER_RETENTION.md'), 'utf8');
+    expect(runbook).toContain('DNS-only');
+    expect(runbook).toContain('docker-compose.vps.yml');
+    expect(runbook).toContain('pnpm deploy:verify-retention');
+    expect(runbook).toContain('PURGE_SCHEDULER_VERIFIED=yes');
+    expect(runbook).toContain('otp-source:maintenance quarantine');
+    expect(runbook).toContain('set -a && . /etc/kaida/backup.env && set +a');
   });
 });

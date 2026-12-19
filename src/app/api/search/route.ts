@@ -1,3 +1,4 @@
+import { consumePublicRateLimit } from '@/modules/perimeter/public-rate-limit';
 import { searchOffersWithCorrection, type CorrectedSearchOutcome } from '@/modules/search/application/search-with-correction';
 import { geoSearchRequestSchema } from '@/modules/search/contracts/buyer-location.contract';
 import { searchIntentSchema, searchProductIdSchema, searchQuerySchema, searchSortDirectionSchema, searchSortModeSchema, type SearchIntent } from '@/modules/search/contracts/search.contract';
@@ -55,7 +56,9 @@ export async function GET(request: Request): Promise<Response> {
   }
   try {
     const outcome = await searchOffersWithCorrection(parsed.data, undefined, { locale, sort: sort.data, direction: direction.data, productId: productId?.data }, { correct: correctParam === '1' });
-    await recordIntentionalSearch(intent?.data, parsed.data, outcome);
+    if (intent?.data !== undefined && consumePublicRateLimit(request, 'search-get-event').allowed) {
+      await recordIntentionalSearch(intent.data, parsed.data, outcome);
+    }
     return Response.json(outcome.response, { headers: noStoreHeaders });
   } catch {
     console.error('Search request failed');
@@ -67,6 +70,19 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const rateLimit = consumePublicRateLimit(request, 'search-post');
+  if (!rateLimit.allowed) {
+    if (rateLimit.status === 429) {
+      return Response.json(
+        { error: { code: 'RATE_LIMITED', message: 'Слишком много запросов. Попробуйте через несколько секунд.' } },
+        { status: 429, headers: { ...noStoreHeaders, 'Retry-After': String(rateLimit.retryAfterSeconds) } },
+      );
+    }
+    return Response.json(
+      { error: { code: 'SEARCH_UNAVAILABLE', message: 'Не удалось выполнить поиск. Попробуйте ещё раз.' } },
+      { status: 503, headers: noStoreHeaders },
+    );
+  }
   const locale = localeFromApiRequest(request);
   let body: unknown;
   try {

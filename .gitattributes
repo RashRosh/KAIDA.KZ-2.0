@@ -5,3 +5,5 @@ tests/fixtures/seller-text-real-parser/** -text
 src/modules/catalog/kb-package/v2/** -text
 # production-kb-v2: the generated word-form dictionary is LF on every checkout (regeneration must be byte-identical).
 src/modules/search/word-forms/word-forms.v1.csv text eol=lf
+# pilot-perimeter-retention: Linux VPS shell scripts must keep LF on every checkout.
+ops/deployment/scripts/*.sh text eol=lf
