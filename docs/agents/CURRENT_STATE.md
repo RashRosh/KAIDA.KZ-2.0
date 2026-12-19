@@ -18,8 +18,12 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Active task:** None in implementation. Draft Slice Contract for `B-INTEREST-FEED` (S14 «Для вас») prepared on local branch `slice/buyer-interest-feed` (`docs/slices/buyer-interest-feed/SLICE_CONTRACT.md`).
-- **Next action:** PO review and approval of `B-INTEREST-FEED` (S14 «Для вас») Slice Contract and its open A/B placement/behavior decisions before any code changes.
+- **Active task:** Implementing `B-INTEREST-FEED` (S14 «Для вас») on branch `slice/buyer-interest-feed` (`docs/slices/buyer-interest-feed/SLICE_CONTRACT.md`, PO approved 2026-12-19: D-1 = A, D-2 = A, D-3 = A, 4B).
+- **TDD Seams:**
+  - Unit (`tests/unit/for-you-feed.test.ts` + `perf-i18n-dictionaries.test.ts`): catches ranking determinism (actuality DESC + id ASC, distance ASC + geo-less last), `FOR_YOU_OFFERS_LIMIT = 50`, `activeOffersCount` before cap/filter, untracked `productId` isolation, strict Zod contracts, safe `/for-you` return allowlist, RU/KK parity & `≤ 25%` budget; misses real SQL/auth/browser layout.
+  - Integration (`tests/integration/buyer-interest-feed.test.ts`): catches `401` + `no-store` for guests, `400` on invalid query/body/`userId` selector, User A vs B isolation, `buyerVisibleOffersPredicate` (active vs inactive/expired/`is_operator_removed`), no free-title leakage, transient geo distance without DB persistence or raw coords in DTO, `productId` filter, unfollow feed update, RU/KK catalog names, `0` rows added to `search_events`; misses browser rendering/hydration/touch targets.
+  - E2E (`tests/e2e/buyer-interest-feed.spec.ts` + regressions `offer-favourites`, `saved-list-and-tracking-consent`, `buyer-nav-unify`, `perf-i18n`, `design-search-home`): catches guest→OTP→feed flow, 0-interest and 0-active-offer states, chip filtering + inline unfollow, opt-in geo without auto-prompt + denial fallback, `/favourites` & conditional `/` entries (absent for guests/0 interests), B08 return link, RU/KK switch, `360 px` / `320 px + 200%` / desktop zero overflow, 0 console/hydration errors; misses unit-level edge caps.
+- **Next action:** Complete implementation and full local verification gate on `slice/buyer-interest-feed` for independent KAIDA Controller audit before commit/PR.
 
 ## Unclosed risks and constraints
 

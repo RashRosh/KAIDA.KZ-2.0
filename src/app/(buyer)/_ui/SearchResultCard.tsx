@@ -40,7 +40,7 @@ export function ConfirmationBadge({ offer, className = styles.confirmation }: { 
   return <span className={className} data-tier={tier} role="img" aria-label={t('actuality.label', { when: label })}><SearchIcon name="leaf" />{label}</span>;
 }
 
-export function SearchResultCard({ offer, heart, distanceBasis }: { offer: SearchOffer; heart: React.ReactNode; distanceBasis?: DistanceBasis }) {
+export function SearchResultCard({ offer, heart, distanceBasis, detailHref }: { offer: SearchOffer; heart: React.ReactNode; distanceBasis?: DistanceBasis; detailHref?: string }) {
   const { t } = useI18n();
   const distance = displayedDistance(offer, distanceBasis);
   const contacts = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
@@ -55,7 +55,7 @@ export function SearchResultCard({ offer, heart, distanceBasis }: { offer: Searc
         {heart}
       </div>
       <div className={styles.cardText}>
-        <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}><Link href={`/offers/${offer.id}`} className="stretch" onNavigate={() => { markBuyerOfferOpened(); rememberOfferDistance(offer, distanceBasis); }}>{offer.product.name}</Link></h3>
+        <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}><Link href={detailHref ?? `/offers/${offer.id}`} className="stretch" onNavigate={() => { markBuyerOfferOpened(); rememberOfferDistance(offer, distanceBasis); }}>{offer.product.name}</Link></h3>
         {offer.price && <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>}
         <WholesaleLine offer={offer} />
         <p className={styles.point} data-testid="card-point">{offer.location.name}</p>

@@ -64,7 +64,7 @@ function BackLink({ returnTo }: { returnTo: string | null }) {
       aria-label={t('offer.back')}
       onClick={(event) => {
         // Back to the same results (the query is kept in the search address); a direct visit goes to search.
-        if (window.history.length > 1 && ((returnTo === null && cameFromList()) || (returnTo !== '/favourites' && document.referrer.startsWith(window.location.origin)))) {
+        if (window.history.length > 1 && ((returnTo === null && cameFromList()) || (returnTo !== '/favourites' && returnTo !== '/for-you' && document.referrer.startsWith(window.location.origin)))) {
           event.preventDefault();
           router.back();
         }
@@ -255,7 +255,7 @@ export function OfferUnavailable({ failed }: { failed: boolean }) {
   const previewReturn = usePreviewReturn();
   const params = useSearchParams();
   const returnTo = previewReturn ?? (params.get('preview') === '1' ? null : favouritesReturn(params.get('return')));
-  const backLabel = returnTo === '/favourites' ? t('fav.back') : returnTo !== null ? t('preview.back') : t('offer.backToResults');
+  const backLabel = returnTo === '/favourites' ? t('fav.back') : returnTo === '/for-you' ? t('forYou.back') : returnTo !== null ? t('preview.back') : t('offer.backToResults');
   return (
     <BuyerScreen section="search" className={styles.screen} nav={false} top={<OfferTop returnTo={returnTo} />}>
       <main className={`body np ${styles.body}`}>
