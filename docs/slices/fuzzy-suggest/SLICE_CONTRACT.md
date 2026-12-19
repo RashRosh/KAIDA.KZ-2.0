@@ -1,6 +1,6 @@
 # `B-FUZZY-SUGGEST` — Подсказки каталога при вводе с учётом словоформ и опечаток — Slice Contract
 
-- **Статус:** `APPROVED — PO 2026-12-19 (D-1 = A, D-2 = A, 3B)`
+- **Статус:** `CLOSED — checkpoint v0.0.150-fuzzy-suggest (§14)` (утверждён PO 2026-12-19: `D-1 = A`, `D-2 = A`, `3B`)
 - **База:** `main` `d46fbd9` (после `v0.0.149-pilot-perimeter-retention`), локальная ветка `slice/fuzzy-suggest`
 - **Требование:** `B-FUZZY-SUGGEST` (`docs/product/EXECUTION_PLAN.md` §5.3, `docs/product/REQUIREMENTS_REGISTER.md`, `docs/product/SEARCH_SYSTEM_SPEC_v0.1.md` §6 п. 6–7, §21)
 - **Визуальный стандарт:** `docs/product/DESIGN_BASELINE.md` («Светлое атмосферное стекло», `Medeo Sans`, радиусы `4/8/12/16 px`, WCAG AA ≥ 4.5:1, touch ≥ 44 px)
@@ -197,3 +197,16 @@ PO утвердил контракт `B-FUZZY-SUGGEST` и зафиксирова
 
 ### D-2. Где показывать подсказки при вводе покупателю?
 - **Утверждено — Вариант A:** на **обоих экранах — `/` (Поиск) и `/welcome` (Первый вход)**, причём на `/welcome` подсказки включаются строго **после** остановки/завершения демо-пролёта `D1.1` (`phase === 'off'`), с передачей `productId` и `entry: 'suggestion'` через one-shot `setFirstEntryHandoff`.
+
+---
+
+## 14. Закрытие
+
+- **PO authorization:** 2026-12-19 (`D-1 = A`, `D-2 = A`, режим `3B` — публикация, merge и тег после независимого PASS от KAIDA Controller и зелёного CI).
+- **KAIDA Controller:** независимая проверка — **PASS**.
+- **PR и финальный head:** PR #352 (`slice/fuzzy-suggest`), final head `680fa66ffcc1c5702c92631ed210d226046642aa` (включая исправление порядка `-webkit-backdrop-filter` перед `backdrop-filter` в `product-suggestions.module.css` для Turbopack/LightningCSS и проверку CSS-правил стекла в `tests/e2e/fuzzy-suggest.spec.ts`).
+- **Branch CI на `680fa66`:** `KAIDA verify` (push `50506778884`, PR `50506783610`) PASS, `CodeQL` / `Analyze JavaScript / TypeScript` (`50506783600`) PASS, `Review dependency changes` (`50506783622`) PASS.
+- **Merge в `main`:** `0082c9148ca39db553ff954f7594d0ce0defc4ea` (2026-12-19).
+- **Merged-main CI на `0082c91`:** `KAIDA verify` `50509264110` PASS; `CodeQL` `50509264055` PASS.
+- **Аннотированный тег (`origin`):** `v0.0.150-fuzzy-suggest` на `0082c9148ca39db553ff954f7594d0ce0defc4ea`.
+- **Границы:** 0 миграций БД, 0 новых ключей i18n (`O-PERF-I18N` бюджет ≤ 25 % сохранён), 0 загрязнения `search_events` при наборе. Поисковое submit-time автоисправление казахских запросов (`B-TYPO-KK`) и полная казахская морфология (`B-KK-MORPH`) остаются отдельными задачами.
