@@ -78,4 +78,4 @@ Target: `tools` only; Trivy image-configuration rule `DS-0026` (`LOW`, `No HEALT
 ## Approval record
 
 - **2026-10-09 (R3):** PO explicitly approved `E-R3-OS`, `E-R3-GO`, `E-R3-BRACES` and `E-R3-TOOLS-HEALTH` for isolated local R3 testing.
-- **2026-12-20 (PH1):** PO approved `docs/slices/pilot-deps-docker-build/SLICE_CONTRACT.md` (including `# hadolint ignore=DL3008` for `osmium-tool` in `tools`); updated `E-R3-OS` Debian 13.8 / `libexpat1` table and `E-PH1-DL3008` recorded here for PO manual acceptance confirmation of PH1. Secrets are never excepted (`0` secrets in all scans). Live VPS deployment remains gated on `PH2 -> PH6`.
+- **2026-12-20 (PH1, `v0.0.155-pilot-deps-docker-build`):** PO approved `docs/slices/pilot-deps-docker-build/SLICE_CONTRACT.md` and delegated technical sign-off on the updated `E-R3-OS` Debian 13.8 / `tools`-only `libexpat1` inventory and `E-PH1-DL3008` at PH1 closure (PR #363, `c20a58a`). Secrets are never excepted (`0` secrets in all scans). Live VPS deployment remains gated on `PH2 -> PH6`.
