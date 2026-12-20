@@ -1,31 +1,28 @@
-# Current state · zero-cost tasks A–E and O-OC-LIC closed (2026-12-20)
+# Current state · Opening PR for PH1 (`pilot-deps-docker-build`) on `slice/pilot-deps-docker-build` (2026-12-20)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Verified merge on `main`:** `dc1da3cbdce15adddb93673ac19f7a6a2da3c38e` (PR #360, head `c6531bba42fc44fad9951235c0e743d19e6d5338`, merged 2026-12-20).
-- **Latest checkpoint tag (`origin`):** `v0.0.154-seller-archive` at `dc1da3cbdce15adddb93673ac19f7a6a2da3c38e`.
-- **Merged-main CI on `dc1da3c`:** `KAIDA verify` `50621718519` PASS; `CodeQL` `50621718590` PASS.
-- **Completed milestones on `main`:** Stage 1 (`v0.0.133`–`v0.0.135`), Stage 2 (`v0.0.137`–`v0.0.138`, `v0.0.140`, `v0.0.145`–`v0.0.146`), Stage 3 (`v0.0.139`, `v0.0.142`–`v0.0.144`), 0-₸ Pilot Queue **P1–P3 (`v0.0.147`–`v0.0.149`)**, `B-FUZZY-SUGGEST` (`v0.0.150`), `B-INTEREST-FEED` S14 (`v0.0.151`), `B-MARKET-TEXT` (`v0.0.152`), `S-TG-CONTACT` (`v0.0.153`) and **`S-ARCHIVE` (`v0.0.154`)** are all `CLOSED`.
+- **Current `main` HEAD (`origin/main`):** `db73761aa0b71359d90cc7da44a21a28656f3f9c` (PR #362 `O-OC-LIC` docs merge, 2026-12-20; `KAIDA verify` `50632905038` PASS, `CodeQL` `50632905106` PASS).
+- **Latest product checkpoint tag (`origin`):** `v0.0.154-seller-archive` at `dc1da3cbdce15adddb93673ac19f7a6a2da3c38e` (PR #360).
+- **Active branch:** `slice/pilot-deps-docker-build` (from `db73761`).
 
 ## Last completed
 
-- **Zero-cost tasks A–E — all CLOSED:** A `B-FUZZY-SUGGEST` (`v0.0.150`), B `B-INTEREST-FEED` S14 (`v0.0.151`), C `B-MARKET-TEXT` (`v0.0.152`), D `S-TG-CONTACT` (`v0.0.153`), E `S-ARCHIVE` (`v0.0.154`).
-- **`S-ARCHIVE` — CLOSED at `v0.0.154-seller-archive` (PR #360, `dc1da3c`; docs closure PR #361):** `/seller/archive` with archive date, days left, restore after review, «Удалить»; `offers:archive-purge` in the P3 schedule (`ARCHIVE_RETENTION_HOURS=720`); migration `0043` soft delete (D-1 = A, photos/FK rows kept, R2 unchanged); «Архив · N» in «Ещё» counted on the server (fix `c6531bb`).
-- **`O-OC-LIC` — CLOSED 2026-12-20 (docs PR, PO D-3 = A):** opencorpora.org still serves the default nginx page (`faq.php` 404), so no dated copy is possible; CC BY-SA 3.0 notice `src/modules/search/word-forms/LICENSE-OPENCORPORA-CC-BY-SA-3.0.md` and the re-check in `PROVENANCE.md` are in the repository.
+- **PH1 (`pilot-deps-docker-build`) local implementation, container scans & pre-PR Controller review (2026-12-20):**
+  - Updated `next` & `eslint-config-next` (`16.3.8 -> 16.4.6`, unified across `medeo-font`), `zod` (`4.6.1 -> 4.6.7`), `vitest` (`4.1.11 -> 4.1.12`), `pnpm` (`11.28.5 -> 11.29.1`), and `pnpm-workspace.yaml` overrides → `pnpm audit --prod` = **0** vulnerabilities, full `pnpm audit` = **0** vulnerabilities across 532 entries.
+  - Updated `Dockerfile`: replaced removed Debian `=3.5.7-1~deb13u3` pins in `os-base` with `apt-get update && apt-get upgrade -y` on digest-pinned `node:24.19.0-trixie-slim`, installed `osmium-tool` (`1.18.0`) only in `tools` (`# hadolint ignore=DL3008`), narrowed `tools` `ops/` copy to `ops/{deployment,backup-restore,local-bootstrap}`, and added `LICENSE-OPENCORPORA-CC-BY-SA-3.0.md` to `runtime`.
+  - Clean `--no-cache` Linux `amd64` Docker builds (`tools` & `runtime`, both `USER 1000:1000`), `Hadolint 2.15.1` (`[]`), and `Trivy 0.75.0` (DB `2026-12-20T13:09:48Z`: `0` secrets, `0` Node.js vulns, `0` fixable `HIGH`/`CRITICAL`, `runtime` 0 misconfigs / `tools` only `DS-0026` LOW) **PASSED**; updated `ops/deployment/{dependency-patches,security-exceptions}.md`.
+  - Local `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (`99/99` files, `1,140/1,140` tests, including cross-platform fix in `tests/unit/public-photos-config.test.ts` with `0` lines changed in `src/`), and `pnpm build` (`77/77` routes) **PASSED**; pre-commit `KAIDA Controller` diff & closed-contract audit **PASSED** (`0` remarks).
 
 ## Current task & next action
 
-- **No active task.** Next action: awaiting PO direction; VPS deployment of the closed pilot (`O-PAID-INFRA`) when budget allows.
+- **Current task:** opening PR for **PH1 (`pilot-deps-docker-build`)** and verifying green branch CI (`KAIDA verify`, `CodeQL`, `Dependency review`) per PO **Вариант Б** (`2026-12-20`).
+- **Next action:** wait for green branch CI on the PR head SHA, obtain final-SHA `KAIDA Controller` gate verdict (`IMPLEMENTATION APPROVED FOR MANUAL ACCEPTANCE`), and hand off the final acceptance report to PO **without merging** (awaiting PO manual acceptance, including confirmation of the updated `E-R3-OS` / `E-PH1-DL3008` records in `ops/deployment/security-exceptions.md`).
 
 ## Unclosed risks and constraints
 
-- **Closed-pilot flags (PO 2026-12-19):** AI input stays `off` until `R-AI-HOSTING`; `BUYER_REPORTS_LOCAL_TESTING=1` in pilot env; `organic` event origins stay `off` until VPS timers pass `pnpm deploy:verify-retention`.
-- **Deferred post-pilot:** paid VPS/hosting (`O-PAID-INFRA`), paid SMS & `O-OTP-AUTOFILL`, formal KK review (`O-KK-PROOF`), physical photo cleanup (`S-PHOTO-CLEANUP` + R2 review).
-- **CSS note:** always place `-webkit-backdrop-filter` *before* `backdrop-filter`; pre-`v0.0.150` glass files still have reversed order.
-- **Migration upgrade tests:** a new nullable column on an existing table breaks `SELECT *` dump comparisons in older upgrade tests; handle as for `0041`–`0043`.
-- **E2E console checks:** a shared screen must not send client requests that return 4xx in other specs' flows (first-point setup without a Seller, «Ещё» with client-only mocked auth); prefer server-side reads.
-- **Observed unrelated E2E flakes in CI:** `seller-photo-input.spec.ts:156`, `seller-text-journey.spec.ts:153`, `ux1a-app-shell.spec.ts:42`, `offer-price-unit.spec.ts:137` (`read ECONNRESET`), `seller-journey-corrections.spec.ts:89` [mobile]; all passed on rerun.
-- **Local/CI DB & build:** `docker compose up -d --wait`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:test:prepare`; E2E on production build (`pnpm build`). CI limit is 30 min. On Windows `tests/unit/public-photos-config.test.ts` fails on a POSIX path (CI on Linux passes).
-- Never commit `tmp/`, `scripts/`, `.vscode/`, the personal PO review file or model identifiers.
+- **VPS purchase on hold until `PH1–PH6` close:** PS.kz Basic-3 (4 vCPU, 4 GB RAM, 80 GB SSD, Almaty) requires 4 GB swap, clean Ubuntu LTS without panels, Compose >= 2.24.4 (`!reset []`), and off-host backup copy.
+- **Closed-pilot flags (PO 2026-12-19 & 2026-12-20):** AI input `off`; `/seller/batch` access returns in `PH5b`; `BUYER_REPORTS_LOCAL_TESTING=1` and free `WEB_PUSH_VAPID_*` wired in `PH3`; `organic` stays `off` until VPS retention timers pass `pnpm deploy:verify-retention`.
+- Never commit `tmp/`, `scripts/`, `.vscode/`, personal PO review file or model identifiers. Do NOT merge PR before PO reviews final PH1 report and gives manual acceptance.

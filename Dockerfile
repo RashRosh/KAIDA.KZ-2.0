@@ -4,18 +4,13 @@
 #   tools   - full dependencies and sources: migrations, Production KB import, search-events purge, deploy preflight.
 # Secrets are never build arguments or image content: configuration comes from the environment at run time.
 ARG NODE_IMAGE=node:24.19.0-trixie-slim@sha256:ab3eebe934147fee049b5eb83c570f68c849a13c930bdfa482de99fcdfa3b3de
-ARG PNPM_VERSION=11.28.5
+ARG PNPM_VERSION=11.29.1
 
 FROM ${NODE_IMAGE} AS os-base
-# Exact available security fixes from the R3 Trivy assessment; no host packages are changed.
+# Apply current Debian trixie / trixie-security updates on top of the digest-pinned base image.
+# Exact Debian revision pins (e.g. =3.5.7-1~deb13u3) break clean builds once trixie-security supersedes a revision.
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y \
-       gzip=1.13-1+deb13u1 \
-       libpcre2-8-0=10.46-1~deb13u3 \
-       libsqlite3-0=3.46.1-7+deb13u2 \
-       libssl3t64=3.5.7-1~deb13u3 \
-       openssl-provider-legacy=3.5.7-1~deb13u3 \
-       perl-base=5.40.1-6+deb13u1 \
+    && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
 
 FROM os-base AS base
@@ -58,8 +53,12 @@ WORKDIR /app
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build --chown=node:node /app/public ./public
-# Search reads this immutable dictionary by path at request time; keep its attribution alongside it.
-COPY --chown=node:node src/modules/search/word-forms/word-forms.v1.csv src/modules/search/word-forms/PROVENANCE.md ./src/modules/search/word-forms/
+# Search reads this immutable dictionary by path at request time; keep its attribution and CC BY-SA 3.0 notice alongside it.
+COPY --chown=node:node \
+    src/modules/search/word-forms/word-forms.v1.csv \
+    src/modules/search/word-forms/PROVENANCE.md \
+    src/modules/search/word-forms/LICENSE-OPENCORPORA-CC-BY-SA-3.0.md \
+    ./src/modules/search/word-forms/
 COPY --chown=node:node package.json next.config.ts ./
 RUN mkdir -p /data/photos /data/public-photos && chown node:node /data/photos /data/public-photos \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn* \
@@ -77,7 +76,15 @@ ENV NODE_ENV=production
 COPY --chown=node:node package.json drizzle.config.ts tsconfig.json ./
 COPY --chown=node:node drizzle ./drizzle
 COPY --chown=node:node src ./src
-COPY --chown=node:node ops ./ops
-RUN mkdir -p /data/photos /data/public-photos && chown node:node /data/photos /data/public-photos
+COPY --chown=node:node ops/deployment ./ops/deployment
+COPY --chown=node:node ops/backup-restore ./ops/backup-restore
+COPY --chown=node:node ops/local-bootstrap ./ops/local-bootstrap
+# osmium-tool is installed only in tools (for `pnpm db:import:addresses`), never in runtime; unpinned per PH1 (DL3008).
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y osmium-tool \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /data/photos /data/public-photos \
+    && chown node:node /data/photos /data/public-photos
 USER 1000:1000
 CMD ["pnpm", "db:migrate"]
