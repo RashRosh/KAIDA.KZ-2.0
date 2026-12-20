@@ -1,6 +1,6 @@
 # `B-MARKET-TEXT` (#10) — Справочник рынков и текстовое место внутри рынка в точке продавца и карточке покупателя — Slice Contract
 
-- **Статус:** `APPROVED — PO 2026-12-20 (D-1 = A, D-2 = A, D-3 = B, 4B)`
+- **Статус:** `CLOSED` (`v0.0.152-market-text`, PR #356, merge `ef46867`, PO 2026-12-20 `D-1 = A, D-2 = A, D-3 = B, 4B`)
 - **База:** `main` `9667130` (после `v0.0.151-buyer-interest-feed`, PR #354 / docs closure PR #355), локальная ветка `slice/market-text`
 - **Требование:** `B-MARKET-TEXT` (`docs/product/EXECUTION_PLAN.md` §3 #10, §5.5; GitHub Issue #10 + уточнение PO от 2026-10-08 «location description BEFORE interactive market schemes»; `docs/product/CUSTOMER_JOURNEY_MAP.md` `P2-02`, `P2-04.3`, `P1-04`, `P1-06.2`, `P1-15.3`, `P1-07`)
 - **Визуальный стандарт:** `docs/product/DESIGN_BASELINE.md` («Светлое атмосферное стекло», `Medeo Sans`, `14/20 px` `--ink2` из `buyer-readability` `v0.0.82`, радиусы `4/8/12/16 px`, `-webkit-backdrop-filter` перед `backdrop-filter`, WCAG AA ≥ 4.5:1, touch ≥ 44 px, `320 px` / `360 px` + `200 %` / desktop; `src/app/seller/kaida.css` не затрагивается)
@@ -210,3 +210,17 @@
 ### D-3. Как показывать место на рынке в компактной карточке выдачи (Поиск, «Рядом», «Для вас»)?
 - **Вариант A (Рекомендуемый):** показывать короткую строку **`Рынок · пав. X, ряд Y, место Z`** (в 1 строку с обрезкой, без длинного ориентира), а полный ориентир — на странице предложения B08, витрине точки `/points/[id]` и в превью продавца.
 - **Вариант B:** в компактной карточке выдачи показывать только **название рынка** (`Зелёный базар`), а павильон/ряд/место и ориентир — только на детальных экранах (B08, `/points/[id]`, `/sellers/[id]`).
+
+---
+
+## 14. Закрытие
+
+- **PO authorization:** 2026-12-20 (`D-1 = A`, `D-2 = A`, `D-3 = B`, режим `4B` — публикация, merge и тег после независимого PASS от KAIDA Controller и зелёного CI).
+- **KAIDA Controller:** независимая проверка — **PASS**.
+- **Локальная верификация:** unit + PG18 integration PASS, `production-kb-v2` 12 / 12, 84 / 84 Playwright E2E PASS, `O-PERF-I18N` — 0 новых ключей покупателя.
+- **PR и финальный head:** PR #356 (`slice/market-text`), final head `e6df28ab48a40cf3e4a7433f76e95b68613ef91f` (фикс upgrade-теста `perf-photos` под nullable-колонки `0041` поверх `9e1249e`).
+- **Branch CI на `e6df28a`:** `KAIDA verify` (push `50547043826`, PR `50547049972`) PASS, `CodeQL` / `Analyze JavaScript / TypeScript` (`50547049963`) PASS, `Review dependency changes` (`50547049991`) PASS.
+- **Merge в `main`:** `ef468677fb411851523fb65fa7286b58447f69e8` (2026-12-20).
+- **Merged-main CI на `ef46867`:** `KAIDA verify` `50549412980` PASS (attempt 2; attempt 1 — несвязанный таймаут E2E `seller-journey-corrections.spec.ts:89` [mobile] при дереве, идентичном зелёному head `e6df28a`); `CodeQL` `50549412910` PASS.
+- **Аннотированный тег (`origin`):** `v0.0.152-market-text` на `ef468677fb411851523fb65fa7286b58447f69e8`.
+- **Границы:** 1 аддитивная миграция `0041_market_directory_and_location_text.sql`, существующие точки валидны с `NULL`; интерактивные схемы (`B-MARKET-NAV`), `MarketPlace` и маршрут от входа остаются отдельными задачами.
