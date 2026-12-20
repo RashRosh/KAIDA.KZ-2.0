@@ -1,6 +1,6 @@
 # `S-ARCHIVE` — Архив карточек продавца: срок, восстановление, удаление и 30-дневная очистка — Slice Contract
 
-- **Статус:** `APPROVED — PO 2026-12-20 (D-1 = A, D-2 = A, D-3 = A, 4B, ARCHIVE_RETENTION_HOURS=720)`
+- **Статус:** `CLOSED` (`v0.0.154-seller-archive`, PR #360, merge `dc1da3c`, PO 2026-12-20 `D-1 = A, D-2 = A, D-3 = A, 4B`, `ARCHIVE_RETENTION_HOURS=720`)
 - **Решения PO 2026-12-20:** D-1 = A (мягкое удаление `deleted_at`/`deleted_reason`, фото и файлы `PHOTO_STORAGE_DIR` не удаляются, R2 не меняется); D-2 = A (в архиве только карточки без подтверждения ≥ 14 дней; выключенные и снятые оператором — нет); D-3 = A (`O-OC-LIC` — отдельный docs-PR после `S-ARCHIVE`); `ARCHIVE_RETENTION_HOURS = 720` (30 дней); миграция `0043`; полный цикл 4B (PR → CI → merge → tag `v0.0.154-seller-archive`) после PASS независимого KAIDA Controller.
 - **База:** `main` `9d733f4` (после `v0.0.153-seller-tg-contact`), локальная ветка `slice/seller-archive`
 - **Требование:** `S-ARCHIVE` (`docs/product/EXECUTION_PLAN.md` §5, строка `S-ARCHIVE`; `docs/product/REQUIREMENTS_REGISTER.md` строка `S-ARCHIVE`: «раздел архива с датой переноса и остатком срока, восстановление, исчезновение через 30 дней, ручное „Удалить“»); `docs/product/SELLER_AI_FIRST_DESIGN_BRIEF.md` §11, §12, §22, п. 3 «Ещё»; макет `AI-S17` («Countdown, review, restore, expiry»); `docs/product/CUSTOMER_JOURNEY_MAP.md` `P2-15.1`, `P2-15.2`, `P2-15.3`, связанные `P2-14.3`, `P1-09.2`.
@@ -207,3 +207,14 @@
 ## 15. Ручная приёмка (кратко)
 
 Продавец с тремя карточками: одна не подтверждалась 15 дней, одна 43 дня (вторая точка выключена), одна снята оператором. «Ещё» → «Архив · 2»: даты переноса и «Удалится через 15 дн.» / «через 1 дн.». Первую — сверить и «Восстановить на витрину», проверить в поиске покупателя. Вторую — «Удалить», подтвердить; выключенная точка осталась на витрине продавца как выключенная. Снятой оператором в архиве нет. Запустить `pnpm offers:archive-purge --dry-run`, затем без флага на данных с истёкшим сроком.
+
+## 16. Закрытие
+
+- **PO authorization:** 2026-12-20 (`D-1 = A`, `D-2 = A`, `D-3 = A`, `ARCHIVE_RETENTION_HOURS = 720`, миграция `0043`, режим `4B` — публикация, merge и тег после независимого PASS от KAIDA Controller и зелёного CI).
+- **KAIDA Controller:** независимая проверка slice — **PASS**; повторная проверка исправления `c6531bb` — **PASS**.
+- **PR и финальный head:** PR #360 (`slice/seller-archive`), final head `c6531bba42fc44fad9951235c0e743d19e6d5338`. Первый branch CI на `2e58557` упал на `pilot-legal-support-copy.spec.ts:99` (mobile и desktop): «Ещё» запрашивал `/api/seller/me` и `/api/seller/offers` из браузера, и при входе, подменённом только на клиенте, сервер отвечал `401` в консоль. Исправление `c6531bb`: счётчик «Архив · N» считается на сервере в `src/app/seller/more/page.tsx` по сессии; без продавца строки нет и запросов из браузера нет; общий `archivedCards()` вынесен в `archive-cards.ts`. Авторизация API и тест не ослаблены.
+- **Branch CI на `c6531bb`:** `KAIDA verify` (push `50619010515`, PR `50619013811`) PASS, `CodeQL` / `Analyze JavaScript / TypeScript` (`50619013910`) PASS, `Review dependency changes` (`50619013829`) PASS.
+- **Merge в `main`:** `dc1da3cbdce15adddb93673ac19f7a6a2da3c38e` (2026-12-20).
+- **Merged-main CI на `dc1da3c`:** `KAIDA verify` `50621718519` PASS; `CodeQL` `50621718590` PASS.
+- **Аннотированный тег (`origin`):** `v0.0.154-seller-archive` на `dc1da3cbdce15adddb93673ac19f7a6a2da3c38e`.
+- **Границы:** 1 аддитивная миграция `0043_offer_seller_deletion.sql` (мягкое удаление: фото, файлы `PHOTO_STORAGE_DIR` и FK-строки сохраняются, R2 не меняется); публичные копии `O-PERF-PHOTOS` убирает существующая синхронизация; `O-PERF-I18N` — 0 новых ключей покупателя. `O-OC-LIC` — отдельный docs-PR (D-3 = A).
