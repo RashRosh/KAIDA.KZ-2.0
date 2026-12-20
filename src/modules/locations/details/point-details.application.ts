@@ -16,13 +16,15 @@ import {
 } from './point-details.contract';
 import {
   findOwnerLoginPhone,
-  findSavedTelegramUsernames,
   isNumberOnSellerPoint,
   listPointDetails,
   recordVerifiedPhone,
   updatePointDetails,
 } from './point-details.repository';
-import { InvalidTelegramUsernameError, normalizeTelegramUsername } from './telegram-username';
+import { sql, type SQL } from 'drizzle-orm';
+import { locations } from '../db/locations.table';
+import { findSellerTelegramContact } from '../../sellers/telegram-contact/telegram-contact.repository';
+import { TelegramContactError } from '../../sellers/telegram-contact/telegram-contact.contract';
 
 function normalize(value: string | null, field: 'phone' | 'whatsapp'): string | null {
   if (value === null || value === '') return null;
@@ -46,21 +48,6 @@ export async function listOwnedPointDetails(ownerUserId: string, dependencies: {
   return listPointDetails(database, seller.id);
 }
 
-// §17: the username a new or empty Telegram field may offer for reuse (a legacy value only if it is still valid).
-export async function findTelegramSuggestion(ownerUserId: string, dependencies: { database?: Database } = {}): Promise<string | null> {
-  const database = dependencies.database ?? getDatabase();
-  const seller = await findSellerByOwner(database, ownerUserId);
-  if (!seller) return null;
-  const saved = await findSavedTelegramUsernames(database, seller.id);
-  if (saved.point) return saved.point;
-  try {
-    return normalizeTelegramUsername(saved.legacy);
-  } catch (error) {
-    if (error instanceof InvalidTelegramUsernameError) return null;
-    throw error;
-  }
-}
-
 // Replaces contacts and hours of one point; never touches another point. A changed number is verified only if the
 // Seller has already proved it (it then needs no new code).
 export async function replaceOwnedPointDetails(
@@ -72,12 +59,22 @@ export async function replaceOwnedPointDetails(
   const database = dependencies.database ?? getDatabase();
   const phoneE164 = normalize(input.phone, 'phone');
   const whatsappPhoneE164 = normalize(input.whatsapp, 'whatsapp');
-  // §17: undefined (an older client) leaves the saved username as it is.
-  const telegram = input.telegram === undefined ? {} : { telegramUsername: normalizeTelegramUsername(input.telegram) };
+  // seller-tg-contact (D-1 = A): Telegram is never typed in; only null (clear) or the bot-linked toggle is accepted.
+  if (typeof input.telegram === 'string' && input.telegram.trim() !== '') throw new TelegramContactError('TELEGRAM_BOT_REQUIRED');
   const seller = await findSellerByOwner(database, ownerUserId);
   if (!seller) throw new LocationNotFoundError();
   const clock = dependencies.clock ?? systemIdentityClock;
   return database.transaction(async (tx) => {
+    // D-2 = A: «Показывать мой Telegram» copies the linked username to this point only; off (or a cleared Telegram)
+    // hides it on this point only. Omitted keeps the point as it is.
+    let telegram: { telegramUsername?: string | null; telegramVerifiedAt?: Date | null | SQL } = {};
+    if (input.telegramLinked === true) {
+      const contact = await findSellerTelegramContact(tx, seller.id);
+      if (!contact) throw new TelegramContactError('TELEGRAM_NOT_LINKED');
+      telegram = { telegramUsername: contact.telegramUsername, telegramVerifiedAt: sql`COALESCE(${locations.telegramVerifiedAt}, ${clock()})` };
+    } else if (input.telegramLinked === false || input.telegram !== undefined) {
+      telegram = { telegramUsername: null, telegramVerifiedAt: null };
+    }
     const view = await updatePointDetails(tx, seller.id, locationId, { phoneE164, whatsappPhoneE164, ...telegram, openingHours: input.openingHours });
     if (!view) throw new LocationNotFoundError();
     // contact-default §4.8: a point that holds the login number records the proof, so the contact does not vanish if the

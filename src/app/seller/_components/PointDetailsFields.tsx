@@ -18,13 +18,13 @@ import { ErrorLine, Ic } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { canonicalPhone, contactChips, formatLoginPhone, formatPhone, holdsLoginNumber, type ContactsDraft } from './contact-chips';
+import { TelegramContactBlock } from './TelegramContactBlock';
 
 export type { ContactsDraft };
 
 const dayKey = (day: Weekday) => `hours.day.${day}` as MessageKey;
 
 const WHATSAPP_ICON = '/kaida/icons/127a626f246aa48c4b8bc196e32e93a2.svg';
-const TELEGRAM_ICON = '/kaida/icons/24ad95a4b3664ef668a9dad80a7f425a.svg';
 
 function ChannelLabel({ channel, htmlFor, label, badge }: { channel: 'phone' | 'whatsapp'; htmlFor: string; label: string; badge?: React.ReactNode }) {
   return (
@@ -52,7 +52,7 @@ function Chip({ testId, label, onClick, disabled }: { testId: string; label: str
 }
 
 // AI-S12A · Point · Contacts: both optional; a number is public only after it is confirmed (AI-S13).
-export function PointContactsFields({ value, onChange, disabled, sourceName, saved, loginPhone = null, telegramSuggestion = null, telegramError = null }: {
+export function PointContactsFields({ value, onChange, disabled, sourceName, saved, loginPhone = null, telegram = true }: {
   value: ContactsDraft;
   onChange: (value: ContactsDraft) => void;
   disabled: boolean;
@@ -60,12 +60,11 @@ export function PointContactsFields({ value, onChange, disabled, sourceName, sav
   saved?: { phone?: PointContactView | null; whatsapp?: PointContactView | null };
   // The owner's login number when known (contact-default): a new point starts with it unless it copied another number.
   loginPhone?: string | null;
-  // §17: a username the Seller saved before (another point or the legacy seller contact), offered by a chip.
-  telegramSuggestion?: string | null;
-  telegramError?: string | null;
+  // seller-tg-contact §4.1: the Telegram link belongs to a Seller; before the first point creates the Seller there is none.
+  telegram?: boolean;
 }) {
   const { t } = useSellerI18n();
-  const chips = contactChips(value, loginPhone, telegramSuggestion);
+  const chips = contactChips(value, loginPhone);
   const badge = (contact: PointContactView | null | undefined, draft: string) => holdsLoginNumber(draft, loginPhone)
     ? <span className={`${frame.pointBadge} ${frame.detailBadgeOk}`}><Ic name="check" />{t('pointDetails.verified')}</span>
     : contact && contact.e164 === canonicalPhone(draft)
@@ -97,19 +96,8 @@ export function PointContactsFields({ value, onChange, disabled, sourceName, sav
         {chips.whatsappNotice && <LoginNotice id="point-whatsapp-notice" text={t('pointDetails.loginNoticeWhatsapp')} />}
         {chips.samePhone && <Chip testId="chip-same-phone" label={t('pointDetails.sameAsPhone')} onClick={() => onChange({ ...value, whatsapp: value.phone.trim() })} disabled={disabled} />}
       </div>
-      <div className="fld">
-        <div className={frame.pointChannelHead}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- mockup brand mark */}
-          <img src={TELEGRAM_ICON} alt="" style={{ width: 20, height: 20, flex: 'none' }} />
-          <label htmlFor="point-telegram">Telegram</label>
-        </div>
-        <input id="point-telegram" className={`inp${telegramError ? ' er' : ''}`} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@username"
-          value={value.telegram} onChange={(event) => onChange({ ...value, telegram: event.target.value })} disabled={disabled}
-          aria-invalid={telegramError ? true : undefined} aria-describedby={telegramError ? 'point-telegram-help point-telegram-error' : 'point-telegram-help'} />
-        <span className="hint" id="point-telegram-help">{t('pointDetails.telegramHelp')}</span>
-        {telegramError && <ErrorLine id="point-telegram-error">{telegramError}</ErrorLine>}
-        {chips.telegram && telegramSuggestion && <Chip testId="chip-telegram" label={t('pointDetails.useTelegram', { username: telegramSuggestion })} onClick={() => onChange({ ...value, telegram: `@${telegramSuggestion}` })} disabled={disabled} />}
-      </div>
+      {/* seller-tg-contact: only through the KAIDA bot (D-1 = A); this point shows it by its own switch (D-2 = A). */}
+      {telegram && <TelegramContactBlock linked={value.telegramLinked} onLinkedChange={(telegramLinked) => onChange({ ...value, telegramLinked })} disabled={disabled} />}
       <p className="c">{t('pointDetails.withoutContacts')}</p>
     </>
   );

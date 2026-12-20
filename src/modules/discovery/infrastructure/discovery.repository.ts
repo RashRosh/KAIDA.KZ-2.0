@@ -19,6 +19,7 @@ import { findCatalogProductNamesByIds } from '../../catalog/infrastructure/produ
 import { resolveBuyerOfferTitle } from '../../catalog/projection/localized-product-name';
 import { findVerifiedPhonesBySellers } from '../../locations/details/point-details.repository';
 import { projectPointPublicContacts } from '../../locations/details/point-public-contacts';
+import { pointTelegramSelection } from '../../locations/details/point-telegram-selection';
 import { sellers } from '../../sellers/db/sellers.table';
 import type { SearchOffer } from '../../search/contracts/search.contract';
 import type { NearbyDiscoveryCandidate } from '../ranking/nearby-discovery';
@@ -118,7 +119,7 @@ function candidateSelection() {
     location: { id: locations.id, name: locations.name, addressText: locations.addressText, openingHours: locations.openingHours },
     locationPhoneE164: locations.phoneE164,
     locationWhatsappPhoneE164: locations.whatsappPhoneE164,
-    locationTelegramUsername: locations.telegramUsername,
+    ...pointTelegramSelection,
     locationMarket: marketLocationSelection,
     priceAmount: offers.priceAmount,
     priceCurrency: offers.priceCurrency,
@@ -341,6 +342,8 @@ async function projectCandidates(
     locationPhoneE164,
     locationWhatsappPhoneE164,
     locationTelegramUsername,
+    locationTelegramVerifiedAt,
+    locationTelegramCheckedAt,
     locationMarket,
     lastConfirmedAt,
     locationLatitude,
@@ -383,7 +386,7 @@ async function projectCandidates(
       ...(pack === null ? {} : { pack }),
       location: {
         ...rest.location,
-        ...projectPointPublicContacts({ phoneE164: locationPhoneE164, whatsappPhoneE164: locationWhatsappPhoneE164, telegramUsername: locationTelegramUsername }, verifiedBySeller.get(rest.seller.id)),
+        ...projectPointPublicContacts({ phoneE164: locationPhoneE164, whatsappPhoneE164: locationWhatsappPhoneE164, telegramUsername: locationTelegramUsername, telegramVerifiedAt: locationTelegramVerifiedAt, telegramCheckedAt: locationTelegramCheckedAt }, verifiedBySeller.get(rest.seller.id)),
         // B-MARKET-TEXT: the same text place inside a market as in Search (one formatter)
         ...(market ? { market } : {}),
       },

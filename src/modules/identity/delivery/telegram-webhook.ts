@@ -19,7 +19,8 @@ import {
   claimTokenForTelegramDelivery,
   findActivePendingTokenForTelegramUser,
 } from './telegram-otp.repository';
-import { parseTelegramWebhookUpdate } from './telegram-webhook-schema';
+import { handleTelegramContactStart, recordTelegramContactSighting } from '../../sellers/telegram-contact/telegram-contact.application';
+import { parseTelegramPrivateSender, parseTelegramWebhookUpdate, TELEGRAM_CONTACT_START_PREFIX } from './telegram-webhook-schema';
 
 export interface TelegramWebhookDependencies {
   telegramConfig: TelegramBotApiConfig;
@@ -34,10 +35,32 @@ export async function handleTelegramWebhookUpdate(
 ): Promise<{ status: 200 | 400 }> {
   const update = parseTelegramWebhookUpdate(payload);
   if (!update) return { status: 400 };
-  if (update.kind === 'ignore') return { status: 200 };
 
   const db = dependencies.database ?? getDatabase();
   const clock = dependencies.clock ?? systemIdentityClock;
+  const sender = parseTelegramPrivateSender(payload);
+
+  // seller-tg-contact: `/start pc_<token>` is the point-contact link — its own tables, never the login link below.
+  if (update.kind === 'start' && update.token?.startsWith(TELEGRAM_CONTACT_START_PREFIX)) {
+    await handleTelegramContactStart({
+      token: update.token,
+      telegramUserId: update.telegramUserId,
+      telegramChatId: update.telegramChatId,
+      username: sender?.username ?? null,
+    }, { telegramConfig: dependencies.telegramConfig, database: db, clock });
+    return { status: 200 };
+  }
+
+  // seller-tg-contact (D-3 = A): any other private message of a linked Seller refreshes the contact username. Best effort:
+  // the login flow never depends on it.
+  if (sender) {
+    try {
+      await recordTelegramContactSighting(sender, { database: db, clock });
+    } catch {
+      console.error('Telegram contact username refresh failed');
+    }
+  }
+  if (update.kind === 'ignore') return { status: 200 };
   const identityConfig = dependencies.identityConfig ?? loadIdentityConfig();
   const maxFailures = otpPolicy(identityConfig).maxFailures;
   const now = clock();

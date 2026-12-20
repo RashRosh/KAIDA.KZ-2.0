@@ -15,8 +15,11 @@ export const locations = pgTable('locations', {
   // Point contacts: public only while the number is verified for the Seller (seller_verified_phones or login phone).
   phoneE164: text('phone_e164'),
   whatsappPhoneE164: text('whatsapp_phone_e164'),
-  // seller-ai-text-real-parser §17: normalized Telegram username; public when saved (PO 2026-10-21).
+  // Normalized Telegram username. seller-tg-contact (D-1 = A): public only while telegramVerifiedAt is set, i.e. the point
+  // shows the Seller's contact linked through the KAIDA bot; an earlier typed value stays stored but hidden.
   telegramUsername: text('telegram_username'),
+  // seller-tg-contact (0042): set while the point shows the Seller's bot-linked Telegram («Показывать мой Telegram»).
+  telegramVerifiedAt: timestamp('telegram_verified_at', { withTimezone: true }),
   openingHours: jsonb('opening_hours').$type<OpeningHours>().notNull().default(templateOpeningHours()),
   // True while the hours are the template nobody has saved yet (migration or a point created without hours).
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

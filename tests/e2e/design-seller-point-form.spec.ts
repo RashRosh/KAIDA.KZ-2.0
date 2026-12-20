@@ -21,6 +21,7 @@ const pointDetails = [
       phone: { e164: '+77012223344', verified: false },
       whatsapp: { e164: '+77011112233', verified: true },
       telegram: 'almaty_fresh',
+      telegramLinked: true,
     },
     openingHours: {
       days: {
@@ -46,6 +47,10 @@ async function mockSellerPoints(page: Page) {
   );
   await page.route('**/api/seller/points/details*', (route) =>
     route.fulfill({ json: { points: pointDetails } }),
+  );
+  // seller-tg-contact: the Seller's bot-linked Telegram (the block with its switch and actions is part of the layout check).
+  await page.route('**/api/seller/telegram-contact', (route) =>
+    route.fulfill({ json: { telegram: { status: 'linked', username: 'almaty_fresh', checkedAt: '2026-12-20T08:00:00.000Z', botAvailable: true } } }),
   );
   await page.route('**/api/seller/address-suggestions*', (route) =>
     route.fulfill({

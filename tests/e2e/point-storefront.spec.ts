@@ -41,12 +41,17 @@ test.beforeAll(async () => {
       [ids.seller, '+77005551122'],
     );
     await pool.query(
-      `INSERT INTO locations (id, seller_id, name, address_text, type, latitude, longitude, phone_e164, whatsapp_phone_e164, telegram_username, opening_hours_needs_review)
+      `INSERT INTO locations (id, seller_id, name, address_text, type, latitude, longitude, phone_e164, whatsapp_phone_e164, telegram_username, telegram_verified_at, opening_hours_needs_review)
        VALUES
-         ($1, $4, 'Павильон 14 · Зелёный базар', 'Алматы, ул. Жибек Жолы, 53', 'pavilion', 43.264, 76.957, '+77005551122', '+77005551122', 'ferma_almaty', false),
-         ($2, $4, 'Вторая точка Алатау', 'Алматы, ул. Абая, 50', 'shop', NULL, NULL, NULL, NULL, NULL, false),
-         ($3, $4, 'Секретная пустая точка', 'Алматы, приватный адрес 99', 'shop', NULL, NULL, '+77005551122', NULL, NULL, false)`,
+         ($1, $4, 'Павильон 14 · Зелёный базар', 'Алматы, ул. Жибек Жолы, 53', 'pavilion', 43.264, 76.957, '+77005551122', '+77005551122', 'ferma_almaty', now(), false),
+         ($2, $4, 'Вторая точка Алатау', 'Алматы, ул. Абая, 50', 'shop', NULL, NULL, NULL, NULL, NULL, NULL, false),
+         ($3, $4, 'Секретная пустая точка', 'Алматы, приватный адрес 99', 'shop', NULL, NULL, '+77005551122', NULL, NULL, NULL, false)`,
       [ids.locA1, ids.locA2, ids.locEmpty, ids.seller],
+    );
+    // seller-tg-contact (D-1 = A): the point shows the Seller's bot-linked Telegram.
+    await pool.query(
+      'INSERT INTO seller_telegram_contacts (seller_id, telegram_user_id, telegram_username, linked_at, username_checked_at, updated_at) VALUES ($1, $2, $3, now(), now(), now())',
+      [ids.seller, 7700881001, 'ferma_almaty'],
     );
 
     const rows = [

@@ -6,6 +6,7 @@ import { resolveProduct } from '../../catalog/application/resolve-product';
 import { findCatalogProductNamesByIds } from '../../catalog/infrastructure/products.repository';
 import { locations } from '../../locations/db/locations.table';
 import { findVerifiedPhonesBySellers } from '../../locations/details/point-details.repository';
+import { pointTelegramSelection } from '../../locations/details/point-telegram-selection';
 import { buyerActuality, readActualityPolicy } from '../../offers/actuality/actuality';
 import { offers } from '../../offers/db/offers.table';
 import { systemClock, type Clock } from '../../offers/lifecycle/offer-lifecycle';
@@ -93,6 +94,8 @@ export async function buildCardPreview(
     phoneE164: locations.phoneE164,
     whatsappPhoneE164: locations.whatsappPhoneE164,
     telegramUsername: locations.telegramUsername,
+    telegramVerifiedAt: locations.telegramVerifiedAt,
+    telegramCheckedAt: pointTelegramSelection.locationTelegramCheckedAt,
     latitude: locations.latitude,
     longitude: locations.longitude,
     market: marketLocationSelection,
@@ -126,6 +129,8 @@ export async function buildCardPreview(
       locationPhoneE164: where.phoneE164,
       locationWhatsappPhoneE164: where.whatsappPhoneE164,
       locationTelegramUsername: where.telegramUsername,
+      locationTelegramVerifiedAt: where.telegramVerifiedAt,
+      locationTelegramCheckedAt: where.telegramCheckedAt,
       locationMarket: marketPartsFromColumns(where.market),
       verifiedPhones,
       priceAmount: row.priceAmount,

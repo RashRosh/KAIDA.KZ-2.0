@@ -50,3 +50,36 @@ export async function sendTelegramBotMessage(
     return { ok: false, status: 503, forbidden: false };
   }
 }
+
+// seller-tg-contact §4.4: reads the current username of a Telegram account by its stable id. `not_found` is Telegram's
+// `400 chat not found` (the account is deleted or unreachable); anything else that fails is `unavailable` and changes nothing.
+export type TelegramGetChatResult =
+  | { ok: true; username: string | null }
+  | { ok: false; reason: 'not_found' | 'unavailable' };
+
+export async function getTelegramChat(config: TelegramBotApiConfig, chatId: number): Promise<TelegramGetChatResult> {
+  const base = config.apiBaseUrl.href.replace(/\/+$/, '');
+  const url = `${base}/bot${config.botToken}/getChat`;
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(TELEGRAM_TIMEOUT_MS),
+    });
+    const body = await response.json().catch(() => null) as {
+      ok?: boolean;
+      error_code?: number;
+      result?: { username?: unknown };
+    } | null;
+    if (response.ok && body?.ok === true) {
+      const username = body.result?.username;
+      return { ok: true, username: typeof username === 'string' && username !== '' ? username : null };
+    }
+    const status = typeof body?.error_code === 'number' ? body.error_code : response.status;
+    return { ok: false, reason: status === 400 ? 'not_found' : 'unavailable' };
+  } catch {
+    return { ok: false, reason: 'unavailable' };
+  }
+}

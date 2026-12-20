@@ -13,7 +13,6 @@ import type { PointDetailsView } from '@/modules/locations/details/point-details
 import { openingHoursSchema, unsetOpeningHours, type OpeningHours } from '@/modules/locations/hours/opening-hours';
 import { OpeningHoursFields, PointContactStatus, PointContactsFields } from './PointDetailsFields';
 import { formatPhone, type ContactsDraft } from './contact-chips';
-import { InvalidTelegramUsernameError, normalizeTelegramUsername } from '@/modules/locations/details/telegram-username';
 import { Bar, Ic, Nav, Phone, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
@@ -34,13 +33,14 @@ const typeLabelKeys: Record<LocationType, MessageKey> = {
   market: 'points.type.market', shop: 'points.type.shop', pavilion: 'points.type.pavilion', home: 'points.type.home', other: 'points.type.other',
 };
 
-// How saved contacts appear in the form: formatted numbers, "@username"; a copy for a new point leaves Telegram empty.
+// How saved contacts appear in the form: formatted numbers and the point's Telegram switch; a new point copies neither
+// (seller-tg-contact D-2 = A: a new point never shows Telegram by itself).
 function contactsOf(source: PointDetailsView | undefined, copy = false): ContactsDraft {
   // A new point copies no contact (§18, PO 2026-10-22): «Телефон» starts with the login number, WhatsApp empty.
   const phone = copy ? undefined : source?.contacts.phone?.e164;
   const whatsapp = copy ? undefined : source?.contacts.whatsapp?.e164;
-  const telegram = copy ? null : source?.contacts.telegram;
-  return { phone: phone ? formatPhone(phone) : '', whatsapp: whatsapp ? formatPhone(whatsapp) : '', telegram: telegram ? '@' + telegram : '' };
+  const telegramLinked = copy ? false : source?.contacts.telegramLinked ?? false;
+  return { phone: phone ? formatPhone(phone) : '', whatsapp: whatsapp ? formatPhone(whatsapp) : '', telegramLinked };
 }
 
 function browserGeoErrorKey(error: GeolocationPositionError): MessageKey {
@@ -99,11 +99,9 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [details, setDetails] = useState<Map<string, PointDetailsView>>(new Map());
-  const [contacts, setContacts] = useState<ContactsDraft>({ phone: '', whatsapp: '', telegram: '' });
+  const [contacts, setContacts] = useState<ContactsDraft>({ phone: '', whatsapp: '', telegramLinked: false });
   // §17: once the Seller edits «Телефон» (including clearing it), nothing refills it on this form.
   const [phoneTouched, setPhoneTouched] = useState(false);
-  const [telegramSuggestion, setTelegramSuggestion] = useState<string | null>(null);
-  const [telegramError, setTelegramError] = useState<string | null>(null);
   // §18: a point without earlier hours starts with every day «не указано»; nothing is invented.
   const [hours, setHours] = useState<OpeningHours>(unsetOpeningHours);
   const [hoursNeedsReview, setHoursNeedsReview] = useState(false);
@@ -137,9 +135,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
       try {
         const response = await fetch('/api/seller/points/details', { cache: 'no-store' });
         if (!response.ok) return null;
-        const data = await response.json() as { points: PointDetailsView[]; telegramSuggestion?: string | null };
+        const data = await response.json() as { points: PointDetailsView[] };
         const loaded = new Map(data.points.map((point) => [point.locationId, point]));
-        setTelegramSuggestion(data.telegramSuggestion ?? null);
         setDetails(loaded);
         setDetailsLoaded(true);
         return loaded;
@@ -185,11 +182,10 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     return () => window.clearTimeout(timer);
   }, [status]);
 
-  // A new point copies only the hours of the previous point (point-contacts-hours §2 as revised by §18); Telegram is only offered.
+  // A new point copies only the hours of the previous point (point-contacts-hours §2 as revised by §18).
   function fillDetails(source: PointDetailsView | undefined, copy = false) {
     setContacts(contactsOf(source, copy));
     setPhoneTouched(false);
-    setTelegramError(null);
     setHours(source?.openingHours ?? unsetOpeningHours());
     setHoursNeedsReview(source ? source.openingHoursNeedsReview : false);
   }
@@ -244,7 +240,6 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
 
   function changeContacts(next: ContactsDraft) {
     if (next.phone !== contacts.phone) setPhoneTouched(true);
-    if (next.telegram !== contacts.telegram) setTelegramError(null);
     setContacts(next);
   }
 
@@ -317,15 +312,9 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
       setError(t('pointDetails.hoursInvalid'));
       return;
     }
-    let telegram: string | null;
-    try {
-      telegram = normalizeTelegramUsername(contacts.telegram);
-    } catch (problem) {
-      if (!(problem instanceof InvalidTelegramUsernameError)) throw problem;
-      setTelegramError(t(problem.reason === 'invite' ? 'pointDetails.telegramInvite' : 'pointDetails.telegramInvalid'));
-      setError(t('pointDetails.telegramFix'));
-      return;
-    }
+    // seller-tg-contact: the switch is sent only when it changed, so saving a point never clears an older stored value.
+    const savedTelegramLinked = mode === 'edit' && editingId ? details.get(editingId)?.contacts.telegramLinked ?? false : false;
+    const telegram = contacts.telegramLinked !== savedTelegramLinked ? { telegramLinked: contacts.telegramLinked } : {};
 
     const previous = mode === 'edit' ? locations.find((location) => location.id === editingId) : undefined;
     setSubmitting(true);
@@ -355,14 +344,13 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
       const detailsResponse = await fetch(`/api/seller/locations/${savedLocation.id}/details`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: contacts.phone.trim() || null, whatsapp: contacts.whatsapp.trim() || null, telegram, openingHours: hours }),
+        body: JSON.stringify({ phone: contacts.phone.trim() || null, whatsapp: contacts.whatsapp.trim() || null, ...telegram, openingHours: hours }),
       });
       if (!detailsResponse.ok) {
         const detailsError = await detailsResponse.json().catch(() => ({})) as { error?: { code?: string } };
         onSellerChange(nextSeller);
         if (mode === 'add') { setMode('edit'); setEditingId(savedLocation.id); }
-        if (detailsError.error?.code === 'INVALID_TELEGRAM') setTelegramError(t('pointDetails.telegramInvalid'));
-        setError(detailsError.error?.code === 'INVALID_PHONE' ? t('error.INVALID_PHONE') : detailsError.error?.code === 'INVALID_TELEGRAM' ? t('pointDetails.telegramFix') : t('points.saveError'));
+        setError(detailsError.error?.code === 'INVALID_PHONE' ? t('error.INVALID_PHONE') : detailsError.error?.code === 'TELEGRAM_NOT_LINKED' ? t('pointDetails.telegramRelink') : t('points.saveError'));
         return;
       }
       const savedDetails = (await detailsResponse.json() as { point: PointDetailsView }).point;
@@ -573,8 +561,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               </div>
             )}
           </div>
-          <PointContactsFields value={contacts} onChange={changeContacts} disabled={submitting} sourceName={mode === 'add' ? copiedFrom : null} saved={saved} loginPhone={loginPhone}
-            telegramSuggestion={telegramSuggestion} telegramError={telegramError} />
+          <PointContactsFields value={contacts} onChange={changeContacts} disabled={submitting} sourceName={mode === 'add' ? copiedFrom : null} saved={saved} loginPhone={loginPhone} telegram={Boolean(seller)} />
           {editing && (['phone', 'whatsapp'] as const).map((channel) => {
             const contact = details.get(editing.id)?.contacts[channel];
             return contact && !contact.verified ? (

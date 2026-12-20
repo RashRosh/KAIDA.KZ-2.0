@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { users } from '../../identity/db/users.table';
 import { sellers } from '../../sellers/db/sellers.table';
@@ -14,6 +14,7 @@ const detailsSelection = {
   phoneE164: locations.phoneE164,
   whatsappPhoneE164: locations.whatsappPhoneE164,
   telegramUsername: locations.telegramUsername,
+  telegramVerifiedAt: locations.telegramVerifiedAt,
   openingHours: locations.openingHours,
   openingHoursNeedsReview: locations.openingHoursNeedsReview,
 };
@@ -33,13 +34,14 @@ function toView(row: {
   phoneE164: string | null;
   whatsappPhoneE164: string | null;
   telegramUsername: string | null;
+  telegramVerifiedAt: Date | null;
   openingHours: OpeningHours;
   openingHoursNeedsReview: boolean;
 }, verified: Set<string>): PointDetailsView {
   const contact = (e164: string | null) => (e164 ? { e164, verified: verified.has(e164) } : null);
   return {
     locationId: row.locationId,
-    contacts: { phone: contact(row.phoneE164), whatsapp: contact(row.whatsappPhoneE164), telegram: row.telegramUsername },
+    contacts: { phone: contact(row.phoneE164), whatsapp: contact(row.whatsappPhoneE164), telegram: row.telegramUsername, telegramLinked: row.telegramVerifiedAt !== null },
     openingHours: row.openingHours,
     openingHoursNeedsReview: row.openingHoursNeedsReview,
   };
@@ -57,6 +59,7 @@ export async function updatePointDetails(database: PointDetailsDb, sellerId: str
   phoneE164: string | null;
   whatsappPhoneE164: string | null;
   telegramUsername?: string | null;
+  telegramVerifiedAt?: Date | null | SQL;
   openingHours: OpeningHours;
 }): Promise<PointDetailsView | null> {
   const [row] = await database.update(locations).set({ ...values, openingHoursNeedsReview: false })
@@ -106,12 +109,3 @@ export async function findVerifiedPhonesBySellers(database: PointDetailsDb, sell
   return result;
 }
 
-// §17: a Telegram username the Seller has already saved — on the most recent point that has one, else the legacy
-// seller-level value (S10). Only offered for reuse; never copied anywhere by itself.
-export async function findSavedTelegramUsernames(database: PointDetailsDb, sellerId: string): Promise<{ point: string | null; legacy: string | null }> {
-  const [point] = await database.select({ username: locations.telegramUsername }).from(locations)
-    .where(and(eq(locations.sellerId, sellerId), sql`${locations.telegramUsername} IS NOT NULL`))
-    .orderBy(desc(locations.createdAt), desc(locations.id)).limit(1);
-  const [seller] = await database.select({ username: sellers.telegramUsername }).from(sellers).where(eq(sellers.id, sellerId)).limit(1);
-  return { point: point?.username ?? null, legacy: seller?.username ?? null };
-}

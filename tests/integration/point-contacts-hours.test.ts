@@ -74,13 +74,13 @@ describe('point contacts and verification', () => {
 
     // The first point starts with no contacts and every day «не указано» (seller-ai-text-real-parser §18: no invented hours).
     expect(await listOwnedPointDetails(OWNER.id, { database: db })).toEqual([{
-      locationId: pointId, contacts: { phone: null, whatsapp: null, telegram: null }, openingHours: unsetOpeningHours(), openingHoursNeedsReview: false,
+      locationId: pointId, contacts: { phone: null, whatsapp: null, telegram: null, telegramLinked: false }, openingHours: unsetOpeningHours(), openingHoursNeedsReview: false,
     }]);
 
     const saved = await replaceOwnedPointDetails(OWNER.id, pointId, { phone: '8 701 000 72 99', whatsapp: '+7 701 000 72 01', openingHours: lunchBreak }, { database: db });
     expect(saved).toEqual({
       locationId: pointId,
-      contacts: { phone: { e164: POINT_PHONE, verified: false }, whatsapp: { e164: OWNER.phone, verified: true }, telegram: null },
+      contacts: { phone: { e164: POINT_PHONE, verified: false }, whatsapp: { e164: OWNER.phone, verified: true }, telegram: null, telegramLinked: false },
       openingHours: lunchBreak,
       openingHoursNeedsReview: false,
     });
@@ -124,7 +124,7 @@ describe('point contacts and verification', () => {
     const points = await listOwnedPointDetails(OWNER.id, { database: db });
     expect(points.find((point) => point.locationId === second.id)).toEqual({
       locationId: second.id,
-      contacts: { phone: { e164: OWNER.phone, verified: true }, whatsapp: null, telegram: null },
+      contacts: { phone: { e164: OWNER.phone, verified: true }, whatsapp: null, telegram: null, telegramLinked: false },
       openingHours: lunchBreak,
       openingHoursNeedsReview: false,
     });
