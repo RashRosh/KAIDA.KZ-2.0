@@ -144,6 +144,41 @@ describe('reminder job', () => {
     expect(shared.sent).toHaveLength(1);
     expect(results.reduce((sum, result) => sum + result.notified, 0)).toBe(1);
   });
+
+  it('executes network push delivery outside any open SQL transaction and releases the run lock even if send throws', async () => {
+    const point = await prepare();
+    await card('Напоминание кефир', point, 25);
+    await saveDeviceSubscription(SELLER.id, DEVICE, { database: db });
+
+    let idleInTxDuringSend = -1;
+    const inspectingSend = async () => {
+      const activity = await pool.query<{ n: number }>(
+        `SELECT count(*)::int AS n
+         FROM pg_stat_activity
+         WHERE datname = current_database()
+           AND pid <> pg_backend_pid()
+           AND state LIKE 'idle in transaction%'`,
+      );
+      idleInTxDuringSend = activity.rows[0]?.n ?? -1;
+      return 'ok' as const;
+    };
+
+    const firstResult = await run(inspectingSend);
+    expect(firstResult).toEqual({ skipped: null, notified: 1, points: 1 });
+    expect(idleInTxDuringSend).toBe(0);
+
+    // Prepare another due card and verify an unexpected throw inside `send` still unlocks the session advisory lock.
+    await card('Напоминание творог', point, 26);
+    await expect(
+      run(async () => {
+        throw new Error('simulated push crash');
+      }),
+    ).rejects.toThrow('simulated push crash');
+
+    const recovered = fakeSender();
+    expect(await run(recovered.send)).toEqual({ skipped: null, notified: 1, points: 1 });
+    expect(recovered.sent).toHaveLength(1);
+  });
 });
 
 describe('device subscriptions', () => {
@@ -159,3 +194,19 @@ describe('device subscriptions', () => {
     expect((await pool.query('SELECT count(*)::int AS n FROM push_subscriptions WHERE endpoint=$1', [DEVICE.endpoint])).rows[0].n).toBe(0);
   });
 });
+
+describe('PH2 PostgreSQL statement_timeout on createDatabase', () => {
+  it('aborts a runaway query exceeding statementTimeoutMs with SQLSTATE 57014 and leaves the pool healthy', async () => {
+    const { createDatabase } = await import('../../src/db/client');
+    const { testDatabaseUrl } = await import('./database');
+    const shortConn = createDatabase(testDatabaseUrl(), { max: 2, statementTimeoutMs: 120 });
+    try {
+      await expect(shortConn.pool.query('SELECT pg_sleep(1.0)')).rejects.toMatchObject({ code: '57014' });
+      const check = await shortConn.pool.query<{ ok: number }>('SELECT 1 AS ok');
+      expect(check.rows[0]?.ok).toBe(1);
+    } finally {
+      await shortConn.pool.end();
+    }
+  });
+});
+

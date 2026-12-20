@@ -69,8 +69,37 @@ export async function deleteSubscription(database: Db, endpoint: string, userId?
     : eq(pushSubscriptions.endpoint, endpoint));
 }
 
-// One run at a time across server instances: the lock lives as long as the caller's transaction.
-export async function tryRunLock(database: Db): Promise<boolean> {
-  const result = await database.execute<{ locked: boolean }>(sql`select pg_try_advisory_xact_lock(hashtext('actuality-reminders')) as locked`);
-  return result.rows[0]?.locked === true;
+// One run at a time across server instances without holding an open SQL transaction across network Web Push calls.
+export async function withReminderRunLock<T>(
+  database: Database,
+  run: () => Promise<T>,
+): Promise<{ locked: false } | { locked: true; value: T }> {
+  const client = await database.$client.connect();
+  let acquired = false;
+  let releaseError: unknown;
+  try {
+    const result = await client.query<{ locked: boolean }>(
+      "select pg_try_advisory_lock(hashtext('actuality-reminders')) as locked",
+    );
+    acquired = result.rows[0]?.locked === true;
+    if (!acquired) {
+      return { locked: false };
+    }
+    const value = await run();
+    return { locked: true, value };
+  } finally {
+    if (acquired) {
+      try {
+        const unlocked = await client.query<{ unlocked: boolean }>(
+          "select pg_advisory_unlock(hashtext('actuality-reminders')) as unlocked",
+        );
+        if (unlocked.rows[0]?.unlocked !== true) {
+          releaseError = new Error('Failed to release actuality-reminders advisory lock');
+        }
+      } catch (error) {
+        releaseError = error;
+      }
+    }
+    client.release(Boolean(releaseError));
+  }
 }

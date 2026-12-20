@@ -1,16 +1,17 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { copyFile, readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { createBackup } from './backup';
+import { createBackup, type SourceDatabase } from './backup';
 import { DockerDatabase, inspectContainer } from './docker';
 import { assertOutsideRepository, assertSafeContainer, PreflightError, RuntimeFailure } from './guards';
-import type { MigrationFingerprint } from './manifest';
+import { DUMP_FILE, type MigrationFingerprint } from './manifest';
 import { restoreBackup, verifyTarget } from './restore';
 
-// R2 operator CLI (docs/ops/BACKUP_RESTORE.md): `backup:create`, `backup:restore`, `backup:verify`.
+// R2 operator CLI (docs/ops/BACKUP_RESTORE.md): `backup:create`, `backup:restore`, `backup:verify`, plus internal `pack-staged`
+// used by autonomous VPS `rotate-backups.sh` inside a `--network none` tools container (no host Node/pnpm, no docker.sock).
 // Exit codes: 0 done · 1 usage · 2 refused before anything was changed (preflight) · 3 failed (a restore target is NOT ready).
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -47,6 +48,59 @@ async function connect(values: { 'db-container'?: string; 'db-user'?: string; 'd
   return new DockerDatabase(container, user, database);
 }
 
+type StagedSnapshotMeta = {
+  tableRows: Record<string, number>;
+  migrations: MigrationFingerprint;
+  photoIds: string[];
+  postgresVersion: string;
+};
+
+async function loadStagedSource(stagedDir: string): Promise<SourceDatabase> {
+  const resolvedStaged = path.resolve(stagedDir);
+  const dumpPath = path.join(resolvedStaged, DUMP_FILE);
+  const metaPath = path.join(resolvedStaged, 'snapshot.json');
+  let dumpInfo;
+  try {
+    dumpInfo = await stat(dumpPath);
+  } catch {
+    throw new PreflightError(`Staged dump ${dumpPath} is missing.`);
+  }
+  if (!dumpInfo.isFile() || dumpInfo.size === 0) {
+    throw new PreflightError(`Staged dump ${dumpPath} is empty or not a regular file.`);
+  }
+  let meta: StagedSnapshotMeta;
+  try {
+    meta = JSON.parse(await readFile(metaPath, 'utf8')) as StagedSnapshotMeta;
+  } catch {
+    throw new PreflightError(`Staged metadata ${metaPath} is missing or invalid JSON.`);
+  }
+  if (
+    !meta
+    || typeof meta.tableRows !== 'object'
+    || meta.tableRows === null
+    || !meta.migrations
+    || typeof meta.migrations.count !== 'number'
+    || !Array.isArray(meta.photoIds)
+    || typeof meta.postgresVersion !== 'string'
+  ) {
+    throw new PreflightError('Staged snapshot metadata is incomplete.');
+  }
+  return {
+    async openSnapshot() {
+      return {
+        tableRows: meta.tableRows,
+        migrations: meta.migrations,
+        photoIds: meta.photoIds,
+        postgresVersion: meta.postgresVersion,
+        dumpTo: async (destFile: string) => {
+          await copyFile(dumpPath, destFile);
+        },
+        close: async () => undefined,
+      };
+    },
+  };
+}
+
 async function main(): Promise<number> {
   const [command, ...rest] = process.argv.slice(2);
   const { values } = parseArgs({
@@ -54,17 +108,29 @@ async function main(): Promise<number> {
     options: {
       'db-container': { type: 'string' }, 'db-user': { type: 'string' }, 'db-name': { type: 'string' },
       photos: { type: 'string' }, out: { type: 'string' }, bundle: { type: 'string' },
+      staged: { type: 'string' }, 'git-sha': { type: 'string' },
     },
     strict: true,
   });
   if (!values.photos) throw new Error('usage');
 
-  if (command === 'create') {
+  if (command === 'create' || command === 'pack-staged') {
     if (!values.out) throw new Error('usage');
     assertOutsideRepository(values.photos, REPO_ROOT, 'the photo directory');
     assertOutsideRepository(values.out, REPO_ROOT, 'the backup directory');
-    const source = await connect(values);
-    const report = await createBackup({ source, photosDir: values.photos, outDir: values.out, appGitSha: await gitSha() });
+    let source: SourceDatabase;
+    let resolvedSha: string | null;
+    if (command === 'pack-staged') {
+      if (!values.staged) throw new Error('usage');
+      assertOutsideRepository(values.staged, REPO_ROOT, 'the staged snapshot directory');
+      source = await loadStagedSource(values.staged);
+      const envSha = (values['git-sha'] ?? process.env.GIT_SHA ?? '').trim();
+      resolvedSha = envSha && envSha !== 'unknown' ? envSha : await gitSha();
+    } else {
+      source = await connect(values);
+      resolvedSha = await gitSha();
+    }
+    const report = await createBackup({ source, photosDir: values.photos, outDir: values.out, appGitSha: resolvedSha });
     const m = report.manifest;
     console.log(`Backup complete: ${path.resolve(values.out)}`);
     console.log(`  tables ${Object.keys(m.tableRows).length}, migrations ${m.migrations.count}, photo rows ${m.photoRows}, photo files ${m.photoFiles} (${report.orphanPhotoFiles} orphan, ${report.skippedFiles} skipped), ${m.photoBytes} bytes`);

@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate && tsx src/cli/sync-word-forms.ts",
+    "db:provision-app-role": "tsx src/cli/provision-app-db-role.ts",
     "db:sync-word-forms": "tsx src/cli/sync-word-forms.ts",
     "db:seed": "tsx src/db/seed.ts",
     "db:import:production-kb": "tsx src/cli/import-production-kb.ts",

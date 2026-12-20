@@ -12,6 +12,8 @@ import {
 const good = {
   KAIDA_DB_USER: 'kaida_deploy',
   KAIDA_DB_PASSWORD: 'Zx81Qw2Lm9Pr4Tn7Vb3k',
+  KAIDA_APP_DB_USER: 'kaida_app',
+  KAIDA_APP_DB_PASSWORD: 'Ap92Lm4Qx7Vn3Rt8Kb5w',
   KAIDA_DB_NAME: 'kaida_deploy',
   KAIDA_PHOTOS_DIR: 'C:/kaida-deploy/photos',
   IDENTITY_OTP_HMAC_SECRET_HEX: 'a'.repeat(64),
@@ -24,7 +26,7 @@ const good = {
 };
 
 const goodRuntime = {
-  DATABASE_URL: 'postgresql://kaida_deploy:Zx81Qw2Lm9Pr4Tn7Vb3k@postgres:5432/kaida_deploy',
+  DATABASE_URL: 'postgresql://kaida_app:Ap92Lm4Qx7Vn3Rt8Kb5w@postgres:5432/kaida_deploy',
   IDENTITY_OTP_HMAC_SECRET_HEX: 'a'.repeat(64),
   IDENTITY_COOKIE_SECURE: 'true',
   SEARCH_EVENTS_ORIGIN: 'test',
@@ -345,3 +347,72 @@ describe('P3 deployment preflight: source protection, rate limits, organic gate,
     expect(runbook).toContain('set -a && . /etc/kaida/backup.env && set +a');
   });
 });
+
+describe('PH2 deployment preflight: least-privilege runtime DB role and postgres restart policy', () => {
+  it.each([
+    ['missing KAIDA_APP_DB_USER', { ...good, KAIDA_APP_DB_USER: undefined }, 'missing'],
+    ['missing KAIDA_APP_DB_PASSWORD', { ...good, KAIDA_APP_DB_PASSWORD: undefined }, 'missing'],
+    ['invalid KAIDA_APP_DB_USER format', { ...good, KAIDA_APP_DB_USER: 'kaida-app' }, 'app-db-user'],
+    ['postgres as KAIDA_APP_DB_USER', { ...good, KAIDA_APP_DB_USER: 'postgres' }, 'app-db-user'],
+    ['development user kaida as KAIDA_APP_DB_USER', { ...good, KAIDA_APP_DB_USER: 'kaida' }, 'app-db-user'],
+    ['KAIDA_APP_DB_USER equal to KAIDA_DB_USER', { ...good, KAIDA_APP_DB_USER: good.KAIDA_DB_USER }, 'app-db-role-separation'],
+    ['short KAIDA_APP_DB_PASSWORD', { ...good, KAIDA_APP_DB_PASSWORD: 'CHANGE_ME' }, 'app-db-password'],
+    ['KAIDA_APP_DB_PASSWORD equal to KAIDA_DB_PASSWORD', { ...good, KAIDA_APP_DB_PASSWORD: good.KAIDA_DB_PASSWORD }, 'app-db-password-reuse'],
+  ])('refuses %s in host and tools runtime preflight', (_label, env, code) => {
+    const hostFindings = checkEnvironment(env);
+    expect(hasErrors(hostFindings)).toBe(true);
+    expect(hostFindings.some((f) => f.level === 'error' && f.code === code)).toBe(true);
+
+    const runtimeFindings = checkRuntimeEnvironment({ ...goodRuntime, ...env });
+    expect(hasErrors(runtimeFindings)).toBe(true);
+    expect(runtimeFindings.some((f) => f.level === 'error' && f.code === code)).toBe(true);
+  });
+
+  it('refuses postgres or migrator credentials in runtime DATABASE_URL and never echoes app DB password', () => {
+    const pgSuperFindings = checkRuntimeEnvironment({
+      ...goodRuntime,
+      DATABASE_URL: 'postgresql://postgres:Ap92Lm4Qx7Vn3Rt8Kb5w@postgres:5432/kaida_deploy',
+    });
+    expect(pgSuperFindings.some((f) => f.level === 'error' && f.code === 'app-db-user')).toBe(true);
+
+    const reusedMigratorFindings = checkRuntimeEnvironment({
+      ...goodRuntime,
+      DATABASE_URL: 'postgresql://kaida_deploy:Ap92Lm4Qx7Vn3Rt8Kb5w@postgres:5432/kaida_deploy',
+      MIGRATOR_DATABASE_URL: 'postgresql://kaida_deploy:Zx81Qw2Lm9Pr4Tn7Vb3k@postgres:5432/kaida_deploy',
+      KAIDA_APP_DB_USER: 'kaida_app',
+      KAIDA_APP_DB_PASSWORD: 'Ap92Lm4Qx7Vn3Rt8Kb5w',
+    });
+    expect(reusedMigratorFindings.some((f) => f.level === 'error' && f.code === 'app-db-role-separation')).toBe(true);
+
+    const badPass = 'bad_app_secret_777';
+    const secretFindings = checkEnvironment({ ...good, KAIDA_APP_DB_PASSWORD: badPass });
+    for (const finding of secretFindings) {
+      expect(finding.message).not.toContain(badPass);
+    }
+  });
+
+  it('wires KAIDA_APP_DB_USER for app/otp-source-cleanup, keeps KAIDA_DB_PASSWORD out of x-app-environment, and sets restart: unless-stopped on postgres', () => {
+    const root = process.cwd();
+    const compose = readFileSync(join(root, 'ops', 'deployment', 'docker-compose.yml'), 'utf8');
+    const appEnvMatch = /x-app-environment:\s*&app-environment\r?\n([\s\S]*?)\r?\n\r?\nservices:/.exec(compose);
+    expect(appEnvMatch).not.toBeNull();
+    const appEnvBlock = appEnvMatch![1]!;
+    expect(appEnvBlock).toContain('DATABASE_URL: postgresql://${KAIDA_APP_DB_USER}:${KAIDA_APP_DB_PASSWORD}@postgres:5432/${KAIDA_DB_NAME}');
+    expect(appEnvBlock).not.toContain('KAIDA_DB_PASSWORD');
+    expect(appEnvBlock).not.toContain('KAIDA_DB_USER');
+
+    const postgresBlockMatch = /  postgres:\r?\n([\s\S]*?)\r?\n  # One-off commands/.exec(compose);
+    expect(postgresBlockMatch).not.toBeNull();
+    expect(postgresBlockMatch![1]).toContain('restart: unless-stopped');
+
+    expect(compose).toContain('MIGRATOR_DATABASE_URL: postgresql://${KAIDA_DB_USER}:${KAIDA_DB_PASSWORD}@postgres:5432/${KAIDA_DB_NAME}');
+
+    const template = readFileSync(join(root, 'ops', 'deployment', 'env.template'), 'utf8');
+    expect(template).toContain('KAIDA_APP_DB_USER=kaida_app');
+    expect(template).toContain('KAIDA_APP_DB_PASSWORD=');
+
+    const upScript = readFileSync(join(root, 'ops', 'deployment', 'up.ts'), 'utf8');
+    expect(upScript).toContain("'db:provision-app-role'");
+  });
+});
+
