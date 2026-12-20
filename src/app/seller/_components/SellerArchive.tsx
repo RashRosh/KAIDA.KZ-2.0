@@ -11,7 +11,8 @@ import { Bar, Ic, LoadError, LoginRequired, Nav, Phone, Sheet, SkeletonRows, Thu
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { useReconfirm } from './ActualityScreens';
-import { groupCards, type SellerCard } from './card-model';
+import { archivedCards, type ArchivedCard } from './archive-cards';
+import type { SellerCard } from './card-model';
 
 // seller-archive (S17 / AI-S17 «Countdown, review, restore, expiry»): archived cards with the archive date and the days
 // left before the 30-day expiry; a card opens its review (price and points), «Восстановить на витрину» (the existing
@@ -22,15 +23,6 @@ type ArchiveData =
   | { kind: 'anonymous' }
   | { kind: 'error' }
   | { kind: 'ready'; cards: ArchivedCard[] };
-
-type ArchivedCard = SellerCard & { archive: { archivedAt: string; expiresAt: string } };
-
-export function archivedCards(offers: SellerOfferView[]): ArchivedCard[] {
-  return groupCards(offers)
-    .flatMap((card) => card.lead.archive ? [{ ...card, archive: card.lead.archive }] : [])
-    // The nearest expiry first (§4.3).
-    .sort((a, b) => a.archive.expiresAt.localeCompare(b.archive.expiresAt) || a.cardId.localeCompare(b.cardId));
-}
 
 function useArchiveData(locale: string) {
   const [data, setData] = useState<ArchiveData>({ kind: 'loading' });

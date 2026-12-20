@@ -12,8 +12,6 @@ import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { forgetPushOnThisDevice } from '../../_components/push-client';
 import { PushToggle } from './PushToggle';
-import type { SellerOfferView } from '../../../modules/offers/contracts/seller-offer.contract';
-import { archivedCards } from './SellerArchive';
 
 function formatPhone(e164: string) {
   const digits = e164.replace(/\D/g, '');
@@ -26,15 +24,16 @@ function formatPhone(e164: string) {
 export function SellerMore({
   complaintsEnabled = false,
   supportTelegram = null,
+  archiveCount = null,
 }: {
   complaintsEnabled?: boolean;
   supportTelegram?: SupportTelegram | null;
+  // seller-archive §4.3: «Архив · N», counted on the server for a signed-in Seller; null (no Seller) = no row.
+  archiveCount?: number | null;
 }) {
-  const { locale, t } = useSellerI18n();
+  const { t } = useSellerI18n();
   const router = useRouter();
   const [phone, setPhone] = useState<string | null | undefined>(undefined);
-  // seller-archive §4.3: «Архив · N» for a signed-in Seller (null = not a Seller yet or not loaded: no row).
-  const [archiveCount, setArchiveCount] = useState<number | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
@@ -45,23 +44,6 @@ export function SellerMore({
       .catch(() => { if (alive) setPhone(null); });
     return () => { alive = false; };
   }, []);
-
-  useEffect(() => {
-    if (!phone) return;
-    let alive = true;
-    // Only a Seller has offers: asking first keeps a buyer-only account free of a refused offers request.
-    void fetch(`/api/seller/me?locale=${locale}`, { cache: 'no-store' })
-      .then(async (response) => response.ok ? await response.json() as { seller: unknown | null } : { seller: null })
-      .then(async ({ seller }) => {
-        if (!seller) return null;
-        const response = await fetch(`/api/seller/offers?locale=${locale}`, { cache: 'no-store' });
-        if (!response.ok) return null;
-        return archivedCards((await response.json() as { offers: SellerOfferView[] }).offers).length;
-      })
-      .then((count) => { if (alive) setArchiveCount(count); })
-      .catch(() => { if (alive) setArchiveCount(null); });
-    return () => { alive = false; };
-  }, [phone, locale]);
 
   async function logout() {
     setLoggingOut(true);
