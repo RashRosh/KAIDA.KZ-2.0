@@ -52,7 +52,7 @@ function Chip({ testId, label, onClick, disabled }: { testId: string; label: str
 }
 
 // AI-S12A · Point · Contacts: both optional; a number is public only after it is confirmed (AI-S13).
-export function PointContactsFields({ value, onChange, disabled, sourceName, saved, loginPhone = null }: {
+export function PointContactsFields({ value, onChange, disabled, sourceName, saved, loginPhone = null, telegram = true }: {
   value: ContactsDraft;
   onChange: (value: ContactsDraft) => void;
   disabled: boolean;
@@ -60,6 +60,8 @@ export function PointContactsFields({ value, onChange, disabled, sourceName, sav
   saved?: { phone?: PointContactView | null; whatsapp?: PointContactView | null };
   // The owner's login number when known (contact-default): a new point starts with it unless it copied another number.
   loginPhone?: string | null;
+  // seller-tg-contact §4.1: the Telegram link belongs to a Seller; before the first point creates the Seller there is none.
+  telegram?: boolean;
 }) {
   const { t } = useSellerI18n();
   const chips = contactChips(value, loginPhone);
@@ -95,7 +97,7 @@ export function PointContactsFields({ value, onChange, disabled, sourceName, sav
         {chips.samePhone && <Chip testId="chip-same-phone" label={t('pointDetails.sameAsPhone')} onClick={() => onChange({ ...value, whatsapp: value.phone.trim() })} disabled={disabled} />}
       </div>
       {/* seller-tg-contact: only through the KAIDA bot (D-1 = A); this point shows it by its own switch (D-2 = A). */}
-      <TelegramContactBlock linked={value.telegramLinked} onLinkedChange={(telegramLinked) => onChange({ ...value, telegramLinked })} disabled={disabled} />
+      {telegram && <TelegramContactBlock linked={value.telegramLinked} onLinkedChange={(telegramLinked) => onChange({ ...value, telegramLinked })} disabled={disabled} />}
       <p className="c">{t('pointDetails.withoutContacts')}</p>
     </>
   );

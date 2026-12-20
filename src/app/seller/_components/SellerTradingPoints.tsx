@@ -561,7 +561,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               </div>
             )}
           </div>
-          <PointContactsFields value={contacts} onChange={changeContacts} disabled={submitting} sourceName={mode === 'add' ? copiedFrom : null} saved={saved} loginPhone={loginPhone} />
+          <PointContactsFields value={contacts} onChange={changeContacts} disabled={submitting} sourceName={mode === 'add' ? copiedFrom : null} saved={saved} loginPhone={loginPhone} telegram={Boolean(seller)} />
           {editing && (['phone', 'whatsapp'] as const).map((channel) => {
             const contact = details.get(editing.id)?.contacts[channel];
             return contact && !contact.verified ? (
