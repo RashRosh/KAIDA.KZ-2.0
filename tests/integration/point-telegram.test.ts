@@ -1,19 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../../src/db/client';
-import {
-  findTelegramSuggestion,
-  listOwnedPointDetails,
-  replaceOwnedPointDetails,
-} from '../../src/modules/locations/details/point-details.application';
-import { InvalidTelegramUsernameError } from '../../src/modules/locations/details/telegram-username';
+import { listOwnedPointDetails, replaceOwnedPointDetails } from '../../src/modules/locations/details/point-details.application';
 import { templateOpeningHours } from '../../src/modules/locations/hours/opening-hours';
 import { setupSeller } from '../../src/modules/sellers/application/setup-seller';
 import { connectTestDatabase } from './database';
 import { withMigrationTestDatabase } from './migration-test-database';
 
-// seller-ai-text-real-parser §17: per-point Telegram username — saved normalized, kept, removed, rejected, offered for
-// reuse; migration 0031 is additive.
+// seller-ai-text-real-parser §17 as revised by seller-tg-contact (D-1 = A, PO 2026-12-20): a per-point Telegram username
+// is no longer typed in; it comes only from the Seller's bot-linked account (seller-tg-contact.test.ts). Migration 0031
+// stays additive.
 let db: Database;
 let pool: Awaited<ReturnType<typeof connectTestDatabase>>['pool'];
 const OWNER = { id: '72000000-0000-4000-8000-000000000171', phone: '+77010007171' };
@@ -46,44 +42,31 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe('point Telegram', () => {
-  it('saves the normalized username, keeps it when an older client omits it, removes it on null', async () => {
+describe('point Telegram (seller-tg-contact D-1 = A: only through the KAIDA bot)', () => {
+  it('refuses a typed username, keeps the point when an older client omits Telegram, clears it on null', async () => {
     const id = await seller();
-    const saved = await replaceOwnedPointDetails(OWNER.id, id, { ...details, telegram: 'https://t.me/Kaida_Shop' }, { database: db });
-    expect(saved.contacts.telegram).toBe('kaida_shop');
-    expect(await stored(id)).toBe('kaida_shop');
+    await expect(replaceOwnedPointDetails(OWNER.id, id, { ...details, telegram: 'https://t.me/Kaida_Shop' }, { database: db }))
+      .rejects.toMatchObject({ code: 'TELEGRAM_BOT_REQUIRED', status: 400 });
+    expect(await stored(id)).toBeNull();
+    // A typed value saved before 0042 stays stored (not deleted) and is never linked by itself.
+    await pool.query("UPDATE locations SET telegram_username='legacy_point' WHERE id=$1", [id]);
     await replaceOwnedPointDetails(OWNER.id, id, details, { database: db });
-    expect(await stored(id)).toBe('kaida_shop');
-    expect((await listOwnedPointDetails(OWNER.id, { database: db }))[0]!.contacts.telegram).toBe('kaida_shop');
+    expect(await stored(id)).toBe('legacy_point');
+    expect((await listOwnedPointDetails(OWNER.id, { database: db }))[0]!.contacts).toMatchObject({ telegram: 'legacy_point', telegramLinked: false });
     await replaceOwnedPointDetails(OWNER.id, id, { ...details, telegram: null }, { database: db });
     expect(await stored(id)).toBeNull();
   });
 
-  it('rejects invite links and malformed input; nothing is stored', async () => {
+  it('refuses to show Telegram on a point before the Seller links it through the bot', async () => {
     const id = await seller();
-    await expect(replaceOwnedPointDetails(OWNER.id, id, { ...details, telegram: 'https://t.me/+AbCd123' }, { database: db }))
-      .rejects.toBeInstanceOf(InvalidTelegramUsernameError);
-    await expect(replaceOwnedPointDetails(OWNER.id, id, { ...details, telegram: 'https://example.com/x' }, { database: db }))
-      .rejects.toBeInstanceOf(InvalidTelegramUsernameError);
-    expect(await stored(id)).toBeNull();
+    await expect(replaceOwnedPointDetails(OWNER.id, id, { ...details, telegramLinked: true }, { database: db }))
+      .rejects.toMatchObject({ code: 'TELEGRAM_NOT_LINKED', status: 409 });
+    expect((await pool.query('SELECT telegram_verified_at FROM locations WHERE id=$1', [id])).rows[0].telegram_verified_at).toBeNull();
   });
 
   it('the database refuses a username that is not normalized', async () => {
     const id = await seller();
     await expect(pool.query("UPDATE locations SET telegram_username='@Bad' WHERE id=$1", [id])).rejects.toMatchObject({ code: '23514' });
-  });
-
-  it('offers a username saved before: another point first, else a still-valid legacy seller value', async () => {
-    const id = await seller();
-    expect(await findTelegramSuggestion(OWNER.id, { database: db })).toBeNull();
-    await pool.query("UPDATE sellers SET telegram_username='legacy_shop' WHERE owner_user_id=$1", [OWNER.id]);
-    expect(await findTelegramSuggestion(OWNER.id, { database: db })).toBe('legacy_shop');
-    await pool.query("UPDATE sellers SET telegram_username='ab' WHERE owner_user_id=$1", [OWNER.id]);
-    expect(await findTelegramSuggestion(OWNER.id, { database: db })).toBeNull();
-    await replaceOwnedPointDetails(OWNER.id, id, { ...details, telegram: '@point_shop' }, { database: db });
-    expect(await findTelegramSuggestion(OWNER.id, { database: db })).toBe('point_shop');
-    // Offering never writes anything.
-    expect((await pool.query("SELECT telegram_username FROM sellers WHERE owner_user_id=$1", [OWNER.id])).rows[0].telegram_username).toBe('ab');
   });
 });
 

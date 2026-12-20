@@ -40,3 +40,4 @@ export { sellerTextSubmissions } from '../modules/seller-text-input/db/seller-te
 export { sellerRatingFlags, offerReportSellerReplies, visitOutcomeRatingExclusions } from '../modules/seller-rating/db/seller-rating.tables';
 export { telegramOtpLinks, telegramOtpLinkTokens, operatorManualOtpEvents } from '../modules/identity/db/telegram-otp.tables';
 export { pilotSellerAllowlist } from '../modules/sellers/db/pilot-seller-allowlist.table';
+export { sellerTelegramContacts, telegramContactLinkTokens } from '../modules/sellers/db/seller-telegram-contacts.table';

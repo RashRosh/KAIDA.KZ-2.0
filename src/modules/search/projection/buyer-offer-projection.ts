@@ -26,8 +26,10 @@ export type BuyerOfferFields = {
   location: { id: string; name: string; addressText: string; openingHours: OpeningHours };
   locationPhoneE164: string | null;
   locationWhatsappPhoneE164: string | null;
-  // §17: the point's saved Telegram username (public when saved)
+  // seller-tg-contact (D-1 = A): the point's Telegram snapshot, its bot-link mark and the last check of the linked account
   locationTelegramUsername?: string | null;
+  locationTelegramVerifiedAt?: Date | null;
+  locationTelegramCheckedAt?: Date | null;
   // B-MARKET-TEXT: the point's text place inside a market (directory names + the Seller's fields), when read
   locationMarket?: MarketLocationParts | null;
   // the verified phone numbers of the Seller: only a verified number becomes a public contact
@@ -66,7 +68,7 @@ export function projectBuyerOffer(fields: BuyerOfferFields, locale: Locale): { o
     seller: fields.seller,
     location: {
       ...fields.location,
-      ...projectPointPublicContacts({ phoneE164: fields.locationPhoneE164, whatsappPhoneE164: fields.locationWhatsappPhoneE164, telegramUsername: fields.locationTelegramUsername }, fields.verifiedPhones),
+      ...projectPointPublicContacts({ phoneE164: fields.locationPhoneE164, whatsappPhoneE164: fields.locationWhatsappPhoneE164, telegramUsername: fields.locationTelegramUsername, telegramVerifiedAt: fields.locationTelegramVerifiedAt, telegramCheckedAt: fields.locationTelegramCheckedAt }, fields.verifiedPhones),
       ...(market ? { market } : {}),
     },
     price: fields.priceAmount === null ? null : { amount: fields.priceAmount, currency: 'KZT', unit },

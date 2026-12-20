@@ -5,6 +5,8 @@ const startCommandPattern = /^\/start(?:\s+([A-Za-z0-9_-]{16,128}))?\s*$/;
 const telegramUserSchema = z.object({
   id: z.number().int().positive(),
   is_bot: z.boolean().optional(),
+  // seller-tg-contact §4.4: optional; an account without a username has none. Never rejects the update.
+  username: z.string().max(64).optional(),
 });
 
 const telegramChatSchema = z.object({
@@ -64,3 +66,17 @@ export function parseTelegramWebhookUpdate(payload: unknown): ParsedTelegramUpda
   }
   return { kind: 'ignore' };
 }
+
+// seller-tg-contact §4.4: the sender of a private, non-bot message and its current username (null when the account has
+// none). Read for every update so any message of a linked Seller refreshes the contact snapshot; the login flow above is
+// unchanged.
+export function parseTelegramPrivateSender(payload: unknown): { telegramUserId: number; username: string | null } | null {
+  const parsed = telegramUpdateSchema.safeParse(payload);
+  if (!parsed.success) return null;
+  const message = parsed.data.message;
+  if (!message || message.chat.type !== 'private' || !message.from || message.from.is_bot) return null;
+  return { telegramUserId: message.from.id, username: message.from.username ?? null };
+}
+
+// seller-tg-contact §4.1: `/start pc_<token>` belongs to the point-contact link, every other token to the login flow.
+export const TELEGRAM_CONTACT_START_PREFIX = 'pc_';

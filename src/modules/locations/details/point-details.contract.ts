@@ -6,8 +6,12 @@ import { openingHoursSchema, type OpeningHours } from '../hours/opening-hours';
 export const pointDetailsInputSchema = z.object({
   phone: z.string().trim().max(32).nullable(),
   whatsapp: z.string().trim().max(32).nullable(),
-  // §17: username, @username or a t.me link; normalized server-side; null clears it. Omitted (older clients) keeps it.
+  // seller-tg-contact (D-1 = A): a typed username is refused (TELEGRAM_BOT_REQUIRED); null clears the point's Telegram;
+  // omitted keeps it.
   telegram: z.string().trim().max(200).nullable().optional(),
+  // seller-tg-contact (D-2 = A): «Показывать мой Telegram» — show the Seller's bot-linked Telegram on this point; omitted
+  // keeps the current choice.
+  telegramLinked: z.boolean().optional(),
   openingHours: openingHoursSchema,
 }).strict();
 
@@ -22,7 +26,8 @@ export type PointContactView = { e164: string; verified: boolean };
 
 export type PointDetailsView = {
   locationId: string;
-  contacts: { phone: PointContactView | null; whatsapp: PointContactView | null; telegram: string | null };
+  // telegram: the point's stored username snapshot; telegramLinked: the point shows the bot-linked Telegram.
+  contacts: { phone: PointContactView | null; whatsapp: PointContactView | null; telegram: string | null; telegramLinked: boolean };
   openingHours: OpeningHours;
   openingHoursNeedsReview: boolean;
 };

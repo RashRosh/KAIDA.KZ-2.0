@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
+import { unsetOpeningHours } from '../../src/modules/locations/hours/opening-hours';
 import { testDatabaseUrl } from '../integration/database';
 
-// seller-ai-text-real-parser §17: the seller-to-buyer Telegram path — enter, normalize, reject, save, reopen, reuse,
-// remove, and the KAIDA-built t.me link on the buyer card.
+// seller-ai-text-real-parser §17 as revised by seller-tg-contact (D-1 = A, PO 2026-12-20): Telegram is no longer typed in.
+// On the default server (no bot) the Seller sees that the connection is unavailable; an earlier typed username stays
+// stored but buyers never see it. The bot-linked path is seller-tg-contact.spec.ts (Telegram-mode server 3102).
 const phoneFor = (project: string) => `+7700008${project === 'mobile' ? '3' : '4'}017`;
 
 async function withPool<T>(run: (pool: Pool) => Promise<T>) {
@@ -39,7 +41,7 @@ const stored = (phone: string) => withPool(async (pool) => (await pool.query(
   [phone],
 )).rows.map((row) => row.telegram_username));
 
-test('Telegram: invite link refused, link normalized and saved, reopened, offered for reuse, removed; buyers get a t.me link', async ({ page }, testInfo) => {
+test('Telegram (D-1 = A): no typed field, «unavailable» without the bot, a typed username stays stored but hidden from buyers', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   test.skip(!testInfo.project.use.baseURL?.includes('3100'), 'default server');
   const phone = phoneFor(testInfo.project.name);
@@ -49,56 +51,38 @@ test('Telegram: invite link refused, link normalized and saved, reopened, offere
     await login(page, phone);
     const setup = await page.request.post('/api/seller/setup', { data: { seller: { displayName: 'TG' }, location: { name: pointName, type: 'shop', addressText: 'Алматы' } } });
     expect(setup.ok()).toBe(true);
-    await page.goto('/seller/points');
-    await page.getByRole('button', { name: `Изменить торговую точку ${pointName}` }).click();
-    const field = page.getByLabel('Telegram', { exact: true });
-
-    await field.fill('https://t.me/+AbCdEf123');
-    await page.getByRole('button', { name: 'Сохранить точку' }).click();
-    await expect(page.getByText('Ссылки-приглашения не подходят. Укажите имя пользователя, например @kaida_shop.')).toBeVisible();
-    await expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(await stored(phone)).toEqual([null]);
-
-    await field.fill('t.me/Kaida_Shop_1');
-    await page.getByRole('button', { name: 'Сохранить точку' }).click();
-    await expect(page.getByText('Торговая точка сохранена.', { exact: true })).toBeVisible();
-    expect(await stored(phone)).toEqual(['kaida_shop_1']);
-    await page.getByRole('button', { name: `Изменить торговую точку ${pointName}` }).click();
-    await expect(field).toHaveValue('@kaida_shop_1');
-    await page.getByRole('button', { name: 'Отмена' }).click();
-
-    // Buyers: a KAIDA-built link from the stored username.
+    // A username typed before seller-tg-contact (§17, PO 2026-10-21).
     await withPool(async (pool) => {
       const product = (await pool.query("SELECT id FROM products WHERE name='Баранина'")).rows[0].id;
       const point = (await pool.query('SELECT l.id, l.seller_id FROM locations l JOIN sellers s ON s.id=l.seller_id JOIN users u ON u.id=s.owner_user_id WHERE u.phone_e164=$1', [phone])).rows[0];
-      await pool.query('UPDATE locations SET latitude=43.2, longitude=76.9 WHERE id=$1', [point.id]);
+      await pool.query("UPDATE locations SET latitude=43.2, longitude=76.9, telegram_username='kaida_shop_1' WHERE id=$1", [point.id]);
       await pool.query(`INSERT INTO offers (product_id,seller_id,location_id,price_amount,price_currency,status,last_confirmed_at,title,title_search,card_id)
         VALUES ($1,$2,$3,'100','KZT','active',now(),(SELECT name FROM products WHERE id=$1::uuid),lower((SELECT name FROM products WHERE id=$1::uuid)),$4)`, [product, point.seller_id, point.id, randomUUID()]);
     });
+
+    await page.goto('/seller/points');
+    await page.getByRole('button', { name: `Изменить торговую точку ${pointName}` }).click();
+    await expect(page.getByLabel('Telegram', { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('chip-telegram')).toHaveCount(0);
+    await expect(page.getByTestId('telegram-unavailable')).toHaveText('Подключение Telegram сейчас недоступно.');
+    await expect(page.getByRole('button', { name: 'Подключить через бота KAIDA' })).toHaveCount(0);
+    // Saving the point does not delete the stored value.
+    await page.getByRole('button', { name: 'Сохранить точку' }).click();
+    await expect(page.getByText('Торговая точка сохранена.', { exact: true })).toBeVisible();
+    expect(await stored(phone)).toEqual(['kaida_shop_1']);
+    // A typed username can no longer be saved through the API.
+    const point = await withPool(async (pool) => (await pool.query('SELECT l.id FROM locations l JOIN sellers s ON s.id=l.seller_id JOIN users u ON u.id=s.owner_user_id WHERE u.phone_e164=$1', [phone])).rows[0].id as string);
+    const typed = await page.request.put(`/api/seller/locations/${point}/details`, { data: { phone: null, whatsapp: null, telegram: '@kaida_shop_2', openingHours: unsetOpeningHours() } });
+    expect(typed.status()).toBe(400);
+    expect((await typed.json()).error.code).toBe('TELEGRAM_BOT_REQUIRED');
+
+    // Buyers: no Telegram from a typed username.
     await page.goto('/');
     await page.getByLabel('Какой товар ищете?').fill('баранина');
     await page.getByLabel('Какой товар ищете?').press('Enter');
     const offer = page.locator('article').filter({ hasText: pointName }).first();
-    await expect(offer.getByRole('link', { name: 'Написать в Telegram', exact: true })).toHaveAttribute('href', 'https://t.me/kaida_shop_1');
-
-    // A new point offers the saved username; nothing is filled until the tap.
-    await page.goto('/seller/points');
-    await page.getByRole('button', { name: 'Добавить торговую точку' }).click();
-    await expect(field).toHaveValue('');
-    await page.getByTestId('chip-telegram').click();
-    await expect(field).toHaveValue('@kaida_shop_1');
-    await page.getByRole('button', { name: 'Отмена' }).click();
-
-    // Removal persists and the buyer link disappears.
-    await page.getByRole('button', { name: `Изменить торговую точку ${pointName}` }).click();
-    await field.fill('');
-    await page.getByRole('button', { name: 'Сохранить точку' }).click();
-    await expect(page.getByText('Торговая точка сохранена.', { exact: true })).toBeVisible();
-    expect(await stored(phone)).toEqual([null]);
-    await page.goto('/');
-    await page.getByLabel('Какой товар ищете?').fill('баранина');
-    await page.getByLabel('Какой товар ищете?').press('Enter');
-    await expect(page.locator('article').filter({ hasText: pointName }).first().getByRole('link', { name: 'Написать в Telegram' })).toHaveCount(0);
+    await expect(offer).toBeVisible();
+    await expect(offer.getByRole('link', { name: 'Написать в Telegram' })).toHaveCount(0);
   } finally {
     await cleanup(phone);
   }

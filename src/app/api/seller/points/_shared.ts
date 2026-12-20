@@ -5,6 +5,7 @@ import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { LocationNotFoundError, SellerRequiredError } from '@/modules/locations/application/location-errors';
 import { InvalidPointPhoneError, PointContactNotOnPointError } from '@/modules/locations/details/point-details.contract';
 import { InvalidTelegramUsernameError } from '@/modules/locations/details/telegram-username';
+import { TelegramContactError } from '@/modules/sellers/telegram-contact/telegram-contact.contract';
 
 export const noStore = { 'Cache-Control': 'no-store' };
 
@@ -27,6 +28,7 @@ export function pointErrorResponse(error: unknown, context: string) {
   if (error instanceof InvalidPointPhoneError) return fail(error.code, error.message, 400, { field: error.field });
   if (error instanceof InvalidTelegramUsernameError) return fail(error.code, error.message, 400, { field: 'telegram', reason: error.reason });
   if (error instanceof PointContactNotOnPointError) return fail(error.code, error.message, 409);
+  if (error instanceof TelegramContactError) return fail(error.code, error.message, error.status);
   if (error instanceof SellerRequiredError) return fail(error.code, error.message, 409);
   if (error instanceof LocationNotFoundError) return fail(error.code, error.message, 404);
   if (error instanceof AuthError) return fail(error.code, error.message, error.status);

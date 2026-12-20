@@ -3,7 +3,8 @@ import { projectPointPublicContacts } from '../../src/modules/locations/details/
 import { InvalidTelegramUsernameError, normalizeTelegramUsername } from '../../src/modules/locations/details/telegram-username';
 import { buildContactActions } from '../../src/modules/sellers/contact/build-contact-actions';
 
-// seller-ai-text-real-parser §17: Telegram username input, storage form and the link KAIDA builds.
+// seller-ai-text-real-parser §17 (as revised by seller-tg-contact D-1 = A): the Telegram username storage form and the link
+// KAIDA builds.
 describe('Telegram username normalization', () => {
   it.each([
     ['kaida_shop', 'kaida_shop'],
@@ -50,8 +51,16 @@ describe('Telegram username normalization', () => {
 });
 
 describe('buyer contacts', () => {
-  it('a saved username is public and KAIDA builds the t.me link; numbers still need verification', () => {
-    const { contacts } = projectPointPublicContacts({ phoneE164: '+77010000001', whatsappPhoneE164: null, telegramUsername: 'kaida_shop' }, new Set());
+  const now = new Date('2026-12-20T10:00:00.000Z');
+
+  it('a typed username alone is not public (seller-tg-contact D-1 = A)', () => {
+    expect(projectPointPublicContacts({ phoneE164: '+77010000001', whatsappPhoneE164: null, telegramUsername: 'kaida_shop' }, new Set(), now)).toEqual({});
+  });
+
+  it('a bot-linked username is public and KAIDA builds the t.me link; numbers still need verification', () => {
+    const { contacts } = projectPointPublicContacts({
+      phoneE164: '+77010000001', whatsappPhoneE164: null, telegramUsername: 'kaida_shop', telegramVerifiedAt: now, telegramCheckedAt: now,
+    }, new Set(), now);
     expect(contacts).toEqual({ telegramUsername: 'kaida_shop' });
     expect(buildContactActions(contacts!)).toEqual([{ label: 'Telegram', href: 'https://t.me/kaida_shop' }]);
   });

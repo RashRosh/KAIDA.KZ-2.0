@@ -365,10 +365,11 @@ describe('perf-photos 0038 -> 0039 upgrade on PostgreSQL 18', () => {
 
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
-      // Later additive migration 0041 (B-MARKET-TEXT) adds nullable market columns to locations: they must be NULL on
-      // every pre-existing row, and every pre-0041 column must stay identical.
+      // Later additive migrations add nullable columns to locations — 0041 (B-MARKET-TEXT) the market columns, 0042
+      // (S-TG-CONTACT) telegram_verified_at: they must be NULL on every pre-existing row, and every older column must stay
+      // identical.
       const after = await dump();
-      const marketColumns = ['market_id', 'market_custom_name', 'market_pavilion', 'market_row', 'market_stall', 'market_landmark'];
+      const marketColumns = ['market_id', 'market_custom_name', 'market_pavilion', 'market_row', 'market_stall', 'market_landmark', 'telegram_verified_at'];
       const locationsAfter = (after.locations as Array<Record<string, unknown>>).map((row) => {
         const rest = { ...row };
         for (const column of marketColumns) {

@@ -20,6 +20,7 @@ import { getWordFormDictionary } from '../word-forms/word-forms';
 import { projectBuyerOffer } from '../projection/buyer-offer-projection';
 import { offerWholesaleSelection } from '../../offers/wholesale/wholesale-selection';
 import { wholesaleFromColumns } from '../../offers/wholesale/wholesale';
+import { pointTelegramSelection } from '../../locations/details/point-telegram-selection';
 
 // A read projection across the four owning modules; lifecycle and buyer-visibility semantics stay outside Search.
 // S9 private ranking metadata remains beside, never inside, the public SearchOffer payload.
@@ -133,7 +134,7 @@ async function findBuyerVisibleOffers(
     location: { id: locations.id, name: locations.name, addressText: locations.addressText, openingHours: locations.openingHours },
     locationPhoneE164: locations.phoneE164,
     locationWhatsappPhoneE164: locations.whatsappPhoneE164,
-    locationTelegramUsername: locations.telegramUsername,
+    ...pointTelegramSelection,
     locationMarket: marketLocationSelection,
     priceAmount: offers.priceAmount,
     priceCurrency: offers.priceCurrency,
@@ -174,6 +175,8 @@ async function findBuyerVisibleOffers(
     locationPhoneE164,
     locationWhatsappPhoneE164,
     locationTelegramUsername,
+    locationTelegramVerifiedAt,
+    locationTelegramCheckedAt,
     locationMarket,
     lastConfirmedAt,
     locationLatitude,
@@ -211,6 +214,8 @@ async function findBuyerVisibleOffers(
       locationPhoneE164,
       locationWhatsappPhoneE164,
       locationTelegramUsername,
+      locationTelegramVerifiedAt,
+      locationTelegramCheckedAt,
       locationMarket: marketPartsFromColumns(locationMarket),
       verifiedPhones: verifiedBySeller.get(rest.seller.id),
       priceAmount,

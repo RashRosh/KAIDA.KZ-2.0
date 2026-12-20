@@ -28,8 +28,13 @@ test.beforeAll(async () => {
   await connection.pool.query('INSERT INTO sellers (id,display_name,contact_phone_e164) VALUES ($1,$2,$3)', [sellerId, `Act seller ${marker}`, phone]);
   await connection.pool.query('INSERT INTO seller_verified_phones (seller_id,phone_e164,verified_at) VALUES ($1,$2,now()),($1,$3,now())', [sellerId, phone, whatsapp]);
   await connection.pool.query(
-    "INSERT INTO locations (id,seller_id,name,address_text,type,latitude,longitude,phone_e164,whatsapp_phone_e164,telegram_username) VALUES ($1,$2,$3,'Act address','shop',43.238949,76.889709,$4,$5,$6)",
+    "INSERT INTO locations (id,seller_id,name,address_text,type,latitude,longitude,phone_e164,whatsapp_phone_e164,telegram_username,telegram_verified_at) VALUES ($1,$2,$3,'Act address','shop',43.238949,76.889709,$4,$5,$6,now())",
     [locationId, sellerId, `Act point ${marker}`, phone, whatsapp, `act${marker}`],
+  );
+  // seller-tg-contact (D-1 = A): a point's Telegram is public only as the Seller's bot-linked, recently checked contact.
+  await connection.pool.query(
+    'INSERT INTO seller_telegram_contacts (seller_id,telegram_user_id,telegram_username,linked_at,username_checked_at,updated_at) VALUES ($1,$2,$3,now(),now(),now())',
+    [sellerId, 7700991001, `act${marker}`],
   );
   await connection.pool.query(
     `INSERT INTO offers (id,product_id,seller_id,location_id,price_amount,price_currency,price_unit_code,status,last_confirmed_at,created_at,updated_at,title,title_search,card_id)

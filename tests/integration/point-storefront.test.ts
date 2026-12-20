@@ -9,6 +9,7 @@ import { locations } from '../../src/modules/locations/db/locations.table';
 import { offers } from '../../src/modules/offers/db/offers.table';
 import { offerCardRemovals } from '../../src/modules/moderation/db/offer-card-removals.table';
 import { getBuyerPointStorefront } from '../../src/modules/search/application/get-buyer-point-storefront';
+import { sellerTelegramContacts } from '../../src/modules/sellers/db/seller-telegram-contacts.table';
 
 describe('B-POINT-STOREFRONT — getBuyerPointStorefront integration', () => {
   let connection: Awaited<ReturnType<typeof connectTestDatabase>>;
@@ -105,6 +106,11 @@ describe('B-POINT-STOREFRONT — getBuyerPointStorefront integration', () => {
       phoneE164: '+77011112233',
       verifiedAt: now,
     });
+    // The 30-day freshness of the bot-linked username is measured against the real clock of the buyer read.
+    const checkedAt = new Date();
+    await connection.db.insert(sellerTelegramContacts).values({
+      sellerId: sellerAId, telegramUserId: 7_700_451_001, telegramUsername: 'alatau_shop', linkedAt: checkedAt, usernameCheckedAt: checkedAt, updatedAt: checkedAt,
+    });
 
     const locA1 = randomUUID();
     const locA2 = randomUUID();
@@ -122,6 +128,8 @@ describe('B-POINT-STOREFRONT — getBuyerPointStorefront integration', () => {
         phoneE164: '+77011112233', // verified
         whatsappPhoneE164: '+77019998877', // NOT verified -> must not appear
         telegramUsername: 'alatau_shop',
+        // seller-tg-contact (D-1 = A): public only as the Seller's bot-linked Telegram
+        telegramVerifiedAt: now,
       },
       {
         id: locA2,
@@ -221,6 +229,7 @@ describe('B-POINT-STOREFRONT — getBuyerPointStorefront integration', () => {
     expect(serialized).not.toContain('76.957');
     expect(serialized).not.toContain('+77010000001');
     expect(serialized).not.toContain('+77019998877');
+    expect(serialized).not.toContain('7700451001');
   });
 
   it('returns null for a point with zero buyer-visible offers and for a non-existent locationId', async () => {
