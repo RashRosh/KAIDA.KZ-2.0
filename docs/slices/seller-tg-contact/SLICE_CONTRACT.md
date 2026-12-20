@@ -1,6 +1,6 @@
 # `S-TG-CONTACT` — Telegram-контакт торговой точки через бот KAIDA со стабильным ID аккаунта — Slice Contract
 
-- **Статус:** `APPROVED — PO 2026-12-20 (D-1 = A, D-2 = A, D-3 = A, 4B)`
+- **Статус:** `CLOSED` (`v0.0.153-seller-tg-contact`, PR #358, merge `2e34c1d`, PO 2026-12-20 `D-1 = A, D-2 = A, D-3 = A, 4B`)
 - **База:** `main` `5946614` (после `v0.0.152-market-text`), локальная ветка `slice/seller-tg-contact`
 - **Требование:** `S-TG-CONTACT` (`docs/product/EXECUTION_PLAN.md` §5, строка `S-TG-CONTACT`; «Telegram-подтверждение контакта», F8); `docs/slices/point-contacts-hours/SLICE_CONTRACT.md` D2 («Telegram later, via a KAIDA bot that proves the account», 2026-09-26); `docs/product/FEATURE_MAP.md` п. 7 («Telegram — подключением»); макет S13 («привязка к стабильному ID аккаунта — смена username не ломает контакт»); `docs/product/CUSTOMER_JOURNEY_MAP.md` `P2-03.1`, `P2-03.3`, `P1-07.1`, `P1-06.3`, `P1-04.3`, `P1-15.2`.
 - **Визуальный стандарт:** `docs/product/DESIGN_BASELINE.md` («Светлое атмосферное стекло», `AG-3` для кабинета продавца; `Medeo Sans`, радиусы `4/8/12/16 px`, `-webkit-backdrop-filter` перед `backdrop-filter`, WCAG AA ≥ 4.5:1, touch ≥ 44 px, `320 px` / `360 px` + `200 %` / desktop). `src/app/seller/kaida.css` не затрагивается.
@@ -202,3 +202,17 @@ Instagram; переписка покупателя с продавцом чер�
 - **D-3 = A:** `getChat` при открытии кабинета (не чаще раза в 24 ч), кнопка «Обновить сейчас» и обновление по любому входящему сообщению продавца боту; без успешной проверки 30 дней кнопка у покупателя скрывается; 0 платной инфраструктуры.
 - **4B:** полный цикл PR → CI → merge → tag `v0.0.153-seller-tg-contact` после независимого PASS KAIDA Controller.
 - Миграция `0042_seller_telegram_contact.sql` утверждена.
+
+---
+
+## 14. Закрытие
+
+- **PO authorization:** 2026-12-20 (`D-1 = A`, `D-2 = A`, `D-3 = A`, режим `4B` — публикация, merge и тег после независимого PASS от KAIDA Controller и зелёного CI).
+- **KAIDA Controller:** независимая проверка — **PASS** (один nit: mojibake `§4.4` в комментарии `point-public-contacts.ts`, исправлен в `0b68825`).
+- **Локальная верификация:** unit + PG18 integration 73 / 73 PASS, 51 / 51 Playwright E2E PASS, `O-PERF-I18N` — 0 новых ключей покупателя, разделение с OTP P2 сохранено.
+- **PR и финальный head:** PR #358 (`slice/seller-tg-contact`), final head `2e2441b204e237baa35c2ded7cccdf137ce7ac75`. Первый branch CI на `0b68825` упал на `market-text.spec.ts:88` (mobile и desktop): форма первой точки (продавца ещё нет) монтировала блок Telegram, и `GET /api/seller/telegram-contact` отвечал `403 SELLER_REQUIRED` в консоль. Исправление `2e2441b`: блок Telegram показывается только когда продавец уже существует (§4.1 — привязка принадлежит продавцу); авторизация маршрута и тест не ослаблены.
+- **Branch CI на `2e2441b`:** `KAIDA verify` (push `50597800050`, PR `50597804498`) PASS, `CodeQL` / `Analyze JavaScript / TypeScript` (`50597804446`) PASS, `Review dependency changes` (`50597804480`) PASS.
+- **Merge в `main`:** `2e34c1dfcd139e36e1b0d45af00beb1f50979e65` (2026-12-20).
+- **Merged-main CI на `2e34c1d`:** `KAIDA verify` `50599586315` PASS; `CodeQL` `50599586368` PASS.
+- **Аннотированный тег (`origin`):** `v0.0.153-seller-tg-contact` на `2e34c1dfcd139e36e1b0d45af00beb1f50979e65`.
+- **Границы:** 1 аддитивная миграция `0042_seller_telegram_contact.sql`; таблицы и OTP-логика P2 не менялись; Instagram и inbox через бот остаются отдельными задачами.
