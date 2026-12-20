@@ -1,6 +1,6 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { checkRuntimeEnvironment, hasErrors } from '../../ops/deployment/preflight-rules';
 import { publicPhotoDirectoryOverlaps, readPublicPhotoDirectory } from '../../src/modules/media/config/public-photos.config';
@@ -23,11 +23,17 @@ function publicDirError(env: Record<string, string | undefined>) {
 }
 
 describe('perf-photos: PUBLIC_PHOTO_DIR', () => {
-  it('is off when not set or empty', () => {
+  it('is off when not set or empty and resolves a configured path across platforms', () => {
+    const nativeDir = join(tmpdir(), 'kaida-public-photos');
     expect(readPublicPhotoDirectory({})).toBeNull();
     expect(readPublicPhotoDirectory({ PUBLIC_PHOTO_DIR: '' })).toBeNull();
     expect(readPublicPhotoDirectory({ PUBLIC_PHOTO_DIR: '  ' })).toBeNull();
-    expect(readPublicPhotoDirectory({ PUBLIC_PHOTO_DIR: '/data/public-photos' })).toBe('/data/public-photos');
+    expect(readPublicPhotoDirectory({ PUBLIC_PHOTO_DIR: nativeDir })).toBe(nativeDir);
+
+    const posixConfigured = readPublicPhotoDirectory({ PUBLIC_PHOTO_DIR: '/data/public-photos' });
+    expect(posixConfigured).not.toBeNull();
+    expect(isAbsolute(posixConfigured!)).toBe(true);
+    expect(posixConfigured!.replaceAll('\\', '/').endsWith('/data/public-photos')).toBe(true);
   });
 
   it('separate directories do not overlap', () => {
