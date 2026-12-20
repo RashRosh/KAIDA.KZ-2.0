@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.28.5",
+  "packageManager": "pnpm@11.29.1",
   "engines": {
     "node": ">=24 <25"
   },
@@ -43,13 +43,13 @@
     "dotenv": "17.4.2",
     "drizzle-orm": "0.45.2",
     "medeo-font": "1.1.0",
-    "next": "16.3.8",
+    "next": "16.4.6",
     "pg": "8.23.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "sharp": "0.35.5",
     "web-push": "3.6.7",
-    "zod": "4.6.1"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0",
@@ -60,9 +60,9 @@
     "@types/web-push": "3.6.4",
     "drizzle-kit": "0.31.10",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.4.6",
     "tsx": "4.23.13",
     "typescript": "5.9.3",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   }
 }
