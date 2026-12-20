@@ -36,6 +36,7 @@ import {
   ChangeSetNotFoundError,
   OfferAlreadyInactiveError,
   OfferChangedError,
+  OfferNotFoundError,
   OfferPriceRequiredError,
   SellerInputInvariantError,
   SellerRequiredError,
@@ -175,6 +176,8 @@ export async function confirmSellerChangeSet(
       if (!targetOffer) {
         throw new SellerInputInvariantError('Target Offer Seller Change Set не существует.');
       }
+      // seller-archive §5.4: a ChangeSet proposed before «Удалить» can never change (or switch on) the deleted Offer.
+      if (targetOffer.deletedAt !== null) throw new OfferNotFoundError();
       lockedOffers.set(targetOfferId, targetOffer);
     }
 

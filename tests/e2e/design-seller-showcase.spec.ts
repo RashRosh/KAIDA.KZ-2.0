@@ -34,7 +34,8 @@ const offers: SellerOfferView[] = [
   offer(4, 3, 'Огурцы грунтовые', '520', p12, 96, { photos: [{ id: id(41) }] }),
   offer(5, 4, 'Мёд горный, 500 г', '4500', home, 192, { sellerComment: null }),
   offer(6, 5, 'Курут домашний, шарики', '3000', home, 5, { removal: { reason: 'photo_mismatch', comment: null, removedAt: ago(1) } }),
-  offer(7, 6, 'Яблоки «Апорт»', '700', home, 400),
+  // seller-archive: the server sends the archive date and the 30-day expiry with an archived card.
+  offer(7, 6, 'Яблоки «Апорт»', '700', home, 400, { archive: { archivedAt: ago(400 - 336), expiresAt: ago(400 - 336 - 720) } }),
 ];
 const drafts: OfferDraftView[] = [
   { id: id(60), createdAt: ago(3), updatedAt: ago(3), payload: { title: 'Помидоры алматинские, грунт', productId: null, price: '890', unit: { code: 'kg' }, pack: null, sellerComment: '', photoIds: [], points: [{ locationId: l4.id, ownPrice: null }] } },

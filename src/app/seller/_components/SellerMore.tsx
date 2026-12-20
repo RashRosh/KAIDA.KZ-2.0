@@ -24,9 +24,12 @@ function formatPhone(e164: string) {
 export function SellerMore({
   complaintsEnabled = false,
   supportTelegram = null,
+  archiveCount = null,
 }: {
   complaintsEnabled?: boolean;
   supportTelegram?: SupportTelegram | null;
+  // seller-archive §4.3: «Архив · N», counted on the server for a signed-in Seller; null (no Seller) = no row.
+  archiveCount?: number | null;
 }) {
   const { t } = useSellerI18n();
   const router = useRouter();
@@ -70,6 +73,15 @@ export function SellerMore({
               <p className={frame.cap}>{t('more.signedInWith')}</p>
             </div>
           </div>
+          {archiveCount !== null && (
+            <div className={`card ${frame.detailActions}`}>
+              <Link className={`li ${frame.detailActionRow}`} href="/seller/archive" data-testid="more-archive">
+                <SellerIcon name="clock" size={20} className="c2" />
+                <div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{archiveCount > 0 ? t('archive.chip', { count: archiveCount }) : t('archive.more')}</div></div>
+                <SellerIcon name="right" />
+              </Link>
+            </div>
+          )}
           {complaintsEnabled && (
             <div className={`card ${frame.detailActions}`}>
               <Link className={`li ${frame.detailActionRow}`} href="/seller/complaints" data-testid="more-complaints">

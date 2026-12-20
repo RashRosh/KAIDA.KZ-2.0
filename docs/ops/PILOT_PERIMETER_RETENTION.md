@@ -13,6 +13,7 @@
 | События поиска (`search_events`) | **90 дней** | Ежедневный `pnpm search-events:purge` (`03:15`) |
 | Клики покупателей (`buyer_action_events`) | **90 дней** | Ежедневный `pnpm buyer-action-events:purge` (`03:15`) |
 | Закрытые жалобы и завершённые снятия | **1 год (365 дней)** | Ежедневный `pnpm moderation:purge` (`03:15`); открытые жалобы, активные снятия, `visit_outcomes` и `photos` не удаляются никогда |
+| Архивные карточки продавца (`S-ARCHIVE`) | **30 дней** после переноса в архив (`ARCHIVE_RETENTION_HOURS=720`, перенос — `ACTUALITY_ARCHIVE_HOURS=336`) | Ежедневный `pnpm offers:archive-purge` (`03:15`, `--dry-run` только считает): мягкое удаление (`offers.deleted_at`); выключенные и снятые оператором карточки, `photos`, файлы `PHOTO_STORAGE_DIR` и жалобы не удаляются никогда |
 | Логи Caddy / Docker / задач очистки | **30 дней** | Caddy `roll_keep_for 720h`, Docker `json-file` (`10m × 3`), `logrotate` (`rotate 30`) |
 | Ежедневные R2-бэкапы БД и фото | **14 дней** по умолчанию (14–30 дней через `KAIDA_BACKUP_RETENTION_DAYS`) | Ежедневный `rotate-backups.sh` (`04:00`), последняя валидная копия с `manifest.json` не удаляется никогда |
 
@@ -86,7 +87,7 @@ sudo chmod 644 /etc/logrotate.d/kaida
 
 ## 5. Проверка готовности и включение `organic` (`O-D0-ORG`)
 
-1. Выполните dry-run проверку всех трёх purge-команд, preflight и здоровья `otp-source-cleanup`:
+1. Выполните dry-run проверку всех четырёх purge-команд, preflight и здоровья `otp-source-cleanup`:
    ```bash
    $COMPOSE --profile tools run --rm tools pnpm deploy:verify-retention
    ```

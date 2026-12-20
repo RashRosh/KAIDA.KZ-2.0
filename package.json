@@ -25,6 +25,7 @@
     "search-events:purge": "tsx src/cli/purge-search-events.ts",
     "buyer-action-events:purge": "tsx src/cli/purge-buyer-action-events.ts",
     "moderation:purge": "tsx src/cli/purge-moderation-records.ts",
+    "offers:archive-purge": "tsx src/cli/purge-archived-offers.ts",
     "otp-source:maintenance": "tsx src/cli/otp-source-maintenance.ts",
     "bootstrap:smoke": "playwright test -c ops/local-bootstrap/playwright.config.ts",
     "deploy:up": "tsx ops/deployment/up.ts",

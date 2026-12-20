@@ -145,7 +145,7 @@ export async function undoReconfirmations(
         // Offers are locked in id order, like every other path that locks a card's Offers; item order would deadlock.
         for (const item of [...items].sort((a, b) => (a.targetOfferId! < b.targetOfferId! ? -1 : a.targetOfferId! > b.targetOfferId! ? 1 : 0))) {
           const offer = await lockOfferById(tx, item.targetOfferId!);
-          if (!offer || offer.sellerId !== seller.id) throw new OfferNotFoundError();
+          if (!offer || offer.sellerId !== seller.id || offer.deletedAt !== null) throw new OfferNotFoundError();
           // The reconfirmation produced revision expected + 1; anything later (edit, switch-off, another confirmation) blocks the undo.
           if (offer.revision !== item.expectedOfferRevision! + 1) throw new OfferChangedError();
           const hasRetail = offer.priceAmount !== null && offer.priceCurrency === 'KZT';

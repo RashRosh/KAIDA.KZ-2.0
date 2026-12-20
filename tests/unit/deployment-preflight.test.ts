@@ -292,6 +292,7 @@ describe('P3 deployment preflight: source protection, rate limits, organic gate,
     expect(purgeService).toContain('pnpm search-events:purge');
     expect(purgeService).toContain('pnpm buyer-action-events:purge');
     expect(purgeService).toContain('pnpm moderation:purge');
+    expect(purgeService).toContain('pnpm offers:archive-purge');
     expect(purgeService).toContain('Environment="KAIDA_COMPOSE_FILES=-f ops/deployment/docker-compose.yml -f ops/deployment/docker-compose.vps.yml"');
 
     const purgeTimer = readFileSync(join(root, 'ops', 'deployment', 'schedules', 'systemd', 'kaida-purge-daily.timer'), 'utf8');
@@ -318,6 +319,7 @@ describe('P3 deployment preflight: source protection, rate limits, organic gate,
     expect(cron).toContain('pnpm search-events:purge');
     expect(cron).toContain('pnpm buyer-action-events:purge');
     expect(cron).toContain('pnpm moderation:purge');
+    expect(cron).toContain('pnpm offers:archive-purge');
     expect(cron).toContain('set -a && . /etc/kaida/backup.env && set +a');
     expect(cron).toContain('rotate-backups.sh');
 

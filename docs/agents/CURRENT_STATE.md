@@ -1,4 +1,4 @@
-# Current state · S-TG-CONTACT closed (v0.0.153) (2026-12-20)
+# Current state · S-ARCHIVE in implementation (2026-12-20)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
@@ -19,9 +19,9 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Current task & next action
 
-- **Active task:** final Task 5 **`S-ARCHIVE`** (+ companion question `O-OC-LIC`). Draft contract `docs/slices/seller-archive/SLICE_CONTRACT.md` on local branch `slice/seller-archive` (not committed).
-- **Next action:** PO approval of the `S-ARCHIVE` Slice Contract (D-1 soft vs hard delete and R2 photos, D-2 what enters the archive, D-3 bundle `O-OC-LIC` or not, `ARCHIVE_RETENTION_HOURS = 720`, migration `0043`). No implementation before approval.
-- **Findings:** the archive list (S17, derived from `last_confirmed_at`) and restore via reconfirm already exist; no delete for published cards and no 30-day expiry yet. opencorpora.org served only a default nginx page on 2026-12-20 (licence primary source still unavailable).
+- **Active task:** final Task 5 **`S-ARCHIVE`** on local branch `slice/seller-archive` (base `9d733f4`). Contract `docs/slices/seller-archive/SLICE_CONTRACT.md` **APPROVED by PO 2026-12-20** (D-1 = A soft delete, D-2 = A, D-3 = A — `O-OC-LIC` in its own docs PR afterwards, `ARCHIVE_RETENTION_HOURS = 720`, migration `0043`, full cycle 4B → `v0.0.154-seller-archive`).
+- **State:** implementation and local checks done, **not committed**. Next: independent KAIDA Controller audit of the diff → commit / PR / CI / PO manual acceptance → merge → tag.
+- **Seams (TDD):** unit `tests/unit/seller-archive.test.ts` (archive date / expiry / days left / setting; misses DB and UI); PG18 `tests/integration/seller-archive.test.ts` (delete, idempotency, refusals, every Seller/buyer read, favourites, reports, `PUBLIC_PHOTO_DIR` vs `PHOTO_STORAGE_DIR`, purge dry/live/lock re-check; misses browser) and `seller-archive-migration-upgrade.test.ts` (`0042 → 0043`); E2E `tests/e2e/seller-archive.spec.ts` (RU/KK, «Ещё» → archive, restore, delete dialog, redirect, 360 / 320 + 200 %, console).
 
 ## Unclosed risks and constraints
 

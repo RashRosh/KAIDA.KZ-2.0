@@ -204,32 +204,3 @@ export function ActualityScreen({ due, oneTap, bulk, externalNotice, onClose, on
     </Phone>
   );
 }
-
-// S17 · Archive · List: cards unconfirmed for 14 days; opening one leads to its card screen, where «Подтвердить
-// актуальность» returns it unchanged and «Изменить» opens the editor. Nothing is deleted automatically.
-export function ArchiveScreen({ cards, onClose, go }: { cards: SellerCard[]; onClose: () => void; go: (query: string) => void }) {
-  const { locale, t } = useSellerI18n();
-  const format = new Intl.DateTimeFormat(locale === 'kk' ? 'kk-KZ' : 'ru-KZ', { day: 'numeric', month: 'long' });
-  return (
-    <Phone>
-      <Bar title={t('archive.title', { count: cards.length })} onBack={onClose} />
-      <main className={`body ${frame.list}`}>
-        {cards.length === 0 ? (
-          <div className={frame.empty}><h2>{t('archive.empty')}</h2></div>
-        ) : (
-          <div className={frame.notice} role="status"><SellerIcon name="clock" /><p>{t('archive.hint')}</p></div>
-        )}
-        {cards.map((card) => (
-          <button key={card.cardId} type="button" className={frame.archiveRow} onClick={() => go(`card=${card.cardId}`)} data-testid={`archive-row-${card.cardId}`}>
-            <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={56} radius={6} />
-            <div className={frame.info}>
-              <div className={frame.label}>{card.lead.product.name}{card.lead.packLabel ? ` · ${card.lead.packLabel}` : ''}</div>
-              <p className={frame.cap}>{t('archive.since', { date: format.format(new Date(card.actuality!.lastConfirmedAt)) })}</p>
-            </div>
-            <SellerIcon name="right" />
-          </button>
-        ))}
-      </main>
-    </Phone>
-  );
-}

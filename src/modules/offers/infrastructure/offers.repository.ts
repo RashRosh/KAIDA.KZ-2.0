@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { locations } from '../../locations/db/locations.table';
 import { sellers } from '../../sellers/db/sellers.table';
@@ -37,7 +37,11 @@ const managementOfferSelection = {
   revision: offers.revision,
   createdAt: offers.createdAt,
   updatedAt: offers.updatedAt,
+  deletedAt: offers.deletedAt,
 };
+
+// seller-archive §5.4: a soft-deleted Offer is gone for the Seller — never listed, matched, locked for a change or edited.
+const notDeleted = isNull(offers.deletedAt);
 
 function withPriceUnit<T extends {
   priceUnitCode: string | null; priceUnitValue: string | null; packAmount: string | null; packUnit: string | null;
@@ -127,7 +131,7 @@ export async function findOwnedOfferForManagement(database: OfferWriteDb, id: st
     locationSellerId: locations.sellerId,
   }).from(offers)
     .innerJoin(locations, eq(offers.locationId, locations.id))
-    .where(and(eq(offers.id, id), eq(offers.sellerId, sellerId)))
+    .where(and(eq(offers.id, id), eq(offers.sellerId, sellerId), notDeleted))
     .limit(1);
   return rows[0] ? withPriceUnit(rows[0]) : null;
 }
@@ -151,7 +155,7 @@ export async function listOffersBySeller(database: OfferWriteDb, sellerId: strin
   }).from(offers)
     .innerJoin(locations, eq(offers.locationId, locations.id))
     .innerJoin(sellers, eq(offers.sellerId, sellers.id))
-    .where(eq(offers.sellerId, sellerId))
+    .where(and(eq(offers.sellerId, sellerId), notDeleted))
     .orderBy(asc(offers.createdAt), asc(offers.id));
   return rows.map(withPriceUnit);
 }
@@ -257,13 +261,38 @@ export async function applyOfferUndoReconfirmation(database: OfferWriteDb, value
     .returning(managementUpdateReturning);
 }
 
-// All Offers of one card of this Seller, locked for a card-wide change.
+// All Offers of one card of this Seller, locked for a card-wide change. Soft-deleted Offers are not part of the card any
+// more: they are skipped (seller-archive §5.4).
 export async function lockCardOffers(database: OfferWriteDb, cardId: string, sellerId: string) {
+  const rows = await lockCardOffersIncludingDeleted(database, cardId, sellerId);
+  return rows.filter((row) => row.deletedAt === null);
+}
+
+// seller-archive: the deletion itself also locks the card's already deleted Offers, so a repeated «Удалить» can report
+// the same outcome (idempotent) — same rows, same id order as lockCardOffers.
+export async function lockCardOffersIncludingDeleted(database: OfferWriteDb, cardId: string, sellerId: string) {
   const rows = await database.select(managementOfferSelection).from(offers)
     .where(and(eq(offers.cardId, cardId), eq(offers.sellerId, sellerId)))
     .orderBy(asc(offers.id))
     .for('update');
   return rows.map(withPriceUnit);
+}
+
+// seller-archive §4.5/§5.3: soft deletion — switched off for good, with the moment and the reason; revision moves on.
+export async function applyOfferSoftDeletion(database: OfferWriteDb, values: {
+  offerIds: string[];
+  reason: 'seller' | 'archive_expiry';
+  deletionTime: Date;
+}) {
+  if (values.offerIds.length === 0) return [];
+  return database.update(offers).set({
+    status: 'inactive',
+    deletedAt: values.deletionTime,
+    deletedReason: values.reason,
+    updatedAt: values.deletionTime,
+    revision: sql`${offers.revision} + 1`,
+  }).where(and(inArray(offers.id, values.offerIds), eq(offers.status, 'active'), notDeleted))
+    .returning({ id: offers.id });
 }
 
 export async function findOfferPhotoIds(database: OfferWriteDb, offerId: string): Promise<string[]> {

@@ -8,6 +8,8 @@ import type { PackUnit } from '../pack/pack';
 import type { WholesaleContainer } from '../wholesale/wholesale';
 
 export type OfferStatus = 'active' | 'inactive';
+// seller-archive (0043): why an Offer was soft-deleted — by the Seller («Удалить») or by the 30-day archive expiry.
+export type OfferDeletedReason = 'seller' | 'archive_expiry';
 
 export const offers = pgTable('offers', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -48,6 +50,9 @@ export const offers = pgTable('offers', {
   isOperatorRemoved: boolean('is_operator_removed').notNull().default(false),
   // Sorted distinct word_form_groups of the title words (filled from word-forms.v1.csv at runtime, never by a migration).
   searchGroups: text('search_groups').array().notNull().default(sql`'{}'::text[]`),
+  // seller-archive (0043): a soft-deleted Offer is switched off for good; it never returns to any Seller or buyer surface.
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  deletedReason: text('deleted_reason').$type<OfferDeletedReason>(),
 }, (table) => [
   index('offers_card_id_idx').on(table.cardId),
   index('offers_product_visible_idx').on(table.productId, table.lastConfirmedAt.desc(), table.id)
@@ -72,6 +77,8 @@ export const offers = pgTable('offers', {
     ${table.priceCurrency} IS NOT NULL AND ${table.priceCurrency} ~ '^[A-Z]{3}$'
   )`),
   check('offers_status_allowed', sql`${table.status} IN ('active', 'inactive')`),
+  check('offers_deletion_valid', sql`(${table.deletedAt} IS NULL AND ${table.deletedReason} IS NULL)
+  OR (${table.deletedAt} IS NOT NULL AND ${table.status} = 'inactive' AND ${table.deletedReason} IS NOT NULL AND ${table.deletedReason} IN ('seller', 'archive_expiry'))`),
   check('offers_price_unit_valid', sql`(${table.priceUnitCode} IS NULL AND ${table.priceUnitValue} IS NULL)
   OR (${table.priceUnitCode} IN ('kg', 'piece', 'liter', 'package') AND ${table.priceUnitValue} IS NULL)
   OR (${table.priceUnitCode} = 'other' AND ${table.priceUnitValue} IS NOT NULL AND ${table.priceUnitValue} = btrim(${table.priceUnitValue}) AND char_length(${table.priceUnitValue}) >= 1)`),

@@ -14,6 +14,7 @@ import { formatPack } from '../pack/pack';
 import { formatWholesaleBatch } from '../wholesale/wholesale';
 import { findActiveRemovalsBySeller } from '../../moderation/infrastructure/moderation.repository';
 import { actualityView, readActualityPolicy, validateActualityPolicy, type ActualityPolicy } from '../actuality/actuality';
+import { cardArchive, readArchiveRetentionHours, type CardArchive } from '../archive/archive';
 
 export async function listOwnedOffers(
   ownerUserId: string,
@@ -22,6 +23,7 @@ export async function listOwnedOffers(
     clock?: Clock;
     validityPeriodHours?: number;
     actualityPolicy?: ActualityPolicy;
+    archiveRetentionHours?: number;
     locale?: 'ru' | 'kk';
   } = {},
 ): Promise<SellerOfferView[]> {
@@ -42,6 +44,15 @@ export async function listOwnedOffers(
   const rows = await listOffersBySeller(database, seller.id);
   const photosByOffer = await findOfferPhotoIdsByOffer(database, rows.map((row) => row.id));
   const removals = await findActiveRemovalsBySeller(database, seller.id);
+  const retentionHours = dependencies.archiveRetentionHours ?? readArchiveRetentionHours();
+  const archives = new Map<string, CardArchive | null>();
+  for (const cardId of new Set(rows.map((row) => row.cardId))) {
+    archives.set(cardId, cardArchive(rows.filter((row) => row.cardId === cardId), now, {
+      archiveHours: policy.archiveHours,
+      retentionHours,
+      removed: removals.has(cardId),
+    }));
+  }
   return rows.map((row) => {
     if (row.locationSellerId !== seller.id) {
       throw new SellerOfferInvariantError('Location предложения больше не принадлежит Seller.');
@@ -85,6 +96,7 @@ export async function listOwnedOffers(
       buyerVisible,
       actuality: actualityView(row.lastConfirmedAt, now, policy),
       removal: removal ? { reason: removal.reason, comment: removal.comment, removedAt: removal.removedAt.toISOString() } : null,
+      archive: archives.get(row.cardId) ?? null,
     };
   });
 }
