@@ -16,7 +16,7 @@ import type { MessageKey } from '../../../i18n/keys';
 import { formatAmount } from '../../_components/format-amount';
 import { Bar, focusPointEditLabel, Ic, LoadError, LoginRequired, Nav, Phone, PointEditLabel, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS, UNDO_TOAST_MS } from '../_kaida/ui';
 import { applyQuickDeactivate, canQuickDeactivate, canQuickEditPrice, undoQuickDeactivate } from '../_kaida/quick-price-toggle';
-import { ActualityScreen, ActualityTask, ArchiveScreen, daysLabel, FreshPlaque, useReconfirm } from './ActualityScreens';
+import { ActualityScreen, ActualityTask, daysLabel, FreshPlaque, useReconfirm } from './ActualityScreens';
 import { CardEditor, type CardEditorInitial, type CardEditorMode } from './CardEditor';
 import { InputMethodCards, SellerTradingPoints } from './SellerTradingPoints';
 import { availableSellerInputMethods, safeSellerBack, type SellerInputMethod } from './input-hub';
@@ -147,6 +147,7 @@ const noticeText: Record<string, MessageKey> = {
   batch: 'notice.batch',
   draftSaved: 'card.draftSaved',
   reconfirmed: 'actuality.confirmed',
+  restored: 'archive.restored',
 };
 
 // AI-S01 «Моя витрина» · AI off (seller-showcase-editor §2): one primary action, cards grouped by product across
@@ -285,7 +286,6 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
       dueCards={dueCards}
       oneTapCards={oneTapCards}
       bulk={bulk}
-      archivedCards={archivedCards}
       drafts={data.drafts}
       seller={data.seller}
       commentTranslationEnabled={commentTranslationEnabled}
@@ -442,7 +442,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
           <Link href="/seller" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
           {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
           {removedCards.length > 0 && <Link href="/seller?tab=removed" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'removed' ? 'page' : undefined} data-testid="showcase-tab-removed">{t('showcase.tabRemoved', { count: removedCards.length })}</Link>}
-          {archivedCards.length > 0 && <Link href="/seller?tab=archive" scroll={false} onNavigate={() => setNotice(null)}>{t('archive.chip', { count: archivedCards.length })}</Link>}
+          {archivedCards.length > 0 && <Link href="/seller/archive" scroll={false} onNavigate={() => setNotice(null)} data-testid="showcase-archive-chip">{t('archive.chip', { count: archivedCards.length })}</Link>}
         </nav>
       ) : (
         <h2 className="h3">{t('showcase.cardsCount', { count: liveCards.length })}</h2>
@@ -458,7 +458,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
 }
 
 function isOverlayOpen(params: URLSearchParams, cards: SellerCard[], drafts: OfferDraftView[]) {
-  if (params.get('actuality') === '1' || params.get('tab') === 'archive') return true;
+  if (params.get('actuality') === '1') return true;
   if (params.get('new') === '1') return true;
   if (drafts.some((draft) => draft.id === params.get('draft'))) return true;
   return Boolean(findCard(cards, params.get('edit')) || findCard(cards, params.get('point')) || findCard(cards, params.get('card')));
@@ -635,12 +635,11 @@ export function PublishedBanner({ text, onClose, onAddMore, onPreview }: {
 
 // The editor and the card screen, opened from the address: `new=1`, `draft=`, `edit=`, `point=`, `card=`; `from=` a
 // proposed ChangeSet when the Seller returns from the review page.
-function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, seller, commentTranslationEnabled, override, back, externalNotice, quickActions, quickLayer, onClose, onSaved, onConfirmAll, onRefresh, onReload, go }: {
+function Overlays({ cards, dueCards, oneTapCards, bulk, drafts, seller, commentTranslationEnabled, override, back, externalNotice, quickActions, quickLayer, onClose, onSaved, onConfirmAll, onRefresh, onReload, go }: {
   cards: SellerCard[];
   dueCards: SellerCard[];
   oneTapCards: SellerCard[];
   bulk: { busy: boolean; error: boolean };
-  archivedCards: SellerCard[];
   drafts: OfferDraftView[];
   seller: SellerView | null;
   commentTranslationEnabled: boolean;
@@ -720,7 +719,6 @@ function Overlays({ cards, dueCards, oneTapCards, bulk, archivedCards, drafts, s
   }
   if (screenCard) return <CardScreen card={screenCard} seller={seller} back={back} onClose={onClose} go={go} onRefresh={onRefresh} quickActions={quickActions} quickLayer={quickLayer} />;
   if (params.get('actuality') === '1') return <ActualityScreen due={dueCards} oneTap={oneTapCards} bulk={bulk} onClose={onClose} onConfirmAll={onConfirmAll} onRefresh={onRefresh} go={go} externalNotice={externalNotice} />;
-  if (params.get('tab') === 'archive') return <ArchiveScreen cards={archivedCards} onClose={onClose} go={go} />;
   return null;
 }
 

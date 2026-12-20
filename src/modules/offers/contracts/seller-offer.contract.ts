@@ -4,6 +4,7 @@ import type { Pack } from '../pack/pack';
 import type { Wholesale } from '../wholesale/wholesale';
 import type { SellerRemovalView } from '../../moderation/contracts/moderation.contract';
 import type { ActualityView } from '../actuality/actuality';
+import type { CardArchive } from '../archive/archive';
 
 export type SellerOfferView = {
   id: string;
@@ -32,6 +33,9 @@ export type SellerOfferView = {
   actuality: ActualityView;
   // operator-post-check: set while an operator has the whole card removed from the showcase.
   removal: SellerRemovalView | null;
+  // seller-archive §4.2: the card's archive date and 30-day expiry (same on every Offer of the card); null outside the archive.
+  // Always sent by the server; optional only for older client fixtures.
+  archive?: CardArchive | null;
 };
 
 export class SellerOffersSellerRequiredError extends Error {

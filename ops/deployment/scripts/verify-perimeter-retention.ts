@@ -9,13 +9,16 @@ import {
   readModerationRetentionConfig,
 } from '../../../src/modules/moderation/application/purge-moderation-records';
 import { purgeSearchEvents } from '../../../src/modules/search-events/application/purge-search-events';
+import { readActualityPolicy } from '../../../src/modules/offers/actuality/actuality';
+import { purgeExpiredArchivedCards } from '../../../src/modules/offers/application/delete-archived-card';
+import { readArchiveRetentionHours } from '../../../src/modules/offers/archive/archive';
 import { readSearchEventsConfig } from '../../../src/modules/search-events/config';
 import { checkRuntimeEnvironment, formatFinding, hasErrors } from '../preflight-rules';
 
 // P3 `pnpm deploy:verify-retention`:
 // Verifies perimeter & retention readiness before unlocking organic analytics or trusted-proxy live traffic:
 // 1. Offline/runtime preflight rules on the current environment.
-// 2. Dry-run of all 3 retention purge jobs (search_events 90d, buyer_action_events 90d, moderation 365d).
+// 2. Dry-run of all 4 retention purge jobs (search_events 90d, buyer_action_events 90d, moderation 365d, archived cards 30d).
 // 3. When IDENTITY_OTP_SOURCE_PROTECTION=trusted-proxy, verifies live otp-source:maintenance worker heartbeat.
 // Prints aggregate counts and findings only — never secrets, query text, or personal data.
 
@@ -64,6 +67,13 @@ async function main(): Promise<number> {
     });
     console.log(
       `INFO  moderation-dry-run: retention=${moderationCfg.retentionDays}d, reportsWouldDelete=${moderationDry.reportsDeleted}, removalsWouldDelete=${moderationDry.removalsDeleted}, oldestRemainingDays=${moderationDry.oldestRemainingDays ?? 'none'}.`,
+    );
+
+    const archiveHours = readActualityPolicy(process.env).archiveHours;
+    const archiveRetentionHours = readArchiveRetentionHours(process.env);
+    const archiveDry = await purgeExpiredArchivedCards(db, { dryRun: true, archiveHours, archiveRetentionHours });
+    console.log(
+      `INFO  archive-purge-dry-run: archive=${archiveHours}h, retention=${archiveRetentionHours}h, cardsWouldDelete=${archiveDry.candidates}.`,
     );
 
     if ((process.env.IDENTITY_OTP_SOURCE_PROTECTION ?? 'off').trim() === 'trusted-proxy') {

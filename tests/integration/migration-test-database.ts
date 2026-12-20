@@ -133,6 +133,12 @@ export const PERF_SEARCH_GEO_COLUMNS = {
   search_groups: [] as string[],
 };
 
+// seller-archive (0043): an upgraded Offer is not deleted.
+export const SELLER_ARCHIVE_COLUMNS = {
+  deleted_at: null,
+  deleted_reason: null,
+};
+
 // seller-showcase-editor (0016): an upgraded Offer takes its catalog name as the title and becomes its own card.
 export function withShowcaseCardOffer<T extends Record<string, unknown>>(row: T, title: string) {
   return {
@@ -145,6 +151,7 @@ export function withShowcaseCardOffer<T extends Record<string, unknown>>(row: T,
     pack_unit: null,
     ...NO_WHOLESALE_COLUMNS,
     ...PERF_SEARCH_GEO_COLUMNS,
+    ...SELLER_ARCHIVE_COLUMNS,
   };
 }
 

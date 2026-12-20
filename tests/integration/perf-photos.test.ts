@@ -366,8 +366,8 @@ describe('perf-photos 0038 -> 0039 upgrade on PostgreSQL 18', () => {
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
       // Later additive migrations add nullable columns to locations — 0041 (B-MARKET-TEXT) the market columns, 0042
-      // (S-TG-CONTACT) telegram_verified_at: they must be NULL on every pre-existing row, and every older column must stay
-      // identical.
+      // (S-TG-CONTACT) telegram_verified_at — and to offers — 0043 (S-ARCHIVE) deleted_at, deleted_reason: they must be NULL
+      // on every pre-existing row, and every older column must stay identical.
       const after = await dump();
       const marketColumns = ['market_id', 'market_custom_name', 'market_pavilion', 'market_row', 'market_stall', 'market_landmark', 'telegram_verified_at'];
       const locationsAfter = (after.locations as Array<Record<string, unknown>>).map((row) => {
@@ -378,7 +378,15 @@ describe('perf-photos 0038 -> 0039 upgrade on PostgreSQL 18', () => {
         }
         return rest;
       });
-      expect({ ...after, locations: locationsAfter }).toEqual(before);
+      const offersAfter = (after.offers as Array<Record<string, unknown>>).map((row) => {
+        const rest = { ...row };
+        for (const column of ['deleted_at', 'deleted_reason']) {
+          expect(rest).toHaveProperty(column, null);
+          delete rest[column];
+        }
+        return rest;
+      });
+      expect({ ...after, locations: locationsAfter, offers: offersAfter }).toEqual(before);
       const triggers = (await migrationPool.query(`SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE '%notify_public_photos' ORDER BY tgname`)).rows.map((row) => row.tgname);
       expect(triggers).toEqual(['offer_photos_notify_public_photos', 'offers_notify_public_photos', 'offers_truncate_notify_public_photos']);
 

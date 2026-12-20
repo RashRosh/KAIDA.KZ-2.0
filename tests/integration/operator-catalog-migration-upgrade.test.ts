@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { describe, expect, it } from 'vitest';
-import { PERF_SEARCH_GEO_COLUMNS, withMigrationTestDatabase } from './migration-test-database';
+import { PERF_SEARCH_GEO_COLUMNS, SELLER_ARCHIVE_COLUMNS, withMigrationTestDatabase } from './migration-test-database';
 
 // operator-free-title-catalog: additive migration 0037 on existing products, offers and removals.
 const MIGRATIONS = join(process.cwd(), 'drizzle/migrations');
@@ -63,7 +63,7 @@ describe('operator catalog migration upgrade path on PostgreSQL 18', () => {
 
       // perf-search-geo (0038) adds the derived columns: the removed card is marked, nothing else changes.
       expect((await pool.query('SELECT * FROM offers ORDER BY id')).rows).toEqual(offersBefore.map((row) => ({
-        ...row, ...PERF_SEARCH_GEO_COLUMNS, is_operator_removed: row.card_id === ids.freeCard,
+        ...row, ...PERF_SEARCH_GEO_COLUMNS, ...SELLER_ARCHIVE_COLUMNS, is_operator_removed: row.card_id === ids.freeCard,
       })));
       expect((await pool.query('SELECT * FROM products ORDER BY id')).rows).toEqual(productsBefore);
       expect((await pool.query('SELECT * FROM offer_card_removals ORDER BY id')).rows).toEqual(removalsBefore);

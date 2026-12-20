@@ -125,6 +125,8 @@ describe('S5 offer management on PostgreSQL 18 after Mandatory Offer Price', () 
         buyerVisible: true,
         removal: null,
         actuality: { days: 0, stage: 'fresh', due: false },
+        // seller-archive: a fresh card is not in the archive.
+        archive: null,
       });
     } finally {
       await cleanupUser(userId, phone);

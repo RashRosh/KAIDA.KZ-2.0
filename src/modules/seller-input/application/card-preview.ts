@@ -1,5 +1,5 @@
 import { marketJoinCondition, marketLocationSelection, marketPartsFromColumns, markets } from '../../locations/market/markets.repository';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { getDatabase, type Database } from '../../../db/client';
 import type { Locale } from '../../../i18n/config';
 import { resolveProduct } from '../../catalog/application/resolve-product';
@@ -64,7 +64,7 @@ export async function buildCardPreview(
       priceAmount: offers.priceAmount,
       wholesalePriceAmount: offers.wholesalePriceAmount,
       lastConfirmedAt: offers.lastConfirmedAt,
-    }).from(offers).where(and(inArray(offers.id, ids), eq(offers.sellerId, seller.id)));
+    }).from(offers).where(and(inArray(offers.id, ids), eq(offers.sellerId, seller.id), isNull(offers.deletedAt)));
     if (owned.length !== ids.length) throw new OfferNotFoundError();
     const byId = new Map(owned.map((row) => [row.id, row]));
     rows = [

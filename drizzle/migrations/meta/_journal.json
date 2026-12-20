@@ -44,6 +44,7 @@
     { "idx": 39, "version": "7", "when": 1796342400000, "tag": "0039_public_photo_notify", "breakpoints": true },
     { "idx": 40, "version": "7", "when": 1796428800000, "tag": "0040_pilot_auth_telegram_otp", "breakpoints": true },
     { "idx": 41, "version": "7", "when": 1796515200000, "tag": "0041_market_directory_and_location_text", "breakpoints": true },
-    { "idx": 42, "version": "7", "when": 1796601600000, "tag": "0042_seller_telegram_contact", "breakpoints": true }
+    { "idx": 42, "version": "7", "when": 1796601600000, "tag": "0042_seller_telegram_contact", "breakpoints": true },
+    { "idx": 43, "version": "7", "when": 1796688000000, "tag": "0043_offer_seller_deletion", "breakpoints": true }
   ]
 }

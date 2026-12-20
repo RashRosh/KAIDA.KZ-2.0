@@ -7,6 +7,7 @@ import { confirmSellerChangeSet } from '@/modules/seller-input/application/confi
 import {
   ChangeSetNotFoundError,
   OfferChangedError,
+  OfferNotFoundError,
   OfferPriceRequiredError,
   PhotoNotFoundError,
   SellerRequiredError,
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ changeSet }, { status: 200, headers: noStore });
   } catch (error) {
     if (error instanceof SellerRequiredError) return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 409, headers: noStore });
-    if (error instanceof ChangeSetNotFoundError) return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 404, headers: noStore });
+    if (error instanceof ChangeSetNotFoundError || error instanceof OfferNotFoundError) return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 404, headers: noStore });
     if (error instanceof OfferChangedError || error instanceof CardRemovedByOperatorError || error instanceof OfferPriceRequiredError || error instanceof PhotoNotFoundError) {
       return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 409, headers: noStore });
     }

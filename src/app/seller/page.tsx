@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { SellerShowcase } from './_components/SellerShowcase';
@@ -10,9 +11,11 @@ import { isPhotoInputEnabledForSession } from '@/modules/seller-photo-input/appl
 import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
 import { getSupportTelegramFromEnv } from '@/modules/legal/support-telegram';
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   // The translation switch is read per request, not at build time.
   await connection();
+  // seller-archive §4.3: the archive has its own address; old links keep working.
+  if ((await searchParams).tab === 'archive') redirect('/seller/archive');
   const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   const textInputEnabled = await isTextInputEnabledForSession(session);
   const voiceInputEnabled = textInputEnabled && await isVoiceInputEnabledForSession(session);

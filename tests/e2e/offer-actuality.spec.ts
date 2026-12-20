@@ -125,14 +125,13 @@ test('buyers see how fresh offers are; the Seller confirms due cards and restore
     await expect(page.getByRole('status').filter({ hasText: 'Подтверждено: 1 карточка' })).toBeVisible();
     await expect(page.getByTestId('actuality-task')).toHaveCount(0);
 
-    // Archive → card screen → «Товар есть, цена та же» brings it back.
+    // Archive → review (seller-archive §4.4) → «Восстановить на витрину» brings it back.
     await page.getByRole('link', { name: 'Архив · 1' }).click();
     await expect(page.getByRole('heading', { name: 'Архив · 1', level: 1 })).toBeVisible();
     await page.getByRole('button', { name: new RegExp(names.archived) }).click();
     await expect(page.getByText('В архиве', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Товар есть, цена та же', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Актуальность подтверждена' })).toBeVisible();
-    await page.getByRole('button', { name: 'Назад' }).click();
+    await page.getByRole('button', { name: 'Восстановить на витрину', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Карточка снова на витрине' })).toBeVisible();
     await expect(showcaseCard(page, new RegExp(names.archived))).toBeVisible();
 
     await page.goto('/?q=' + encodeURIComponent('Щавель'));
