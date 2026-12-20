@@ -10,6 +10,8 @@ Attribution (required): this file is derived from morphological dictionary data 
 
 ShareAlike: if you distribute this file or an adaptation of it, distribute it under CC BY-SA 3.0 (or a licence Creative Commons lists as compatible), keep this notice, and mark your own changes.
 
+Licence notice kept with the file: [`LICENSE-OPENCORPORA-CC-BY-SA-3.0.md`](LICENSE-OPENCORPORA-CC-BY-SA-3.0.md) (licence deed <https://creativecommons.org/licenses/by-sa/3.0/>, legal code, attribution and a summary of the terms).
+
 ## Sources and versions
 
 | Item | Version | Licence as published |
@@ -40,6 +42,12 @@ The Product Owner accepted the licence statement published with `pymorphy3-dicts
 - **Primary-source confirmation by OpenCorpora was unavailable** (opencorpora.org returned HTTP 522 on every attempt on 2026-10-07).
 - **The interpretation for the application code is preliminary and is not a settled legal conclusion.** Working reading: the dictionary is a separate data file loaded at runtime with its own licence and attribution, pymorphy3 and its data are not part of the application, and the licence conditions are therefore treated as applying to this file, not to the application code. This was not reviewed by a lawyer.
 - **Follow-up (before any public distribution of the product or of the dictionary):** re-check opencorpora.org, save a dated copy of its licence/FAQ page, and re-confirm that it matches this notice. Stop and report if it differs.
+
+## Primary-source re-check (2026-12-20, `O-OC-LIC`)
+
+- `https://opencorpora.org/` and `https://opencorpora.org/?page=downloads` answered HTTP 200 with the default web-server page («Welcome to nginx!»), not OpenCorpora content; `http://opencorpora.org/` redirects (301) to it; `https://opencorpora.org/faq.php` answered 404. The OpenCorpora licence/FAQ page could therefore again not be read and no dated copy of it could be saved.
+- Nothing found contradicts this notice. The licence terms kept in the repository are unchanged: CC BY-SA 3.0 as stated with `pymorphy3-dicts-ru` 2.4.417150.4580142, the attribution above and the notice file `LICENSE-OPENCORPORA-CC-BY-SA-3.0.md`.
+- `O-OC-LIC` is closed in `docs/product/EXECUTION_PLAN.md` on this basis (PO D-3 = A, 2026-12-20). The interpretation for the application code stays preliminary (see above). If the OpenCorpora site comes back before public distribution, compare its licence page with this notice and stop and report if it differs.
 
 Evidence and the measured effects of the dictionary: `docs/slices/search-word-forms/EVALUATION_EVIDENCE.md` (sections 7-10).
 

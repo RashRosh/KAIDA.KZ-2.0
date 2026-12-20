@@ -1,4 +1,4 @@
-# Current state · S-ARCHIVE closed, O-OC-LIC next (2026-12-20)
+# Current state · zero-cost tasks A–E and O-OC-LIC closed (2026-12-20)
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
@@ -11,15 +11,13 @@ This is a concise operational snapshot, not the canonical queue. Queue: `docs/pr
 
 ## Last completed
 
-- **`S-ARCHIVE` — CLOSED at `v0.0.154-seller-archive` (PR #360, `dc1da3c`):**
-  - `/seller/archive` (from «Ещё» and the showcase chip): archive date, days left, restore after a price/points review, manual «Удалить»; `offers:archive-purge` (`--dry-run`) in the P3 daily schedule, `ARCHIVE_RETENTION_HOURS=720`.
-  - Additive migration `0043` soft delete (D-1 = A): photos, `PHOTO_STORAGE_DIR` files and FK rows kept, R2 unchanged; archive = cards unconfirmed ≥ 14 days only (D-2 = A).
-  - CI fix `c6531bb`: the «Архив · N» count in «Ещё» is computed on the server from the session; no browser seller requests, so no `401` in other specs.
-  - `O-PERF-I18N` 0 new buyer keys; independent KAIDA Controller PASS (slice and fix).
+- **Zero-cost tasks A–E — all CLOSED:** A `B-FUZZY-SUGGEST` (`v0.0.150`), B `B-INTEREST-FEED` S14 (`v0.0.151`), C `B-MARKET-TEXT` (`v0.0.152`), D `S-TG-CONTACT` (`v0.0.153`), E `S-ARCHIVE` (`v0.0.154`).
+- **`S-ARCHIVE` — CLOSED at `v0.0.154-seller-archive` (PR #360, `dc1da3c`; docs closure PR #361):** `/seller/archive` with archive date, days left, restore after review, «Удалить»; `offers:archive-purge` in the P3 schedule (`ARCHIVE_RETENTION_HOURS=720`); migration `0043` soft delete (D-1 = A, photos/FK rows kept, R2 unchanged); «Архив · N» in «Ещё» counted on the server (fix `c6531bb`).
+- **`O-OC-LIC` — CLOSED 2026-12-20 (docs PR, PO D-3 = A):** opencorpora.org still serves the default nginx page (`faq.php` 404), so no dated copy is possible; CC BY-SA 3.0 notice `src/modules/search/word-forms/LICENSE-OPENCORPORA-CC-BY-SA-3.0.md` and the re-check in `PROVENANCE.md` are in the repository.
 
 ## Current task & next action
 
-- **Next action:** standalone docs PR `O-OC-LIC` (branch `docs/opencorpora-license`, PO D-3 = A): CC BY-SA 3.0 notice next to `src/modules/search/word-forms/PROVENANCE.md`, record the 2026-12-20 re-check, close `O-OC-LIC` in the plan.
+- **No active task.** Next action: awaiting PO direction; VPS deployment of the closed pilot (`O-PAID-INFRA`) when budget allows.
 
 ## Unclosed risks and constraints
 
