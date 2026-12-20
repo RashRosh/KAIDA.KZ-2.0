@@ -12,7 +12,7 @@ x-logging: &default-logging
     max-file: "3"
 
 x-app-environment: &app-environment
-  DATABASE_URL: postgresql://${KAIDA_DB_USER}:${KAIDA_DB_PASSWORD}@postgres:5432/${KAIDA_DB_NAME}
+  DATABASE_URL: postgresql://${KAIDA_APP_DB_USER}:${KAIDA_APP_DB_PASSWORD}@postgres:5432/${KAIDA_DB_NAME}
   IDENTITY_OTP_HMAC_SECRET_HEX: ${IDENTITY_OTP_HMAC_SECRET_HEX}
   IDENTITY_COOKIE_SECURE: ${IDENTITY_COOKIE_SECURE:-true}
   IDENTITY_OTP_SOURCE_PROTECTION: ${IDENTITY_OTP_SOURCE_PROTECTION:-off}
@@ -58,8 +58,9 @@ services:
       timeout: 5s
       retries: 30
     logging: *default-logging
+    restart: unless-stopped
 
-  # One-off commands (migrate, import-kb, preflight, purge): `docker compose run --rm tools <command>`.
+  # One-off commands (migrate, provision-app-role, import-kb, preflight, purge): `docker compose run --rm tools <command>`.
   tools:
     profiles: ["tools"]
     image: kaida-tools:${KAIDA_IMAGE_TAG:-local}
@@ -68,7 +69,12 @@ services:
       target: tools
       args:
         GIT_SHA: ${KAIDA_GIT_SHA:-unknown}
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      MIGRATOR_DATABASE_URL: postgresql://${KAIDA_DB_USER}:${KAIDA_DB_PASSWORD}@postgres:5432/${KAIDA_DB_NAME}
+      KAIDA_DB_USER: ${KAIDA_DB_USER}
+      KAIDA_APP_DB_USER: ${KAIDA_APP_DB_USER}
+      KAIDA_APP_DB_PASSWORD: ${KAIDA_APP_DB_PASSWORD}
     volumes:
       - photos:/data/photos
       - public_photos:/data/public-photos

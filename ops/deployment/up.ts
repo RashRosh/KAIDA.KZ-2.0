@@ -64,6 +64,7 @@ async function main(): Promise<number> {
     ['build application', ['build', 'app']],
     ['start the database', ['up', '-d', '--wait', 'postgres']],
     ['apply migrations', ['--profile', 'tools', 'run', '--rm', 'tools', 'pnpm', 'db:migrate']],
+    ['provision application database role', ['--profile', 'tools', 'run', '--rm', 'tools', 'pnpm', 'db:provision-app-role']],
     ['import the Production KB', ['--profile', 'tools', 'run', '--rm', 'tools', 'pnpm', 'db:import:production-kb']],
     ['online preflight', ['--profile', 'tools', 'run', '--rm', 'tools', 'pnpm', 'deploy:preflight']],
     ['start the application', ['up', '-d', '--wait', ...(values['tls-check'] ? ['app', 'tls-proxy'] : ['app'])]],

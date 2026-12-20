@@ -10,7 +10,7 @@ export function createWebPushSender(config: PushConfig): PushSender {
       await webpush.sendNotification(
         { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },
         payload,
-        { TTL: 12 * 60 * 60 },
+        { TTL: 12 * 60 * 60, timeout: 10_000 },
       );
       return 'ok';
     } catch (error) {

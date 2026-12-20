@@ -1,6 +1,6 @@
 # PH1 (`pilot-deps-docker-build`) — Обновление зависимостей безопасности, воспроизводимая сборка `Dockerfile` и кроссплатформенный тест — Slice Contract
 
-- **Статус:** `APPROVED — Product Owner 2026-12-20 (1 да, 2 Вариант Б)`
+- **Статус:** `CLOSED — 2026-12-20 (PR #363, merge c20a58a, v0.0.155-pilot-deps-docker-build)`
 - **База:** `main` @ `db73761` (после чекпоинта `v0.0.154-seller-archive` и `O-OC-LIC` PR #362), ветка `slice/pilot-deps-docker-build`
 - **Место в плане:** `EXECUTION_PLAN.md` §4.1а, шаг **PH1** из предпилотной очереди `PH1 → PH6` (решение PO 2026-12-20: `1 да`)
 - **Покрываемые ID:** `Q-R3` / `O-SEC-AUTO` (актуализация зависимостей и рецепта `Dockerfile` перед развёртыванием), подготовка инструментария для `O-ADDR-IMPORT` (`osmium-tool` в `kaida-tools`), комплектность лицензии `O-OC-LIC` в `runtime`-образе
@@ -132,3 +132,15 @@
 | **Шаги и основание** | Прямые пользовательские экраны П1/П2 не меняются. Косвенно обеспечивается техническая основа шагов [`X-08`](../../product/CUSTOMER_JOURNEY_MAP.md#x-08) («Вход и допуск реальных пользователей» — устранение известных CVE в runtime-зависимостях и воспроизводимая сборка контейнеров) и [`P2-02`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-02) («Первая торговая точка и адрес» — наличие `osmium-tool` в `kaida-tools` разблокирует импорт адресного справочника Алматы в шаге `PH3`). |
 | **Мнение автора** | **Неприменимо (технический срез сборки и безопасности без изменения пользовательского пути).** Все закрытые пользовательские сценарии П1 и П2 сохраняются один в один и подтверждаются полным регрессионным набором E2E/integration тестов. |
 | **Решение при расхождении** | Расхождений с CJM и закрытыми продуктовыми контрактами нет. |
+
+---
+
+## 11. Закрытие
+
+- **Статус:** `CLOSED` (2026-12-20)
+- **PR:** `#363` (`slice/pilot-deps-docker-build` → `main`, head `e3ffa9f74974329b45471447feb2f90f1aff4b8d`)
+- **Merge SHA (`main`):** `c20a58a943b54f8bfed678474e17fa775403cb22`
+- **Branch CI (`e3ffa9f`):** `KAIDA verify` `50665902768` / `50665830688` PASS (`1 140` unit, `631` integration, `593` E2E), `CodeQL` `50665902841` PASS, `Dependency review` `50665902770` PASS.
+- **Merged-main CI (`c20a58a`):** `KAIDA verify` `50669642809` PASS, `CodeQL` `50669642727` PASS, `OpenSSF Scorecard` `50669642717` PASS.
+- **KAIDA Controller:** `IMPLEMENTATION APPROVED FOR MANUAL ACCEPTANCE` (`e3ffa9f`) → `CHECKPOINT APPROVED` (`c20a58a`); техническое закрытие и записи `E-R3-OS` / `E-PH1-DL3008` делегированы и приняты PO 2026-12-20.
+- **Annotated checkpoint tag (`origin`):** `v0.0.155-pilot-deps-docker-build` (`32999005ad1422c5ff2741deef7a08aebfabb156 -> c20a58a943b54f8bfed678474e17fa775403cb22`).

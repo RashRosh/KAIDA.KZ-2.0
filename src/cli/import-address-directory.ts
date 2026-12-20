@@ -49,7 +49,7 @@ async function main() {
   if (!/^https:\/\//.test(sourceUrl)) throw new Error('--source-url must be HTTPS');
   if (!/^[0-9a-f]{64}$/.test(expectedChecksum)) throw new Error('--checksum must be a SHA-256 digest');
   if ((await checksum(pbf)) !== expectedChecksum) throw new Error('PBF checksum does not match --checksum');
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl = process.env.MIGRATOR_DATABASE_URL || process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('DATABASE_URL is required');
 
   const work = await mkdtemp(join(tmpdir(), 'kaida-address-directory-'));
@@ -92,7 +92,7 @@ async function main() {
     const deduplicated = deduplicateAddressDirectoryEntries(entries);
     if (deduplicated.length === 0) throw new Error('Import produced no address-directory entries');
 
-    const { db, pool } = createDatabase(databaseUrl);
+    const { db, pool } = createDatabase(databaseUrl, { statementTimeoutMs: 0 });
     try {
       const result = await importAddressDirectory(db, {
         sourceUrl,

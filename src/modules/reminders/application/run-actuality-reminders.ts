@@ -7,7 +7,7 @@ import {
   findDueOffers,
   listSubscriptions,
   recordSent,
-  tryRunLock,
+  withReminderRunLock,
   type DueOffer,
 } from '../infrastructure/reminders.repository';
 
@@ -35,16 +35,15 @@ export async function runActualityReminders(dependencies: {
   const policy = dependencies.policy ?? readActualityPolicy();
   const moments = parseReminderMoments(dependencies.momentsSetting ?? process.env.ACTUALITY_REMINDER_HOURS, policy);
 
-  return database.transaction(async (tx) => {
-    if (!await tryRunLock(tx)) return { skipped: 'locked', notified: 0, points: 0 };
+  const outcome = await withReminderRunLock(database, async () => {
     let notified = 0;
     let points = 0;
     for (const moment of moments) {
-      const due = await findDueOffers(tx, { now, momentHours: moment.hours, untilHours: moment.until });
+      const due = await findDueOffers(database, { now, momentHours: moment.hours, untilHours: moment.until });
       const bySeller = new Map<string, DueOffer[]>();
       for (const offer of due) bySeller.set(offer.sellerId, [...(bySeller.get(offer.sellerId) ?? []), offer]);
       for (const offers of bySeller.values()) {
-        const targets = await listSubscriptions(tx, offers[0]!.ownerUserId);
+        const targets = await listSubscriptions(database, offers[0]!.ownerUserId);
         if (targets.length === 0) continue;
         const cards = new Set(offers.map((offer) => offer.cardId)).size;
         const text = reminderText(moment.kind, cards);
@@ -53,15 +52,20 @@ export async function runActualityReminders(dependencies: {
         for (const target of targets) {
           const result = await dependencies.send(target, payload);
           if (result === 'ok') delivered = true;
-          if (result === 'gone') await deleteSubscription(tx, target.endpoint);
+          if (result === 'gone') await deleteSubscription(database, target.endpoint);
         }
         // A reminder that reached no device is tried again by the next run.
         if (!delivered) continue;
-        await recordSent(tx, moment.hours, offers);
+        await recordSent(database, moment.hours, offers);
         notified += 1;
         points += offers.length;
       }
     }
-    return { skipped: null, notified, points };
+    return { skipped: null, notified, points } satisfies ReminderRunResult;
   });
+
+  if (!outcome.locked) {
+    return { skipped: 'locked', notified: 0, points: 0 };
+  }
+  return outcome.value;
 }

@@ -6,9 +6,9 @@ import { syncWordFormGroups } from '../modules/search/word-forms/sync-word-form-
 // perf-search-geo: fills word_form_groups from word-forms.v1.csv (a separate CC BY-SA 3.0 data file, never embedded in a
 // migration) and refreshes offers.search_groups. Run by `pnpm db:migrate` after the migrations; safe to repeat.
 async function main() {
-  const url = process.env.DATABASE_URL;
+  const url = process.env.MIGRATOR_DATABASE_URL || process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is required');
-  const { pool } = createDatabase(url);
+  const { pool } = createDatabase(url, { statementTimeoutMs: 0 });
   try {
     const dictionary = getWordFormDictionary();
     const result = await syncWordFormGroups(pool, dictionary);

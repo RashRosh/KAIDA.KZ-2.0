@@ -137,7 +137,14 @@ export function checkEnvironment(env: Environment): Finding[] {
   const findings: Finding[] = [];
   const add = (level: Finding['level'], code: string, message: string) => findings.push({ level, code, message });
 
-  for (const name of ['KAIDA_DB_USER', 'KAIDA_DB_PASSWORD', 'KAIDA_DB_NAME', 'IDENTITY_OTP_HMAC_SECRET_HEX']) {
+  for (const name of [
+    'KAIDA_DB_USER',
+    'KAIDA_DB_PASSWORD',
+    'KAIDA_APP_DB_USER',
+    'KAIDA_APP_DB_PASSWORD',
+    'KAIDA_DB_NAME',
+    'IDENTITY_OTP_HMAC_SECRET_HEX',
+  ]) {
     if (!env[name]) add('error', 'missing', `${name} is required.`);
   }
   const secret = env.IDENTITY_OTP_HMAC_SECRET_HEX;
@@ -149,6 +156,24 @@ export function checkEnvironment(env: Environment): Finding[] {
   if (database && !/^[a-z][a-z0-9_]{2,62}$/.test(database)) add('error', 'db-name-format', 'KAIDA_DB_NAME must be lowercase letters, digits and underscores.');
   if (env.IDENTITY_COOKIE_SECURE !== 'true') add('error', 'cookie-secure', 'IDENTITY_COOKIE_SECURE must be true (the stack is served over HTTPS).');
   if (env.KAIDA_DB_USER && !/^[a-z][a-z0-9_]{2,62}$/.test(env.KAIDA_DB_USER)) add('error', 'db-user', 'KAIDA_DB_USER must be lowercase letters, digits and underscores.');
+
+  const appUser = env.KAIDA_APP_DB_USER;
+  if (appUser) {
+    if (!/^[a-z][a-z0-9_]{2,62}$/.test(appUser) || appUser === 'postgres' || DEVELOPMENT_DATABASES.includes(appUser)) {
+      add('error', 'app-db-user', 'KAIDA_APP_DB_USER must be 3..63 lowercase letters, digits and underscores, and must not be postgres or a development role.');
+    } else if (env.KAIDA_DB_USER && appUser === env.KAIDA_DB_USER) {
+      add('error', 'app-db-role-separation', 'KAIDA_APP_DB_USER must differ from KAIDA_DB_USER (the application must not run as the schema owner or superuser).');
+    }
+  }
+  const appPassword = env.KAIDA_APP_DB_PASSWORD;
+  if (appPassword) {
+    if (!/^[A-Za-z0-9]{16,}$/.test(appPassword)) {
+      add('error', 'app-db-password', 'KAIDA_APP_DB_PASSWORD must be at least 16 letters or digits (it is used inside a connection URL).');
+    } else if (password && appPassword === password) {
+      add('error', 'app-db-password-reuse', 'KAIDA_APP_DB_PASSWORD must differ from KAIDA_DB_PASSWORD.');
+    }
+  }
+
   for (const name of ['KAIDA_APP_PORT', 'KAIDA_TLS_PORT']) {
     const port = env[name];
     if (port && (!/^\d+$/.test(port) || Number(port) < 1024 || Number(port) > 65535 || [3000, 3100, 3101, 5432].includes(Number(port)))) {
@@ -178,19 +203,72 @@ export function checkRuntimeEnvironment(env: Environment): Finding[] {
   const findings: Finding[] = [];
   const add = (level: Finding['level'], code: string, message: string) => findings.push({ level, code, message });
   const url = env.DATABASE_URL;
+  let runtimeUser = '';
+  let runtimePassword = '';
   if (!url) add('error', 'missing', 'DATABASE_URL is required.');
   else {
     try {
       const parsed = new URL(url);
       const database = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
+      runtimeUser = decodeURIComponent(parsed.username);
+      runtimePassword = decodeURIComponent(parsed.password);
       const local = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
       if (DEVELOPMENT_DATABASES.includes(database) || (local && (parsed.port || '5432') === '5432')) {
         add('error', 'dev-stack', 'DATABASE_URL points at the development stack (port 5432 on this host or a development database).');
+      }
+      if (runtimeUser === 'postgres' || DEVELOPMENT_DATABASES.includes(runtimeUser)) {
+        add('error', 'app-db-user', 'DATABASE_URL must use a dedicated least-privilege application role (not postgres or a development role).');
       }
     } catch {
       add('error', 'database-url', 'DATABASE_URL is not a valid URL.');
     }
   }
+
+  const hasRoleSeparationContext =
+    'KAIDA_APP_DB_USER' in env
+    || 'KAIDA_APP_DB_PASSWORD' in env
+    || 'KAIDA_DB_USER' in env
+    || 'KAIDA_DB_PASSWORD' in env
+    || 'MIGRATOR_DATABASE_URL' in env;
+
+  if (hasRoleSeparationContext) {
+    let migratorUser = env.KAIDA_DB_USER ?? '';
+    let migratorPassword = env.KAIDA_DB_PASSWORD ?? '';
+    if (env.MIGRATOR_DATABASE_URL) {
+      try {
+        const parsedMigrator = new URL(env.MIGRATOR_DATABASE_URL);
+        if (!migratorUser) migratorUser = decodeURIComponent(parsedMigrator.username);
+        if (!migratorPassword) migratorPassword = decodeURIComponent(parsedMigrator.password);
+      } catch {
+        add('error', 'database-url', 'MIGRATOR_DATABASE_URL is not a valid URL.');
+      }
+    }
+
+    const appUser = env.KAIDA_APP_DB_USER;
+    if (!appUser) {
+      add('error', 'missing', 'KAIDA_APP_DB_USER is required.');
+    } else if (!/^[a-z][a-z0-9_]{2,62}$/.test(appUser) || appUser === 'postgres' || DEVELOPMENT_DATABASES.includes(appUser)) {
+      add('error', 'app-db-user', 'KAIDA_APP_DB_USER must be 3..63 lowercase letters, digits and underscores, and must not be postgres or a development role.');
+    } else if (migratorUser && appUser === migratorUser) {
+      add('error', 'app-db-role-separation', 'KAIDA_APP_DB_USER must differ from KAIDA_DB_USER (the application must not run as the schema owner or superuser).');
+    }
+    if (migratorUser && runtimeUser && runtimeUser === migratorUser) {
+      add('error', 'app-db-role-separation', 'DATABASE_URL must connect as KAIDA_APP_DB_USER rather than KAIDA_DB_USER.');
+    }
+
+    const appPassword = env.KAIDA_APP_DB_PASSWORD;
+    if (!appPassword) {
+      add('error', 'missing', 'KAIDA_APP_DB_PASSWORD is required.');
+    } else if (!/^[A-Za-z0-9]{16,}$/.test(appPassword)) {
+      add('error', 'app-db-password', 'KAIDA_APP_DB_PASSWORD must be at least 16 letters or digits (it is used inside a connection URL).');
+    } else if (migratorPassword && appPassword === migratorPassword) {
+      add('error', 'app-db-password-reuse', 'KAIDA_APP_DB_PASSWORD must differ from KAIDA_DB_PASSWORD.');
+    }
+    if (migratorPassword && runtimePassword && runtimePassword === migratorPassword) {
+      add('error', 'app-db-password-reuse', 'DATABASE_URL must not reuse KAIDA_DB_PASSWORD.');
+    }
+  }
+
   if (!HEX_64.test(env.IDENTITY_OTP_HMAC_SECRET_HEX ?? '')) add('error', 'secret-format', 'IDENTITY_OTP_HMAC_SECRET_HEX must be 64 hexadecimal characters.');
   if (env.IDENTITY_COOKIE_SECURE !== 'true') add('error', 'cookie-secure', 'IDENTITY_COOKIE_SECURE must be true.');
   if (!env.PHOTO_STORAGE_DIR) add('error', 'missing', 'PHOTO_STORAGE_DIR is required.');

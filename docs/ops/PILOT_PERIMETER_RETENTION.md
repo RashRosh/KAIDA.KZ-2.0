@@ -31,6 +31,8 @@
 
 1. Скопируйте `ops/deployment/env.template` в файл **вне репозитория**, например `/etc/kaida/pilot.env` (`chmod 600 /etc/kaida/pilot.env`).
 2. Заполните:
+   - `KAIDA_DB_USER=kaida_deploy`, `KAIDA_DB_PASSWORD=<16+ букв/цифр>`, `KAIDA_DB_NAME=kaida_deploy` — учётные данные владельца схемы/мигратора (передаются только в `postgres` и одноразовый профиль `tools`);
+   - `KAIDA_APP_DB_USER=kaida_app`, `KAIDA_APP_DB_PASSWORD=<отдельные 16+ букв/цифр>` — ограниченная runtime-роль БД без прав `SUPERUSER`/`BYPASSRLS`/DDL для контейнеров `app`, `otp-source-cleanup` и задач очистки;
    - `KAIDA_PUBLIC_DOMAIN=<ваш-домен>`
    - `IDENTITY_OTP_HMAC_SECRET_HEX` — случайные 64 hex-символа;
    - `IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX` — **отдельные** случайные 64 hex-символа (должны отличаться от `IDENTITY_OTP_HMAC_SECRET_HEX`);
@@ -38,25 +40,30 @@
    - `PUBLIC_RATE_LIMIT_MODE=trusted-proxy`;
    - `MODERATION_RETENTION_DAYS=365`, `KAIDA_BACKUP_RETENTION_DAYS=14`;
    - На первом запуске оставьте `SEARCH_EVENTS_ORIGIN=dev`, `BUYER_ACTION_EVENTS_ORIGIN=dev`, `PURGE_SCHEDULER_VERIFIED=` (пусто).
-3. Выполните миграции, импорт Production KB и запустите стек с оверлеем `docker-compose.vps.yml` (он снимает публикацию порта `app` на хосте, включает `otp-source-cleanup` и поднимает Caddy на портах `80`/`443`):
+3. Выполните миграции, создайте ограниченную runtime-роль БД, импортируйте Production KB, пройдите онлайн-`deploy:preflight` и запустите стек с оверлеем `docker-compose.vps.yml` (он снимает публикацию порта `app` на хосте, включает `otp-source-cleanup` и поднимает Caddy на портах `80`/`443`):
    ```bash
    COMPOSE="docker compose -f ops/deployment/docker-compose.yml -f ops/deployment/docker-compose.vps.yml --env-file /etc/kaida/pilot.env"
    $COMPOSE --profile tools build tools
    $COMPOSE build app
    $COMPOSE up -d --wait postgres
    $COMPOSE --profile tools run --rm tools pnpm db:migrate
+   $COMPOSE --profile tools run --rm tools pnpm db:provision-app-role
    $COMPOSE --profile tools run --rm tools pnpm db:import:production-kb
+   $COMPOSE --profile tools run --rm tools pnpm deploy:preflight
    $COMPOSE up -d --wait app otp-source-cleanup caddy
    ```
-4. Убедитесь, что `app` не слушает порт на хосте (`ss -tlnp | grep 3400` пусто), а `otp-source-cleanup` здоров (`docker ps`).
+4. Убедитесь, что `app` не слушает порт на хосте (`ss -tlnp | grep 3400` пусто), а `postgres`, `app`, `otp-source-cleanup` и `caddy` запущены с `restart: unless-stopped` (`docker ps`).
 
 ---
 
 ## 4. Установка расписаний (`systemd` или `cron`) и `logrotate`
 
+Резервные копии содержат телефоны и активные сессии, поэтому каталог `/var/backups/kaida` создаётся строго с правами **`0700`** (`install -d -m 0700`). Скрипт `rotate-backups.sh` на VPS работает полностью автономно через `docker` и образ `kaida-tools` (`--network none`, без установки Node.js/`pnpm` на хост VPS и без монтирования `/var/run/docker.sock`).
+
 ### Вариант A: `systemd` (рекомендуется)
 ```bash
-sudo mkdir -p /var/log/kaida /var/backups/kaida
+sudo install -d -m 0750 /var/log/kaida
+sudo install -d -m 0700 /var/backups/kaida
 sudo cp ops/deployment/schedules/systemd/kaida-purge-daily.* /etc/systemd/system/
 sudo cp ops/deployment/schedules/systemd/kaida-backup-daily.* /etc/systemd/system/
 sudo cp ops/deployment/schedules/logrotate/kaida /etc/logrotate.d/kaida
@@ -72,11 +79,13 @@ KAIDA_BACKUP_ROOT=/var/backups/kaida
 KAIDA_BACKUP_RETENTION_DAYS=14
 KAIDA_DB_CONTAINER=kaida-deploy-check-postgres-1
 KAIDA_PHOTOS_HOST_DIR=/var/lib/docker/volumes/kaida-deploy-check_photos/_data
+KAIDA_TOOLS_IMAGE=kaida-tools:local
 ```
 
 ### Вариант B: `cron` (если нет `systemd`)
 ```bash
-sudo mkdir -p /var/log/kaida /var/backups/kaida
+sudo install -d -m 0750 /var/log/kaida
+sudo install -d -m 0700 /var/backups/kaida
 sudo cp ops/deployment/schedules/cron/kaida-maintenance.cron /etc/cron.d/kaida-maintenance
 sudo chmod 644 /etc/cron.d/kaida-maintenance
 sudo cp ops/deployment/schedules/logrotate/kaida /etc/logrotate.d/kaida
