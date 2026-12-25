@@ -1,4 +1,4 @@
-export type SellerInputMethod = 'manual' | 'text' | 'voice' | 'photo' | 'price-list';
+export type SellerInputMethod = 'manual' | 'batch' | 'text' | 'voice' | 'photo' | 'price-list';
 
 export const SELLER_INPUT_METHOD_KEY = 'kaida_seller_input_method';
 
@@ -16,9 +16,11 @@ function defaultStorage(): Storage | null {
 
 export function availableSellerInputMethods(
   textInputEnabled: boolean,
-  options?: { hasEditableOffers?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean },
+  options?: { allowBatchCreate?: boolean; hasEditableOffers?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean },
 ): SellerInputMethod[] {
   const methods: SellerInputMethod[] = ['manual'];
+  // PH5b (pilot-seller-batch-access): when AI text input is off, restore showcase entry to non-AI /seller/batch.
+  if (!textInputEnabled && options?.allowBatchCreate) methods.push('batch');
   if (textInputEnabled) methods.push('text');
   // seller-voice-input: voice drafts go through text input, so voice is offered only together with it.
   if (textInputEnabled && options?.voiceInputEnabled) methods.push('voice');
@@ -32,7 +34,7 @@ export function readLastSellerInputMethod(storage?: StorageReader | null): Selle
   try {
     const target = storage === undefined ? defaultStorage() : storage;
     const raw = target?.getItem(SELLER_INPUT_METHOD_KEY);
-    return raw === 'manual' || raw === 'text' || raw === 'voice' || raw === 'photo' || raw === 'price-list' ? raw : null;
+    return raw === 'manual' || raw === 'batch' || raw === 'text' || raw === 'voice' || raw === 'photo' || raw === 'price-list' ? raw : null;
   } catch {
     return null;
   }

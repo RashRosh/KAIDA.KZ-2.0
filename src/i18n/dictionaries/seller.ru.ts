@@ -762,6 +762,8 @@ export const sellerRu = {
   'source.voice': 'Надиктовать товары',
   'source.unavailable': 'Временно недоступно',
   'source.manual': 'Заполнить вручную',
+  'source.batch': 'Добавить списком',
+  'source.batchHint': 'Несколько новых карточек за один раз',
   'source.priceList': 'Быстрый прайс-лист',
   'source.priceListHint': 'Обновить цены и наличие списком',
   'priceList.title': 'Быстрый прайс-лист',

@@ -169,7 +169,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const searchInput = useRef<HTMLInputElement>(null);
   const tab = params.get('tab') === 'drafts' ? 'drafts' : 'all';
   const hasEditableOffers = data.kind === 'ready' && data.offers.some((offer) => !offer.removal);
-  const methods = availableSellerInputMethods(textInputEnabled, { hasEditableOffers, voiceInputEnabled, photoInputEnabled });
+  const methods = availableSellerInputMethods(textInputEnabled, { allowBatchCreate: true, hasEditableOffers, voiceInputEnabled, photoInputEnabled });
   const canChooseMethod = methods.length > 1;
 
   // Messages from the review page (`notice=`, `offer=`) are read once, then removed from the address.
@@ -235,7 +235,13 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
           onSelect={(method) => {
             setSourceOpen(false);
             if (method === 'manual') go('new=1');
-            else navigate(method === 'price-list' ? '/seller/price-list' : method === 'voice' ? '/seller/voice-input' : method === 'photo' ? '/seller/photo-input' : '/seller/text-input');
+            else navigate(
+              method === 'batch' ? '/seller/batch?back=%2Fseller'
+                : method === 'price-list' ? '/seller/price-list'
+                  : method === 'voice' ? '/seller/voice-input'
+                    : method === 'photo' ? '/seller/photo-input'
+                      : '/seller/text-input',
+            );
           }}
         />
       )}
@@ -595,6 +601,7 @@ function SourceSheet({ methods, onClose, onSelect }: {
       <div className={frame.sourceList}>
         <InputMethodCards methods={methods} onSelect={onSelect} testIds={{
           manual: 'source-manual-input',
+          batch: 'source-batch-input',
           text: 'source-text-input',
           voice: 'source-voice-input',
           photo: 'source-photo-input',

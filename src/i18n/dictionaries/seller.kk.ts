@@ -762,6 +762,8 @@ export const sellerKk = {
   'source.voice': 'Тауарларды айтып жазу',
   'source.unavailable': 'Уақытша қолжетімсіз',
   'source.manual': 'Қолмен толтыру',
+  'source.batch': 'Тізіммен қосу',
+  'source.batchHint': 'Бірден бірнеше жаңа карточка',
   'source.priceList': 'Жылдам прайс-парақ',
   'source.priceListHint': 'Бағалар мен қолжетімділікті тізіммен жаңарту',
   'priceList.title': 'Жылдам прайс-парақ',

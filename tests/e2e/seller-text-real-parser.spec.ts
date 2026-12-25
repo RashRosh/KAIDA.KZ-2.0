@@ -141,6 +141,8 @@ test.describe('seller text input with the real parser (replay stub)', () => {
     await page.goto('/seller');
     await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
     await expect(page.getByTestId('source-text-input')).toHaveCount(0);
+    await expect(page.getByTestId('source-batch-input')).toBeVisible();
+    await page.getByTestId('source-manual-input').click();
     await expect(page).toHaveURL(/\?new=1/);
     await expect(offerEditor(page).getByRole('heading', { name: 'Новая карточка' })).toBeVisible();
     expect((await page.goto('/seller/text-input'))?.status()).toBe(404);
