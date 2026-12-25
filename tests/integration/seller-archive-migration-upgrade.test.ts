@@ -54,7 +54,8 @@ describe('seller-archive migration 0043 upgrade path on PostgreSQL 18', () => {
 
       const after = await dump();
       expect(after.offers).toEqual((before.offers as Array<Record<string, unknown>>).map((row) => ({ ...row, deleted_at: null, deleted_reason: null })));
-      expect({ ...after, offers: before.offers }).toEqual(before);
+      expect(after.photos).toEqual((before.photos as Array<Record<string, unknown>>).map((row) => ({ ...row, released_at: null })));
+      expect({ ...after, offers: before.offers, photos: before.photos }).toEqual(before);
       // The visibility indexes are untouched (no index added, removed or changed).
       expect(await indexes()).toEqual(indexesBefore);
 

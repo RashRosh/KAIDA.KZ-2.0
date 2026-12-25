@@ -30,7 +30,7 @@ type ReportRow = {
 };
 
 export async function cardOfOffer(db: Db, offerId: string) {
-  const result = await db.execute<{ card_id: string; location_id: string; seller_id: string }>(sql`select card_id, location_id, seller_id from offers where id=${offerId}`);
+  const result = await db.execute<{ card_id: string; location_id: string; seller_id: string }>(sql`select card_id, location_id, seller_id from offers where id=${offerId} and deleted_at is null`);
   if (!result.rows[0]) throw new ReportError('NOT_FOUND', 404);
   return result.rows[0];
 }
@@ -51,8 +51,8 @@ export async function contextOf(
   const shouldLock = options.lock ?? true;
   const cardId = await cardOf(db, offerId);
   if (shouldLock) {
-    await db.execute(sql`select id from offers where card_id=${cardId} order by id for update`);
-    await db.execute(sql`select id from locations where id in (select location_id from offers where card_id=${cardId}) order by id for share`);
+    await db.execute(sql`select id from offers where card_id=${cardId} and deleted_at is null order by id for update`);
+    await db.execute(sql`select id from locations where id in (select location_id from offers where card_id=${cardId} and deleted_at is null) order by id for share`);
   }
   const result = await db.execute<CardRow>(sql`
     select o.id,o.card_id,o.seller_id,o.title,o.pack_amount::text,o.pack_unit,o.price_amount::text,o.price_currency,
@@ -63,7 +63,7 @@ export async function contextOf(
       coalesce((select array_agg(op.photo_id::text order by op.position) from offer_photos op where op.offer_id=o.id),array[]::text[]) as photo_ids
     from offers o join locations l on l.id=o.location_id
     left join offer_comment_translations t on t.offer_id=o.id and t.comment_version=o.seller_comment_version and t.target_locale=${locale}
-    where o.card_id=${cardId} order by o.id`);
+    where o.card_id=${cardId} and o.deleted_at is null order by o.id`);
   const rows = result.rows;
   const chosen = rows.find(r => r.id === offerId);
   if (!chosen) throw new ReportError('NOT_FOUND', 404);
@@ -128,7 +128,7 @@ export async function submitReport(userId: string, input: SubmitReport, deps: De
       const inserted=await tx.execute<{ id:string }>(sql`insert into offer_reports(reporter_user_id,offer_id,card_id,card_version,reason,buyer_text,selected_photo_id,evidence,created_at)
         values(${userId},${input.offerId},${cardId},${input.version},${input.reason},${input.text},${input.photoId},${JSON.stringify(context.evidence)}::jsonb,${now}) returning id`);
       reportId=inserted.rows[0]!.id;
-      const allPhotos=await tx.execute<{ id:string }>(sql`select distinct photo_id::text as id from offer_photos where offer_id in (select id from offers where card_id=${cardId})`);
+      const allPhotos=await tx.execute<{ id:string }>(sql`select distinct photo_id::text as id from offer_photos where offer_id in (select id from offers where card_id=${cardId} and deleted_at is null)`);
       for(const photo of allPhotos.rows) await tx.execute(sql`insert into offer_report_photos(report_id,photo_id) values(${reportId},${photo.id})`);
     }
     await tx.execute(sql`insert into offer_report_receipts(user_id,submission_id,report_id,input_digest) values(${userId},${input.submissionId},${reportId},${inputDigest})`);
@@ -160,9 +160,17 @@ export async function loadReport(id:string,deps:Dependencies={}) {
         if(e?.restored_at)laterCardEvent={kind:'returned',at:new Date(e.restored_at).toISOString()};
         else if(e?.cleared_at)laterCardEvent={kind:'republished',at:new Date(e.cleared_at).toISOString()};
       }
+      let current: ReportContext | null;
+      try {
+        current = await contextOf(tx,row.offer_id,row.evidence.locale,(deps.clock ?? (()=>new Date()))(),{lock:false});
+      } catch (error) {
+        // S-ARCHIVE / PH5: historical reports stay readable with current: null after the archived offer is soft-deleted.
+        if (error instanceof ReportError && error.code === 'NOT_FOUND') current = null;
+        else throw error;
+      }
       return view(
         row,
-        await contextOf(tx,row.offer_id,row.evidence.locale,(deps.clock ?? (()=>new Date()))(),{lock:false}),
+        current,
         laterCardEvent,
         await complaintRatingSide(tx,row.id),
       );
@@ -197,7 +205,7 @@ export async function resolveReport(operatorId:string,id:string,input:ResolveRep
     let moderationId=current.removal?.id ?? null;
     if(input.disposition==='removed') {
       if(current.removal) throw new ReportError('DECISION_CONFLICT',409);
-      const seller=await tx.execute<{seller_id:string}>(sql`select seller_id from offers where id=${row.offer_id}`);
+      const seller=await tx.execute<{seller_id:string}>(sql`select seller_id from offers where id=${row.offer_id} and deleted_at is null`);
       await insertRemoval(tx,{cardId:row.card_id,sellerId:seller.rows[0]!.seller_id,operatorUserId:operatorId,reason:input.reason!,comment:input.sellerComment || null});
       const active=await tx.execute<{id:string}>(sql`select id from offer_card_removals where card_id=${row.card_id} and restored_at is null and cleared_at is null`);
       moderationId=active.rows[0]!.id;

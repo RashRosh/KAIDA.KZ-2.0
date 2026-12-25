@@ -155,7 +155,7 @@ export async function submitVisitOutcome(
       );
       reportId = createdReport.rows[0]!.id;
       const allPhotos = await tx.execute<{ id: string }>(
-        sql`select distinct photo_id::text as id from offer_photos where offer_id in (select id from offers where card_id=${cardId})`,
+        sql`select distinct photo_id::text as id from offer_photos where offer_id in (select id from offers where card_id=${cardId} and deleted_at is null)`,
       );
       for (const photo of allPhotos.rows) {
         await tx.execute(sql`insert into offer_report_photos(report_id, photo_id) values(${reportId}, ${photo.id})`);

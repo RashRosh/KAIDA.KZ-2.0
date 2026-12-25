@@ -1,8 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { getOwnedSeller } from '@/modules/sellers/application/get-owned-seller';
 import { isPilotSellerAllowed } from '@/modules/sellers/application/pilot-seller-access';
+import {
+  resolveTelegramContactBot,
+  scheduleBackgroundTelegramContactRefresh,
+} from '@/modules/sellers/telegram-contact/telegram-contact.application';
 import { localeFromApiRequest } from '../../../../i18n/api';
 
 export const runtime = 'nodejs';
@@ -35,6 +39,15 @@ export async function GET(request: NextRequest): Promise<Response> {
       getOwnedSeller(user.id),
       isPilotSellerAllowed(user),
     ]);
+    if (seller && resolveTelegramContactBot()) {
+      const sellerId = seller.id;
+      try {
+        after(() => scheduleBackgroundTelegramContactRefresh(sellerId));
+      } catch {
+        // Direct invocation in tests outside a Next.js request scope falls back to non-blocking background execution.
+        void scheduleBackgroundTelegramContactRefresh(sellerId);
+      }
+    }
     return NextResponse.json({ seller, pilotSellerAllowed }, { status: 200, headers: noStore });
   } catch {
     console.error('Owned seller loading failed');

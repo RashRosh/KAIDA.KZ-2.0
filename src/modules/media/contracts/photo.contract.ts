@@ -16,7 +16,8 @@ export type PhotoRejectionCode =
   | 'PHOTO_UNSUPPORTED_TYPE'
   | 'PHOTO_TOO_LARGE'
   | 'PHOTO_TOO_SMALL'
-  | 'PHOTO_UNATTACHED_LIMIT';
+  | 'PHOTO_UNATTACHED_LIMIT'
+  | 'PHOTO_PROCESSOR_BUSY';
 
 export class PhotoRejectedError extends Error {
   constructor(readonly code: PhotoRejectionCode) {

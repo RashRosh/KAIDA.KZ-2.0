@@ -17,10 +17,14 @@ const rejectionStatus = {
   PHOTO_TOO_LARGE: 413,
   PHOTO_TOO_SMALL: 422,
   PHOTO_UNATTACHED_LIMIT: 409,
+  PHOTO_PROCESSOR_BUSY: 503,
 } as const;
 
 function rejected(code: keyof typeof rejectionStatus) {
-  return NextResponse.json({ error: { code, message: code } }, { status: rejectionStatus[code], headers: noStore });
+  const headers = code === 'PHOTO_PROCESSOR_BUSY'
+    ? { ...noStore, 'Retry-After': '2' }
+    : noStore;
+  return NextResponse.json({ error: { code, message: code } }, { status: rejectionStatus[code], headers });
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
