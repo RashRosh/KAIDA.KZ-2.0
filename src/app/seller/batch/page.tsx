@@ -1,19 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { SellerBatchChangeSetCreate } from '../_components/SellerBatchChangeSetCreate';
+import { safeSellerBack } from '../_components/input-hub';
 import { Bar, Ic, LoginRequired, Phone } from '../_kaida/ui';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 
 type ApiError = { error?: { message?: string } };
 type SellerResponse = { seller: SellerView | null } & ApiError;
 
-export default function SellerBatchPage() {
+function SellerBatchPageContent() {
   const { locale, t } = useSellerI18n();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const backHref = safeSellerBack(searchParams.get('back'), '/seller');
   const [state, setState] = useState<'loading' | 'anonymous' | 'ready'>('loading');
   const [seller, setSeller] = useState<SellerView | null>(null);
   const [error, setError] = useState('');
@@ -49,7 +52,7 @@ export default function SellerBatchPage() {
   // «Добавить списком» (no frame in the mockup): the mockup shell around the batch form.
   return (
     <Phone>
-      <Bar title={t('cabinet.batch')} onBack={() => router.push('/seller/more')} />
+      <Bar title={t('cabinet.batch')} onBack={() => router.push(backHref)} />
       {state === 'anonymous' ? <LoginRequired /> : (
         <main className="body" style={{ gap: 14 }}>
           <p className="t c2">{t('batch.pageDescription')}</p>
@@ -69,5 +72,13 @@ export default function SellerBatchPage() {
         </main>
       )}
     </Phone>
+  );
+}
+
+export default function SellerBatchPage() {
+  return (
+    <Suspense fallback={<Phone><main className="body"><div className="sk" style={{ height: 160, borderRadius: 10 }} /></main></Phone>}>
+      <SellerBatchPageContent />
+    </Suspense>
   );
 }

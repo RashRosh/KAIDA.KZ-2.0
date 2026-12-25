@@ -29,6 +29,15 @@ describe('S-INPUT-HUB helper', () => {
     expect(availableSellerInputMethods(false, { photoInputEnabled: true })).toEqual(['manual']);
   });
 
+  it('offers non-AI batch creation on showcase only while text input is off (PH5b)', () => {
+    expect(availableSellerInputMethods(false, { allowBatchCreate: true })).toEqual(['manual', 'batch']);
+    expect(availableSellerInputMethods(false, { allowBatchCreate: true, hasEditableOffers: true }))
+      .toEqual(['manual', 'batch', 'price-list']);
+    expect(availableSellerInputMethods(true, { allowBatchCreate: true })).toEqual(['manual', 'text']);
+    expect(availableSellerInputMethods(true, { allowBatchCreate: true, hasEditableOffers: true }))
+      .toEqual(['manual', 'text', 'price-list']);
+  });
+
   it('orders methods with the remembered choice first and ignores unavailable/unknown choices', () => {
     expect(orderSellerInputMethods(['manual', 'text'], null)).toEqual({
       methods: ['manual', 'text'],
@@ -46,6 +55,14 @@ describe('S-INPUT-HUB helper', () => {
       methods: ['manual'],
       remembered: null,
     });
+    expect(orderSellerInputMethods(['manual', 'batch'], 'batch')).toEqual({
+      methods: ['batch', 'manual'],
+      remembered: 'batch',
+    });
+    expect(orderSellerInputMethods(['manual', 'text'], 'batch')).toEqual({
+      methods: ['manual', 'text'],
+      remembered: null,
+    });
   });
 
   it('reads and saves the last choice safely even when storage throws or holds garbage', () => {
@@ -59,6 +76,8 @@ describe('S-INPUT-HUB helper', () => {
     saveLastSellerInputMethod('text', fakeStorage);
     expect(store.get(SELLER_INPUT_METHOD_KEY)).toBe('text');
     expect(readLastSellerInputMethod(fakeStorage)).toBe('text');
+    saveLastSellerInputMethod('batch', fakeStorage);
+    expect(readLastSellerInputMethod(fakeStorage)).toBe('batch');
     saveLastSellerInputMethod('price-list', fakeStorage);
     expect(readLastSellerInputMethod(fakeStorage)).toBe('price-list');
 

@@ -227,11 +227,30 @@ test('3100 returns to the actuality list on Back and after confirming an edit', 
   });
 });
 
-test('3101 opens the only input method directly on the showcase and both point screens', async ({ page }) => {
+test('3101 opens SourceSheet (manual + batch) on showcase and opens the only input method directly on both point screens', async ({ page }) => {
   await withSeller(page, '+77000995004', async (pointId) => {
     const pointPath = `/seller/points/${pointId}/products`;
+
+    // PH5b (pilot-seller-batch-access): on showcase with AI text off, manual + non-AI batch are both available.
+    await page.goto(`${singleMethodOrigin}/seller`);
+    const showcaseCta = page.getByRole('button', { name: entryLabel, exact: true });
+    await expect(showcaseCta).toBeVisible();
+    expect(await showcaseCta.getAttribute('aria-haspopup')).toBe('dialog');
+    await showcaseCta.click();
+    const sheet = page.getByRole('dialog', { name: choiceLabel });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByTestId('source-manual-input')).toBeVisible();
+    await expect(sheet.getByTestId('source-batch-input')).toBeVisible();
+    await expect(sheet.getByTestId('source-text-input')).toHaveCount(0);
+    await sheet.getByTestId('source-manual-input').click();
+    await expect(page).toHaveURL((url) => url.pathname === '/seller'
+      && url.searchParams.get('new') === '1'
+      && url.searchParams.get('at') === null
+      && url.searchParams.get('back') === null);
+    await expect(offerEditor(page)).toBeVisible();
+
+    // Point-level screens keep a single method and open directly without AddProductsSheet.
     for (const { entryPath, target, back } of [
-      { entryPath: '/seller', target: page.getByRole('button', { name: entryLabel, exact: true }), back: null },
       { entryPath: '/seller/points', target: page.getByTestId(`add-products-${pointId}`), back: '/seller/points' },
       { entryPath: pointPath, target: page.getByTestId('point-products-add'), back: pointPath },
     ]) {
@@ -241,7 +260,7 @@ test('3101 opens the only input method directly on the showcase and both point s
       await target.click();
       await expect(page).toHaveURL((url) => url.pathname === '/seller'
         && url.searchParams.get('new') === '1'
-        && url.searchParams.get('at') === (back ? pointId : null)
+        && url.searchParams.get('at') === pointId
         && url.searchParams.get('back') === back);
       await expect(offerEditor(page)).toBeVisible();
       await expect(page.getByRole('dialog', { name: choiceLabel })).toHaveCount(0);
