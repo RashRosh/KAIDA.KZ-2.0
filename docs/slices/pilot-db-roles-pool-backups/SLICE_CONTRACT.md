@@ -1,6 +1,6 @@
 # PH2 (`pilot-db-roles-pool-backups`) — Ограниченная runtime-роль БД, пул и таймауты PostgreSQL, вынос Web Push из транзакции, автоперезапуск БД и автономный бэкап VPS — Slice Contract
 
-- **Статус:** `APPROVED — Product Owner 2026-12-20 («да»)`
+- **Статус:** `CLOSED` (`v0.0.156-pilot-db-roles-pool-backups`, PR #364, merge `2cbbc7b`; PO approval 2026-12-20: «да»)
 - **База:** `main` @ `c20a58a` (`v0.0.155-pilot-deps-docker-build`), ветка `slice/pilot-db-roles-pool-backups`
 - **Место в плане:** `EXECUTION_PLAN.md` §4.1а, шаг **PH2** из предпилотной очереди `PH1 → PH6` (решение PO 2026-12-20)
 - **Покрываемые ID и находки аудита:** `O-ABUSE`, `O-LAUNCH`, `O-PILOT` (находки аудита №2, №4, №10, №17: разделение суперпользователя PostgreSQL и runtime-роли `app`, `restart: unless-stopped` у `postgres`, пул `pg` + `statement_timeout` + вынос сетевых вызовов Web Push из транзакции БД, автономный `rotate-backups.sh` `100755` с правами `0700` без установки Node/`pnpm` на хост VPS)
@@ -135,3 +135,13 @@
 | **Шаги и основание** | Экраны и действия покупателя и продавца не меняются. Технически защищаются шаги [`X-08`](../../product/CUSTOMER_JOURNEY_MAP.md#x-08) («Вход и допуск реальных пользователей» — защита базы с телефонами и сессиями через ограниченную роль БД, права `0700` на бэкапы и автоподъём БД после перезагрузки) и [`P2-14`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-14) / [`P2-17`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-17) («Подтверждать наличие и цену» / «Оповещения продавца» — отправка Web Push напоминаний с таймаутом вне транзакции БД не подвешивает пул соединений витрины). |
 | **Мнение автора** | **Неприменимо (внутренний инфраструктурный срез надёжности и безопасности без изменения пользовательского пути).** Все закрытые пользовательские сценарии сохраняются без изменений. |
 | **Решение при расхождении** | Расхождений с CJM и закрытыми продуктовыми контрактами нет; этап утверждён в очереди `EXECUTION_PLAN.md` §4.1а (решение PO 2026-12-20). |
+
+---
+
+## 11. Закрытие (`v0.0.156-pilot-db-roles-pool-backups`)
+
+- **PR:** [#364](https://github.com/RashRosh/KAIDA.KZ-2.0/pull/364) (`slice/pilot-db-roles-pool-backups`, финальный head `2487b47ee7fbf70cec8a0531fcfd9be185b3416a`) → влит в `main` коммитом `2cbbc7bec82cbf49cd1bdc43edcdc982d3ef9b0a` (`2026-12-20`).
+- **Branch CI на `2487b47ee7fbf70cec8a0531fcfd9be185b3416a`:** `KAIDA verify` (`50677555258` push / `50677602917` PR — `100` unit файлов `1 154` теста, `120` integration файлов `635` тестов, `593` Playwright E2E) `SUCCESS`, `CodeQL` `50677602914` `SUCCESS`, `Dependency review` `50677602880` `SUCCESS`.
+- **Merged-`main` CI на `2cbbc7bec82cbf49cd1bdc43edcdc982d3ef9b0a`:** `KAIDA verify` `50680531783` `SUCCESS`, `CodeQL` `50680531833` `SUCCESS`, `OpenSSF Scorecard` `50680531795` `SUCCESS`.
+- **Аннотированный тег (`origin`):** `v0.0.156-pilot-db-roles-pool-backups` (`a848314d07c14910084af1afc19b80481ecc4d05 -> 2cbbc7bec82cbf49cd1bdc43edcdc982d3ef9b0a`).
+- **KAIDA Controller:** Pre-merge `APPROVED FOR MERGE`, Post-merge `CHECKPOINT APPROVED`.
