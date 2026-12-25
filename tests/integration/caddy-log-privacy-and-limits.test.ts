@@ -20,13 +20,14 @@ type HttpsCallResult = {
 function callLocalHttps(options: {
   port: number;
   hostHeader: string;
+  caCert: Buffer;
   method: 'GET' | 'POST';
   path: string;
   headers?: Record<string, string>;
   body?: Buffer;
 }): Promise<HttpsCallResult> {
   return new Promise((resolve, reject) => {
-    const agent = new HttpsAgent({ rejectUnauthorized: false, servername: options.hostHeader });
+    const agent = new HttpsAgent({ ca: options.caCert, servername: options.hostHeader });
     const req = httpsRequest(
       {
         hostname: '127.0.0.1',
@@ -154,13 +155,24 @@ describe('PH3 Caddy log privacy, HSTS, and 256KB vs 16MB request body limits', (
         const httpsPort = Number(portOut.split('\n')[0]!.split(':').pop());
         expect(httpsPort).toBeGreaterThan(1024);
 
-        // Wait until Caddy answers HTTPS for pilot.kaida.kz.
+        // Wait until Caddy provisions its internal root CA and answers HTTPS for pilot.kaida.kz.
+        const caCertPath = path.join(workDir, 'caddy-local-root.crt');
+        let caCert: Buffer | undefined;
         let searchResp: HttpsCallResult | undefined;
         for (let attempt = 0; attempt < 30; attempt++) {
           try {
+            if (!caCert) {
+              await execFileAsync('docker', [
+                'cp',
+                `${caddyContainer}:/data/caddy/pki/authorities/local/root.crt`,
+                caCertPath,
+              ]);
+              caCert = await readFile(caCertPath);
+            }
             searchResp = await callLocalHttps({
               port: httpsPort,
               hostHeader: 'pilot.kaida.kz',
+              caCert,
               method: 'GET',
               path: '/api/search?q=SecretUlitsaAbaya150&lat=43.238949&lng=76.889709&token=tok_secret_999&phone=%2B77015554433&sort=price',
               headers: {
@@ -174,11 +186,12 @@ describe('PH3 Caddy log privacy, HSTS, and 256KB vs 16MB request body limits', (
             });
             if (searchResp.status === 200) break;
           } catch {
-            // retry while Caddy provisions internal cert
+            // retry while Caddy provisions internal CA & leaf cert
           }
           await new Promise((resolve) => setTimeout(resolve, 300));
         }
 
+        expect(caCert).toBeDefined();
         expect(searchResp?.status).toBe(200);
         // HSTS must be present on Caddyfile.vps responses.
         const hsts = String(searchResp?.headers['strict-transport-security'] ?? '');
@@ -201,6 +214,7 @@ describe('PH3 Caddy log privacy, HSTS, and 256KB vs 16MB request body limits', (
         const rejectedApi = await callLocalHttps({
           port: httpsPort,
           hostHeader: 'pilot.kaida.kz',
+          caCert: caCert!,
           method: 'POST',
           path: '/api/search',
           headers: { 'Content-Type': 'application/json' },
@@ -213,6 +227,7 @@ describe('PH3 Caddy log privacy, HSTS, and 256KB vs 16MB request body limits', (
         const acceptedMedia = await callLocalHttps({
           port: httpsPort,
           hostHeader: 'pilot.kaida.kz',
+          caCert: caCert!,
           method: 'POST',
           path: '/api/seller/photos',
           headers: { 'Content-Type': 'application/octet-stream' },
