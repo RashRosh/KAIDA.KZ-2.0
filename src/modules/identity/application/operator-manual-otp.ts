@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
 import { parseOperatorPhones } from '../../moderation/config/operator-access.config';
@@ -49,6 +49,7 @@ async function hasEligibleSellerPointContactChallenge(
   db: Pick<Database, 'select'>,
   targetPhoneE164: string,
   now: Date,
+  maxFailures: number,
   env: Readonly<Record<string, string | undefined>>,
 ): Promise<boolean> {
   const [challenge] = await db.select({
@@ -64,6 +65,7 @@ async function hasEligibleSellerPointContactChallenge(
       isNull(contactVerificationChallenges.consumedAt),
       isNull(contactVerificationChallenges.supersededAt),
       gt(contactVerificationChallenges.expiresAt, now),
+      lt(contactVerificationChallenges.failedAttempts, maxFailures),
     ))
     .orderBy(desc(contactVerificationChallenges.createdAt))
     .limit(1);
@@ -107,6 +109,7 @@ export async function revealOperatorManualOtp(
   const db = dependencies.database ?? getDatabase();
   const clock = dependencies.clock ?? systemIdentityClock;
   const config = dependencies.config ?? loadIdentityConfig();
+  const maxFailures = otpPolicy(config).maxFailures;
   const now = clock();
 
   // Decision 2A + 3A: strictly restricted to allowlisted / existing pilot sellers (and their extra point phones).
@@ -114,7 +117,7 @@ export async function revealOperatorManualOtp(
   const ownsSeller = isAllowlisted ? true : await phoneOwnsExistingSeller(db, targetPhoneE164);
   const hasSellerPointContact = ownsSeller
     ? true
-    : await hasEligibleSellerPointContactChallenge(db, targetPhoneE164, now, env);
+    : await hasEligibleSellerPointContactChallenge(db, targetPhoneE164, now, maxFailures, env);
 
   if (!isAllowlisted && !ownsSeller && !hasSellerPointContact) {
     throw new OperatorManualOtpError(

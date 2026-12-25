@@ -1,9 +1,11 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
+import { MAX_PUSH_SUBSCRIPTIONS_PER_USER } from '../application/push-endpoint-policy';
 import { actualityRemindersSent } from '../db/actuality-reminders-sent.table';
 import { pushSubscriptions } from '../db/push-subscriptions.table';
 
 type Db = Pick<Database, 'select' | 'insert' | 'delete' | 'execute'>;
+type TxCapableDb = Db & Partial<Pick<Database, 'transaction'>>;
 
 export type DueOffer = { offerId: string; cardId: string; sellerId: string; ownerUserId: string; confirmedAt: Date };
 
@@ -57,10 +59,30 @@ export async function listSubscriptions(database: Db, userId: string) {
     .from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
 }
 
-// A device belongs to the login that enabled push last.
-export async function saveSubscription(database: Db, userId: string, subscription: { endpoint: string; p256dh: string; auth: string }) {
-  await database.insert(pushSubscriptions).values({ userId, ...subscription })
-    .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: { userId, p256dh: subscription.p256dh, auth: subscription.auth } });
+// A device belongs to the login that enabled push last; keep at most MAX_PUSH_SUBSCRIPTIONS_PER_USER newest devices per user.
+export async function saveSubscription(database: TxCapableDb, userId: string, subscription: { endpoint: string; p256dh: string; auth: string }) {
+  const apply = async (tx: Db) => {
+    await tx.execute(sql`select id from users where id = ${userId} for no key update`);
+    await tx.insert(pushSubscriptions).values({ userId, ...subscription })
+      .onConflictDoUpdate({
+        target: pushSubscriptions.endpoint,
+        set: { userId, p256dh: subscription.p256dh, auth: subscription.auth, createdAt: sql`now()` },
+      });
+    await tx.execute(sql`
+      delete from push_subscriptions
+      where id in (
+        select id from push_subscriptions
+        where user_id = ${userId}
+        order by created_at desc, id desc
+        offset ${MAX_PUSH_SUBSCRIPTIONS_PER_USER}
+      )
+    `);
+  };
+  if (typeof database.transaction === 'function') {
+    await database.transaction(async (tx) => apply(tx));
+    return;
+  }
+  await apply(database);
 }
 
 export async function deleteSubscription(database: Db, endpoint: string, userId?: string) {

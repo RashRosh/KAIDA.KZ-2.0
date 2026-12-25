@@ -6,11 +6,15 @@ import { resolveCurrentUser } from '../../../../modules/identity/application/res
 import { SESSION_COOKIE_NAME } from '../../../../modules/identity/session/session-cookie';
 import { AddressDirectoryEntryNotFoundError } from '../../../../modules/address-directory/application/address-directory-errors';
 import { MarketNotFoundError } from '../../../../modules/locations/market/market-errors';
+import { sameOrigin } from '../../../../modules/perimeter/same-origin';
 
 export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
 
 export async function POST(request: NextRequest): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN', message: 'FORBIDDEN' } }, { status: 403, headers: noStore });
+  }
   let user;
   try {
     user = await resolveCurrentUser(request.cookies.get(SESSION_COOKIE_NAME)?.value);

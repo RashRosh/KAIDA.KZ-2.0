@@ -4,6 +4,8 @@ import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { uploadPhoto } from '@/modules/media/application/upload-photo';
 import { PHOTO_MAX_UPLOAD_BYTES } from '@/modules/media/config/photo-limits';
 import { PhotoRejectedError, photoUrl } from '@/modules/media/contracts/photo.contract';
+import { sameOrigin } from '@/modules/perimeter/same-origin';
+import { isPilotSellerAllowed } from '@/modules/sellers/application/pilot-seller-access';
 
 export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
@@ -22,6 +24,9 @@ function rejected(code: keyof typeof rejectionStatus) {
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN', message: 'FORBIDDEN' } }, { status: 403, headers: noStore });
+  }
   let user;
   try {
     user = await resolveCurrentUser(request.cookies.get(SESSION_COOKIE_NAME)?.value);
@@ -31,6 +36,17 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
   if (!user) {
     return NextResponse.json({ error: { code: 'AUTH_REQUIRED', message: 'Войдите, чтобы добавить фото.' } }, { status: 401, headers: noStore });
+  }
+  try {
+    if (!(await isPilotSellerAllowed(user))) {
+      return NextResponse.json(
+        { error: { code: 'PILOT_SELLER_INVITE_ONLY', message: 'Кабинет продавца открыт по приглашению в пилот KAIDA.' } },
+        { status: 403, headers: noStore },
+      );
+    }
+  } catch {
+    console.error('Photo upload pilot seller allowlist check failed');
+    return NextResponse.json({ error: { code: 'PHOTO_UPLOAD_UNAVAILABLE', message: 'Не удалось сохранить фото.' } }, { status: 503, headers: noStore });
   }
 
   const declaredLength = Number(request.headers.get('content-length') ?? '0');

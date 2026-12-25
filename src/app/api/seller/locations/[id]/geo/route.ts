@@ -4,12 +4,16 @@ import { resolveCurrentUser } from '@/modules/identity/application/resolve-curre
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { locationGeoSchema } from '@/modules/locations/contracts/location.contract';
 import { LocationNotFoundError, setOwnedLocationGeo } from '@/modules/locations/application/set-owned-location-geo';
+import { sameOrigin } from '@/modules/perimeter/same-origin';
 
 export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
 const locationIdSchema = z.string().uuid();
 
 export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN', message: 'FORBIDDEN' } }, { status: 403, headers: noStore });
+  }
   let user;
   try {
     user = await resolveCurrentUser(request.cookies.get(SESSION_COOKIE_NAME)?.value);

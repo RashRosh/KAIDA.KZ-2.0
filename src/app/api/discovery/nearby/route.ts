@@ -1,5 +1,6 @@
 import { findNearbyOffers } from '@/modules/discovery/application/find-nearby-offers';
 import { nearbyRequestSchema } from '@/modules/discovery/contracts/discovery.contract';
+import { consumePublicRateLimit } from '@/modules/perimeter/public-rate-limit';
 import { localeFromApiRequest } from '../../../../i18n/api';
 
 export const runtime = 'nodejs';
@@ -13,6 +14,19 @@ const invalidRequestBody = {
 };
 
 export async function POST(request: Request): Promise<Response> {
+  const rateLimit = consumePublicRateLimit(request, 'nearby-post');
+  if (!rateLimit.allowed) {
+    if (rateLimit.status === 429) {
+      return Response.json(
+        { error: { code: 'RATE_LIMITED', message: 'Слишком много запросов. Попробуйте через несколько секунд.' } },
+        { status: 429, headers: { ...noStoreHeaders, 'Retry-After': String(rateLimit.retryAfterSeconds) } },
+      );
+    }
+    return Response.json(
+      { error: { code: 'NEARBY_UNAVAILABLE', message: 'Не удалось загрузить предложения рядом. Попробуйте ещё раз.' } },
+      { status: 503, headers: noStoreHeaders },
+    );
+  }
   const locale = localeFromApiRequest(request);
   let body: unknown;
   try {

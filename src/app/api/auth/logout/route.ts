@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { logout } from '@/modules/identity/application/logout';
 import { loadIdentityConfig } from '@/modules/identity/config/identity.config';
 import { buildLogoutCookie, SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
+import { sameOrigin } from '@/modules/perimeter/same-origin';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN' } }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   try {
     await logout(token);

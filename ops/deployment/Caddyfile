@@ -57,6 +57,7 @@ https://localhost:8443 {
 		}
 		reverse_proxy app:3000 {
 			header_up X-Kaida-Client-IP {http.request.remote.host}
+			header_up X-Forwarded-Proto {http.request.scheme}
 			header_up -Forwarded
 			header_up -X-Forwarded-For
 			header_up -X-Real-IP
@@ -86,6 +87,7 @@ https://localhost:8443 {
 		handle {
 			reverse_proxy app:3000 {
 				header_up X-Kaida-Client-IP {http.request.remote.host}
+				header_up X-Forwarded-Proto {http.request.scheme}
 				header_up -Forwarded
 				header_up -X-Forwarded-For
 				header_up -X-Real-IP
@@ -99,6 +101,7 @@ https://localhost:8443 {
 		}
 		reverse_proxy app:3000 {
 			header_up X-Kaida-Client-IP {http.request.remote.host}
+			header_up X-Forwarded-Proto {http.request.scheme}
 			header_up -Forwarded
 			header_up -X-Forwarded-For
 			header_up -X-Real-IP

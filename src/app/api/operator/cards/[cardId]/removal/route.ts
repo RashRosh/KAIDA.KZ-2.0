@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { removeCard, restoreCard } from '@/modules/moderation/application/operator-post-check';
 import { cardIdSchema, OperatorCardNotFoundError, removalBodySchema } from '@/modules/moderation/contracts/moderation.contract';
-import { noStore, notFound, operatorOf, unavailable } from '../../../_operator';
+import { forbidden, noStore, notFound, operatorOf, sameOrigin, unavailable } from '../../../_operator';
 
 export const runtime = 'nodejs';
 
@@ -10,6 +10,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ca
   const operator = await operatorOf(request);
   if (operator === 'unavailable') return unavailable();
   if (!operator) return notFound();
+  if (!sameOrigin(request)) return forbidden();
   const cardId = cardIdSchema.safeParse((await context.params).cardId);
   if (!cardId.success) return notFound();
   const body = removalBodySchema.safeParse(await request.json().catch(() => null));
@@ -27,6 +28,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   const operator = await operatorOf(request);
   if (operator === 'unavailable') return unavailable();
   if (!operator) return notFound();
+  if (!sameOrigin(request)) return forbidden();
   const cardId = cardIdSchema.safeParse((await context.params).cardId);
   if (!cardId.success) return notFound();
   try {

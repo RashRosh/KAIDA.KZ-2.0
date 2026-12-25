@@ -6,12 +6,16 @@ import { SellerAlreadyExistsError, setupSeller } from '@/modules/sellers/applica
 import { sellerSetupBodySchema } from '@/modules/sellers/contracts/seller.contract';
 import { AddressDirectoryEntryNotFoundError } from '@/modules/address-directory/application/address-directory-errors';
 import { MarketNotFoundError } from '@/modules/locations/market/market-errors';
+import { sameOrigin } from '@/modules/perimeter/same-origin';
 
 export const runtime = 'nodejs';
 
 const noStore = { 'Cache-Control': 'no-store' };
 
 export async function POST(request: NextRequest): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN', message: 'FORBIDDEN' } }, { status: 403, headers: noStore });
+  }
   let user;
   try {
     const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;

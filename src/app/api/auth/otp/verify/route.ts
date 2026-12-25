@@ -3,12 +3,16 @@ import { verifyOtp } from '@/modules/identity/application/verify-otp';
 import { AuthError, verifyOtpBodySchema } from '@/modules/identity/contracts/auth.contract';
 import { loadIdentityConfig } from '@/modules/identity/config/identity.config';
 import { buildSessionCookie } from '@/modules/identity/session/session-cookie';
+import { sameOrigin } from '@/modules/perimeter/same-origin';
 
 export const runtime = 'nodejs';
 
 const noStore = { 'Cache-Control': 'no-store' };
 
 export async function POST(request: Request): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN', message: 'FORBIDDEN' } }, { status: 403, headers: noStore });
+  }
   const body = await request.json().catch(() => null);
   const parsed = verifyOtpBodySchema.safeParse(body);
   if (!parsed.success) {

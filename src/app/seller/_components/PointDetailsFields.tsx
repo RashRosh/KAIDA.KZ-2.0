@@ -292,18 +292,30 @@ export function PointContactStatus({ label, contact, onVerified }: {
 
   async function request() {
     setError('');
+    const previousStep = challenge ? 'code' : 'idle';
     setStep('sending');
     try {
       const response = await fetch('/api/seller/points/contact-codes', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: contact.e164 }),
       });
-      const data = await response.json() as { challenge?: { id: string }; delivery?: OtpDeliveryReceipt };
-      if (!response.ok || !data.challenge) throw new Error('request');
+      const data = await response.json().catch(() => ({})) as {
+        challenge?: { id: string };
+        delivery?: OtpDeliveryReceipt;
+        error?: { code?: string };
+      };
+      if (!response.ok || !data.challenge) {
+        const codeName = data.error?.code;
+        if (codeName === 'OTP_REQUEST_THROTTLED') setError(t('error.OTP_REQUEST_THROTTLED'));
+        else if (codeName === 'OTP_SOURCE_THROTTLED') setError(t('error.OTP_SOURCE_THROTTLED'));
+        else setError(t('pointDetails.codeRequestError'));
+        setStep(previousStep);
+        return;
+      }
       setChallenge({ id: data.challenge.id, delivery: data.delivery });
       setStep('code');
     } catch {
       setError(t('pointDetails.codeRequestError'));
-      setStep('idle');
+      setStep(previousStep);
     }
   }
 
@@ -317,7 +329,17 @@ export function PointContactStatus({ label, contact, onVerified }: {
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({})) as { error?: { code?: string } };
-        setError(data.error?.code === 'OTP_EXPIRED' ? t('error.OTP_EXPIRED') : t('error.INVALID_OTP'));
+        const errCode = data.error?.code;
+        if (
+          errCode === 'OTP_EXPIRED'
+          || errCode === 'OTP_ATTEMPTS_EXHAUSTED'
+          || errCode === 'OTP_NOT_ACTIVE'
+          || errCode === 'INVALID_OTP_CHALLENGE'
+        ) {
+          setError(t(`error.${errCode}`));
+        } else {
+          setError(t('error.INVALID_OTP'));
+        }
         setStep('code');
         return;
       }

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { linkCardToCatalog, unlinkCardFromCatalog } from '@/modules/moderation/application/operator-catalog';
 import { cardIdSchema, OperatorCardNotFoundError } from '@/modules/moderation/contracts/moderation.contract';
 import { catalogLinkBodySchema, CatalogProductNotFoundError } from '@/modules/moderation/contracts/operator-catalog.contract';
-import { noStore, notFound, operatorOf, unavailable } from '../../../_operator';
+import { forbidden, noStore, notFound, operatorOf, sameOrigin, unavailable } from '../../../_operator';
 
 export const runtime = 'nodejs';
 
@@ -12,6 +12,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ca
   const operator = await operatorOf(request);
   if (operator === 'unavailable') return unavailable();
   if (!operator) return notFound();
+  if (!sameOrigin(request)) return forbidden();
   const cardId = cardIdSchema.safeParse((await context.params).cardId);
   if (!cardId.success) return notFound();
   const body = catalogLinkBodySchema.safeParse(await request.json().catch(() => null));
@@ -29,6 +30,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   const operator = await operatorOf(request);
   if (operator === 'unavailable') return unavailable();
   if (!operator) return notFound();
+  if (!sameOrigin(request)) return forbidden();
   const cardId = cardIdSchema.safeParse((await context.params).cardId);
   if (!cardId.success) return notFound();
   try {

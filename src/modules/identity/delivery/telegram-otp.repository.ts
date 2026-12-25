@@ -116,6 +116,7 @@ async function isUnderlyingChallengeActive(
     isNull(contactVerificationChallenges.consumedAt),
     isNull(contactVerificationChallenges.supersededAt),
     gt(contactVerificationChallenges.expiresAt, now),
+    lt(contactVerificationChallenges.failedAttempts, maxFailures),
   )).limit(1);
   return Boolean(row);
 }

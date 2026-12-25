@@ -23,7 +23,7 @@ const telegramMessageSchema = z.object({
   message_id: z.number().int().optional(),
   from: telegramUserSchema.optional(),
   chat: telegramChatSchema,
-  text: z.string().max(512).optional(),
+  text: z.string().optional(),
   contact: telegramContactSchema.optional(),
 });
 
@@ -53,7 +53,7 @@ export function parseTelegramWebhookUpdate(payload: unknown): ParsedTelegramUpda
       phoneNumber: message.contact.phone_number,
     };
   }
-  if (message.text) {
+  if (message.text && message.text.length <= 512) {
     const match = startCommandPattern.exec(message.text.trim());
     if (match) {
       return {

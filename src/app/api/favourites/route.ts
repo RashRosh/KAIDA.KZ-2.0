@@ -3,6 +3,7 @@ import { resolveCurrentUser } from '../../../modules/identity/application/resolv
 import { SESSION_COOKIE_NAME } from '../../../modules/identity/session/session-cookie';
 import { listFavourites, putFavourite, removeFavourite } from '../../../modules/favourites/application/manage-favourites';
 import { FavouriteUnavailable } from '../../../modules/favourites/contracts/favourites.contract';
+import { sameOrigin } from '../../../modules/perimeter/same-origin';
 import { hasUnsupportedQuery, localeFromApiRequest } from '../../../i18n/api';
 import { z } from 'zod';
 
@@ -22,11 +23,8 @@ async function handle(request: NextRequest): Promise<Response> {
       const favourites = await listFavourites(user.id, { locale });
       return NextResponse.json({ userId: user.id, favourites, count: favourites.length }, { headers });
     }
-    // Browser writes must be same-origin; non-browser clients still use the existing authenticated session.
-    const origin = request.headers.get('origin');
-    // Next's internal request URL can use its bind hostname; the browser's origin uses the actual Host.
-    const expectedOrigin = `${request.nextUrl.protocol}//${request.headers.get('host') ?? request.nextUrl.host}`;
-    if (origin && origin !== expectedOrigin) return NextResponse.json({ error: { code: 'INVALID_FAVOURITE' } }, { status: 403, headers });
+    // Browser writes must be same-origin (proxy-aware); non-browser clients still use the existing authenticated session.
+    if (!sameOrigin(request)) return NextResponse.json({ error: { code: 'INVALID_FAVOURITE' } }, { status: 403, headers });
     const body: unknown = await request.json().catch(() => null);
     if (request.method === 'PUT') {
       const input = addSchema.safeParse(body);

@@ -27,6 +27,19 @@ async function recordIntentionalSearch(intent: SearchIntent | undefined, query: 
 }
 
 export async function GET(request: Request): Promise<Response> {
+  const rateLimit = consumePublicRateLimit(request, 'search-get');
+  if (!rateLimit.allowed) {
+    if (rateLimit.status === 429) {
+      return Response.json(
+        { error: { code: 'RATE_LIMITED', message: 'Слишком много запросов. Попробуйте через несколько секунд.' } },
+        { status: 429, headers: { ...noStoreHeaders, 'Retry-After': String(rateLimit.retryAfterSeconds) } },
+      );
+    }
+    return Response.json(
+      { error: { code: 'SEARCH_UNAVAILABLE', message: 'Не удалось выполнить поиск. Попробуйте ещё раз.' } },
+      { status: 503, headers: noStoreHeaders },
+    );
+  }
   const locale = localeFromApiRequest(request);
   const params = new URL(request.url).searchParams;
   const parsed = searchQuerySchema.safeParse(params.get('q'));
