@@ -28,7 +28,7 @@ export async function listSellerComplaints(sellerId: string, deps: Dependencies 
     select v.id as outcome_id, v.report_id, off.card_id as card_id, v.created_at, v.reason, o.evidence
     from visit_outcomes v
     join offer_reports o on o.id=v.report_id
-    left join offers off on off.id=o.offer_id and off.seller_id=v.seller_id
+    left join offers off on off.id=o.offer_id and off.seller_id=v.seller_id and off.deleted_at is null
     where v.seller_id=${sellerId} and v.is_verified and v.outcome='problem' and v.created_at >= ${from} and v.created_at <= ${now}
     order by v.created_at desc, v.id desc limit 100`);
   const complaints: SellerComplaint[] = [];

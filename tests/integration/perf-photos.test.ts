@@ -386,7 +386,13 @@ describe('perf-photos 0038 -> 0039 upgrade on PostgreSQL 18', () => {
         }
         return rest;
       });
-      expect({ ...after, locations: locationsAfter, offers: offersAfter }).toEqual(before);
+      const photosAfter = (after.photos as Array<Record<string, unknown>>).map((row) => {
+        const rest = { ...row };
+        expect(rest).toHaveProperty('released_at', null);
+        delete rest.released_at;
+        return rest;
+      });
+      expect({ ...after, locations: locationsAfter, offers: offersAfter, photos: photosAfter }).toEqual(before);
       const triggers = (await migrationPool.query(`SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE '%notify_public_photos' ORDER BY tgname`)).rows.map((row) => row.tgname);
       expect(triggers).toEqual(['offer_photos_notify_public_photos', 'offers_notify_public_photos', 'offers_truncate_notify_public_photos']);
 

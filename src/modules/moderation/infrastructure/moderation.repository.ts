@@ -74,19 +74,20 @@ export async function restoreRemoval(database: Db, cardId: string, operatorUserI
 }
 
 export async function findSellerOfCard(database: Db, cardId: string): Promise<string | null> {
-  const result = await database.execute<{ seller_id: string }>(sql`select seller_id from offers where card_id = ${cardId} limit 1`);
+  const result = await database.execute<{ seller_id: string }>(sql`select seller_id from offers where card_id = ${cardId} and deleted_at is null limit 1`);
   return result.rows[0]?.seller_id ?? null;
 }
 
 // ---------- feed ----------
 
 // A feed event = one confirmed ChangeSet's create/update Items of one card. «new» = the first such event of the card;
-// «republished» = the ChangeSet that cleared a removal.
+// «republished» = the ChangeSet that cleared a removal. Cards whose offers are all soft-deleted (S-ARCHIVE) are excluded.
 const feedEvents = sql`
   select cs.id as change_set_id, i.card_id, cs.confirmed_at, cs.created_at
   from seller_change_sets cs
   join seller_change_items i on i.change_set_id = cs.id
   where cs.status = 'confirmed' and i.action in ('create_offer', 'update_offer')
+    and exists (select 1 from offers o where o.card_id = i.card_id and o.deleted_at is null)
   group by cs.id, i.card_id, cs.confirmed_at, cs.created_at`;
 
 export type FeedEventRow = { change_set_id: string; card_id: string; confirmed_at: Date; is_first: boolean; republished: boolean };
@@ -119,12 +120,12 @@ export async function listFeedEvents(database: Db, values: { since: Date | null;
   return toFeedEventRows(result.rows);
 }
 
-// operator-free-title-catalog: a card is «вне каталога» while it has offers, none of them is linked to a Product and no
-// operator marked it «каталог не нужен». One row per card — its latest feed event.
+// operator-free-title-catalog: a card is «вне каталога» while it has non-deleted offers, none of them is linked to a Product
+// and no operator marked it «каталог не нужен». One row per card — its latest feed event.
 const freeTitleCards = sql`
   select distinct on (e.card_id) e.* from (${feedEvents}) e
-  where exists (select 1 from offers o where o.card_id = e.card_id)
-    and not exists (select 1 from offers o where o.card_id = e.card_id and o.product_id is not null)
+  where exists (select 1 from offers o where o.card_id = e.card_id and o.deleted_at is null)
+    and not exists (select 1 from offers o where o.card_id = e.card_id and o.deleted_at is null and o.product_id is not null)
     and not exists (select 1 from operator_catalog_dismissals d where d.card_id = e.card_id)
   order by e.card_id, e.confirmed_at desc, e.created_at desc, e.change_set_id desc`;
 
@@ -193,6 +194,7 @@ export async function listCardOffers(database: Db, cardIds: string[]): Promise<O
     left join users u on u.id = s.owner_user_id
     left join products p on p.id = o.product_id
     where o.card_id in (${sql.join([...new Set(cardIds)].map((id) => sql`${id}`), sql`, `)})
+      and o.deleted_at is null
     order by l.name, o.id`);
   return result.rows;
 }

@@ -131,6 +131,22 @@ export async function recordCheckAttempt(database: Pick<Database, 'update'>, sel
   await database.update(sellerTelegramContacts).set({ updatedAt: now }).where(eq(sellerTelegramContacts.sellerId, sellerId));
 }
 
+// PH5 §2.3: atomically claims a background refresh slot for a stale (>24h) contact not checked within the last minute.
+export async function claimBackgroundTelegramContactRefresh(
+  database: Pick<Database, 'update'>,
+  input: { sellerId: string; now: Date; staleBefore: Date; minIntervalBefore: Date },
+): Promise<StoredTelegramContact | null> {
+  const [claimed] = await database.update(sellerTelegramContacts)
+    .set({ updatedAt: input.now })
+    .where(and(
+      eq(sellerTelegramContacts.sellerId, input.sellerId),
+      lt(sellerTelegramContacts.usernameCheckedAt, input.staleBefore),
+      lt(sellerTelegramContacts.updatedAt, input.minIntervalBefore),
+    ))
+    .returning();
+  return claimed ?? null;
+}
+
 // §4.3: removes the link and hides Telegram on every point of the Seller that showed it.
 export async function deleteSellerTelegramContact(tx: TelegramContactDb, sellerId: string, now: Date): Promise<void> {
   await tx.delete(sellerTelegramContacts).where(eq(sellerTelegramContacts.sellerId, sellerId));

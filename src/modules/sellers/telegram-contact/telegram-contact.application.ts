@@ -10,6 +10,7 @@ import { findSellerByOwner } from '../infrastructure/sellers.repository';
 import { formatTelegramContactLinkedMessage, formatTelegramContactLinkExpiredMessage } from './telegram-contact-bot-messages';
 import { TelegramContactError, type TelegramContactCheck, type TelegramContactLinkView, type TelegramContactView } from './telegram-contact.contract';
 import {
+  claimBackgroundTelegramContactRefresh,
   consumeTelegramContactLinkToken,
   createTelegramContactLinkToken,
   deleteSellerTelegramContact,
@@ -181,4 +182,29 @@ export async function recordTelegramContactSighting(
   await database.transaction(async (tx) => {
     await recordCheckedUsername(tx, { telegramUserId: input.telegramUserId }, usernameFromTelegram(input.username), now);
   });
+}
+
+// PH5 §2.3: non-blocking background freshness refresh triggered on GET /api/seller/me via Next.js after().
+// Makes 0 DB/network calls when Telegram bot delivery is not configured, deduplicates concurrent cabinet loads
+// via atomic UPDATE ... RETURNING, and swallows Bot API failures so the seller cabinet response is never affected.
+export async function scheduleBackgroundTelegramContactRefresh(
+  sellerId: string,
+  dependencies: TelegramContactDependencies = {},
+): Promise<void> {
+  const bot = dependencies.bot === undefined ? resolveTelegramContactBot(dependencies.env) : dependencies.bot;
+  if (!bot) return;
+  try {
+    const database = dependencies.database ?? getDatabase();
+    const now = (dependencies.clock ?? systemIdentityClock)();
+    const claimed = await claimBackgroundTelegramContactRefresh(database, {
+      sellerId,
+      now,
+      staleBefore: new Date(now.getTime() - TELEGRAM_CONTACT_RECHECK_MS),
+      minIntervalBefore: new Date(now.getTime() - TELEGRAM_CONTACT_MIN_CHECK_INTERVAL_MS),
+    });
+    if (!claimed) return;
+    await checkUsername(database, bot, claimed, now);
+  } catch {
+    console.error('Background Telegram contact refresh failed');
+  }
 }

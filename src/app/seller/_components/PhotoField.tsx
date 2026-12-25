@@ -21,6 +21,7 @@ export type PhotoTile = {
   progress: number;
   error?: MessageKey;
   file?: File;
+  uploadedInSession?: boolean;
 };
 
 type PhotoDrag = {
@@ -189,6 +190,7 @@ export function PhotoField({ tiles, setTiles, disabled, blockedMessage, addInput
       status: 'uploading',
       progress: 0,
       file,
+      uploadedInSession: true,
     }));
     if (added.length === 0) return;
     setTiles((current) => [...current, ...added]);
@@ -206,6 +208,12 @@ export function PhotoField({ tiles, setTiles, disabled, blockedMessage, addInput
     if (removed?.previewUrl.startsWith('blob:')) URL.revokeObjectURL(removed.previewUrl);
     requests.current.get(key)?.abort();
     requests.current.delete(key);
+    if (removed?.uploadedInSession && removed.id) {
+      void fetch(`/api/seller/photos/${encodeURIComponent(removed.id)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      }).catch(() => undefined);
+    }
     setTiles((current) => current.filter((tile) => tile.key !== key));
     setSelectedKey(null);
     setAnnouncement(t('photos.removed'));
