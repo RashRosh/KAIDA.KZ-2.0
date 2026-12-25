@@ -5,6 +5,7 @@ import {
   removeBuyerInterest,
 } from '../../../../modules/interests/application/manage-interests';
 import { interestProductIdSchema } from '../../../../modules/interests/contracts/interests.contract';
+import { sameOrigin } from '../../../../modules/perimeter/same-origin';
 import { hasNonEmptyBody, interestsNoStore, resolveInterestUser } from '../_auth';
 
 export const runtime = 'nodejs';
@@ -37,6 +38,9 @@ async function validateInput(request: NextRequest, context: RouteContext) {
 }
 
 export async function PUT(request: NextRequest, context: RouteContext): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN' } }, { status: 403, headers: interestsNoStore });
+  }
   const auth = await resolveInterestUser(request);
   if (!auth.ok) return auth.response;
   const input = await validateInput(request, context);
@@ -61,6 +65,9 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
 }
 
 export async function DELETE(request: NextRequest, context: RouteContext): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN' } }, { status: 403, headers: interestsNoStore });
+  }
   const auth = await resolveInterestUser(request);
   if (!auth.ok) return auth.response;
   const input = await validateInput(request, context);

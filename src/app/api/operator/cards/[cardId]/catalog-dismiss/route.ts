@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { dismissCardCatalog, undismissCardCatalog } from '@/modules/moderation/application/operator-catalog';
 import { cardIdSchema, OperatorCardNotFoundError } from '@/modules/moderation/contracts/moderation.contract';
-import { noStore, notFound, operatorOf, unavailable } from '../../../_operator';
+import { forbidden, noStore, notFound, operatorOf, sameOrigin, unavailable } from '../../../_operator';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +11,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ cardId:
   const operator = await operatorOf(request);
   if (operator === 'unavailable') return unavailable();
   if (!operator) return notFound();
+  if (!sameOrigin(request)) return forbidden();
   const cardId = cardIdSchema.safeParse((await context.params).cardId);
   if (!cardId.success) return notFound();
   try {

@@ -358,12 +358,13 @@ describe('P3 public POST & GET search-event rate limits at HTTP route seams', ()
     expect(body.error.code).toBe('RATE_LIMITED');
   });
 
-  it('blocks guest POST /api/offers/[id]/visit-outcome after 15/15m even when kaida_visitor cookie is reset on every call, and allows 30/15m for authenticated users', async () => {
+  it('blocks cookieless guest POST /api/offers/[id]/visit-outcome after 3/15m, blocks cookied guests after 15/15m, and allows 30/15m for authenticated users', async () => {
     process.env.PUBLIC_RATE_LIMIT_MODE = 'trusted-proxy';
     const offer = await publishOffer('P3 товар исхода');
 
-    // Guest resetting cookies every time (no Cookie header -> minted fresh kaida_visitor on every call)
-    for (let i = 0; i < 15; i += 1) {
+    // Guest resetting cookies every time (no Cookie header -> minted fresh kaida_visitor on every call) is capped at 3/15m in PH4
+    let visitorCookie = '';
+    for (let i = 0; i < 3; i += 1) {
       const req = new NextRequest(`http://localhost/api/offers/${offer.offerId}/visit-outcome`, {
         method: 'POST',
         headers: {
@@ -381,9 +382,11 @@ describe('P3 public POST & GET search-event rate limits at HTTP route seams', ()
       });
       const res = await visitOutcomeRoute(req, { params: Promise.resolve({ id: offer.offerId }) });
       expect(res.status).toBe(200);
+      const setCookie = res.headers.get('set-cookie');
+      if (setCookie && !visitorCookie) visitorCookie = setCookie.split(';')[0]!;
     }
 
-    const guestBlockedReq = new NextRequest(`http://localhost/api/offers/${offer.offerId}/visit-outcome`, {
+    const cookielessBlockedReq = new NextRequest(`http://localhost/api/offers/${offer.offerId}/visit-outcome`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -398,11 +401,54 @@ describe('P3 public POST & GET search-event rate limits at HTTP route seams', ()
         outcome: 'matched',
       }),
     });
-    const guestBlocked = await visitOutcomeRoute(guestBlockedReq, { params: Promise.resolve({ id: offer.offerId }) });
+    const guestBlocked = await visitOutcomeRoute(cookielessBlockedReq, { params: Promise.resolve({ id: offer.offerId }) });
     expect(guestBlocked.status).toBe(429);
     expect(guestBlocked.headers.get('cache-control')).toBe('no-store');
     expect(Number(guestBlocked.headers.get('retry-after'))).toBeGreaterThan(0);
     expect(((await guestBlocked.json()) as { error: { code: string } }).error.code).toBe('RATE_LIMITED');
+
+    // Guests carrying kaida_visitor still have the 15/15m HTTP ceiling (3 already consumed above + 12 more = 15, 16th -> 429)
+    for (let i = 3; i < 15; i += 1) {
+      const req = new NextRequest(`http://localhost/api/offers/${offer.offerId}/visit-outcome`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost',
+          host: 'localhost',
+          cookie: visitorCookie,
+          'x-kaida-client-ip': '198.51.100.51',
+        },
+        body: JSON.stringify({
+          submissionId: randomUUID(),
+          version: offer.version,
+          locale: 'ru',
+          outcome: 'matched',
+        }),
+      });
+      const res = await visitOutcomeRoute(req, { params: Promise.resolve({ id: offer.offerId }) });
+      expect(res.status).not.toBe(429);
+    }
+
+    const cookiedGuestBlocked = await visitOutcomeRoute(
+      new NextRequest(`http://localhost/api/offers/${offer.offerId}/visit-outcome`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost',
+          host: 'localhost',
+          cookie: visitorCookie,
+          'x-kaida-client-ip': '198.51.100.51',
+        },
+        body: JSON.stringify({
+          submissionId: randomUUID(),
+          version: offer.version,
+          locale: 'ru',
+          outcome: 'matched',
+        }),
+      }),
+      { params: Promise.resolve({ id: offer.offerId }) },
+    );
+    expect(cookiedGuestBlocked.status).toBe(429);
 
     // Authenticated user gets 30/15m limit (does not hit 429 on request #16, hits 429 on #31)
     for (let i = 0; i < 30; i += 1) {

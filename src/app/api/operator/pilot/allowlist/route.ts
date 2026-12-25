@@ -11,7 +11,7 @@ import {
   readPilotSellerAllowlistMode,
   readPilotSellerEnvPhones,
 } from '@/modules/sellers/config/pilot-seller-allowlist.config';
-import { noStore, notFound, operatorOf, unavailable } from '../../_operator';
+import { forbidden, noStore, notFound, operatorOf, sameOrigin, unavailable } from '../../_operator';
 
 export const runtime = 'nodejs';
 
@@ -60,6 +60,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   const operator = await operatorOf(request);
   if (operator === 'unavailable') return unavailable();
   if (!operator) return notFound();
+  if (!sameOrigin(request)) return forbidden();
 
   const parsed = addSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -98,6 +99,7 @@ export async function DELETE(request: NextRequest): Promise<Response> {
   const operator = await operatorOf(request);
   if (operator === 'unavailable') return unavailable();
   if (!operator) return notFound();
+  if (!sameOrigin(request)) return forbidden();
 
   const parsed = removeSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

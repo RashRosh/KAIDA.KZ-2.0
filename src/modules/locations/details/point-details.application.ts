@@ -1,6 +1,6 @@
 import type { Locale } from '../../../i18n/config';
 import { getDatabase, type Database } from '../../../db/client';
-import { consumeContactVerification, requestContactVerification } from '../../identity/application/contact-verification';
+import { requestContactVerification, tryConsumeContactVerification } from '../../identity/application/contact-verification';
 import type { OtpDelivery, OtpDeliveryReceipt } from '../../identity/delivery/otp-delivery';
 import { resolveOtpDelivery } from '../../identity/delivery/otp-delivery.config';
 import { InvalidPhoneError, normalizeKzPhone } from '../../identity/phone/normalize-phone';
@@ -112,10 +112,12 @@ export async function confirmPointContactCode(
   const database = dependencies.database ?? getDatabase();
   const seller = await requireSeller(database, ownerUserId);
   const clock = dependencies.clock ?? systemIdentityClock;
-  const phoneE164 = await database.transaction(async (tx) => {
-    const proved = await consumeContactVerification(tx, ownerUserId, input, { clock });
-    await recordVerifiedPhone(tx, seller.id, proved, clock());
-    return proved;
+  const outcome = await database.transaction(async (tx) => {
+    const result = await tryConsumeContactVerification(tx, ownerUserId, input, { clock });
+    if (!result.ok) return result;
+    await recordVerifiedPhone(tx, seller.id, result.phoneE164, clock());
+    return result;
   });
-  return { phoneE164, points: await listPointDetails(database, seller.id) };
+  if (!outcome.ok) throw outcome.error;
+  return { phoneE164: outcome.phoneE164, points: await listPointDetails(database, seller.id) };
 }

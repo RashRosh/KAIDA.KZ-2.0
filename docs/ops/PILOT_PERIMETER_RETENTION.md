@@ -130,7 +130,7 @@ sudo chmod 644 /etc/logrotate.d/kaida
 
 ## 5. Проверка готовности и включение `organic` (`O-D0-ORG`)
 
-1. Выполните dry-run проверку всех четырёх purge-команд, preflight и здоровья `otp-source-cleanup`:
+1. Выполните dry-run проверку всех пяти purge-команд, preflight и здоровья `otp-source-cleanup`:
    ```bash
    $COMPOSE --profile tools run --rm tools pnpm deploy:verify-retention
    ```

@@ -1,6 +1,6 @@
 # PH3 (`pilot-config-logs-onboarding`) — Боевая конфигурация пилота (`BUYER_REPORTS_LOCAL_TESTING=1`, обязательный `trusted-proxy`, Web Push VAPID), приватность логов и HSTS в Caddy, регистрация вебхука Telegram и импорт адресов Алматы — Slice Contract
 
-- **Статус:** `APPROVED — Product Owner («да»)`
+- **Статус:** `CLOSED` (`v0.0.157-pilot-config-logs-onboarding`, PR #365, merge `0ef6c68`)
 - **База:** `main` @ `2cbbc7b` (`v0.0.156-pilot-db-roles-pool-backups`), ветка `slice/pilot-config-logs-onboarding`
 - **Место в плане:** `EXECUTION_PLAN.md` §4.1а, шаг **PH3** из предпилотной очереди `PH1 → PH6` (решения PO 2026-12-20, включая решение №3 «включаем» по бесплатным браузерным Web Push напоминаниям)
 - **Покрываемые ID и находки аудита:** `O-PILOT`, `O-ABUSE`, `O-AUTH`, `O-ADDR-IMPORT` (находки аудита №5, №6, №7, №11, №13, №16: проброс `BUYER_REPORTS_LOCAL_TESTING`, обязательность `trusted-proxy` и `WEB_PUSH_VAPID_*` на боевом домене `KAIDA_PUBLIC_DOMAIN`, фильтрация IP/запросов/секретов + HSTS + `256KB` лимит JSON в `Caddyfile.vps`, CLI регистрации Telegram `setWebhook` и пошаговый импорт адресного справочника Алматы через `tools`)
@@ -130,3 +130,13 @@
 | **Шаги и основание** | Экранный путь не меняется; обеспечивается работоспособность в боевом пилоте уже принятых шагов [`P1-14`](../../product/CUSTOMER_JOURNEY_MAP.md#p1-14) и [`X-03.1`](../../product/CUSTOMER_JOURNEY_MAP.md#x-03) («Исход визита» и жалобы через проброс `BUYER_REPORTS_LOCAL_TESTING=1`), [`P2-02.1`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-02) (подсказки адресов Алматы после `db:import:addresses`), [`P2-14`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-14) / [`P2-17`](../../product/CUSTOMER_JOURNEY_MAP.md#p2-17) (включение бесплатных пуш-напоминаний продавцам по решению PO 2026-12-20 №3) и [`X-08.1`](../../product/CUSTOMER_JOURNEY_MAP.md#x-08) (привязка Telegram-бота, обязательная защита от перебора и очистка журналов веб-сервера от IP и поисковых фраз). |
 | **Мнение автора** | **Согласен с картой пути и решениями PO 2026-12-19 / 2026-12-20.** Без проброса флага жалоб, импорта справочника адресов Алматы и привязки вебхука Telegram эти шаги CJM на новом сервере молча бы не включились. |
 | **Решение при расхождении** | Расхождений нет; все пункты входят в утверждённый шаг `PH3` очереди `EXECUTION_PLAN.md` §4.1а (решения PO 2026-12-20). |
+
+---
+
+## 11. Закрытие (`v0.0.157-pilot-config-logs-onboarding`)
+
+- **PR:** [#365](https://github.com/RashRosh/KAIDA.KZ-2.0/pull/365) (`slice/pilot-config-logs-onboarding`, финальный head `ea6843785e6f5be717f34152f920fe5c8f4eca01`) → влит в `main` коммитом `0ef6c687d463feb639aefc3764d30a990bdbbc8d` (`2026-12-25`).
+- **Branch CI на `ea6843785e6f5be717f34152f920fe5c8f4eca01`:** `KAIDA verify` (`51720069267` push / `51720076334` PR) `SUCCESS`, `CodeQL` `51720076335` `SUCCESS`, `Dependency review` `51720076322` `SUCCESS`.
+- **Merged-`main` CI на `0ef6c687d463feb639aefc3764d30a990bdbbc8d`:** `KAIDA verify` `51722839220` `SUCCESS`, `CodeQL` `51722839249` `SUCCESS`, `OpenSSF Scorecard` `51722839218` `SUCCESS`.
+- **Аннотированный тег (`origin`):** `v0.0.157-pilot-config-logs-onboarding` (`3de0e387552c5a390c6fa8dbbcecfee089d3fe63 -> 0ef6c687d463feb639aefc3764d30a990bdbbc8d`).
+- **KAIDA Controller:** Pre-merge `APPROVED FOR MERGE`, Post-merge `CHECKPOINT APPROVED`.

@@ -2,6 +2,10 @@ import 'dotenv/config';
 import { createDatabase } from '../../../src/db/client';
 import { purgeBuyerActionEvents } from '../../../src/modules/buyer-action-events/application/purge-buyer-action-events';
 import { readBuyerActionEventsConfig } from '../../../src/modules/buyer-action-events/config';
+import {
+  DEFAULT_IDENTITY_OTP_RETENTION_HOURS,
+  purgeExpiredIdentityRecords,
+} from '../../../src/modules/identity/application/purge-expired-identity';
 import { loadSourceProtection } from '../../../src/modules/identity/source/source-protection';
 import { sourceWorkerHealthy } from '../../../src/modules/identity/source/source.repository';
 import {
@@ -15,10 +19,10 @@ import { readArchiveRetentionHours } from '../../../src/modules/offers/archive/a
 import { readSearchEventsConfig } from '../../../src/modules/search-events/config';
 import { checkRuntimeEnvironment, formatFinding, hasErrors } from '../preflight-rules';
 
-// P3 `pnpm deploy:verify-retention`:
+// P3 + PH4 `pnpm deploy:verify-retention`:
 // Verifies perimeter & retention readiness before unlocking organic analytics or trusted-proxy live traffic:
 // 1. Offline/runtime preflight rules on the current environment.
-// 2. Dry-run of all 4 retention purge jobs (search_events 90d, buyer_action_events 90d, moderation 365d, archived cards 30d).
+// 2. Dry-run of all 5 retention purge jobs (search_events 90d, buyer_action_events 90d, moderation 365d, archived cards 30d, identity sessions/OTP 24h).
 // 3. When IDENTITY_OTP_SOURCE_PROTECTION=trusted-proxy, verifies live otp-source:maintenance worker heartbeat.
 // Prints aggregate counts and findings only — never secrets, query text, or personal data.
 
@@ -74,6 +78,11 @@ async function main(): Promise<number> {
     const archiveDry = await purgeExpiredArchivedCards(db, { dryRun: true, archiveHours, archiveRetentionHours });
     console.log(
       `INFO  archive-purge-dry-run: archive=${archiveHours}h, retention=${archiveRetentionHours}h, cardsWouldDelete=${archiveDry.candidates}.`,
+    );
+
+    const identityDry = await purgeExpiredIdentityRecords(db, { dryRun: true });
+    console.log(
+      `INFO  identity-purge-dry-run: otpRetention=${DEFAULT_IDENTITY_OTP_RETENTION_HOURS}h, sessionsWouldDelete=${identityDry.sessionsDeleted}, loginChallengesWouldDelete=${identityDry.loginChallengesDeleted}, contactChallengesWouldDelete=${identityDry.contactChallengesDeleted}, tgOtpTokensWouldDelete=${identityDry.telegramOtpTokensDeleted}, tgContactTokensWouldDelete=${identityDry.telegramContactTokensDeleted}.`,
     );
 
     if ((process.env.IDENTITY_OTP_SOURCE_PROTECTION ?? 'off').trim() === 'trusted-proxy') {

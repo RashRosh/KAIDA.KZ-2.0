@@ -1,5 +1,5 @@
 [Unit]
-Description=KAIDA daily retention purge (search_events 90d, buyer_action_events 90d, moderation 365d, archived cards 30d)
+Description=KAIDA daily retention purge (search_events 90d, buyer_action_events 90d, moderation 365d, archived cards 30d, expired identity sessions/OTP 24h)
 After=docker.service network-online.target
 Requires=docker.service
 
@@ -12,6 +12,7 @@ ExecStart=/bin/sh -eu -c '\
   docker compose ${KAIDA_COMPOSE_FILES} --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm search-events:purge; \
   docker compose ${KAIDA_COMPOSE_FILES} --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm buyer-action-events:purge; \
   docker compose ${KAIDA_COMPOSE_FILES} --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm moderation:purge; \
-  docker compose ${KAIDA_COMPOSE_FILES} --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm offers:archive-purge'
+  docker compose ${KAIDA_COMPOSE_FILES} --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm offers:archive-purge; \
+  docker compose ${KAIDA_COMPOSE_FILES} --env-file "${KAIDA_ENV_FILE}" --profile tools run --rm tools pnpm identity:purge'
 StandardOutput=append:/var/log/kaida/purge.log
 StandardError=append:/var/log/kaida/purge.log

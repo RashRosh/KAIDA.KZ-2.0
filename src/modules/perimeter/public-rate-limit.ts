@@ -7,8 +7,13 @@ import { isIP } from 'node:net';
 
 export type PublicRateLimitScope =
   | 'search-post'
+  | 'search-get'
   | 'search-get-event'
+  | 'nearby-post'
+  | 'offer-route-get'
+  | 'report-context-get'
   | 'action-events-post'
+  | 'visit-outcome-cookieless'
   | 'visit-outcome-guest'
   | 'visit-outcome-user'
   | 'catalog-suggestions';
@@ -22,8 +27,13 @@ export const PUBLIC_RATE_LIMIT_MAX_BUCKETS = 10_000;
 
 export const PUBLIC_RATE_LIMIT_RULES: Readonly<Record<PublicRateLimitScope, PublicRateLimitRule>> = {
   'search-post': { limit: 60, windowMs: 60_000 },
+  'search-get': { limit: 120, windowMs: 60_000 },
   'search-get-event': { limit: 30, windowMs: 60_000 },
+  'nearby-post': { limit: 60, windowMs: 60_000 },
+  'offer-route-get': { limit: 60, windowMs: 60_000 },
+  'report-context-get': { limit: 60, windowMs: 60_000 },
   'action-events-post': { limit: 40, windowMs: 60_000 },
+  'visit-outcome-cookieless': { limit: 3, windowMs: 15 * 60_000 },
   'visit-outcome-guest': { limit: 15, windowMs: 15 * 60_000 },
   'visit-outcome-user': { limit: 30, windowMs: 15 * 60_000 },
   'catalog-suggestions': { limit: 120, windowMs: 60_000 },
@@ -126,6 +136,9 @@ export function createPublicRateLimiter(options: {
       if (existing.resetAt <= nowMs) {
         buckets.delete(key);
       } else if (existing.count >= rule.limit) {
+        // Refresh insertion order on 429 too so actively attacking IPs stay hot and are not evicted first.
+        buckets.delete(key);
+        buckets.set(key, existing);
         const retryAfterSeconds = Math.max(1, Math.ceil((existing.resetAt - nowMs) / 1000));
         return { allowed: false, status: 429, code: 'RATE_LIMITED', retryAfterSeconds };
       } else {
@@ -139,9 +152,18 @@ export function createPublicRateLimiter(options: {
     if (buckets.size >= maxBuckets) {
       sweepExpired(nowMs);
       while (buckets.size >= maxBuckets) {
-        const oldestKey = buckets.keys().next().value;
-        if (oldestKey === undefined) break;
-        buckets.delete(oldestKey);
+        let victimKey: string | undefined;
+        for (const [candidateKey, candidate] of buckets) {
+          if (candidate.count === 1) {
+            victimKey = candidateKey;
+            break;
+          }
+        }
+        if (victimKey === undefined) {
+          victimKey = buckets.keys().next().value;
+        }
+        if (victimKey === undefined) break;
+        buckets.delete(victimKey);
       }
     }
 

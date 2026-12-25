@@ -29,6 +29,22 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   try {
     const user = await resolveCurrentUser(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+    const browserToken = existingVisitorToken(request);
+    if (!user && browserToken === null) {
+      const cookielessLimit = consumePublicRateLimit(request, 'visit-outcome-cookieless');
+      if (!cookielessLimit.allowed) {
+        if (cookielessLimit.status === 429) {
+          return NextResponse.json(
+            { error: { code: 'RATE_LIMITED' } },
+            { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': String(cookielessLimit.retryAfterSeconds) } },
+          );
+        }
+        return NextResponse.json(
+          { error: { code: 'OUTCOME_UNAVAILABLE' } },
+          { status: 503, headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+    }
     const rateLimit = consumePublicRateLimit(request, user ? 'visit-outcome-user' : 'visit-outcome-guest');
     if (!rateLimit.allowed) {
       if (rateLimit.status === 429) {
@@ -43,7 +59,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       );
     }
     let mintVisitorToken: string | null = null;
-    const browserToken = existingVisitorToken(request);
     const actor = user
       ? { kind: 'user' as const, userId: user.id, browserKeyHash: browserToken ? guestKeyHash(browserToken) : null }
       : (() => {

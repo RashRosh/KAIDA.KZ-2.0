@@ -4,7 +4,7 @@ import {
   OperatorManualOtpError,
   revealOperatorManualOtp,
 } from '@/modules/identity/application/operator-manual-otp';
-import { noStore, notFound, operatorOf, unavailable } from '../../_operator';
+import { forbidden, noStore, notFound, operatorOf, sameOrigin, unavailable } from '../../_operator';
 
 export const runtime = 'nodejs';
 
@@ -17,6 +17,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   const operator = await operatorOf(request);
   if (operator === 'unavailable') return unavailable();
   if (!operator) return notFound();
+  if (!sameOrigin(request)) return forbidden();
 
   const parsed = manualOtpSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

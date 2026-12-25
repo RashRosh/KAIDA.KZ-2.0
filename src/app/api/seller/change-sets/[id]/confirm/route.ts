@@ -13,11 +13,15 @@ import {
   SellerRequiredError,
   sellerChangeSetIdSchema,
 } from '@/modules/seller-input/contracts/seller-change-set.contract';
+import { sameOrigin } from '@/modules/perimeter/same-origin';
 
 export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN', message: 'FORBIDDEN' } }, { status: 403, headers: noStore });
+  }
   let user;
   try {
     user = await resolveCurrentUser(request.cookies.get(SESSION_COOKIE_NAME)?.value);

@@ -39,11 +39,21 @@ async function cardOf(db: Db, offerId: string) {
   return (await cardOfOffer(db, offerId)).card_id;
 }
 
-// Caller holds the shared card lock. Lock Offers and Location identities too: location edits do not use card locks.
-export async function contextOf(db: Db, offerId: string, locale: 'ru' | 'kk', now: Date): Promise<ReportContext> {
+// Write callers hold the shared card lock and pass lock=true (default) to lock Offers and Location identities too.
+// Read-only callers (guest GET report-context and operator GET report) pass lock=false inside a REPEATABLE READ READ ONLY snapshot so they never block seller card updates.
+export async function contextOf(
+  db: Db,
+  offerId: string,
+  locale: 'ru' | 'kk',
+  now: Date,
+  options: { lock?: boolean } = {},
+): Promise<ReportContext> {
+  const shouldLock = options.lock ?? true;
   const cardId = await cardOf(db, offerId);
-  await db.execute(sql`select id from offers where card_id=${cardId} order by id for update`);
-  await db.execute(sql`select id from locations where id in (select location_id from offers where card_id=${cardId}) order by id for share`);
+  if (shouldLock) {
+    await db.execute(sql`select id from offers where card_id=${cardId} order by id for update`);
+    await db.execute(sql`select id from locations where id in (select location_id from offers where card_id=${cardId}) order by id for share`);
+  }
   const result = await db.execute<CardRow>(sql`
     select o.id,o.card_id,o.seller_id,o.title,o.pack_amount::text,o.pack_unit,o.price_amount::text,o.price_currency,
       o.price_unit_code,o.price_unit_value,o.wholesale_price_amount::text,o.wholesale_batch_count,o.wholesale_container,
@@ -55,7 +65,8 @@ export async function contextOf(db: Db, offerId: string, locale: 'ru' | 'kk', no
     left join offer_comment_translations t on t.offer_id=o.id and t.comment_version=o.seller_comment_version and t.target_locale=${locale}
     where o.card_id=${cardId} order by o.id`);
   const rows = result.rows;
-  const chosen = rows.find(r => r.id === offerId)!;
+  const chosen = rows.find(r => r.id === offerId);
+  if (!chosen) throw new ReportError('NOT_FOUND', 404);
   const events = await db.execute<{ id: string }>(sql`select cs.id from seller_change_sets cs join seller_change_items i on i.change_set_id=cs.id
     where cs.status='confirmed' and i.card_id=${cardId} and i.action in ('create_offer','update_offer')
     order by cs.confirmed_at desc,cs.created_at desc,cs.id desc limit 1`);
@@ -85,10 +96,10 @@ export async function contextOf(db: Db, offerId: string, locale: 'ru' | 'kk', no
 
 export async function loadReportContext(offerId: string, locale: 'ru' | 'kk', deps: Dependencies = {}) {
   const db=deps.database ?? getDatabase();
-  return db.transaction(async tx=>{
-    await lockCards(tx,[await cardOf(tx,offerId)]);
-    return contextOf(tx,offerId,locale,(deps.clock ?? (()=>new Date()))());
-  });
+  return db.transaction(
+    async tx => contextOf(tx, offerId, locale, (deps.clock ?? (() => new Date()))(), { lock: false }),
+    { isolationLevel: 'repeatable read', accessMode: 'read only' },
+  );
 }
 
 export async function submitReport(userId: string, input: SubmitReport, deps: Dependencies = {}) {
@@ -139,19 +150,25 @@ function view(row:ReportRow,current:ReportContext|null,laterCardEvent:OperatorRe
 }
 export async function loadReport(id:string,deps:Dependencies={}) {
   const db=deps.database ?? getDatabase();
-  return db.transaction(async tx=>{
-    const first=await findReport(tx,id);
-    await lockCards(tx,[first.card_id]);
-    const row=await findReport(tx,id);
-    let laterCardEvent:OperatorReport['laterCardEvent']=null;
-    if(row.moderation_id) {
-      const event=await tx.execute<{restored_at:Date|null;cleared_at:Date|null}>(sql`select restored_at,cleared_at from offer_card_removals where id=${row.moderation_id}`);
-      const e=event.rows[0];
-      if(e?.restored_at)laterCardEvent={kind:'returned',at:new Date(e.restored_at).toISOString()};
-      else if(e?.cleared_at)laterCardEvent={kind:'republished',at:new Date(e.cleared_at).toISOString()};
-    }
-    return view(row,await contextOf(tx,row.offer_id,row.evidence.locale,(deps.clock ?? (()=>new Date()))()),laterCardEvent,await complaintRatingSide(tx,row.id));
-  });
+  return db.transaction(
+    async tx=>{
+      const row=await findReport(tx,id);
+      let laterCardEvent:OperatorReport['laterCardEvent']=null;
+      if(row.moderation_id) {
+        const event=await tx.execute<{restored_at:Date|null;cleared_at:Date|null}>(sql`select restored_at,cleared_at from offer_card_removals where id=${row.moderation_id}`);
+        const e=event.rows[0];
+        if(e?.restored_at)laterCardEvent={kind:'returned',at:new Date(e.restored_at).toISOString()};
+        else if(e?.cleared_at)laterCardEvent={kind:'republished',at:new Date(e.cleared_at).toISOString()};
+      }
+      return view(
+        row,
+        await contextOf(tx,row.offer_id,row.evidence.locale,(deps.clock ?? (()=>new Date()))(),{lock:false}),
+        laterCardEvent,
+        await complaintRatingSide(tx,row.id),
+      );
+    },
+    { isolationLevel: 'repeatable read', accessMode: 'read only' },
+  );
 }
 export async function listReports(state:'open'|'closed',offset:number,deps:Dependencies={}):Promise<ReportPage> {
   const db=deps.database ?? getDatabase();

@@ -57,6 +57,18 @@ export async function isPilotSellerAllowed(
   return Boolean(existingSeller);
 }
 
+export async function checkPushSellerAccess(
+  user: { id: string; phoneE164: string },
+  dependencies: { database?: Database; env?: PilotSellerAllowlistEnvironment } = {},
+): Promise<'allowed' | 'invite_only' | 'seller_required'> {
+  const db = dependencies.database ?? getDatabase();
+  if (!(await isPilotSellerAllowed(user, { database: db, env: dependencies.env }))) {
+    return 'invite_only';
+  }
+  const existingSeller = await findSellerByOwner(db, user.id);
+  return existingSeller ? 'allowed' : 'seller_required';
+}
+
 export async function listPilotSellerAllowlist(
   db: Pick<Database, 'select'> = getDatabase(),
 ): Promise<PilotSellerAllowlistEntry[]> {

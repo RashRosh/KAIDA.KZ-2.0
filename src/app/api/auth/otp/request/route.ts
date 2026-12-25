@@ -4,12 +4,16 @@ import { requestOtp } from '@/modules/identity/application/request-otp';
 import { AuthError, requestOtpBodySchema } from '@/modules/identity/contracts/auth.contract';
 import { resolveOtpDelivery } from '@/modules/identity/delivery/otp-delivery.config';
 import { getSupportTelegramFromEnv } from '@/modules/legal/support-telegram';
+import { sameOrigin } from '@/modules/perimeter/same-origin';
 
 export const runtime = 'nodejs';
 
 const noStore = { 'Cache-Control': 'no-store' };
 
 export async function POST(request: NextRequest): Promise<Response> {
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ error: { code: 'FORBIDDEN', message: 'FORBIDDEN' } }, { status: 403, headers: noStore });
+  }
   const body = await request.json().catch(() => null);
   const parsed = requestOtpBodySchema.safeParse(body);
   if (!parsed.success) {

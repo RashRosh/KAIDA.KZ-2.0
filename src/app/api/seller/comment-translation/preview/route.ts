@@ -10,6 +10,7 @@ import {
   previewSellerCommentTranslation,
 } from '@/modules/offers/translation/preview-seller-comment-translation';
 import { getSellerCommentTranslator } from '@/modules/offers/translation/seller-comment-translation.runtime';
+import { sameOrigin } from '@/modules/perimeter/same-origin';
 
 export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
@@ -19,6 +20,7 @@ function error(code: string, message: string, status: number) {
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
+  if (!sameOrigin(request)) return error('FORBIDDEN', 'FORBIDDEN', 403);
   const translator = getSellerCommentTranslator();
   if (!translator) return error('TRANSLATION_DISABLED', 'Автоперевод отключён.', 404);
 

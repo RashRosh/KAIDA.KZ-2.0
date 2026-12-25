@@ -6,7 +6,7 @@ import {
   CatalogCategoryNotFoundError,
   DuplicateCatalogProductError,
 } from '@/modules/moderation/contracts/operator-catalog.contract';
-import { noStore, notFound, operatorOf, unavailable } from '../../_operator';
+import { forbidden, noStore, notFound, operatorOf, sameOrigin, unavailable } from '../../_operator';
 
 export const runtime = 'nodejs';
 
@@ -15,6 +15,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   const operator = await operatorOf(request);
   if (operator === 'unavailable') return unavailable();
   if (!operator) return notFound();
+  if (!sameOrigin(request)) return forbidden();
   const body = catalogProductCreateBodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) {
     return NextResponse.json({ error: { code: 'INVALID_CATALOG_PRODUCT', message: 'Проверьте название, категорию и алиасы.' } }, { status: 400, headers: noStore });

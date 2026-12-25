@@ -13,6 +13,7 @@ import {
   SellerRequiredError,
 } from '@/modules/seller-input/contracts/seller-change-set.contract';
 import { DraftNotFoundError, DraftSellerRequiredError } from '@/modules/offers/drafts/offer-drafts';
+import { sameOrigin } from '@/modules/perimeter/same-origin';
 
 // seller-showcase-editor: shared auth and error mapping for card, point-price and draft endpoints.
 
@@ -23,6 +24,9 @@ export function jsonError(code: string, message: string, status: number) {
 }
 
 export async function sellerUser(request: NextRequest): Promise<{ id: string; phoneE164: string } | Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD' && !sameOrigin(request)) {
+    return jsonError('FORBIDDEN', 'FORBIDDEN', 403);
+  }
   try {
     const user = await resolveCurrentUser(request.cookies.get(SESSION_COOKIE_NAME)?.value);
     return user ?? jsonError('AUTH_REQUIRED', 'Войдите, чтобы продолжить.', 401);
