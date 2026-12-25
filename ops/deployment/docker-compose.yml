@@ -33,6 +33,7 @@ x-app-environment: &app-environment
   PURGE_SCHEDULER_VERIFIED: ${PURGE_SCHEDULER_VERIFIED:-}
   PUBLIC_RATE_LIMIT_MODE: ${PUBLIC_RATE_LIMIT_MODE:-off}
   MODERATION_RETENTION_DAYS: ${MODERATION_RETENTION_DAYS:-365}
+  BUYER_REPORTS_LOCAL_TESTING: ${BUYER_REPORTS_LOCAL_TESTING:-0}
   SELLER_COMMENT_TRANSLATOR: ${SELLER_COMMENT_TRANSLATOR:-off}
   WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
   WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
@@ -60,7 +61,7 @@ services:
     logging: *default-logging
     restart: unless-stopped
 
-  # One-off commands (migrate, provision-app-role, import-kb, preflight, purge): `docker compose run --rm tools <command>`.
+  # One-off commands (migrate, provision-app-role, import-kb, import-addresses, preflight, webhook, purge): `docker compose run --rm tools <command>`.
   tools:
     profiles: ["tools"]
     image: kaida-tools:${KAIDA_IMAGE_TAG:-local}
@@ -75,6 +76,7 @@ services:
       KAIDA_DB_USER: ${KAIDA_DB_USER}
       KAIDA_APP_DB_USER: ${KAIDA_APP_DB_USER}
       KAIDA_APP_DB_PASSWORD: ${KAIDA_APP_DB_PASSWORD}
+      KAIDA_PUBLIC_DOMAIN: ${KAIDA_PUBLIC_DOMAIN:-}
     volumes:
       - photos:/data/photos
       - public_photos:/data/public-photos

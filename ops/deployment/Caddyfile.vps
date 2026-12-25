@@ -1,5 +1,5 @@
 {
-	# Direct-VPS production perimeter (P3 pilot-perimeter-retention, O-ABUSE 1A).
+	# Direct-VPS production perimeter (P3 + PH3, O-ABUSE 1A).
 	# Automatic Let's Encrypt HTTPS is enabled for {$KAIDA_PUBLIC_DOMAIN}.
 	# IMPORTANT: Cloudflare MUST be configured in DNS-only mode (grey cloud).
 	# Proxied CDN mode (orange cloud) is NOT trusted here and would require a separate
@@ -8,11 +8,8 @@
 }
 
 {$KAIDA_PUBLIC_DOMAIN} {
-	request_body {
-		max_size 16MB
-	}
-
 	header {
+		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
@@ -23,6 +20,47 @@
 			roll_size 50MiB
 			roll_keep 30
 			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				request>headers>X-Telegram-Bot-Api-Secret-Token delete
+				request>headers>X-Kaida-Client-Ip delete
+				request>headers>X-Kaida-Client-IP delete
+				request>headers>Forwarded delete
+				request>headers>X-Forwarded-For delete
+				request>headers>X-Real-Ip delete
+				request>headers>X-Real-IP delete
+				resp_headers>Set-Cookie delete
+				request>uri query {
+					delete q
+					delete lat
+					delete lng
+					delete token
+					delete phone
+				}
+			}
+		}
+	}
+
+	# Media uploads retain the 16MB ceiling (above the 15 MiB product photo limit); all other routes are capped at 256KB below.
+	@mediaUpload {
+		path /api/seller/photos /api/seller/photo-input/* /api/seller/voice-input/*
+	}
+	handle @mediaUpload {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy app:3000 {
+			header_up X-Kaida-Client-IP {http.request.remote.host}
+			header_up -Forwarded
+			header_up -X-Forwarded-For
+			header_up -X-Real-IP
 		}
 	}
 
@@ -56,6 +94,9 @@
 	}
 
 	handle {
+		request_body {
+			max_size 256KB
+		}
 		reverse_proxy app:3000 {
 			header_up X-Kaida-Client-IP {http.request.remote.host}
 			header_up -Forwarded

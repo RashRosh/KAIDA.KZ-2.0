@@ -21,7 +21,8 @@ Copy `ops/deployment/env.template` to an absolute path **outside the checkout**,
 | `SEARCH_EVENTS_ORIGIN` | Optional, default `dev`; use `test` for verification. `organic` is forbidden until O-D0-ORG. | D0; R3 |
 | `OPERATOR_PHONES` | Optional; empty means no operator. For smoke only: `+77000090002`. | Operator configuration; R1 smoke |
 | `SELLER_COMMENT_TRANSLATOR` | Keep `off` for this reference. | Existing translation runtime |
-| `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | Optional, all three or none. Not configured in the local proof; external delivery unverified. | Reminder configuration |
+| `BUYER_REPORTS_LOCAL_TESTING` | Optional (`0` or `1`, default `0` in local R3); required `1` on pilot VPS when `KAIDA_PUBLIC_DOMAIN` is set (see [PILOT_PERIMETER_RETENTION.md](PILOT_PERIMETER_RETENTION.md)). | Visit outcome, reports & seller rating |
+| `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | All three or none in local R3; required when `KAIDA_PUBLIC_DOMAIN` is set (`pnpm push:generate-vapid` in `tools`). | Reminder configuration |
 | `INTERNAL_JOB_SECRET` | Optional; protects manual internal reminder trigger. | Reminder configuration |
 | `KAIDA_IMAGE_TAG` | Optional; use a tested SHA tag for updates/rollback. | Compose image references |
 

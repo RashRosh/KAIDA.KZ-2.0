@@ -32,6 +32,8 @@
     "deploy:up": "tsx ops/deployment/up.ts",
     "deploy:preflight": "tsx ops/deployment/preflight.ts",
     "deploy:verify-retention": "tsx ops/deployment/scripts/verify-perimeter-retention.ts",
+    "telegram:webhook:set": "tsx ops/deployment/telegram-webhook.ts",
+    "push:generate-vapid": "tsx ops/deployment/generate-vapid.ts",
     "deploy:smoke": "playwright test -c ops/deployment/playwright.config.ts",
     "backup:create": "tsx ops/backup-restore/cli.ts create",
     "backup:restore": "tsx ops/backup-restore/cli.ts restore",
