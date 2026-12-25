@@ -48,16 +48,21 @@ async function buildRestrictedBinDir(binDir: string): Promise<void> {
   }
 }
 
-async function waitForPostgres(container: string, user: string, database: string): Promise<void> {
-  for (let attempt = 0; attempt < 40; attempt++) {
+async function waitForPostgres(container: string, user: string, password: string, database: string): Promise<void> {
+  for (let attempt = 0; attempt < 60; attempt++) {
     try {
-      await execFileAsync('docker', ['exec', container, 'pg_isready', '-U', user, '-d', database]);
+      await execFileAsync('docker', [
+        'exec',
+        '-e', `PGPASSWORD=${password}`,
+        container,
+        'psql', '-h', '127.0.0.1', '-U', user, '-d', database, '-tAc', 'SELECT 1',
+      ]);
       return;
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
   }
-  throw new Error(`PostgreSQL container ${container} did not become ready in time.`);
+  throw new Error(`PostgreSQL container ${container} did not become TCP-ready in time.`);
 }
 
 describe('PH2 autonomous VPS backup rotation without host Node/pnpm (rotate-backups.sh)', () => {
@@ -110,7 +115,7 @@ describe('PH2 autonomous VPS backup rotation without host Node/pnpm (rotate-back
           '-e', `POSTGRES_DB=${srcDbName}`,
           POSTGRES_IMAGE,
         ]);
-        await waitForPostgres(srcContainer, dbUser, srcDbName);
+        await waitForPostgres(srcContainer, dbUser, dbPassword, srcDbName);
 
         const portOut = (await execFileAsync('docker', ['port', srcContainer, '5432/tcp'])).stdout.trim();
         const hostPort = Number(portOut.split('\n')[0]!.split(':').pop());
@@ -205,7 +210,7 @@ describe('PH2 autonomous VPS backup rotation without host Node/pnpm (rotate-back
           '-e', `POSTGRES_DB=${dstDbName}`,
           POSTGRES_IMAGE,
         ]);
-        await waitForPostgres(dstContainer, dbUser, dstDbName);
+        await waitForPostgres(dstContainer, dbUser, dbPassword, dstDbName);
 
         const restoreOut = await execFileAsync(
           'pnpm',
