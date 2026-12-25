@@ -263,11 +263,15 @@ describe('P3 deployment preflight: source protection, rate limits, organic gate,
     expect(content).toContain('X-Content-Type-Options nosniff');
     expect(content).toContain('Referrer-Policy strict-origin-when-cross-origin');
     expect(content).toContain('X-Frame-Options DENY');
+    expect(content).toContain('max_size 256KB');
     expect(content).toContain('max_size 16MB');
     expect(content).toContain('roll_keep_for 720h');
+    expect(content).toContain('format filter');
+    expect(content).toContain('request>remote_ip delete');
+    expect(content).toContain('request>client_ip delete');
     // Every reverse_proxy app:3000 block sets X-Kaida-Client-IP and strips spoofed headers
     const proxyBlocks = [...content.matchAll(/reverse_proxy\s+app:3000\s*\{([\s\S]*?)\r?\n\t+\}/g)];
-    expect(proxyBlocks.length).toBe(2);
+    expect(proxyBlocks.length).toBeGreaterThanOrEqual(2);
     for (const [, block] of proxyBlocks) {
       expect(block).toContain('header_up X-Kaida-Client-IP {http.request.remote.host}');
       expect(block).toContain('header_up -Forwarded');
@@ -277,6 +281,7 @@ describe('P3 deployment preflight: source protection, rate limits, organic gate,
     if (filename === 'Caddyfile.vps') {
       expect(content).toContain('{$KAIDA_PUBLIC_DOMAIN}');
       expect(content).toMatch(/DNS-only/i);
+      expect(content).toContain('Strict-Transport-Security');
     }
   });
 
@@ -415,4 +420,91 @@ describe('PH2 deployment preflight: least-privilege runtime DB role and postgres
     expect(upScript).toContain("'db:provision-app-role'");
   });
 });
+
+describe('PH3 deployment preflight: public-domain fail-closed rules, BUYER_REPORTS_LOCAL_TESTING, and Web Push VAPID', () => {
+  const sourceSecret = 'c'.repeat(64);
+  const vapidPublic = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
+  const vapidPrivate = 'UUxI4O8-FbRouAevSmBQ6o18hgE4nSG3qwvJTfKc-ls';
+
+  const pilotDomainEnv = {
+    ...good,
+    KAIDA_PUBLIC_DOMAIN: 'pilot.kaida.kz',
+    IDENTITY_OTP_SOURCE_PROTECTION: 'trusted-proxy',
+    IDENTITY_OTP_SOURCE_INGRESS: 'isolated-proxy',
+    IDENTITY_OTP_SOURCE_HMAC_SECRET_HEX: sourceSecret,
+    IDENTITY_OTP_SOURCE_KEY_GENERATION: 'pilot-2026-12',
+    PUBLIC_RATE_LIMIT_MODE: 'trusted-proxy',
+    BUYER_REPORTS_LOCAL_TESTING: '1',
+    WEB_PUSH_VAPID_PUBLIC_KEY: vapidPublic,
+    WEB_PUSH_VAPID_PRIVATE_KEY: vapidPrivate,
+    WEB_PUSH_SUBJECT: 'mailto:propenza@gmail.com',
+  };
+
+  it('passes a complete public-domain pilot configuration while keeping local R3 without KAIDA_PUBLIC_DOMAIN valid', () => {
+    const hostFindings = checkEnvironment(pilotDomainEnv);
+    expect(hasErrors(hostFindings)).toBe(false);
+
+    const runtimeFindings = checkRuntimeEnvironment({ ...goodRuntime, ...pilotDomainEnv });
+    expect(hasErrors(runtimeFindings)).toBe(false);
+
+    // Local R3 without KAIDA_PUBLIC_DOMAIN remains valid with off and empty VAPID keys.
+    expect(hasErrors(checkEnvironment(good))).toBe(false);
+    expect(hasErrors(checkRuntimeEnvironment(goodRuntime))).toBe(false);
+  });
+
+  it.each([
+    ['URL scheme in KAIDA_PUBLIC_DOMAIN', { ...pilotDomainEnv, KAIDA_PUBLIC_DOMAIN: 'https://pilot.kaida.kz' }, 'public-domain'],
+    ['path in KAIDA_PUBLIC_DOMAIN', { ...pilotDomainEnv, KAIDA_PUBLIC_DOMAIN: 'pilot.kaida.kz/app' }, 'public-domain'],
+    ['localhost as KAIDA_PUBLIC_DOMAIN', { ...pilotDomainEnv, KAIDA_PUBLIC_DOMAIN: 'localhost' }, 'public-domain'],
+    ['raw IPv4 as KAIDA_PUBLIC_DOMAIN', { ...pilotDomainEnv, KAIDA_PUBLIC_DOMAIN: '203.0.113.10' }, 'public-domain'],
+    ['OTP source protection off on KAIDA_PUBLIC_DOMAIN', { ...pilotDomainEnv, IDENTITY_OTP_SOURCE_PROTECTION: 'off' }, 'public-domain-source-protection'],
+    ['public rate limit off on KAIDA_PUBLIC_DOMAIN', { ...pilotDomainEnv, PUBLIC_RATE_LIMIT_MODE: 'off' }, 'public-domain-rate-limit'],
+    ['buyer reports disabled on KAIDA_PUBLIC_DOMAIN', { ...pilotDomainEnv, BUYER_REPORTS_LOCAL_TESTING: '0' }, 'public-domain-buyer-reports'],
+    ['buyer reports unset on KAIDA_PUBLIC_DOMAIN', { ...pilotDomainEnv, BUYER_REPORTS_LOCAL_TESTING: '' }, 'public-domain-buyer-reports'],
+    ['invalid BUYER_REPORTS_LOCAL_TESTING value', { ...good, BUYER_REPORTS_LOCAL_TESTING: 'yes' }, 'buyer-reports-flag'],
+    ['missing VAPID keys on KAIDA_PUBLIC_DOMAIN', { ...pilotDomainEnv, WEB_PUSH_VAPID_PUBLIC_KEY: '', WEB_PUSH_VAPID_PRIVATE_KEY: '', WEB_PUSH_SUBJECT: '' }, 'public-domain-web-push'],
+    ['partial VAPID keys even without KAIDA_PUBLIC_DOMAIN', { ...good, WEB_PUSH_VAPID_PUBLIC_KEY: vapidPublic }, 'web-push-config'],
+    ['invalid WEB_PUSH_SUBJECT scheme', { ...pilotDomainEnv, WEB_PUSH_SUBJECT: 'ops@kaida.kz' }, 'web-push-subject'],
+  ])('refuses %s in both host and runtime preflight and never echoes VAPID private key', (_label, env, code) => {
+    const badPrivate = 'secret_vapid_priv_key_999';
+    const testedEnv = code.startsWith('web-push') ? { ...env, WEB_PUSH_VAPID_PRIVATE_KEY: badPrivate } : env;
+
+    const hostFindings = checkEnvironment(testedEnv);
+    expect(hasErrors(hostFindings)).toBe(true);
+    expect(hostFindings.some((f) => f.level === 'error' && f.code === code)).toBe(true);
+    for (const f of hostFindings) {
+      expect(f.message).not.toContain(badPrivate);
+    }
+
+    const runtimeFindings = checkRuntimeEnvironment({ ...goodRuntime, ...testedEnv });
+    expect(hasErrors(runtimeFindings)).toBe(true);
+    expect(runtimeFindings.some((f) => f.level === 'error' && f.code === code)).toBe(true);
+    for (const f of runtimeFindings) {
+      expect(f.message).not.toContain(badPrivate);
+    }
+  });
+
+  it('forwards BUYER_REPORTS_LOCAL_TESTING in x-app-environment, forwards KAIDA_PUBLIC_DOMAIN to tools, and sets pilot defaults in env.template', () => {
+    const root = process.cwd();
+    const compose = readFileSync(join(root, 'ops', 'deployment', 'docker-compose.yml'), 'utf8');
+    const appEnvMatch = /x-app-environment:\s*&app-environment\r?\n([\s\S]*?)\r?\n\r?\nservices:/.exec(compose);
+    expect(appEnvMatch).not.toBeNull();
+    expect(appEnvMatch![1]).toContain('BUYER_REPORTS_LOCAL_TESTING: ${BUYER_REPORTS_LOCAL_TESTING:-0}');
+
+    const toolsBlockMatch = /  tools:\r?\n([\s\S]*?)\r?\n  # Continuous OTP source cleanup/.exec(compose);
+    expect(toolsBlockMatch).not.toBeNull();
+    expect(toolsBlockMatch![1]).toContain('KAIDA_PUBLIC_DOMAIN: ${KAIDA_PUBLIC_DOMAIN:-}');
+
+    const template = readFileSync(join(root, 'ops', 'deployment', 'env.template'), 'utf8');
+    expect(template).toContain('BUYER_REPORTS_LOCAL_TESTING=1');
+    expect(template).toContain('IDENTITY_OTP_SOURCE_PROTECTION=trusted-proxy');
+    expect(template).toContain('PUBLIC_RATE_LIMIT_MODE=trusted-proxy');
+
+    const runbook = readFileSync(join(root, 'docs', 'ops', 'PILOT_PERIMETER_RETENTION.md'), 'utf8');
+    expect(runbook).toContain('pnpm push:generate-vapid');
+    expect(runbook).toContain('pnpm db:import:addresses');
+    expect(runbook).toContain('pnpm telegram:webhook:set');
+  });
+});
+
 

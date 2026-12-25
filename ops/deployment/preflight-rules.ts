@@ -101,6 +101,73 @@ function checkPerimeterAndRetentionConfig(
       add('error', 'moderation-retention', 'MODERATION_RETENTION_DAYS must be an integer between 30 and 3650.');
     }
   }
+
+  // 5. Buyer reports & visit outcomes flag (`''` | `'0'` | `'1'`)
+  const rawReports = (env.BUYER_REPORTS_LOCAL_TESTING ?? '').trim();
+  if (rawReports !== '' && rawReports !== '0' && rawReports !== '1') {
+    add('error', 'buyer-reports-flag', 'BUYER_REPORTS_LOCAL_TESTING must be 0 or 1.');
+  }
+
+  // 6. Web Push VAPID keys (all three or none; subject must be mailto: or https://)
+  const vapidPublic = (env.WEB_PUSH_VAPID_PUBLIC_KEY ?? '').trim();
+  const vapidPrivate = (env.WEB_PUSH_VAPID_PRIVATE_KEY ?? '').trim();
+  const vapidSubject = (env.WEB_PUSH_SUBJECT ?? '').trim();
+  const vapidCount = Number(Boolean(vapidPublic)) + Number(Boolean(vapidPrivate)) + Number(Boolean(vapidSubject));
+  if (vapidCount > 0 && vapidCount < 3) {
+    add('error', 'web-push-config', 'WEB_PUSH_VAPID_PUBLIC_KEY, WEB_PUSH_VAPID_PRIVATE_KEY, and WEB_PUSH_SUBJECT must all be set together or all left empty.');
+  } else if (vapidCount === 3) {
+    if (!/^[A-Za-z0-9_-]{40,200}$/.test(vapidPublic) || !/^[A-Za-z0-9_-]{20,120}$/.test(vapidPrivate)) {
+      add('error', 'web-push-config', 'WEB_PUSH_VAPID_PUBLIC_KEY and WEB_PUSH_VAPID_PRIVATE_KEY must be base64url strings.');
+    }
+    if (!isValidWebPushSubject(vapidSubject)) {
+      add('error', 'web-push-subject', 'WEB_PUSH_SUBJECT must be a mailto: address or an https:// URL.');
+    }
+  }
+
+  // 7. Public domain fail-closed rules (`KAIDA_PUBLIC_DOMAIN` active on production VPS)
+  const publicDomain = (env.KAIDA_PUBLIC_DOMAIN ?? '').trim();
+  if (publicDomain !== '') {
+    if (!isValidPublicDomain(publicDomain)) {
+      add('error', 'public-domain', 'KAIDA_PUBLIC_DOMAIN must be a valid public DNS domain name (no scheme, path, port, localhost, or raw IP address).');
+    }
+    if (sourceMode !== 'trusted-proxy') {
+      add('error', 'public-domain-source-protection', 'IDENTITY_OTP_SOURCE_PROTECTION must be trusted-proxy when KAIDA_PUBLIC_DOMAIN is set.');
+    }
+    if (rateLimitMode !== 'trusted-proxy') {
+      add('error', 'public-domain-rate-limit', 'PUBLIC_RATE_LIMIT_MODE must be trusted-proxy when KAIDA_PUBLIC_DOMAIN is set.');
+    }
+    if (rawReports !== '1') {
+      add('error', 'public-domain-buyer-reports', 'BUYER_REPORTS_LOCAL_TESTING must be 1 when KAIDA_PUBLIC_DOMAIN is set so visit outcomes, buyer reports, and seller ratings are active.');
+    }
+    if (vapidCount < 3) {
+      add('error', 'public-domain-web-push', 'WEB_PUSH_VAPID_PUBLIC_KEY, WEB_PUSH_VAPID_PRIVATE_KEY, and WEB_PUSH_SUBJECT are required when KAIDA_PUBLIC_DOMAIN is set.');
+    }
+  }
+}
+
+function isValidWebPushSubject(subject: string): boolean {
+  if (subject.startsWith('mailto:')) {
+    return /^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subject);
+  }
+  try {
+    const url = new URL(subject);
+    return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+export function isValidPublicDomain(domain: string): boolean {
+  if (domain.length < 4 || domain.length > 253) return false;
+  if (domain !== domain.toLowerCase() || /[^a-z0-9.-]/.test(domain)) return false;
+  if (ipv4(domain)) return false;
+  const labels = domain.split('.');
+  if (labels.length < 2) return false;
+  const tld = labels[labels.length - 1]!;
+  if (!/^[a-z]{2,63}$/.test(tld) || tld === 'localhost' || tld === 'local' || tld === 'internal') return false;
+  return labels.every(
+    (label) => label.length >= 1 && label.length <= 63 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label),
+  );
 }
 
 const DEVELOPMENT_DATABASES = ['kaida', 'kaida_test'];
