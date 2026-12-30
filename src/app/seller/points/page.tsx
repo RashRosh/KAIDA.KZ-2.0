@@ -7,6 +7,7 @@ import { isTextInputEnabledForSession } from '@/modules/seller-text-input/applic
 import { isVoiceInputEnabledForSession } from '@/modules/seller-voice-input/application/voice-input-access';
 import { isPhotoInputEnabledForSession } from '@/modules/seller-photo-input/application/photo-input-access';
 import { getSupportTelegramFromEnv } from '@/modules/legal/support-telegram';
+import { getSupportWhatsappFromEnv } from '@/modules/legal/support-whatsapp';
 
 export default async function Page() {
   await connection();
@@ -14,5 +15,5 @@ export default async function Page() {
   const textInputEnabled = await isTextInputEnabledForSession(session);
   const voiceInputEnabled = textInputEnabled && await isVoiceInputEnabledForSession(session);
   const photoInputEnabled = textInputEnabled && await isPhotoInputEnabledForSession(session);
-  return <Suspense><SellerPointsSection textInputEnabled={textInputEnabled} voiceInputEnabled={voiceInputEnabled} photoInputEnabled={photoInputEnabled} supportTelegram={getSupportTelegramFromEnv()} /></Suspense>;
+  return <Suspense><SellerPointsSection textInputEnabled={textInputEnabled} voiceInputEnabled={voiceInputEnabled} photoInputEnabled={photoInputEnabled} supportTelegram={getSupportTelegramFromEnv()} supportWhatsapp={getSupportWhatsappFromEnv()} /></Suspense>;
 }

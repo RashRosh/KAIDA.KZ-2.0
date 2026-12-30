@@ -60,18 +60,19 @@ test('the preview from the editor: new card, several points, edit; private, iner
       }
       await pool.query(
         `INSERT INTO offers (id, product_id, seller_id, location_id, title, title_search, card_id, price_amount, price_currency, price_unit_code, status, last_confirmed_at, price_own)
-         VALUES ($1, NULL, $2, $3, $4, lower($4), $5, '4500', 'KZT', 'kg', 'active', now(), false)`,
+         VALUES ($1, NULL, $2, $3, $4, lower($4), $5, '4500', 'KZT', 'kg', 'active', now() - interval '5 hours', false)`,
         [existing.offer, seller.rows[0].id, locations[0], existing.title, existing.card],
       );
     });
     const before = await offerCount(phone);
 
-    // a new card: the button is there but waits for a title, a price and a point, and says what is missing
+    // A new card explains only what is missing. There is no inactive preview button.
     const editor = await openNewCard(page);
     const open = editor.getByTestId('preview-open');
-    await expect(open).toHaveText('Как увидят покупатели');
-    await expect(open).toBeDisabled();
-    await expect(editor.getByTestId('preview-reason')).toContainText('Укажите название и цену');
+    const reason = editor.getByTestId('preview-reason');
+    await expect(reason).toHaveText('Для предпросмотра укажите название товара, цену и торговую точку.');
+    await expect(reason).toHaveCSS('user-select', 'none');
+    await expect(open).toHaveCount(0);
     // the price field refuses letters when typed and when pasted whole; a valid amount with a comma is kept as typed
     const priceField = editor.getByRole('textbox', { name: 'Цена', exact: true });
     await priceField.pressSequentially('12abc3,4');
@@ -81,11 +82,16 @@ test('the preview from the editor: new card, several points, edit; private, iner
     await priceField.fill('1 200,50');
     await expect(priceField).toHaveValue('1 200,50');
     await expect(priceField).toHaveAttribute('inputmode', 'decimal');
+    await expect(reason).toHaveText('Для предпросмотра укажите название товара и торговую точку.');
+    await expect(open).toHaveCount(0);
     await fillOfferFields(page, { product: `Предпросмотр новая ${tag}`, price: '1200', unit: 'kg', comment: 'Свежая партия' });
-    await expect(open).toBeDisabled();
-    await expect(editor.getByTestId('preview-reason')).toContainText('Выберите точку');
+    await expect(open).toHaveCount(0);
+    await expect(reason).toHaveText('Для предпросмотра укажите торговую точку.');
     await choosePoints(page, [points[0]!]);
     await expect(open).toBeEnabled();
+    await expect(open).toHaveText('Как увидят покупатели');
+    await expect(open).toHaveCSS('user-select', 'none');
+    await expect(reason).toHaveCount(0);
 
     // one point: the buyer's own page with the permanent unpublished note; route and contacts are inert; no interest action
     const interest: string[] = [];
@@ -104,6 +110,10 @@ test('the preview from the editor: new card, several points, edit; private, iner
     await expect(page.getByTestId('preview-actions')).toContainText('кнопки связи');
     await expect(page.getByTestId('card-preview').locator('#offer-title')).toHaveText(`Предпросмотр новая ${tag}`);
     await expect(page.getByTestId('card-preview')).toContainText('Свежая партия');
+    const preview = page.getByTestId('card-preview');
+    await expect(preview.getByText('Подтвердится после публикации')).toBeVisible();
+    await expect(preview.locator('[aria-label^="Продавец подтвердил"]')).toHaveCount(0);
+    await expect(preview).not.toContainText('1 мин');
     await expect(page.getByTestId('card-preview').getByText(/1\s?200\s?₸/).first()).toBeVisible();
     await expect(page.getByTestId('offer-actions-inert')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByRole('button', { name: /избранное/ })).toHaveCount(0);
@@ -173,8 +183,20 @@ test('the preview from the editor: new card, several points, edit; private, iner
     await edit.getByTestId('preview-open').click();
     await expect(page.getByRole('note')).toContainText('видят прежнюю версию');
     await expect(page.getByTestId('card-preview').getByText(/9\s?900\s?₸/).first()).toBeVisible();
+    await expect(preview.getByRole('img', { name: 'Продавец подтвердил: 5 ч' })).toBeVisible();
     const real = await (await page.request.get(`/api/search?q=${encodeURIComponent(existing.title)}`)).json();
     expect(Number(real.offers.find((item: { id: string }) => item.id === existing.offer).price.amount)).toBe(4500);
+
+    // The same edit can include both a published point and one that has yet to be published.
+    await page.getByTestId('preview-actions').getByRole('button', { name: 'Редактировать' }).click();
+    await edit.getByRole('checkbox', { name: points[1]!, exact: true }).check();
+    await edit.getByTestId('preview-open').click();
+    await rows.filter({ hasText: points[1]! }).click();
+    await expect(preview.getByText('Подтвердится после публикации')).toBeVisible();
+    await expect(preview.locator('[aria-label^="Продавец подтвердил"]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'К списку точек' }).first().click();
+    await rows.filter({ hasText: points[0]! }).click();
+    await expect(preview.getByRole('img', { name: 'Продавец подтвердил: 5 ч' })).toBeVisible();
 
     // Kazakh on a narrow screen with large text: the note and the page wrap, nothing sideways
     await setLocaleCookie(page.context(), 'kk');

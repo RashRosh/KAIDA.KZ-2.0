@@ -381,28 +381,36 @@ export function valuesFromChangeSet(
 
 // pre-publication-buyer-preview (docs/slices/pre-publication-buyer-preview §3.2): the minimum that makes a card worth showing as a
 // buyer would see it — a valid title, a valid retail or wholesale price, at least one point on the showcase and no photo still
-// uploading. Pure; the reasons are shown under the button.
+// uploading. Keep the coarse reason codes for callers and name the individual missing inputs for the editor.
 export type PreviewReason = 'titlePrice' | 'point' | 'upload';
+type PreviewRequirement = 'title' | 'price' | 'unit' | 'wholesale' | 'point' | 'upload';
 
 export function previewAvailability(
   values: CardValues,
   mode: CardMode,
   context: { activePoints: number; uploading: boolean },
-): { ok: boolean; reasons: PreviewReason[] } {
+): { ok: true; reasons: [] } | { ok: false; reasons: PreviewReason[]; missing: PreviewRequirement[] } {
   const reasons: PreviewReason[] = [];
+  const missing: PreviewRequirement[] = [];
   const title = normalizeOfferTitle(values.title);
-  const titleOk = title.length >= OFFER_TITLE_MIN_LENGTH && title.length <= OFFER_TITLE_MAX_LENGTH;
-  const priceOk = values.wholesaleOnly
-    ? unitValue(values.unit) !== null
-      && values.wholesale !== null
-      && !values.wholesale.needsReview
-      && validateWholesale(values.wholesale, { requirePerContainer: false }).input !== null
-    : priceError(values.amount) === null;
-  if (!titleOk || !priceOk) reasons.push('titlePrice');
+  if (title.length < OFFER_TITLE_MIN_LENGTH || title.length > OFFER_TITLE_MAX_LENGTH) missing.push('title');
+  if (values.wholesaleOnly) {
+    if (!unitValue(values.unit)) missing.push('unit');
+    if (!values.wholesale || values.wholesale.needsReview || !validateWholesale(values.wholesale, { requirePerContainer: false }).input) {
+      missing.push('wholesale');
+    }
+  } else if (priceError(values.amount)) missing.push('price');
+  if (missing.length) reasons.push('titlePrice');
   const chosen = Object.values(values.points).filter((point) => point.selected).length;
-  if (mode === 'create' ? chosen === 0 : context.activePoints + chosen === 0) reasons.push('point');
-  if (context.uploading) reasons.push('upload');
-  return { ok: reasons.length === 0, reasons };
+  if (mode === 'create' ? chosen === 0 : context.activePoints + chosen === 0) {
+    missing.push('point');
+    reasons.push('point');
+  }
+  if (context.uploading) {
+    missing.push('upload');
+    reasons.push('upload');
+  }
+  return missing.length ? { ok: false, reasons, missing } : { ok: true, reasons: [] };
 }
 
 // The body of the preview request: the editor values as they are right now. An unusable unit or pack is simply left out (a

@@ -292,6 +292,7 @@ export const buyerRu = {
   'more.signedInWith': 'Вход по этому номеру',
   'more.language': 'Язык',
   'more.supportTelegram': 'Поддержка в Telegram',
+  'more.supportWhatsapp': 'Поддержка в WhatsApp',
   'more.privacy': 'Конфиденциальность',
   'more.terms': 'Условия использования',
   'help.entry': 'Как работает KAIDA',
@@ -311,6 +312,7 @@ export const buyerRu = {
   'actuality.days.few': '{count} дня',
   'actuality.days.many': '{count} дней',
   'actuality.label': 'Продавец подтвердил: {when}',
+  'actuality.afterPublication': 'Подтвердится после публикации',
   // text-price-update: a new price for an existing card from the text review
   'card.suggestions': 'Подсказки из каталога',
   'saved.section.offers': 'Предложения · {count}',

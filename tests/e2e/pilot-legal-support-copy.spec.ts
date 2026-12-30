@@ -53,8 +53,9 @@ test('buyer /more removes demo disclaimer, links /privacy and /terms, and hides 
 
   // 2A: demo disclaimer is completely removed.
   await expect(page.getByText('Предложения и цены в этой версии вымышлены.')).toHaveCount(0);
-  // B-SUPPORT-TG fail-closed on 3100 (unset).
+  // B-SUPPORT-TG + K-18 WhatsApp fail-closed on 3100 (unset).
   await expect(page.getByTestId('buyer-more-support')).toHaveCount(0);
+  await expect(page.getByTestId('buyer-more-support-whatsapp')).toHaveCount(0);
 
   await expectTouchTarget(page.getByTestId('buyer-more-privacy'));
   await expectTouchTarget(page.getByTestId('buyer-more-terms'));
@@ -67,6 +68,7 @@ test('buyer /more removes demo disclaimer, links /privacy and /terms, and hides 
   await expect(page.getByRole('main')).toContainText('Оператор сервиса KAIDA.KZ (частный пилотный проект, г. Алматы, Республика Казахстан)');
   await expect(page.getByTestId('legal-contact-email')).toHaveAttribute('href', 'mailto:propenza@gmail.com');
   await expect(page.getByTestId('legal-contact-telegram')).toHaveCount(0);
+  await expect(page.getByTestId('legal-contact-whatsapp')).toHaveCount(0);
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await expectTouchTarget(page.getByTestId('legal-back'), 48);
 
@@ -80,6 +82,7 @@ test('buyer /more removes demo disclaimer, links /privacy and /terms, and hides 
   await expect(page.getByTestId('legal-effective-date')).toContainText('19.12.2026');
   await expect(page.getByTestId('legal-contact-email')).toHaveAttribute('href', 'mailto:propenza@gmail.com');
   await expect(page.getByTestId('legal-contact-telegram')).toHaveCount(0);
+  await expect(page.getByTestId('legal-contact-whatsapp')).toHaveCount(0);
   await expect(page.getByTestId('legal-cross-link')).toHaveAttribute('href', '/privacy');
 
   expect(errors).toEqual([]);
@@ -106,17 +109,31 @@ test('NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME set on 3101 renders Telegram support
   await expect(buyerSupport).toHaveAttribute('target', '_blank');
   await expect(buyerSupport).toHaveAttribute('rel', 'noopener noreferrer');
 
+  const buyerWhatsapp = page.getByTestId('buyer-more-support-whatsapp');
+  await expectTouchTarget(buyerWhatsapp);
+  await expect(buyerWhatsapp).toHaveAttribute('href', 'https://wa.me/70000000000');
+  await expect(buyerWhatsapp).toHaveAttribute('target', '_blank');
+  await expect(buyerWhatsapp).toHaveAttribute('rel', 'noopener noreferrer');
+
   await page.goto(`${SUPPORT_ENABLED_ORIGIN}/privacy`);
   const privacyTg = page.getByTestId('legal-contact-telegram');
   await expect(privacyTg).toHaveText('@kaidasup');
   await expect(privacyTg).toHaveAttribute('href', 'https://t.me/kaidasup');
   await expect(privacyTg).toHaveAttribute('target', '_blank');
   await expect(privacyTg).toHaveAttribute('rel', 'noopener noreferrer');
+  const privacyWa = page.getByTestId('legal-contact-whatsapp');
+  await expect(privacyWa).toHaveText('+70000000000');
+  await expect(privacyWa).toHaveAttribute('href', 'https://wa.me/70000000000');
+  await expect(privacyWa).toHaveAttribute('target', '_blank');
+  await expect(privacyWa).toHaveAttribute('rel', 'noopener noreferrer');
 
   await page.goto(`${SUPPORT_ENABLED_ORIGIN}/terms`);
   const termsTg = page.getByTestId('legal-contact-telegram');
   await expect(termsTg).toHaveText('@kaidasup');
   await expect(termsTg).toHaveAttribute('href', 'https://t.me/kaidasup');
+  const termsWa = page.getByTestId('legal-contact-whatsapp');
+  await expect(termsWa).toHaveText('+70000000000');
+  await expect(termsWa).toHaveAttribute('href', 'https://wa.me/70000000000');
 
   // Seller /seller/more with mocked signed-in user on 3101 (support shown) and 3100 (support hidden).
   await page.route('**/api/auth/me*', (route) =>
@@ -130,11 +147,17 @@ test('NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME set on 3101 renders Telegram support
   await expect(sellerSupport).toHaveAttribute('href', 'https://t.me/kaidasup');
   await expect(sellerSupport).toHaveAttribute('target', '_blank');
   await expect(sellerSupport).toHaveAttribute('rel', 'noopener noreferrer');
+  const sellerWhatsapp = page.getByTestId('seller-more-support-whatsapp');
+  await expectTouchTarget(sellerWhatsapp, 52);
+  await expect(sellerWhatsapp).toHaveAttribute('href', 'https://wa.me/70000000000');
+  await expect(sellerWhatsapp).toHaveAttribute('target', '_blank');
+  await expect(sellerWhatsapp).toHaveAttribute('rel', 'noopener noreferrer');
   await expectTouchTarget(page.getByTestId('seller-more-privacy'), 52);
   await expectTouchTarget(page.getByTestId('seller-more-terms'), 52);
 
   await page.goto('/seller/more');
   await expect(page.getByTestId('seller-more-support')).toHaveCount(0);
+  await expect(page.getByTestId('seller-more-support-whatsapp')).toHaveCount(0);
   await expectTouchTarget(page.getByTestId('seller-more-privacy'), 52);
   await expectTouchTarget(page.getByTestId('seller-more-terms'), 52);
 

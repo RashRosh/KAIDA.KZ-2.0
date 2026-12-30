@@ -48,9 +48,13 @@ export async function POST(request: NextRequest): Promise<Response> {
     const changeSet = await createBatchSellerChangeSet(user.id, parsed.data);
     return NextResponse.json({ changeSet }, { status: 201, headers: noStore });
   } catch (error) {
+    const itemIndex = error instanceof Error && typeof (error as Error & { itemIndex?: unknown }).itemIndex === 'number'
+      ? (error as Error & { itemIndex: number }).itemIndex
+      : undefined;
+    const withItemIndex = itemIndex !== undefined ? { itemIndex } : {};
     if (error instanceof SellerRequiredError) return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 409, headers: noStore });
     if (error instanceof LocationNotFoundError || error instanceof ProductNotFoundError || error instanceof OfferNotFoundError) {
-      return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 404, headers: noStore });
+      return NextResponse.json({ error: { code: error.code, message: error.message, ...withItemIndex } }, { status: 404, headers: noStore });
     }
     if (
       error instanceof ProductAmbiguousError
@@ -63,7 +67,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       || error instanceof CardRemovedByOperatorError
       || error instanceof WholesaleReviewRequiredError
     ) {
-      return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 409, headers: noStore });
+      return NextResponse.json({ error: { code: error.code, message: error.message, ...withItemIndex } }, { status: 409, headers: noStore });
     }
     console.error('Seller batch change set creation failed');
     return NextResponse.json({ error: { code: 'SELLER_INPUT_UNAVAILABLE', message: 'Не удалось сохранить пакет изменений.' } }, { status: 503, headers: noStore });

@@ -5,6 +5,7 @@ import { announceSessionChange } from '../../_components/session-change';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { SupportTelegram } from '@/modules/legal/support-telegram';
+import type { SupportWhatsapp } from '@/modules/legal/support-whatsapp';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { Bar, LoginRequired, Nav, Phone } from '../_kaida/ui';
 import { InlineLanguage } from '../_kaida/InlineLanguage';
@@ -24,10 +25,12 @@ function formatPhone(e164: string) {
 export function SellerMore({
   complaintsEnabled = false,
   supportTelegram = null,
+  supportWhatsapp = null,
   archiveCount = null,
 }: {
   complaintsEnabled?: boolean;
   supportTelegram?: SupportTelegram | null;
+  supportWhatsapp?: SupportWhatsapp | null;
   // seller-archive §4.3: «Архив · N», counted on the server for a signed-in Seller; null (no Seller) = no row.
   archiveCount?: number | null;
 }) {
@@ -101,6 +104,19 @@ export function SellerMore({
               >
                 <SellerIcon name="telegram" size={20} className="c2" />
                 <div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('more.supportTelegram')}</div></div>
+                <SellerIcon name="right" />
+              </a>
+            )}
+            {supportWhatsapp && (
+              <a
+                className={`li ${frame.detailActionRow}`}
+                href={supportWhatsapp.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="seller-more-support-whatsapp"
+              >
+                <SellerIcon name="whatsapp" size={20} className="c2" />
+                <div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('more.supportWhatsapp')}</div></div>
                 <SellerIcon name="right" />
               </a>
             )}

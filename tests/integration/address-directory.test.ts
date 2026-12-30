@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GET as getSuggestions } from '../../src/app/api/seller/address-suggestions/route';
 import type { Database } from '../../src/db/client';
 import { AddressDirectoryEntryNotFoundError } from '../../src/modules/address-directory/application/address-directory-errors';
+import { reverseGeocodeActiveAddressDirectory } from '../../src/modules/address-directory/application/reverse-geocode';
 import { searchAddressDirectory } from '../../src/modules/address-directory/application/search-address-directory';
 import { importAddressDirectory, type ImportableAddressDirectoryEntry } from '../../src/modules/address-directory/import/address-directory-import';
 import { createOwnedLocation } from '../../src/modules/locations/application/create-owned-location';
@@ -75,6 +76,15 @@ describe('Almaty address directory on PostgreSQL 18', () => {
     expect(await searchAddressDirectory('абая', { database: db })).toHaveLength(8);
   });
 
+  it('returns up to three nearest active entries, sorted by great-circle distance', async () => {
+    const result = await reverseGeocodeActiveAddressDirectory(43.2, 76.9, { database: db });
+    expect(result.nearest).toEqual(result.candidates[0]);
+    expect(result.candidates.map(c => c.entryId)).toEqual(['osm:w210', 'osm:w211', 'osm:w212']);
+    expect(result.candidates[1]?.distanceMeters).toBeCloseTo(111.195, 1);
+    expect(await reverseGeocodeActiveAddressDirectory(0, 0, { database: db })).toEqual({ nearest: null, candidates: [] });
+    expect((await reverseGeocodeActiveAddressDirectory(43.2, 76.9, { database: db, radiusMeters: 90 })).candidates).toHaveLength(1);
+  });
+
   it('requires auth and exposes only active directory suggestions', async () => {
     expect((await getSuggestions(request('абая'))).status).toBe(401);
     await pool.query('INSERT INTO users (id,phone_e164,created_at) VALUES ($1,$2,$3)', [USER_ID, PHONE, NOW]);
@@ -106,6 +116,12 @@ describe('Almaty address directory on PostgreSQL 18', () => {
 
     await setOwnedLocationGeo(USER_ID, second.id, { latitude: 43.3, longitude: 76.8 }, { database: db });
     const manual = await updateOwnedLocation(USER_ID, second.id, { name: 'Manual', type: 'other', addressText: 'Свободный адрес' }, { database: db });
+    const withDirectory = { name: 'Override', type: 'shop', addressText: 'ignored', addressDirectoryEntryId: 'osm:n201' } as const;
+    const geo = { latitude: 44, longitude: 77 };
+    expect(await createOwnedLocation(USER_ID, { ...withDirectory, geo }, { database: db }))
+      .toMatchObject({ addressText: 'Алматы, Абая, 10', geo });
+    expect(await updateOwnedLocation(USER_ID, second.id, { ...withDirectory, geo: null }, { database: db }))
+      .toMatchObject({ addressText: 'Алматы, Абая, 10', geo: null });
     expect(manual).toMatchObject({ addressText: 'Свободный адрес', geo: { latitude: 43.3, longitude: 76.8 } });
   });
 });

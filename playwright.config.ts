@@ -59,8 +59,10 @@ export default defineConfig({
         SELLER_TEXT_INPUT_ALLOWLIST: REAL_PARSER_E2E_PHONES.join(','),
         // P1 (pilot-legal-support-copy): enabled on 3101, unset (fail-closed) on 3100.
         NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME: '@kaidasup',
+        NEXT_PUBLIC_SUPPORT_WHATSAPP_PHONE: '+7 000 000-00-00',
       } : {
         NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME: '',
+        NEXT_PUBLIC_SUPPORT_WHATSAPP_PHONE: '',
         // seller-voice-input: deterministic `fake` recognition only for the voice test phones; voice stays off for
         // every other seller here and on the second server.
         SELLER_VOICE_INPUT: 'fake',

@@ -10,6 +10,7 @@ import { forgetPushOnThisDevice } from '../../_components/push-client';
 import { Bar, Ic } from '../../seller/_kaida/ui';
 import { InlineLanguage } from '../../seller/_kaida/InlineLanguage';
 import type { SupportTelegram } from '@/modules/legal/support-telegram';
+import type { SupportWhatsapp } from '@/modules/legal/support-whatsapp';
 import { BuyerScreen } from '../_ui/buyer-ui';
 import { SearchIcon } from '../_ui/SearchIcon';
 import { useSellerEntry } from '../_ui/seller-entry';
@@ -24,7 +25,13 @@ function formatPhone(e164: string) {
   return `+7 ${digits.slice(1, 4)} ${digits.slice(4, 7)} ${digits.slice(7, 9)} ${digits.slice(9)}`;
 }
 
-export function BuyerMore({ supportTelegram = null }: { supportTelegram?: SupportTelegram | null }) {
+export function BuyerMore({
+  supportTelegram = null,
+  supportWhatsapp = null,
+}: {
+  supportTelegram?: SupportTelegram | null;
+  supportWhatsapp?: SupportWhatsapp | null;
+}) {
   const { t } = useI18n();
   const router = useRouter();
   const seller = useSellerEntry();
@@ -120,6 +127,20 @@ export function BuyerMore({ supportTelegram = null }: { supportTelegram?: Suppor
             >
               <span className={styles.rowIcon} aria-hidden="true"><SearchIcon name="telegram" /></span>
               <div className="mid"><div className="ts">{t('more.supportTelegram')}</div></div>
+              <Ic name="right" className="c2" />
+            </a>
+          )}
+          {supportWhatsapp && (
+            <a
+              href={supportWhatsapp.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="li"
+              data-testid="buyer-more-support-whatsapp"
+              style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}
+            >
+              <span className={styles.rowIcon} aria-hidden="true"><SearchIcon name="whatsapp" /></span>
+              <div className="mid"><div className="ts">{t('more.supportWhatsapp')}</div></div>
               <Ic name="right" className="c2" />
             </a>
           )}

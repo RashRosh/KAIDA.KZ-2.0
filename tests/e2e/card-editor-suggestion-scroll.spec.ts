@@ -84,6 +84,19 @@ test('a touch session scrolls the field near the top once per suggestion session
     const opened = await position(name);
     expect(opened.offset).toBeGreaterThanOrEqual(0);
     expect(opened.offset).toBeLessThanOrEqual(16);
+    const list = editor.getByRole('listbox');
+    await expect(list).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(list).toHaveCSS('overflow-y', 'auto');
+    await expect(list).toHaveCSS('overscroll-behavior-y', 'contain');
+    await expect(list).toHaveCSS('z-index', '40');
+    expect(await list.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(194);
+    await name.press('ArrowUp');
+    const last = list.getByRole('option').last();
+    await expect(last).toHaveAttribute('aria-selected', 'true');
+    await expect(name).toHaveAttribute('aria-activedescendant', (await last.getAttribute('id'))!);
+    await expect.poll(() => last.evaluate((el) => el.getBoundingClientRect().bottom <= el.parentElement!.getBoundingClientRect().bottom)).toBe(true);
+    expect(await last.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    expect((await position(name)).scrollTop).toBe(opened.scrollTop);
 
     // More typing in the same session does not scroll again (the field stays where it is).
     await page.keyboard.type('р');

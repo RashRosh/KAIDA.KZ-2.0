@@ -1,5 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
+import { sellers } from '../../sellers/db/sellers.table';
 import { locations } from '../db/locations.table';
 import { unsetOpeningHours, type OpeningHours } from '../hours/opening-hours';
 import type { LocationGeo, LocationIdentityInput, LocationType, LocationView } from '../contracts/location.contract';
@@ -59,7 +60,7 @@ export async function createLocation(
     name: string;
     addressText: string;
     type: LocationType;
-    geo?: LocationGeo;
+    geo?: LocationGeo | null;
     // B-MARKET-TEXT: the point's market columns (marketColumnsFor), already checked against the directory
     market?: LocationMarketColumns;
     // Omitted: no contacts and hours «не указано» for every day (seller-ai-text-real-parser §18: nothing invented).
@@ -82,6 +83,13 @@ export async function createLocation(
   const location = rows[0];
   if (!location) throw new Error('Location insert did not return a row');
   return toLocationView(location);
+}
+
+export async function ownedLocationExists(database: LocationDb, ownerUserId: string, locationId: string) {
+  const [row] = await database.select({ id: locations.id }).from(locations)
+    .innerJoin(sellers, eq(sellers.id, locations.sellerId))
+    .where(and(eq(locations.id, locationId), eq(sellers.ownerUserId, ownerUserId))).limit(1);
+  return Boolean(row);
 }
 
 export async function listLocationsBySeller(database: LocationDb, sellerId: string): Promise<LocationView[]> {
@@ -109,7 +117,7 @@ export async function updateLocationGeo(
 
 export async function updateLocationIdentity(
   database: LocationDb,
-  values: { sellerId: string; locationId: string; identity: LocationIdentityInput; selectedGeo?: LocationGeo },
+  values: { sellerId: string; locationId: string; identity: LocationIdentityInput; selectedGeo?: LocationGeo | null },
 ): Promise<LocationView | null> {
   const rows = await database
     .update(locations)
@@ -118,7 +126,10 @@ export async function updateLocationIdentity(
       type: values.identity.type,
       addressText: values.identity.addressText,
       ...marketColumnsFor(values.identity),
-      ...(values.selectedGeo ? { latitude: values.selectedGeo.latitude, longitude: values.selectedGeo.longitude } : {}),
+      ...(values.selectedGeo === undefined ? {} : {
+        latitude: values.selectedGeo?.latitude ?? null,
+        longitude: values.selectedGeo?.longitude ?? null,
+      }),
     })
     .where(and(eq(locations.id, values.locationId), eq(locations.sellerId, values.sellerId)))
     .returning(locationSelection);

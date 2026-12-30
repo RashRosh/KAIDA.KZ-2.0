@@ -32,6 +32,9 @@ test('Search Home (/): RU typo suggests catalog product, writes 0 search_events 
   await field(page).fill('малако');
   const listbox = page.getByRole('listbox');
   await expect(listbox).toBeVisible();
+  await expect(listbox).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(listbox).toHaveCSS('overflow-y', 'auto');
+  await expect(listbox).toHaveCSS('overscroll-behavior-y', 'contain');
   await expect(field(page)).toHaveAttribute('aria-autocomplete', 'list');
   await expect(field(page)).toHaveAttribute('aria-controls', 'product-suggestions');
 
@@ -55,7 +58,34 @@ test('Search Home (/): RU typo suggests catalog product, writes 0 search_events 
   expect(pageErrors).toEqual([]);
 });
 
-test('Search Results (/?q=...): RU typo opens AG-2 light-glass menu, keyboard works, negative corpus yields 0 options', async ({ page }) => {
+test('long product names scroll inside the home and results lists while the input keeps focus', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const suggestions = Array.from({ length: 5 }, (_, i) => ({
+    id: `10000000-0000-4000-8000-00000000000${i}`,
+    name: `Молоко коровье пастеризованное от местного производителя в большой упаковке ${i}`,
+  }));
+  await page.route('**/api/catalog/suggestions*', (route) => route.fulfill({ json: { suggestions } }));
+  for (const [url, limit] of [['/', 288], ['/?q=Баранина', 269]] as const) {
+    await page.goto(url);
+    const input = field(page);
+    await input.click();
+    await input.fill('молоко');
+    const list = page.getByRole('listbox');
+    const options = list.getByRole('option');
+    await expect(options).toHaveCount(5);
+    expect(await list.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThanOrEqual(limit);
+    await input.press('ArrowUp');
+    await expect(options.last()).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect(options.last()).toBeInViewport({ ratio: 0.98 });
+    await input.press('ArrowDown');
+    await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(input).toBeFocused();
+  }
+});
+
+test('Search Results (/?q=...): RU typo opens an opaque menu, keyboard works, negative corpus yields 0 options', async ({ page }) => {
   await page.goto(`/?${new URLSearchParams({ q: 'Баранина' })}`);
   await expect(page.getByRole('article').first()).toBeVisible();
 
@@ -67,7 +97,7 @@ test('Search Results (/?q=...): RU typo opens AG-2 light-glass menu, keyboard wo
   const lambOption = page.getByRole('option', { name: 'Баранина', exact: true });
   await expect(lambOption).toBeVisible();
 
-  // AG-2 light-glass geometry: 12px radius, shadow, glass blur + reduced-transparency CSS rules, row >= 48px
+  // The menu keeps its radius, shadow and blur rules, with a fully opaque surface.
   const menuStyle = await listbox.evaluate((el) => {
     const style = getComputedStyle(el);
     const classTokens = Array.from(el.classList);
@@ -108,15 +138,11 @@ test('Search Results (/?q=...): RU typo opens AG-2 light-glass menu, keyboard wo
   expect(menuStyle.boxShadow).not.toBe('none');
   expect(menuStyle.hasGlassBlurRule).toBe(true);
   expect(menuStyle.hasReducedTransparencyRule).toBe(true);
-  if (menuStyle.reducedTransparency) {
-    expect(menuStyle.backgroundColor).toBe('rgb(253, 251, 255)');
-  } else {
-    const hasBlur = menuStyle.backdropFilter.includes('blur');
-    const hasGlassSurface =
-      menuStyle.backgroundColor === 'rgb(253, 251, 255)' ||
-      menuStyle.backgroundColor === 'rgba(253, 251, 255, 0.92)';
-    expect(hasBlur || hasGlassSurface).toBe(true);
-  }
+  expect(menuStyle.backgroundColor).toBe('rgb(255, 255, 255)');
+  if (menuStyle.reducedTransparency) expect(menuStyle.backdropFilter).toBe('none');
+  await expect(listbox).toHaveCSS('z-index', '40');
+  await expect(listbox).toHaveCSS('overflow-y', 'auto');
+  await expect(listbox).toHaveCSS('overscroll-behavior-y', 'contain');
   const rowBox = await lambOption.boundingBox();
   expect(Math.round(rowBox?.height ?? 0)).toBeGreaterThanOrEqual(48);
 

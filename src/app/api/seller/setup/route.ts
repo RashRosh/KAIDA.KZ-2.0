@@ -2,11 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
 import { isPilotSellerAllowed } from '@/modules/sellers/application/pilot-seller-access';
-import { SellerAlreadyExistsError, setupSeller } from '@/modules/sellers/application/setup-seller';
-import { sellerSetupBodySchema } from '@/modules/sellers/contracts/seller.contract';
+import { SellerAlreadyExistsError, setupSeller, setupSaveSchema } from '@/modules/sellers/application/setup-seller';
 import { AddressDirectoryEntryNotFoundError } from '@/modules/address-directory/application/address-directory-errors';
 import { MarketNotFoundError } from '@/modules/locations/market/market-errors';
 import { sameOrigin } from '@/modules/perimeter/same-origin';
+
+import { pointErrorResponse } from '@/app/api/seller/points/_shared';
+import { InvalidPointPhoneError } from '@/modules/locations/details/point-details.contract';
+import { TelegramContactError } from '@/modules/sellers/telegram-contact/telegram-contact.contract';
 
 export const runtime = 'nodejs';
 
@@ -36,7 +39,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   const body = await request.json().catch(() => null);
-  const parsed = sellerSetupBodySchema.safeParse(body);
+  const parsed = setupSaveSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: { code: 'INVALID_SELLER_SETUP', message: 'Проверьте данные продавца и точки.' } },
@@ -52,9 +55,14 @@ export async function POST(request: NextRequest): Promise<Response> {
         { status: 403, headers: noStore },
       );
     }
-    const seller = await setupSeller(user.id, parsed.data);
-    return NextResponse.json({ seller }, { status: 201, headers: noStore });
+    const { details, ...seller } = await setupSeller(user.id, parsed.data);
+    const { location, clientRequestId } = parsed.data;
+    const enhanced = details || location.geo !== undefined || location.clientRequestId || clientRequestId;
+    return NextResponse.json({ seller, ...(enhanced ? { location: seller.locations[0], details } : {}) }, { status: 201, headers: noStore });
   } catch (error) {
+    if (error instanceof InvalidPointPhoneError || error instanceof TelegramContactError) {
+      return pointErrorResponse(error, 'Location save');
+    }
     if (error instanceof SellerAlreadyExistsError) {
       return NextResponse.json(
         { error: { code: 'SELLER_ALREADY_EXISTS', message: error.message } },

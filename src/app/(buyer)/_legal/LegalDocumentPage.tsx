@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { LegalDocument } from '@/modules/legal/legal-documents';
 import type { SupportTelegram } from '@/modules/legal/support-telegram';
+import type { SupportWhatsapp } from '@/modules/legal/support-whatsapp';
 import offerStyles from '../_ui/offer.module.css';
 import { LegalBackButton } from './LegalBackButton';
 import styles from './legal-page.module.css';
@@ -8,9 +9,11 @@ import styles from './legal-page.module.css';
 export function LegalDocumentPage({
   document: doc,
   supportTelegram,
+  supportWhatsapp = null,
 }: {
   document: LegalDocument;
   supportTelegram: SupportTelegram | null;
+  supportWhatsapp?: SupportWhatsapp | null;
 }) {
   return (
     <div className={offerStyles.screen}>
@@ -68,6 +71,20 @@ export function LegalDocumentPage({
                                 data-testid="legal-contact-telegram"
                               >
                                 {supportTelegram.handle}
+                              </a>
+                            </li>
+                          )}
+                          {supportWhatsapp && (
+                            <li>
+                              <span>{doc.whatsappLabel}:</span>
+                              <a
+                                href={supportWhatsapp.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={styles.inlineLink}
+                                data-testid="legal-contact-whatsapp"
+                              >
+                                {supportWhatsapp.displayPhone}
                               </a>
                             </li>
                           )}

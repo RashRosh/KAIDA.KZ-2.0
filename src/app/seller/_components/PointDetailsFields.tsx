@@ -52,13 +52,12 @@ function Chip({ testId, label, onClick, disabled }: { testId: string; label: str
 }
 
 // AI-S12A · Point · Contacts: both optional; a number is public only after it is confirmed (AI-S13).
-export function PointContactsFields({ value, onChange, disabled, sourceName, saved, loginPhone = null, telegram = true }: {
+export function PointContactsFields({ value, onChange, disabled, saved, loginPhone = null, telegram = true }: {
   value: ContactsDraft;
   onChange: (value: ContactsDraft) => void;
   disabled: boolean;
-  sourceName?: string | null;
   saved?: { phone?: PointContactView | null; whatsapp?: PointContactView | null };
-  // The owner's login number when known (contact-default): a new point starts with it unless it copied another number.
+  // The owner's login number when known (contact-default): offered only through an explicit choice.
   loginPhone?: string | null;
   // seller-tg-contact §4.1: the Telegram link belongs to a Seller; before the first point creates the Seller there is none.
   telegram?: boolean;
@@ -77,13 +76,7 @@ export function PointContactsFields({ value, onChange, disabled, sourceName, sav
       <div className={frame.pointSectionHead}>
         <h2 className="h3">{t('pointDetails.contacts')}</h2><span className={frame.cap}>{t('editor.optional')}</span>
       </div>
-      {sourceName ? (
-        <div className={`banner info ${frame.pointNoticeBanner}`}>
-          <Ic name="copy" className="sm" style={{ color: 'var(--info)', flex: 'none', marginTop: 2 }} /><p className={`c ${frame.pointNoticeText}`}>{t('pointDetails.copiedFrom', { name: sourceName })}</p>
-        </div>
-      ) : (
-        <p className="c c2">{t('pointDetails.contactsHelp')}</p>
-      )}
+      <p className="c c2">{t('pointDetails.contactsHelp')}</p>
       <div className="fld">
         <ChannelLabel channel="phone" htmlFor="point-phone" label={t('pointDetails.phone')} badge={badge(saved?.phone, value.phone)} />
         <input id="point-phone" className="inp" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 7XX XXX XX XX" value={value.phone} onChange={(event) => onChange({ ...value, phone: event.target.value })} disabled={disabled} aria-describedby={chips.phoneNotice ? 'point-phone-notice' : undefined} />
@@ -150,7 +143,8 @@ function editedSchedule(edit: GroupEdit): DaySchedule | null {
 // lines; a group opens one editor where the Seller picks days and enters shared hours once. Applying changes only the
 // chosen days and says beforehand which other days it takes over; «Отмена» leaves the form as it was. Every supported
 // schedule (24 h, overnight, up to three intervals, «выходной», «не указано») loads and saves unchanged.
-export function OpeningHoursFields({ value, onChange, disabled, needsReview }: {
+export function OpeningHoursFields({ value, onChange, disabled, needsReview, sourceName }: {
+  sourceName?: string | null;
   value: OpeningHours;
   onChange: (value: OpeningHours) => void;
   disabled: boolean;
@@ -197,6 +191,11 @@ export function OpeningHoursFields({ value, onChange, disabled, needsReview }: {
   return (
     <fieldset aria-describedby="hours-help" className={frame.pointFormFieldset}>
       <legend className="h3" style={{ padding: 0, marginBottom: 4 }}>{t('hours.label')}</legend>
+      {sourceName && (
+        <div className={`banner info ${frame.pointNoticeBanner}`}>
+          <Ic name="copy" className="sm" style={{ color: 'var(--info)', flex: 'none', marginTop: 2 }} /><p className={`c ${frame.pointNoticeText}`}>{t('pointDetails.copiedFrom', { name: sourceName })}</p>
+        </div>
+      )}
       {needsReview ? (
         <div id="hours-help" className={`banner warn ${frame.notice} ${frame.noticeWarn} ${frame.pointNoticeBanner}`}>
           <SellerIcon name="clock" size={20} /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{t('pointDetails.hoursReview')}</p>

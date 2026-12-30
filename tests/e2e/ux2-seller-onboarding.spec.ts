@@ -98,16 +98,18 @@ test('UX2 first setup remains resumable inside the permanent Trading Points work
 
     await page.context().grantPermissions(['geolocation'], { origin: baseURL });
     await page.context().setGeolocation(GEO);
-    const geoMutation = page.waitForResponse((response) => /\/api\/seller\/locations\/[0-9a-f-]+\/geo$/.test(response.url()) && response.request().method() === 'PUT');
+    const saveMutation = page.waitForResponse((response) => /\/api\/seller\/locations\/[0-9a-f-]+$/.test(response.url()) && response.request().method() === 'PUT');
     await page.getByRole('button', { name: `Изменить торговую точку ${pointName}` }).click();
-    await page.getByRole('button', { name: /^Использовать моё местоположение/ }).click();
-    expect((await geoMutation).status()).toBe(200);
-    await expect(page.getByText('Местоположение сохранено.', { exact: true }).first()).toBeVisible();
+    await page.getByRole('button', { name: /^Я сейчас здесь/ }).click();
+    await expect(page.getByText('Точка отмечена в черновике')).toBeVisible();
+    await page.getByRole('button', { name: 'Сохранить точку' }).click();
+    expect((await saveMutation).status()).toBe(200);
+    await expect(page.getByText('Торговая точка сохранена.', { exact: true }).first()).toBeVisible();
 
     await page.reload();
     await expect(page.getByText('Местоположение не задано', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: `Изменить торговую точку ${pointName}` }).click();
-    await expect(page.getByRole('button', { name: /^Обновить местоположение/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Я сейчас здесь/ })).toBeVisible();
     // With a point but no cards yet, «Моя витрина» is the empty state with one action (seller-showcase-editor).
     await page.goto('/seller');
     await expect(page.getByRole('heading', { name: 'Покажите товары покупателям рядом' })).toBeVisible();

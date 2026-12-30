@@ -4,10 +4,14 @@ import { resolveCurrentUser } from '../../../../../modules/identity/application/
 import { SESSION_COOKIE_NAME } from '../../../../../modules/identity/session/session-cookie';
 import { LocationNotFoundError } from '../../../../../modules/locations/application/location-errors';
 import { updateOwnedLocation } from '../../../../../modules/locations/application/update-owned-location';
-import { locationIdentitySchema } from '../../../../../modules/locations/contracts/location.contract';
+import { locationSaveSchema } from '../../../../../modules/locations/contracts/location.contract';
 import { AddressDirectoryEntryNotFoundError } from '../../../../../modules/address-directory/application/address-directory-errors';
 import { MarketNotFoundError } from '../../../../../modules/locations/market/market-errors';
 import { sameOrigin } from '../../../../../modules/perimeter/same-origin';
+
+import { pointErrorResponse } from '@/app/api/seller/points/_shared';
+import { InvalidPointPhoneError } from '@/modules/locations/details/point-details.contract';
+import { TelegramContactError } from '@/modules/sellers/telegram-contact/telegram-contact.contract';
 
 export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
@@ -33,15 +37,18 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     return NextResponse.json({ error: { code: 'LOCATION_NOT_FOUND', message: 'Точка не найдена.' } }, { status: 404, headers: noStore });
   }
   const body = await request.json().catch(() => null);
-  const parsed = locationIdentitySchema.safeParse(body);
+  const parsed = locationSaveSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: { code: 'INVALID_LOCATION', message: 'Проверьте данные торговой точки.' } }, { status: 400, headers: noStore });
   }
 
   try {
-    const location = await updateOwnedLocation(user.id, parsedId.data, parsed.data);
-    return NextResponse.json({ location }, { status: 200, headers: noStore });
+    const { details, ...location } = await updateOwnedLocation(user.id, parsedId.data, parsed.data);
+    return NextResponse.json({ location, details }, { status: 200, headers: noStore });
   } catch (error) {
+    if (error instanceof InvalidPointPhoneError || error instanceof TelegramContactError) {
+      return pointErrorResponse(error, 'Location save');
+    }
     if (error instanceof LocationNotFoundError) {
       return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: 404, headers: noStore });
     }

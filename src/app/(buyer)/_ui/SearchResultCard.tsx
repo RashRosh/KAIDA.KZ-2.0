@@ -20,17 +20,29 @@ import { WholesaleLine } from './WholesaleLine';
 import styles from './search-results.module.css';
 
 // Shared with the Offer page (D3), which draws the same scale as a pill under the price.
-export function ConfirmationBadge({ offer, className = styles.confirmation }: { offer: SearchOffer; className?: string }) {
+export function ConfirmationBadge({ offer, className = styles.confirmation }: {
+  offer: SearchOffer & { previewPendingConfirmation?: boolean };
+  className?: string;
+}) {
   const { locale, t } = useI18n();
+  const pending = offer.previewPendingConfirmation === true;
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
+    if (pending) return;
     const update = () => setNow(Date.now());
     const first = window.setTimeout(update, 0);
     const timer = window.setInterval(update, 60_000);
     const visible = () => { if (document.visibilityState === 'visible') update(); };
     document.addEventListener('visibilitychange', visible);
     return () => { clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
-  }, []);
+  }, [pending]);
+  if (pending) {
+    return (
+      <span className={className} style={{ background: '#f1f5f9', color: '#334155', maxWidth: '100%', overflowWrap: 'anywhere' }}>
+        {t('actuality.afterPublication')}
+      </span>
+    );
+  }
   if (!offer.actuality) return null;
   const minutes = offer.lastConfirmedAt && now !== null ? Math.max(1, Math.floor((now - Date.parse(offer.lastConfirmedAt)) / 60_000)) : null;
   const hours = minutes === null ? null : Math.floor(minutes / 60);

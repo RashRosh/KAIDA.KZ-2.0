@@ -174,7 +174,7 @@ test('E8 SellerMore (/seller/more) and SellerBatch (/seller/batch): action rows 
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/seller/batch');
   await expect(page.getByTestId('batch-item-0')).toBeVisible();
-  const reviewBtn = page.getByRole('button', { name: 'Проверить весь пакет' });
+  const reviewBtn = page.getByRole('button', { name: 'Проверить и подтвердить' });
   const reviewH = await reviewBtn.evaluate((el) => el.getBoundingClientRect().height);
   expect(Math.round(reviewH)).toBeGreaterThanOrEqual(52);
   await assertNoClipping(page);

@@ -115,15 +115,15 @@ test('#36 manages multiple trading-point cards and requires explicit single/batc
     const secondItem = page.getByTestId('batch-item-1');
     await expect(firstItem.getByLabel('Точка')).toHaveValue('');
     await expect(secondItem.getByLabel('Точка')).toHaveValue('');
-    await firstItem.getByLabel('Существующий товар каталога').fill('Баранина');
+    await firstItem.getByLabel('Товар', { exact: true }).fill('Баранина');
     await firstItem.getByLabel('Цена, ₸').fill('4400');
     await firstItem.getByLabel('Точка').selectOption({ label: firstName });
-    await secondItem.getByLabel('Существующий товар каталога').fill('Говядина');
+    await secondItem.getByLabel('Товар', { exact: true }).fill('Говядина');
     await secondItem.getByLabel('Цена, ₸').fill('4500');
-    await page.getByRole('button', { name: 'Проверить весь пакет' }).click();
-    await expect(page.getByText('Выберите торговую точку для каждого нового предложения.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Проверить и подтвердить' }).click();
+    await expect(secondItem.getByRole('alert')).toContainText('Выберите торговую точку.');
     await secondItem.getByLabel('Точка').selectOption({ label: editedName });
-    await page.getByRole('button', { name: 'Проверить весь пакет' }).click();
+    await page.getByRole('button', { name: 'Проверить и подтвердить' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+$/);
   } finally {
     await cleanup(phone);

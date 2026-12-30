@@ -161,12 +161,13 @@ test('point contacts are verified by code and reach the buyer card with the hour
     offer = await search();
     await expect(offer.getByRole('link', { name: 'Позвонить продавцу', exact: true })).toHaveAttribute('href', `tel:${pointPhone}`);
 
-    // A second point starts with the first point's hours; its «Телефон» is the login number (§18, PO 2026-10-22).
+    // A second point starts with the first point's hours; «Телефон» stays empty until explicitly chosen (K-11).
     await page.goto('/seller/points');
     await page.getByRole('button', { name: 'Добавить торговую точку' }).click();
     await expect(page.getByText(`Режим работы как у точки «${pointName}» — можно изменить до сохранения.`)).toBeVisible();
     await expect(page.getByLabel('WhatsApp', { exact: true })).toHaveValue('');
-    await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue(formatted(phone));
+    await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue('');
+    await expect(page.getByTestId('chip-login-number')).toContainText(formatted(phone));
     await expect(page.getByTestId('hours-summary').getByRole('listitem').filter({ hasText: 'ВС' })).toContainText('Круглосуточно');
   } finally {
     await cleanup(phone);

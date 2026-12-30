@@ -292,6 +292,7 @@ export const buyerKk = {
   'more.signedInWith': 'Осы нөмір арқылы кіру',
   'more.language': 'Тіл',
   'more.supportTelegram': 'Telegram қолдауы',
+  'more.supportWhatsapp': 'WhatsApp қолдауы',
   'more.privacy': 'Құпиялылық',
   'more.terms': 'Пайдалану шарттары',
   'help.entry': 'KAIDA қалай жұмыс істейді',
@@ -311,6 +312,7 @@ export const buyerKk = {
   'actuality.days.few': '{count} күн',
   'actuality.days.many': '{count} күн',
   'actuality.label': 'Сатушы растады: {when}',
+  'actuality.afterPublication': 'Жарияланғаннан кейін расталады',
   // text-price-update (provisional)
   'card.suggestions': 'Каталогтан ұсыныстар',
   'saved.section.offers': 'Ұсыныстар · {count}',

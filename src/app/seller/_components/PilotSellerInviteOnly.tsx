@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { SupportTelegram } from '@/modules/legal/support-telegram';
+import type { SupportWhatsapp } from '@/modules/legal/support-whatsapp';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import { Bar, Nav, Phone } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
@@ -11,10 +12,12 @@ export function PilotSellerInviteOnly({
   activeTab,
   title,
   supportTelegram = null,
+  supportWhatsapp = null,
 }: {
   activeTab: 'showcase' | 'points';
   title: string;
   supportTelegram?: SupportTelegram | null;
+  supportWhatsapp?: SupportWhatsapp | null;
 }) {
   const { t } = useSellerI18n();
   return (
@@ -46,6 +49,19 @@ export function PilotSellerInviteOnly({
               >
                 <SellerIcon name="telegram" size={20} />
                 <span>{t('pilotSeller.supportCta')}</span>
+              </a>
+            )}
+            {supportWhatsapp && (
+              <a
+                className="btn btn-o lg w"
+                href={supportWhatsapp.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="pilot-seller-support-whatsapp"
+                style={{ minHeight: 52 }}
+              >
+                <SellerIcon name="whatsapp" size={20} />
+                <span>{t('pilotSeller.supportWhatsappCta')}</span>
               </a>
             )}
             <Link

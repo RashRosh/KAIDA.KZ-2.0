@@ -1,37 +1,44 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { SellerOfferView } from '@/modules/offers/contracts/seller-offer.contract';
+import {
+  PRICE_UNIT_CODES,
+  PRICE_UNIT_CUSTOM_MAX_LENGTH,
+  PRICE_UNIT_LABELS,
+} from '@/modules/offers/price-unit/price-unit';
 import type { SellerChangeSetView } from '@/modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
+import { revealSuggestion } from '@/app/(buyer)/_ui/product-suggestions';
 import { Ic, shakeErrors } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
-import { PriceUnitField, emptyPriceUnitDraft, priceUnitDraftFrom, priceUnitFromDraft, type PriceUnitDraft } from './PriceUnitField';
+import { emptyPriceUnitDraft, priceUnitDraftFrom, type PriceUnitDraft } from './PriceUnitField';
 import { acceptAmountInput } from './card-editor-state';
+import {
+  buildBatchSubmitRequest,
+  mapBatchServerError,
+  validateBatchRows,
+  type BatchAction,
+  type BatchDraftRow,
+  type BatchField,
+  type BatchMode,
+  type BatchRowErrors,
+  type BatchServerErrorPayload,
+} from './batch-table-model';
+import styles from './SellerBatch.module.css';
 
-type Action = 'create_offer' | 'update_offer' | 'deactivate_offer' | 'activate_offer';
-type ApiError = { error?: { code?: string; message?: string } };
+type ApiError = { error?: BatchServerErrorPayload };
 type OffersResponse = { offers?: SellerOfferView[] } & ApiError;
 type CreateResponse = { changeSet?: SellerChangeSetView } & ApiError;
-
-type DraftItem = {
-  key: number;
-  action: Action;
-  offerId: string;
-  productName: string;
-  locationId: string;
-  priceAmount: string;
-  priceUnit: PriceUnitDraft;
-  sellerComment: string;
-};
+type CatalogSuggestion = { id: string; name: string };
 
 let nextKey = 1;
 
-function newDraft(locationId: string): DraftItem {
+function newAddRow(locationId: string): BatchDraftRow {
   return {
     key: nextKey++,
     action: 'create_offer',
@@ -41,19 +48,216 @@ function newDraft(locationId: string): DraftItem {
     priceAmount: '',
     priceUnit: emptyPriceUnitDraft,
     sellerComment: '',
+    commentOpen: false,
   };
+}
+
+function newManageRow(): BatchDraftRow {
+  return {
+    key: nextKey++,
+    action: 'update_offer',
+    offerId: '',
+    productName: '',
+    locationId: '',
+    priceAmount: '',
+    priceUnit: emptyPriceUnitDraft,
+    sellerComment: '',
+    commentOpen: true,
+  };
+}
+
+function fieldElementId(rowKey: number, field: BatchField): string {
+  switch (field) {
+    case 'product': return `batch-product-${rowKey}`;
+    case 'offer': return `batch-offer-${rowKey}`;
+    case 'price': return `batch-price-${rowKey}`;
+    case 'unit': return `batch-unit-${rowKey}-custom`;
+    case 'location': return `batch-location-${rowKey}`;
+  }
+}
+
+function RowError({ id, children }: { id: string; children: string }) {
+  return (
+    <div id={id} className="emsg" role="alert">
+      <Ic name="alert" />
+      {children}
+    </div>
+  );
+}
+
+function BatchProductInput({
+  id,
+  value,
+  onChange,
+  disabled,
+  error,
+  errorId,
+}: {
+  id: string;
+  value: string;
+  onChange: (next: string) => void;
+  disabled: boolean;
+  error?: string;
+  errorId: string;
+}) {
+  const { locale, t } = useSellerI18n();
+  const listboxId = useId();
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const touchRef = useRef(false);
+  const scrolledRef = useRef(false);
+  const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [suggestions, setSuggestions] = useState<CatalogSuggestion[]>([]);
+  const [activeIndex, setActiveIndex] = useState(-1);
+
+  const query = value.trim();
+  const open = focused && !dismissed && suggestions.length > 0;
+
+  useEffect(() => {
+    if (!focused || dismissed || query.length < 2) {
+      const clearTimer = window.setTimeout(() => setSuggestions([]), 0);
+      return () => window.clearTimeout(clearTimer);
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/catalog/suggestions?${new URLSearchParams({ q: query, locale })}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+        .then(async (response) => response.ok ? (await response.json() as { suggestions?: CatalogSuggestion[] }).suggestions ?? [] : [])
+        .then((next) => {
+          if (!controller.signal.aborted) {
+            setSuggestions(next);
+            setActiveIndex(-1);
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setSuggestions([]);
+        });
+    }, 150);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, locale, focused, dismissed]);
+
+  useEffect(() => {
+    if (!open) {
+      scrolledRef.current = false;
+      return;
+    }
+    if (scrolledRef.current || !touchRef.current) return;
+    scrolledRef.current = true;
+    fieldRef.current?.scrollIntoView({ block: 'start' });
+  }, [open]);
+
+  function choose(suggestion: CatalogSuggestion) {
+    onChange(suggestion.name);
+    setSuggestions([]);
+    setDismissed(true);
+    setActiveIndex(-1);
+  }
+
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (!open) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveIndex((current) => (current + 1) % suggestions.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((current) => (current <= 0 ? suggestions.length - 1 : current - 1));
+    } else if (event.key === 'Enter' && activeIndex >= 0 && suggestions[activeIndex]) {
+      event.preventDefault();
+      choose(suggestions[activeIndex]!);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setDismissed(true);
+      setActiveIndex(-1);
+    }
+  }
+
+  return (
+    <div ref={fieldRef} className={`fld ${styles.fieldWrap}`}>
+      <label htmlFor={id}>{t('batch.catalogProduct')}</label>
+      <input
+        id={id}
+        className={`inp${error ? ' er' : ''}`}
+        value={value}
+        onChange={(event) => {
+          setDismissed(false);
+          onChange(event.target.value);
+        }}
+        onKeyDown={handleKeyDown}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          touchRef.current = false;
+        }}
+        onPointerDown={(event) => {
+          touchRef.current = event.pointerType === 'touch';
+        }}
+        placeholder={t('batch.productPlaceholder')}
+        autoComplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={open && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        aria-required="true"
+        disabled={disabled}
+      />
+      {open && (
+        <ul
+          id={listboxId}
+          role="listbox"
+          aria-label={t('card.suggestions')}
+          className={styles.suggestMenu}
+          data-testid={`${id}-suggestions`}
+        >
+          {suggestions.map((suggestion, index) => (
+            <li
+              key={suggestion.id}
+              id={`${listboxId}-opt-${index}`}
+              role="option"
+              aria-selected={index === activeIndex}
+              ref={index === activeIndex ? revealSuggestion : undefined}
+              className={styles.suggestItem}
+              onMouseDown={(event) => {
+                event.preventDefault();
+                choose(suggestion);
+              }}
+            >
+              <Ic name="search" className="c2 sm" />
+              <span>{suggestion.name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <RowError id={errorId}>{error}</RowError>}
+    </div>
+  );
 }
 
 export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
   const { locale, t } = useSellerI18n();
   const router = useRouter();
   const automaticLocationId = seller.locations.length === 1 ? seller.locations[0]!.id : '';
+  const [mode, setMode] = useState<BatchMode>('add');
   const [offers, setOffers] = useState<SellerOfferView[]>([]);
-  const [items, setItems] = useState<DraftItem[]>(() => [newDraft(automaticLocationId), newDraft(automaticLocationId)]);
+  const [addRows, setAddRows] = useState<BatchDraftRow[]>(() => [
+    newAddRow(automaticLocationId),
+    newAddRow(automaticLocationId),
+  ]);
+  const [manageRows, setManageRows] = useState<BatchDraftRow[]>(() => [
+    newManageRow(),
+    newManageRow(),
+  ]);
   const [loadingOffers, setLoadingOffers] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const [unitChecked, setUnitChecked] = useState(false);
+  const [bannerError, setBannerError] = useState('');
+  const [rowErrors, setRowErrors] = useState<Record<number, BatchRowErrors>>({});
 
   useEffect(() => {
     let active = true;
@@ -63,12 +267,12 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
         const data = await response.json() as OffersResponse;
         if (!active) return;
         if (!response.ok || !data.offers) {
-          setError(t('batch.loadOffersError'));
+          setBannerError(t('batch.loadOffersError'));
           return;
         }
         setOffers(data.offers);
       } catch {
-        if (active) setError(t('batch.loadOffersError'));
+        if (active) setBannerError(t('batch.loadOffersError'));
       } finally {
         if (active) setLoadingOffers(false);
       }
@@ -76,94 +280,102 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
     return () => { active = false; };
   }, [locale, t]);
 
-  function updateItem(key: number, patch: Partial<DraftItem>) {
-    setItems((current) => current.map((item) => item.key === key ? { ...item, ...patch } : item));
-  }
+  const rows = mode === 'add' ? addRows : manageRows;
+  const setRows = mode === 'add' ? setAddRows : setManageRows;
 
-  function selectOffer(item: DraftItem, offerId: string) {
-    const offer = offers.find((candidate) => candidate.id === offerId);
-    updateItem(item.key, {
-      offerId,
-      priceAmount: offer?.price?.amount ?? '',
-      priceUnit: priceUnitDraftFrom(offer?.price?.unitChoice),
-      sellerComment: offer?.sellerComment ?? '',
+  function clearFieldError(rowKey: number, fields: BatchField[]) {
+    setBannerError('');
+    setRowErrors((current) => {
+      const existing = current[rowKey];
+      if (!existing) return current;
+      const nextRow: BatchRowErrors = { ...existing };
+      for (const field of fields) delete nextRow[field];
+      const next = { ...current };
+      if (Object.keys(nextRow).length === 0) delete next[rowKey];
+      else next[rowKey] = nextRow;
+      return next;
     });
   }
 
-  function requestBody() {
-    return {
-      items: items.map((item) => {
-        if (item.action === 'create_offer') {
-          const amount = item.priceAmount.trim();
-          return {
-            action: item.action,
-            productName: item.productName,
-            locationId: item.locationId,
-            price: { amount, unit: priceUnitFromDraft(item.priceUnit)?.unit ?? null },
-            sellerComment: item.sellerComment,
-          };
-        }
-        if (item.action === 'update_offer') {
-          const amount = item.priceAmount.trim();
-          return {
-            action: item.action,
-            offerId: item.offerId,
-            price: { amount, unit: priceUnitFromDraft(item.priceUnit)?.unit ?? null },
-            sellerComment: item.sellerComment,
-          };
-        }
-        return { action: item.action, offerId: item.offerId };
-      }),
-    };
+  function updateRow(key: number, patch: Partial<BatchDraftRow>, clearedFields: BatchField[] = []) {
+    setRows((current) => current.map((item) => item.key === key ? { ...item, ...patch } : item));
+    if (clearedFields.length > 0) clearFieldError(key, clearedFields);
+  }
+
+  function selectOffer(item: BatchDraftRow, offerId: string) {
+    const offer = offers.find((candidate) => candidate.id === offerId);
+    updateRow(
+      item.key,
+      {
+        offerId,
+        priceAmount: offer?.price?.amount ?? '',
+        priceUnit: priceUnitDraftFrom(offer?.price?.unitChoice),
+        sellerComment: offer?.sellerComment ?? '',
+      },
+      ['offer', 'price', 'unit'],
+    );
+  }
+
+  function removeRow(key: number) {
+    setRows((current) => current.length > 1 ? current.filter((candidate) => candidate.key !== key) : current);
+    setRowErrors((current) => {
+      if (!(key in current)) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+    setBannerError('');
+  }
+
+  function switchMode(nextMode: BatchMode) {
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    setRowErrors({});
+    setBannerError('');
+  }
+
+  function focusInvalidField(rowKey: number | null, field: BatchField | null) {
+    if (rowKey === null || field === null) return;
+    const element = document.getElementById(fieldElementId(rowKey, field));
+    if (element) {
+      element.scrollIntoView({ block: 'center' });
+      element.focus();
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    shakeErrors();
-    setError('');
-    const missingPrice = items.some((item) =>
-      (item.action === 'create_offer' || item.action === 'update_offer') && item.priceAmount.trim() === '');
-    if (missingPrice) {
-      setError(t('batch.priceRequired'));
-      return;
-    }
-    const incompleteUnit = items.find((item) =>
-      (item.action === 'create_offer' || item.action === 'update_offer') && priceUnitFromDraft(item.priceUnit) === null);
-    setUnitChecked(true);
-    if (incompleteUnit) {
-      document.getElementById(`batch-unit-${incompleteUnit.key}-custom`)?.focus();
-      return;
-    }
-    const missingLocation = items.some((item) => item.action === 'create_offer' && item.locationId === '');
-    if (missingLocation) {
-      setError(t('batch.locationRequired'));
-      return;
-    }
-    const invalidActivation = items.some((item) => {
-      if (item.action !== 'activate_offer') return false;
-      const offer = offers.find((candidate) => candidate.id === item.offerId);
-      return offer?.price === null;
-    });
-    if (invalidActivation) {
-      setError(t('batch.activationPriceRequired'));
+    setBannerError('');
+    const validation = validateBatchRows(rows, offers);
+    if (!validation.valid) {
+      setRowErrors(validation.rowErrors);
+      setBannerError(t('batch.errorSummary'));
+      shakeErrors();
+      focusInvalidField(validation.firstErrorKey, validation.firstErrorField);
       return;
     }
 
+    setRowErrors({});
     setSubmitting(true);
     try {
-      const response = await fetch('/api/seller/change-sets/batch', {
+      const request = buildBatchSubmitRequest(rows);
+      const response = await fetch(request.endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody()),
+        body: JSON.stringify(request.body),
       });
       const data = await response.json() as CreateResponse;
       if (!response.ok || !data.changeSet) {
-        setError(t('batch.createError'));
+        const mapped = mapBatchServerError(rows, data.error);
+        setRowErrors(mapped.rowErrors);
+        setBannerError(t(mapped.bannerKey));
+        shakeErrors();
+        focusInvalidField(mapped.focusRowKey, mapped.focusField);
         return;
       }
       router.push(`/seller/change-sets/${data.changeSet.id}`);
     } catch {
-      setError(t('batch.createError'));
+      setBannerError(t('batch.createError'));
     } finally {
       setSubmitting(false);
     }
@@ -174,86 +386,413 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
       <div className={`card ${frame.confirmCard}`}>
         <h2 className="h3">{t('batch.changeSeveral')}</h2>
         <p className="c c2">{t('batch.addPointFirst')}</p>
-        <Link className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href="/seller/points">{t('batch.openPoints')}</Link>
+        <Link className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} href="/seller/points">
+          {t('batch.openPoints')}
+        </Link>
       </div>
     );
   }
 
-  return (
-    <form style={{ display: 'flex', flexDirection: 'column', gap: 14 }} onSubmit={submit} noValidate aria-labelledby="seller-batch-heading">
-      <h2 id="seller-batch-heading" className="h3">{t('batch.changeSeveral')}</h2>
-      <p className="c c2">{t('batch.description')}</p>
-      {items.map((item, index) => (
-        <article key={item.key} className={`card ${frame.confirmCard}`} data-testid={`batch-item-${index}`}>
-          <h3 className={`ts ${frame.sourceTitle}`}>{t('batch.changeNumber', { number: index + 1 })}</h3>
-          <div className="fld">
-            <label htmlFor={`batch-action-${item.key}`}>{t('batch.action')}</label>
-            <select
-              id={`batch-action-${item.key}`}
-              className="inp"
-              value={item.action}
-              disabled={submitting}
-              onChange={(event) => {
-                const action = event.target.value as Action;
-                updateItem(item.key, { action, offerId: '', locationId: action === 'create_offer' ? automaticLocationId : '' });
-              }}
-            >
-              <option value="create_offer">{t('batch.createOffer')}</option>
-              <option value="update_offer">{t('batch.updateOffer')}</option>
-              <option value="deactivate_offer">{t('batch.deactivateOffer')}</option>
-              <option value="activate_offer">{t('batch.activateOffer')}</option>
-            </select>
-          </div>
+  const manageEmpty = mode === 'manage' && !loadingOffers && offers.length === 0;
 
-          {item.action === 'create_offer' ? (
-            <>
-              <div className="fld">
-                <label htmlFor={`batch-product-${item.key}`}>{t('batch.catalogProduct')}</label>
-                <input id={`batch-product-${item.key}`} className="inp" value={item.productName} onChange={(event) => updateItem(item.key, { productName: event.target.value })} disabled={submitting} />
-              </div>
-              <div className="fld">
-                <label htmlFor={`batch-location-${item.key}`}>{t('review.point')}</label>
-                <select id={`batch-location-${item.key}`} className="inp" value={item.locationId} onChange={(event) => updateItem(item.key, { locationId: event.target.value })} disabled={submitting} required>
-                  {seller.locations.length > 1 && <option value="">{t('offerCreate.chooseLocation')}</option>}
-                  {seller.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
-                </select>
-              </div>
-            </>
-          ) : (
-            <div className="fld">
-              <label htmlFor={`batch-offer-${item.key}`}>{t('cabinet.offerField')}</label>
-              <select id={`batch-offer-${item.key}`} className="inp" value={item.offerId} onChange={(event) => selectOffer(item, event.target.value)} disabled={submitting || loadingOffers}>
-                <option value="">{t('batch.chooseOffer')}</option>
-                {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.product.name} · {offer.status === 'active' ? t('batch.active') : t('batch.inactive')}</option>)}
-              </select>
+  return (
+    <form className={styles.form} onSubmit={submit} noValidate aria-labelledby="seller-batch-heading">
+      <div className={styles.headerBlock}>
+        <h2 id="seller-batch-heading" className={`h3 ${styles.heading}`}>
+          {mode === 'add' ? t('batch.changeSeveral') : t('batch.manageHeading')}
+        </h2>
+        <p className={`c c2 ${styles.subtitle}`}>
+          {mode === 'add' ? t('batch.description') : t('batch.manageDescription')}
+        </p>
+      </div>
+
+      <div className={styles.modeBar} role="group" aria-label={t('batch.modeAria')}>
+        <button
+          type="button"
+          className={styles.modeBtn}
+          aria-pressed={mode === 'add'}
+          data-testid="batch-mode-add"
+          onClick={() => switchMode('add')}
+          disabled={submitting}
+        >
+          {t('batch.modeAdd')}
+        </button>
+        <button
+          type="button"
+          className={styles.modeBtn}
+          aria-pressed={mode === 'manage'}
+          data-testid="batch-mode-manage"
+          onClick={() => switchMode('manage')}
+          disabled={submitting}
+        >
+          {t('batch.modeManage')}
+        </button>
+      </div>
+
+      {offers.length > 0 && (
+        <Link href="/seller/price-list" className={styles.shortcut} data-testid="batch-price-list-link">
+          <SellerIcon name="list" size={20} className="c2" />
+          <div className={styles.shortcutBody}>
+            <span className={styles.shortcutTitle}>{t('batch.priceListShortcut')}</span>
+            <span className={styles.shortcutHint}>{t('batch.priceListShortcutHint')}</span>
+          </div>
+          <SellerIcon name="right" size={18} className="c2" />
+        </Link>
+      )}
+
+      {manageEmpty ? (
+        <div className={`card ${styles.emptyManage}`} data-testid="batch-manage-empty">
+          <p className="t c2" style={{ margin: 0 }}>{t('batch.manageEmpty')}</p>
+          <button
+            type="button"
+            className="btn btn-o"
+            style={{ alignSelf: 'flex-start', minHeight: 44 }}
+            onClick={() => switchMode('add')}
+          >
+            {t('batch.modeAdd')}
+          </button>
+        </div>
+      ) : (
+        <>
+          {rows.map((item, index) => {
+            const errors = rowErrors[item.key] ?? {};
+            const hasRowError = Object.keys(errors).length > 0;
+            const unitId = `batch-unit-${item.key}`;
+            const unitCustomId = `${unitId}-custom`;
+            const priceErrorId = `batch-price-err-${item.key}`;
+            const unitErrorId = `batch-unit-err-${item.key}`;
+            const locationErrorId = `batch-location-err-${item.key}`;
+            const offerErrorId = `batch-offer-err-${item.key}`;
+            const productErrorId = `batch-product-err-${item.key}`;
+
+            return (
+              <article
+                key={item.key}
+                className={`card ${styles.rowCard}${hasRowError ? ` ${styles.rowCardError}` : ''}`}
+                data-testid={`batch-item-${index}`}
+              >
+                <div className={styles.rowHeader}>
+                  <h3 className={`ts ${styles.rowTitle}`}>{t('batch.changeNumber', { number: index + 1 })}</h3>
+                  {rows.length > 1 && (
+                    <button
+                      type="button"
+                      className={styles.removeBtn}
+                      aria-label={t('batch.removeRowAria', { number: index + 1 })}
+                      data-testid={`batch-remove-${index}`}
+                      onClick={() => removeRow(item.key)}
+                      disabled={submitting}
+                    >
+                      <SellerIcon name="close" size={16} />
+                      <span>{t('batch.remove')}</span>
+                    </button>
+                  )}
+                </div>
+
+                {mode === 'add' ? (
+                  <>
+                    <BatchProductInput
+                      id={`batch-product-${item.key}`}
+                      value={item.productName}
+                      onChange={(productName) => updateRow(item.key, { productName }, ['product'])}
+                      disabled={submitting}
+                      error={errors.product ? t(errors.product) : undefined}
+                      errorId={productErrorId}
+                    />
+
+                    <div className={styles.priceUnitGrid}>
+                      <div className="fld">
+                        <label htmlFor={`batch-price-${item.key}`}>{t('offerCreate.price')}</label>
+                        <input
+                          id={`batch-price-${item.key}`}
+                          className={`inp num${errors.price ? ' er' : ''}`}
+                          value={item.priceAmount}
+                          onChange={(event) => updateRow(
+                            item.key,
+                            { priceAmount: acceptAmountInput(item.priceAmount, event.target.value) },
+                            ['price'],
+                          )}
+                          inputMode="decimal"
+                          disabled={submitting}
+                          placeholder={t('batch.pricePlaceholder')}
+                          aria-required="true"
+                          aria-invalid={errors.price ? true : undefined}
+                          aria-describedby={errors.price ? priceErrorId : undefined}
+                        />
+                        {errors.price && <RowError id={priceErrorId}>{t(errors.price)}</RowError>}
+                      </div>
+
+                      <div className="fld">
+                        <label htmlFor={unitId}>{t('offerCreate.unit')}</label>
+                        <select
+                          id={unitId}
+                          className="inp"
+                          value={item.priceUnit.code}
+                          disabled={submitting}
+                          onChange={(event) => {
+                            const code = event.target.value as PriceUnitDraft['code'];
+                            updateRow(
+                              item.key,
+                              { priceUnit: { code, custom: code === 'other' ? item.priceUnit.custom : '' } },
+                              ['unit'],
+                            );
+                          }}
+                        >
+                          <option value="">{t('unit.none')}</option>
+                          {PRICE_UNIT_CODES.map((code) => (
+                            <option key={code} value={code}>{PRICE_UNIT_LABELS[locale][code]}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {item.priceUnit.code === 'other' && (
+                      <div className="fld">
+                        <label htmlFor={unitCustomId}>{t('unit.customLabel')}</label>
+                        <input
+                          id={unitCustomId}
+                          className={`inp${errors.unit ? ' er' : ''}`}
+                          value={item.priceUnit.custom}
+                          onChange={(event) => updateRow(
+                            item.key,
+                            { priceUnit: { code: 'other', custom: event.target.value } },
+                            ['unit'],
+                          )}
+                          maxLength={PRICE_UNIT_CUSTOM_MAX_LENGTH}
+                          disabled={submitting}
+                          placeholder={t('unit.customExample')}
+                          aria-invalid={errors.unit ? true : undefined}
+                          aria-describedby={errors.unit ? `${unitErrorId} ${unitCustomId}-hint` : `${unitCustomId}-hint`}
+                          aria-required="true"
+                        />
+                        <span id={`${unitCustomId}-hint`} className="hint">{t('unit.customHint')}</span>
+                        {errors.unit && <RowError id={unitErrorId}>{t(errors.unit)}</RowError>}
+                      </div>
+                    )}
+
+                    <div className="fld">
+                      <label htmlFor={`batch-location-${item.key}`}>{t('review.point')}</label>
+                      <select
+                        id={`batch-location-${item.key}`}
+                        className={`inp${errors.location ? ' er' : ''}`}
+                        value={item.locationId}
+                        onChange={(event) => updateRow(item.key, { locationId: event.target.value }, ['location'])}
+                        disabled={submitting}
+                        aria-invalid={errors.location ? true : undefined}
+                        aria-describedby={errors.location ? locationErrorId : undefined}
+                        required
+                      >
+                        {seller.locations.length > 1 && <option value="">{t('offerCreate.chooseLocation')}</option>}
+                        {seller.locations.map((location) => (
+                          <option key={location.id} value={location.id}>{location.name}</option>
+                        ))}
+                      </select>
+                      {errors.location && <RowError id={locationErrorId}>{t(errors.location)}</RowError>}
+                    </div>
+
+                    {item.commentOpen ? (
+                      <div className="fld">
+                        <label htmlFor={`batch-comment-${item.key}`}>{t('offerCreate.comment')}</label>
+                        <textarea
+                          id={`batch-comment-${item.key}`}
+                          className="inp ta"
+                          value={item.sellerComment}
+                          onChange={(event) => updateRow(item.key, { sellerComment: event.target.value })}
+                          maxLength={500}
+                          rows={2}
+                          disabled={submitting}
+                          placeholder={t('batch.noComment')}
+                        />
+                        {item.sellerComment.trim() === '' && (
+                          <button
+                            type="button"
+                            className={styles.commentToggle}
+                            onClick={() => updateRow(item.key, { commentOpen: false })}
+                            disabled={submitting}
+                          >
+                            {t('batch.commentHide')}
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.commentToggle}
+                        data-testid={`batch-comment-toggle-${index}`}
+                        onClick={() => updateRow(item.key, { commentOpen: true })}
+                        disabled={submitting}
+                      >
+                        <Ic name="plus" className="sm" />
+                        <span>{t('batch.commentAdd')}</span>
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="fld">
+                      <label htmlFor={`batch-action-${item.key}`}>{t('batch.action')}</label>
+                      <select
+                        id={`batch-action-${item.key}`}
+                        className="inp"
+                        value={item.action}
+                        disabled={submitting}
+                        onChange={(event) => {
+                          const action = event.target.value as Exclude<BatchAction, 'create_offer'>;
+                          updateRow(item.key, { action, offerId: '' }, ['offer', 'price', 'unit']);
+                        }}
+                      >
+                        <option value="update_offer">{t('batch.updateOffer')}</option>
+                        <option value="deactivate_offer">{t('batch.deactivateOffer')}</option>
+                        <option value="activate_offer">{t('batch.activateOffer')}</option>
+                      </select>
+                    </div>
+
+                    <div className="fld">
+                      <label htmlFor={`batch-offer-${item.key}`}>{t('cabinet.offerField')}</label>
+                      <select
+                        id={`batch-offer-${item.key}`}
+                        className={`inp${errors.offer ? ' er' : ''}`}
+                        value={item.offerId}
+                        onChange={(event) => selectOffer(item, event.target.value)}
+                        disabled={submitting || loadingOffers}
+                        aria-invalid={errors.offer ? true : undefined}
+                        aria-describedby={errors.offer ? offerErrorId : undefined}
+                      >
+                        <option value="">{t('batch.chooseOffer')}</option>
+                        {offers.map((offer) => (
+                          <option key={offer.id} value={offer.id}>
+                            {offer.product.name} · {offer.status === 'active' ? t('batch.active') : t('batch.inactive')}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.offer && <RowError id={offerErrorId}>{t(errors.offer)}</RowError>}
+                    </div>
+
+                    {item.action === 'update_offer' && (
+                      <>
+                        <div className={styles.priceUnitGrid}>
+                          <div className="fld">
+                            <label htmlFor={`batch-price-${item.key}`}>{t('offerCreate.price')}</label>
+                            <input
+                              id={`batch-price-${item.key}`}
+                              className={`inp num${errors.price ? ' er' : ''}`}
+                              value={item.priceAmount}
+                              onChange={(event) => updateRow(
+                                item.key,
+                                { priceAmount: acceptAmountInput(item.priceAmount, event.target.value) },
+                                ['price'],
+                              )}
+                              inputMode="decimal"
+                              disabled={submitting}
+                              placeholder={t('batch.pricePlaceholder')}
+                              aria-required="true"
+                              aria-invalid={errors.price ? true : undefined}
+                              aria-describedby={errors.price ? priceErrorId : undefined}
+                            />
+                            {errors.price && <RowError id={priceErrorId}>{t(errors.price)}</RowError>}
+                          </div>
+
+                          <div className="fld">
+                            <label htmlFor={unitId}>{t('offerCreate.unit')}</label>
+                            <select
+                              id={unitId}
+                              className="inp"
+                              value={item.priceUnit.code}
+                              disabled={submitting}
+                              onChange={(event) => {
+                                const code = event.target.value as PriceUnitDraft['code'];
+                                updateRow(
+                                  item.key,
+                                  { priceUnit: { code, custom: code === 'other' ? item.priceUnit.custom : '' } },
+                                  ['unit'],
+                                );
+                              }}
+                            >
+                              <option value="">{t('unit.none')}</option>
+                              {PRICE_UNIT_CODES.map((code) => (
+                                <option key={code} value={code}>{PRICE_UNIT_LABELS[locale][code]}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        {item.priceUnit.code === 'other' && (
+                          <div className="fld">
+                            <label htmlFor={unitCustomId}>{t('unit.customLabel')}</label>
+                            <input
+                              id={unitCustomId}
+                              className={`inp${errors.unit ? ' er' : ''}`}
+                              value={item.priceUnit.custom}
+                              onChange={(event) => updateRow(
+                                item.key,
+                                { priceUnit: { code: 'other', custom: event.target.value } },
+                                ['unit'],
+                              )}
+                              maxLength={PRICE_UNIT_CUSTOM_MAX_LENGTH}
+                              disabled={submitting}
+                              placeholder={t('unit.customExample')}
+                              aria-invalid={errors.unit ? true : undefined}
+                              aria-describedby={errors.unit ? `${unitErrorId} ${unitCustomId}-hint` : `${unitCustomId}-hint`}
+                              aria-required="true"
+                            />
+                            <span id={`${unitCustomId}-hint`} className="hint">{t('unit.customHint')}</span>
+                            {errors.unit && <RowError id={unitErrorId}>{t(errors.unit)}</RowError>}
+                          </div>
+                        )}
+
+                        <div className="fld">
+                          <label htmlFor={`batch-comment-${item.key}`}>{t('offerCreate.comment')}</label>
+                          <textarea
+                            id={`batch-comment-${item.key}`}
+                            className="inp ta"
+                            value={item.sellerComment}
+                            onChange={(event) => updateRow(item.key, { sellerComment: event.target.value })}
+                            maxLength={500}
+                            rows={2}
+                            disabled={submitting}
+                            placeholder={t('batch.noComment')}
+                          />
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+              </article>
+            );
+          })}
+
+          <button
+            type="button"
+            className={`btn btn-o w ${frame.pointAddBtn}`}
+            data-testid="batch-add-row"
+            onClick={() => setRows((current) => [
+              ...current,
+              mode === 'add' ? newAddRow(automaticLocationId) : newManageRow(),
+            ])}
+            disabled={submitting}
+          >
+            <Ic name="plus" className="sm" />
+            {mode === 'add' ? t('batch.addChange') : t('batch.addManageRow')}
+          </button>
+
+          {bannerError && (
+            <div className={`banner err ${frame.notice} ${frame.noticeErr} ${frame.pointNoticeBanner}`} role="alert">
+              <SellerIcon name="alert" size={20} />
+              <p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{bannerError}</p>
             </div>
           )}
 
-          {(item.action === 'create_offer' || item.action === 'update_offer') && (
-            <>
-              <div className="fld">
-                <label htmlFor={`batch-price-${item.key}`}>{t('offerCreate.price')}</label>
-                <input id={`batch-price-${item.key}`} className="inp num" value={item.priceAmount} onChange={(event) => updateItem(item.key, { priceAmount: acceptAmountInput(item.priceAmount, event.target.value) })} inputMode="decimal" disabled={submitting} placeholder={t('offerCreate.required')} aria-required="true" />
-              </div>
-              <PriceUnitField id={`batch-unit-${item.key}`} draft={item.priceUnit} onChange={(priceUnit) => updateItem(item.key, { priceUnit })} disabled={submitting} showError={unitChecked} />
-              <div className="fld">
-                <label htmlFor={`batch-comment-${item.key}`}>{t('offerCreate.comment')}</label>
-                <textarea id={`batch-comment-${item.key}`} className="inp ta" value={item.sellerComment} onChange={(event) => updateItem(item.key, { sellerComment: event.target.value })} maxLength={500} rows={2} disabled={submitting} placeholder={t('batch.noComment')} />
-              </div>
-            </>
-          )}
-
-          {items.length > 2 && <button type="button" className={`btn btn-g sm ${frame.inlineActionBtn}`} style={{ color: 'var(--danger)' }} onClick={() => setItems((current) => current.filter((candidate) => candidate.key !== item.key))} disabled={submitting}>{t('batch.remove')}</button>}
-        </article>
-      ))}
-
-      <button type="button" className={`btn btn-o w ${frame.pointAddBtn}`} onClick={() => setItems((current) => [...current, newDraft(automaticLocationId)])} disabled={submitting}><Ic name="plus" className="sm" />{t('batch.addChange')}</button>
-      {error && (
-        <div className={`banner err ${frame.notice} ${frame.noticeErr} ${frame.pointNoticeBanner}`} role="alert">
-          <SellerIcon name="alert" size={20} /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{error}</p>
-        </div>
+          <button
+            type="submit"
+            className={`btn btn-p lg w ${styles.submitBtn}`}
+            data-testid="batch-submit"
+            disabled={submitting}
+            aria-busy={submitting}
+          >
+            {submitting && <span className="spin" />}
+            {submitting ? t('batch.creating') : t('batch.review')}
+          </button>
+        </>
       )}
-      <button type="submit" className="btn btn-p lg w" disabled={submitting} aria-busy={submitting}>{submitting && <span className="spin" />}{submitting ? t('batch.creating') : t('batch.review')}</button>
     </form>
   );
 }

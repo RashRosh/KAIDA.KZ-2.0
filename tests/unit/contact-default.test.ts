@@ -67,7 +67,7 @@ describe('wording of the contact-default strings', () => {
     expect(ru['pointDetails.loginNoticePhone']).toBe(`Это${nb}номер, с${nb}которого вы${nb}вошли. Покупатели смогут позвонить на${nb}этот${nb}номер.`);
     expect(ru['pointDetails.loginNoticeWhatsapp']).toBe(`Покупатели смогут написать на${nb}этот${nb}номер.`);
     expect(ru['pointDetails.sameAsPhone']).toBe(`Использовать этот же${nb}номер`); // seller-ai-text-real-parser §17 (PO 2026-10-21)
-    expect(ru['pointDetails.useLoginNumber']).toBe(`Указать мой${nb}номер {phone}`);
+    expect(ru['pointDetails.useLoginNumber']).toBe(`Использовать номер входа ({phone})`);
   });
 
   it('no longer says that every number needs a code', () => {

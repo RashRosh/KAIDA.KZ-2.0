@@ -130,7 +130,7 @@ export function focusPointEditLabel(focusKey: string) {
   button?.focus();
 }
 
-const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary';
 
 // Scrim + bottom sheet (kaida .scrim/.sheet); focus moves in, stays in, and returns to the opener on close.
 export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', closeButton = true, closeLabel = 'Закрыть', children, describedBy }: {
@@ -149,6 +149,27 @@ export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', clos
   const scrimRef = useRef<HTMLDivElement>(null);
   useLeaveAnimation(ref);
   useLeaveAnimation(scrimRef);
+  useLayoutEffect(() => {
+    const sheet = ref.current;
+    const viewport = window.visualViewport;
+    const parent = sheet?.offsetParent;
+    if (!sheet || !viewport || !parent) return;
+    const fit = () => {
+      const bounds = parent.getBoundingClientRect();
+      const bottom = Math.max(0, bounds.bottom - viewport.offsetTop - viewport.height);
+      const available = bounds.bottom - bottom - Math.max(bounds.top, viewport.offsetTop);
+      const cap = Math.max(220, Math.floor(viewport.height - 16));
+      sheet.style.setProperty('--sheet-height', `${Math.min(cap, available)}px`);
+      sheet.style.setProperty('--sheet-bottom', `${bottom}px`);
+    };
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
+  }, []);
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; });
   useEffect(() => {
@@ -158,7 +179,7 @@ export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', clos
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCloseRef.current(); return; }
       if (event.key !== 'Tab' || !sheet) return;
-      const items = [...sheet.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const items = [...sheet.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((item) => item.getClientRects().length);
       const first = items[0];
       const last = items.at(-1);
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
@@ -172,7 +193,7 @@ export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', clos
       <div ref={scrimRef} className="scrim" onClick={onClose} />
       <div ref={ref} className="sheet" role={role} aria-modal="true" aria-label={hideTitle ? title : undefined} aria-labelledby={hideTitle ? undefined : `${ids}-t`} aria-describedby={describedBy}>
         {hideTitle ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '48px 1fr 48px', alignItems: 'center', marginTop: -8, marginBottom: -4 }}>
+          <div className="sheet-h" style={{ display: 'grid', gridTemplateColumns: '48px 1fr 48px', alignItems: 'center', marginTop: -8, marginBottom: -4 }}>
             <div className="grab" style={{ gridColumn: 2, justifySelf: 'center', margin: 0 }} />
             {closeButton && <button type="button" className="ib" style={{ gridColumn: 3, justifySelf: 'end', marginRight: -8 }} aria-label={closeLabel} onClick={onClose}><Ic name="close" /></button>}
           </div>
@@ -180,7 +201,7 @@ export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', clos
           <>
             <div className="grab" />
             {closeButton ? (
-              <div style={{ display: 'flex', alignItems: 'center' }}>
+              <div className="sheet-h" style={{ display: 'flex', alignItems: 'center' }}>
                 <h2 className="h3" id={`${ids}-t`} style={{ flex: 1 }}>{title}</h2>
                 <button type="button" className="ib" aria-label={closeLabel} onClick={onClose}><Ic name="close" /></button>
               </div>
