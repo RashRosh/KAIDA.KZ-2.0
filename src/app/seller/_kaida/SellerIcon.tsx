@@ -1,5 +1,46 @@
 // E1: line icons transcribed from the current S01/S15/S16 canvas (24 px, stroke 2), not the legacy icon pack.
-export type SellerIconName = 'grid' | 'pin' | 'more' | 'plus' | 'clock' | 'check' | 'checkCircle' | 'pause' | 'eyeOff' | 'shield' | 'alert' | 'list' | 'right' | 'down' | 'leaf' | 'refresh' | 'pencil' | 'tag' | 'user' | 'layers' | 'search' | 'left' | 'close' | 'power' | 'eye' | 'mic' | 'play' | 'stop' | 'camera' | 'image' | 'telegram' | 'whatsapp';
+// Unified vocabulary (§05): logout, external, route, aim, link align with SearchIcon.
+export const SELLER_ICON_NAMES = [
+  'grid',
+  'pin',
+  'more',
+  'plus',
+  'clock',
+  'check',
+  'checkCircle',
+  'pause',
+  'eyeOff',
+  'shield',
+  'alert',
+  'list',
+  'right',
+  'down',
+  'leaf',
+  'refresh',
+  'pencil',
+  'tag',
+  'user',
+  'layers',
+  'search',
+  'left',
+  'close',
+  'power',
+  'eye',
+  'mic',
+  'play',
+  'stop',
+  'camera',
+  'image',
+  'telegram',
+  'whatsapp',
+  'logout',
+  'external',
+  'route',
+  'aim',
+  'link',
+] as const;
+
+export type SellerIconName = (typeof SELLER_ICON_NAMES)[number];
 
 export function SellerIcon({ name, size = 24, className }: { name: SellerIconName; size?: number; className?: string }) {
   const paths: Record<SellerIconName, React.ReactNode> = {
@@ -35,6 +76,11 @@ export function SellerIcon({ name, size = 24, className }: { name: SellerIconNam
     image: <><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="M20.5 16l-5-5-8.5 8.5" /></>,
     telegram: <path d="M15 10l-4 4 6 6 4-16-18 7 4 2 2 6 3-4" />,
     whatsapp: <><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" /><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" /></>,
+    logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></>,
+    external: <><path d="M14 4h6v6" /><path d="M10 14L20 4" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></>,
+    route: <path d="M4 11l16-7-7 16-2-7-7-2z" />,
+    aim: <path d="M12 2V5M12 19V22M5 12H2M22 12H19M20.5 12C20.5 16.6944 16.6944 20.5 12 20.5C7.30558 20.5 3.5 16.6944 3.5 12C3.5 7.30558 7.30558 3.5 12 3.5C16.6944 3.5 20.5 7.30558 20.5 12ZM15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" />,
+    link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>,
   };
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={className}>

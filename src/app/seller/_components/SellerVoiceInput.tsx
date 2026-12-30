@@ -350,7 +350,9 @@ export function SellerVoiceInputScreen() {
           ) : (
             <>
               <span className={styles.micBadge} aria-hidden="true"><SellerIcon name="mic" size={28} /></span>
-              <p className={styles.stageStatus} role="status">{phase.kind === 'requesting' ? t('voice.requesting') : t('voice.limit')}</p>
+              <p className={styles.stageStatus} role="status" data-testid="voice-pre-record-info">
+                {phase.kind === 'requesting' ? t('voice.requesting') : t('voice.preRecordInfo')}
+              </p>
               <p className={styles.languageNote} data-testid="voice-language-hint"><SellerIcon name="alert" size={16} />{t('voice.languageHint')}</p>
             </>
           )}
@@ -389,7 +391,7 @@ export function SellerVoiceInputScreen() {
               {failure === 'micDenied' && (
                 <button type="button" className="btn btn-p lg w" onClick={() => void start()} disabled={!target}>{t('voice.tryAgain')}</button>
               )}
-              <Link className={`btn ${failure === 'micDenied' ? 'btn-o' : 'btn-p lg'} w`} href={textHref} data-testid="voice-write-list">{t('voice.writeList')}</Link>
+              <Link className={`btn ${failure === 'micDenied' ? 'btn-o' : 'btn-p lg'} w`} href={textHref} data-testid="voice-write-list">{t('voice.writeTextFallback')}</Link>
               <Link className="btn btn-g w" href={manualHref}>{t('source.manual')}</Link>
             </>
           ) : (

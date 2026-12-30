@@ -124,9 +124,9 @@ test('E7 New point form: address suggestions >= 44 px, selected card, contacts, 
   await page.goto('/seller/points');
 
   await page.getByRole('button', { name: 'Добавить торговую точку' }).click();
-  await expect(page.getByLabel('Название для покупателей')).toBeVisible();
+  await expect(page.getByLabel('Название точки')).toBeVisible();
 
-  await page.getByLabel('Название для покупателей').fill('Бутик 5 · Адем');
+  await page.getByLabel('Название точки').fill('Бутик 5 · Адем');
   const addrInput = page.locator('#trading-location-address');
   await addrInput.fill('Адем');
 
@@ -349,8 +349,8 @@ test('A short link needs a real resolution and a pin-only edit asks before disca
   await expect(discard).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(discard).toHaveCount(0);
-  await page.getByRole('button', { name: 'Отмена' }).click();
-  await discard.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await discard.getByRole('button', { name: 'Выйти без сохранения', exact: true }).click();
   await row.click();
   await expect(page.getByRole('link', { name: 'Проверить точку на карте' })).toHaveAttribute('href', /mlat=43.2641/);
   expect(writes).toEqual([]);
@@ -378,7 +378,7 @@ test('GPS keeps a typed address on request, and clearing an outdated pin sends a
   await address.fill('Абая, 14');
   await expect(page.getByRole('form').getByRole('alert')).toContainText('Адрес изменён');
   await address.blur();
-  await page.getByRole('button', { name: 'Сбросить точку на карте' }).click();
+  await page.getByRole('button', { name: 'Убрать метку' }).click();
   await expect(page.getByRole('link', { name: 'Проверить точку на карте' })).toHaveCount(0);
   expect(writes).toHaveLength(0);
   await page.getByRole('button', { name: 'Сохранить точку' }).click();

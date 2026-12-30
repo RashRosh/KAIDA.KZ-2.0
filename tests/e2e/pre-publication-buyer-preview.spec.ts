@@ -89,7 +89,7 @@ test('the preview from the editor: new card, several points, edit; private, iner
     await expect(reason).toHaveText('Для предпросмотра укажите торговую точку.');
     await choosePoints(page, [points[0]!]);
     await expect(open).toBeEnabled();
-    await expect(open).toHaveText('Как увидят покупатели');
+    await expect(open).toHaveText('Предпросмотр');
     await expect(open).toHaveCSS('user-select', 'none');
     await expect(reason).toHaveCount(0);
 
@@ -123,7 +123,7 @@ test('the preview from the editor: new card, several points, edit; private, iner
     // back to the editor by the button: what was typed is still there; nothing was saved
     await page.getByTestId('preview-actions').getByRole('button', { name: 'Редактировать' }).click();
     await expect(editor.getByRole('combobox', { name: 'Название товара' })).toHaveValue(`Предпросмотр новая ${tag}`);
-    await expect(editor.getByRole('textbox', { name: 'Цена', exact: true })).toHaveValue('1200');
+    await expect(editor.getByRole('textbox', { name: /^Цена/ })).toHaveValue('1200');
     expect(await offerCount(phone)).toBe(before);
 
     // the device Back closes the preview first and keeps the editor
@@ -179,11 +179,11 @@ test('the preview from the editor: new card, several points, edit; private, iner
     await page.goto(`/seller?card=${existing.card}`);
     await page.getByRole('button', { name: /^(Редактировать|Изменить во всех точках)$/ }).click();
     const edit = offerEditor(page);
-    await edit.getByRole('textbox', { name: 'Цена', exact: true }).fill('9900');
+    await edit.getByRole('textbox', { name: /^Цена/ }).fill('9900');
     await edit.getByTestId('preview-open').click();
     await expect(page.getByRole('note')).toContainText('видят прежнюю версию');
     await expect(page.getByTestId('card-preview').getByText(/9\s?900\s?₸/).first()).toBeVisible();
-    await expect(preview.getByRole('img', { name: 'Продавец подтвердил: 5 ч' })).toBeVisible();
+    await expect(preview.getByText('Продавец подтвердил цену и наличие 5 ч назад')).toBeVisible();
     const real = await (await page.request.get(`/api/search?q=${encodeURIComponent(existing.title)}`)).json();
     expect(Number(real.offers.find((item: { id: string }) => item.id === existing.offer).price.amount)).toBe(4500);
 
@@ -196,14 +196,14 @@ test('the preview from the editor: new card, several points, edit; private, iner
     await expect(preview.locator('[aria-label^="Продавец подтвердил"]')).toHaveCount(0);
     await page.getByRole('button', { name: 'К списку точек' }).first().click();
     await rows.filter({ hasText: points[0]! }).click();
-    await expect(preview.getByRole('img', { name: 'Продавец подтвердил: 5 ч' })).toBeVisible();
+    await expect(preview.getByText('Продавец подтвердил цену и наличие 5 ч назад')).toBeVisible();
 
     // Kazakh on a narrow screen with large text: the note and the page wrap, nothing sideways
     await setLocaleCookie(page.context(), 'kk');
     await page.setViewportSize({ width: 320, height: 800 });
     await page.reload();
     const kk = offerEditor(page);
-    await kk.getByRole('textbox', { name: /^Баға/ }).fill('9900');
+    await kk.getByRole('textbox', { name: /баға/i }).fill('9900');
     await kk.getByTestId('preview-open').click();
     await expect(page.getByRole('note')).toContainText('Өзгерістер');
     await page.addStyleTag({ content: 'html{font-size:200% !important}' });

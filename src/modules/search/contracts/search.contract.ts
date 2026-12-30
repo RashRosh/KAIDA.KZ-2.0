@@ -134,7 +134,25 @@ export const searchResponseSchema = z.object({
   // search-typo-suggestions: present only when the original text found nothing and its confident correction was searched
   // instead (`from` is what the buyer typed, `to` the corrected text the Offers belong to); only with the `correct` flag.
   correction: z.object({ from: z.string(), to: z.string() }).optional(),
+  // UI-26-03: explicit non-silent suggestion when 0 results were returned and a confident fuzzy match has active offers.
+  suggestion: z.object({
+    query: z.string(),
+    productId: z.uuid().optional(),
+  }).optional(),
 });
 
+export const searchExampleSchema = z.object({
+  label: z.string(),
+  query: z.string(),
+  productId: z.uuid().optional(),
+  nameLocale: z.enum(['ru', 'kk']).optional(),
+});
+
+export const searchExamplesResponseSchema = z.object({
+  examples: z.array(searchExampleSchema),
+});
+
+export type SearchExample = z.infer<typeof searchExampleSchema>;
+export type SearchExamplesResponse = z.infer<typeof searchExamplesResponseSchema>;
 export type SearchOffer = z.infer<typeof searchOfferSchema>;
 export type SearchResponse = z.infer<typeof searchResponseSchema>;

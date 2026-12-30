@@ -232,6 +232,34 @@
   min-height: 52px;
 }
 
+.sharedPointRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control, 8px);
+  background: var(--sunken, #f4e9fb);
+  color: var(--ink, #1b0d22);
+  min-width: 0;
+}
+
+.sharedPointCard {
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.secondaryLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--glass-card-border, rgba(124, 77, 152, 0.14));
+}
+
+.modeSwitchBtn {
+  min-height: 44px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .suggestItem:hover {
     background: rgba(244, 233, 251, 0.72);

@@ -8,6 +8,9 @@
   background:var(--glass-canvas, var(--bg)); font:400 15px/22px var(--sans);
 }
 .screen :global(.kaida.kaida-app > .ph) { max-width:720px; background:transparent; }
+@media (min-width:1024px) {
+  .screen :global(.kaida.kaida-app > .ph) { max-width:840px; }
+}
 .screen .top { display:flex; align-items:center; gap:8px; min-height:64px; padding:12px 16px 8px; background:var(--glass-bar-bg); backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); -webkit-backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); box-shadow:inset 0 -1px 0 var(--glass-card-border); }
 .screen .top h1 { font:700 1.375rem/max(1.25em, calc(1.1em + 3.8px)) var(--display); font-style:italic; letter-spacing:var(--track-title); margin:0; flex:1; color:var(--ink); }
 .screen .refresh { width:44px; height:44px; flex:none; display:inline-flex; align-items:center; justify-content:center; border:0; background:transparent; color:var(--ink); border-radius:var(--radius-control, 8px); padding:0; cursor:pointer; transition:background-color 100ms var(--ease-out),color 100ms var(--ease-out),transform 100ms var(--ease-out); }
@@ -40,33 +43,38 @@
 @keyframes nb-rot { to { transform:rotate(360deg); } }
 
 /* сетка и стеклянная карточка-плитка (AG-2) */
+.screen .singleList { display:flex; flex-direction:column; gap:10px; padding:0; margin:0; list-style:none; }
 .screen .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:0; margin:0; list-style:none; align-items:stretch; }
-.screen .tile { display:flex; flex-direction:column; gap:6px; min-width:0; position:relative; padding:8px; border:1px solid var(--glass-card-border); border-radius:var(--radius-card, 12px); background:var(--glass-card-bg); box-shadow:var(--glass-card-shine), var(--glass-card-shadow); backdrop-filter:blur(var(--glass-card-blur)); -webkit-backdrop-filter:blur(var(--glass-card-blur)); }
+.screen .tile { display:flex; flex-direction:column; gap:6px; min-width:0; height:100%; position:relative; padding:8px; border:1px solid var(--glass-card-border); border-radius:var(--radius-card, 12px); background:var(--glass-card-bg); box-shadow:var(--glass-card-shine), var(--glass-card-shadow); backdrop-filter:blur(var(--glass-card-blur)); -webkit-backdrop-filter:blur(var(--glass-card-blur)); }
 .screen .thumb { width:100%; aspect-ratio:1/1; border-radius:var(--radius-control, 8px); background:var(--sunken); display:flex; align-items:center; justify-content:center; color:var(--primary); flex:none; overflow:hidden; position:relative; }
 .screen .thumb > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .screen .thumb > :global(svg) { width:40px; height:auto; opacity:.1; fill:var(--primary); }
-.screen .nm { display:flex; align-items:flex-start; justify-content:space-between; gap:0; }
-.screen .tt { font:400 15px/20px var(--sans); margin:0; min-width:0; flex:1; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.screen .nm { display:flex; align-items:flex-start; justify-content:space-between; gap:4px; }
+.screen .tt { font:400 15px/20px var(--sans); margin:0; min-width:0; flex:1; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .screen .tt a { color:inherit; text-decoration:none; }
-.screen .heart { width:44px; height:44px; margin:-8px -8px 0 0; flex:none; display:inline-flex; align-items:center; justify-content:center; border:0; background:transparent; border-radius:var(--radius-control, 8px); color:var(--ink); padding:0; cursor:pointer; transition:color 100ms var(--ease-out),transform 100ms var(--ease-out); }
+.screen .heart { position:relative; z-index:2; width:44px; height:44px; margin:-8px -8px 0 0; flex:none; display:inline-flex; align-items:center; justify-content:center; border:0; background:transparent; border-radius:var(--radius-control, 8px); color:var(--ink); padding:0; cursor:pointer; transition:color 100ms var(--ease-out),transform 100ms var(--ease-out); }
 .screen .heart[aria-pressed='true'] { color:var(--primary-t); }
 .screen .heart[data-error='true'] { color:var(--danger); }
 .screen .heart:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .screen .heart:active :global(svg) { transform:scale(.88); }
 .screen .heart[aria-busy='true'] :global(svg) { visibility:hidden; }
 .screen .heart[aria-busy='true']::after { content:''; position:absolute; width:22px; height:22px; border:2.5px solid var(--line); border-top-color:var(--primary); border-radius:50%; animation:nb-rot 800ms linear infinite; }
-.screen .price { font:700 20px/24px var(--display); letter-spacing:var(--track-title); font-variant-numeric:tabular-nums; white-space:nowrap; margin:0; }
+.screen .price { font:700 20px/24px var(--display); letter-spacing:var(--track-title); font-variant-numeric:tabular-nums; margin:0; overflow-wrap:anywhere; }
+.screen .priceAmount { white-space:nowrap; }
 .screen .price small { font:400 13px/18px var(--sans); color:var(--ink2); }
+.screen .point { margin:0; font:400 13px/18px var(--sans); color:var(--ink2); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
 /* плашка давности: та же шкала, что в выдаче и на странице предложения */
-.screen .fresh { display:inline-flex; align-items:center; gap:3px; align-self:flex-start; padding:2px 8px 2px 6px; border-radius:4px; font:500 13px/18px var(--sans); font-variant-numeric:tabular-nums; color:#fff; background:#007950; }
-.screen .fresh :global(svg) { width:14px; height:14px; }
+.screen .fresh { display:inline-flex; align-items:center; gap:4px; align-self:flex-start; padding:2px 8px 2px 6px; border-radius:4px; font:500 12px/16px var(--sans); letter-spacing:var(--track-small); font-variant-numeric:tabular-nums; color:#fff; background:#007950; max-width:100%; }
+.screen .fresh :global(svg) { width:14px; height:14px; flex:none; }
 .screen .fresh[data-tier='2'] { background:#a6d04a; color:var(--ink); }
 .screen .fresh[data-tier='3'] { background:#f2b13a; color:var(--ink); }
 .screen .fresh[data-tier='4'] { background:var(--primary); }
 .screen .fresh[data-tier='5'] { background:#2a0640; }
 .screen .cap2 { font:400 13px/18px var(--sans); font-variant-numeric:tabular-nums; color:var(--ink2); }
-.screen .distanceLink { position:relative; z-index:1; align-self:flex-start; display:inline-flex; align-items:center; min-width:44px; min-height:44px; text-decoration:underline; text-underline-offset:2px; }
+.screen .distanceLink { position:relative; z-index:2; margin-top:auto; align-self:flex-start; display:inline-flex; align-items:center; gap:5px; min-width:44px; min-height:44px; color:var(--primary-t); text-decoration:underline; text-underline-offset:2px; }
+.screen .distanceLink :global(svg) { width:16px; height:16px; flex:none; }
 .screen .distanceLink:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.screen .distanceText { margin-top:auto; padding-top:4px; }
 
 /* B07.ST06/ST08: ошибка загрузки над приглушённым скелетоном */
 .screen .errNotice { display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:var(--radius-card, 12px); background:var(--danger-soft); border:0; color:var(--ink); font:400 14px/20px var(--sans); }

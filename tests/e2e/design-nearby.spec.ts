@@ -113,7 +113,8 @@ test('B07.ST03: a two-column grid with photo, name, heart, price, freshness and 
   await expect(first.getByRole('heading', { name: 'Помидоры розовые' })).toBeVisible();
   await expect(first.getByText('1 450')).toBeVisible();
   await expect(first.getByText('/ кг')).toBeVisible();
-  await expect(first.getByRole('img', { name: /Продавец подтвердил: 2 ч/ })).toBeVisible();
+  await expect(first.locator('[aria-label*="Продавец подтвердил: 2 ч"]')).toBeVisible();
+  await expect(first).toContainText('Подтверждено 2 ч назад');
   const distanceNote = page.getByText('Расстояния указаны по прямой', { exact: true });
   await expect(distanceNote).toHaveCount(1);
   await expect(distanceNote).toBeVisible();
@@ -126,7 +127,7 @@ test('B07.ST03: a two-column grid with photo, name, heart, price, freshness and 
   const sizes = await first.evaluate((el) => {
     const thumb = el.querySelector('div')!.getBoundingClientRect();
     const price = getComputedStyle(el.querySelector('p')!);
-    const badge = [...el.querySelectorAll('span')].find((s) => s.getAttribute('role') === 'img')!;
+    const badge = [...el.querySelectorAll('span')].find((s) => s.getAttribute('aria-label')?.startsWith('Продавец подтвердил'))!;
     const cap = el.querySelector('a[href$="/route"]')!;
     return {
       thumbRatio: Math.round(thumb.width / thumb.height * 100) / 100,
@@ -135,7 +136,7 @@ test('B07.ST03: a two-column grid with photo, name, heart, price, freshness and 
       capColor: getComputedStyle(cap).color,
     };
   });
-  expect(sizes).toEqual({ thumbRatio: 1, priceFont: '20px', badgeBg: 'rgb(0, 121, 80)', capColor: 'rgb(82, 58, 97)' });
+  expect(sizes).toEqual({ thumbRatio: 1, priceFont: '20px', badgeBg: 'rgb(0, 121, 80)', capColor: 'rgb(153, 0, 204)' });
   const heart = await first.getByRole('button', { name: 'Сохранить предложение' }).evaluate((el) => {
     const box = el.getBoundingClientRect();
     const css = getComputedStyle(el);

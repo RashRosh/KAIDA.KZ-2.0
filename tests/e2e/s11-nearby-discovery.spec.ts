@@ -46,8 +46,9 @@ async function cleanup() {
 
 test.beforeAll(async ({}, workerInfo) => {
   // Mobile and desktop run in parallel against one test database: unique longitudes keep the two fixtures
-  // far outside each other's Nearby radius, so neither project sees the other's offers.
-  buyerLocation = { latitude: 1.234567, longitude: 2.345678 + workerInfo.workerIndex * 10 + workerInfo.project.name.length };
+  // far outside each other's Nearby radius while staying strictly inside [-180, 180] for any workerIndex.
+  const slot = (workerInfo.workerIndex * 2 + (workerInfo.project.name === 'desktop' ? 1 : 0)) % 34;
+  buyerLocation = { latitude: 1.234567, longitude: -165 + slot * 10 + 0.345678 };
   const suffix = `${workerInfo.project.name}-${randomUUID().slice(0, 8)}`;
   productId = randomUUID();
   sellerId = randomUUID();
@@ -236,11 +237,12 @@ test('Buyer clicks Nearby once, gets only nearby buyer-eligible Offers, keeps ac
   expect(persisted).not.toContain(String(buyerLocation.longitude));
   expect(browserPersistence.sessionStorage).not.toContainEqual(['kaida:nearby-nav-intent', '1']);
 
+  // UI-29-01: reload in the same tab restores the session result without re-prompting geo or persisting raw coordinates.
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Определить местоположение', exact: true })).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Обновить товары рядом', exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __s11GeoCalls: number }).__s11GeoCalls)).toBe(0);
   expect(nearbyRequests).toBe(1);
-  await expect(page.getByRole('article')).toHaveCount(0);
 });
 
 test('one-click Nearby geolocation denial shows an error and does not fall back to a global feed', async ({ page }) => {

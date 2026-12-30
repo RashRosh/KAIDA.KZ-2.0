@@ -180,7 +180,7 @@ test('interest-first login stays shared with favourites and logout clears an ope
     expect(otpRequests).toBe(1);
 
     await logoutPage.goto('/more');
-    const logout = logoutPage.getByRole('button', { name: 'Выйти', exact: true });
+    const logout = logoutPage.getByRole('button', { name: 'Выйти из аккаунта', exact: true });
     await expect(logout).toBeVisible();
 
     const staleReadStarted = new Promise<void>((resolve) => {
@@ -282,7 +282,7 @@ test('anonymous buyer sees the interest control, cancelling auth makes no API ca
 
     await productSelection.click();
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText('Чтобы отслеживать товар, войдите по номеру телефона.')).toBeVisible();
+    await expect(dialog.getByText('Чтобы добавить товар в подборку, войдите по номеру телефона.')).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Закрыть' }).click();
     await expect(dialog).toBeHidden();

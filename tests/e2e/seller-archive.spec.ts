@@ -151,7 +151,7 @@ test('RU: «Ещё» → archive with dates and days left, restore to buyers, de
     await page.getByTestId('archive-delete').click();
     await page.getByTestId('archive-delete-confirm').click();
     await expect(page.getByRole('status').filter({ hasText: 'Карточка удалена' })).toBeVisible();
-    await expect(page.getByTestId('archive-empty')).toContainText('В архиве пусто.');
+    await expect(page.getByTestId('archive-empty')).toContainText('14 дней');
     await expect(page).toHaveURL(/\/seller\/archive$/);
 
     const rowsAfter = await withPool(async (pool) => (await pool.query('SELECT id, status, deleted_reason FROM offers WHERE card_id=$1 ORDER BY id', [who.fortyTwoA])).rows);

@@ -72,8 +72,8 @@ test('point contacts are verified by code and reach the buyer card with the hour
 
     // First point: a new number for calls, the login number for WhatsApp, Sunday around the clock.
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill(sellerName);
-    await page.getByLabel('Название для покупателей').fill(pointName);
+    await page.getByLabel(/Имя продавца/).fill(sellerName);
+    await page.getByLabel('Название точки').fill(pointName);
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill(`Алматы, S10 ${project} address`);
     await page.getByLabel('Телефон', { exact: true }).fill(pointPhone);
@@ -104,8 +104,8 @@ test('point contacts are verified by code and reach the buyer card with the hour
     const formatted = (e164: string) => `+7\u00a0${e164.slice(2, 5)}\u00a0${e164.slice(5, 8)}\u00a0${e164.slice(8, 10)}\u00a0${e164.slice(10, 12)}`;
     const callNumber = page.locator('div.card').filter({ hasText: `Телефон: ${formatted(pointPhone)}` });
     await expect(callNumber.getByText('Не подтверждён — покупатели его не видят')).toBeVisible();
-    await expect(page.getByText('Подтверждён', { exact: true })).toHaveCount(1);
-    await page.getByRole('button', { name: 'Отмена' }).click();
+    await expect(page.getByText('Номер подтверждён', { exact: true })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Назад' }).click();
 
     await setSellerLocationGeo(phone);
     await proposeNewOffer(page, { product: 'Баранина', price: '5432.10', unit: 'kg', comment: `S10 ${project} contacts offer` });
@@ -156,7 +156,7 @@ test('point contacts are verified by code and reach the buyer card with the hour
     await callNumber.getByLabel('Код из 6 цифр').fill(testCode);
     await callNumber.getByRole('button', { name: 'Подтвердить номер' }).click();
     await expect(page.getByText('Номер подтверждён. Покупатели его видят.')).toBeVisible();
-    await expect(page.getByText('Подтверждён', { exact: true })).toHaveCount(2);
+    await expect(page.getByText('Номер подтверждён', { exact: true })).toHaveCount(2);
 
     offer = await search();
     await expect(offer.getByRole('link', { name: 'Позвонить продавцу', exact: true })).toHaveAttribute('href', `tel:${pointPhone}`);
@@ -164,7 +164,7 @@ test('point contacts are verified by code and reach the buyer card with the hour
     // A second point starts with the first point's hours; «Телефон» stays empty until explicitly chosen (K-11).
     await page.goto('/seller/points');
     await page.getByRole('button', { name: 'Добавить торговую точку' }).click();
-    await expect(page.getByText(`Режим работы как у точки «${pointName}» — можно изменить до сохранения.`)).toBeVisible();
+    await expect(page.getByTestId('hours-inherited-banner')).toContainText(`Как в\u00a0точке «${pointName}»`);
     await expect(page.getByLabel('WhatsApp', { exact: true })).toHaveValue('');
     await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue('');
     await expect(page.getByTestId('chip-login-number')).toContainText(formatted(phone));

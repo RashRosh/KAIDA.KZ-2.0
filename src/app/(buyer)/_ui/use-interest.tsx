@@ -13,22 +13,25 @@ import styles from './offer.module.css';
 // including after guest OTP (never auto-PUT). Cancel/Escape/backdrop leaves interest untouched.
 type InterestsState = { kind: 'loading' | 'anonymous' | 'error' } | { kind: 'ready'; productIds: Set<string> };
 
-function TrackConfirmDialog({
+export function TrackConfirmDialog({
   open,
   productName,
   pending,
   onConfirm,
   onClose,
+  portal = true,
 }: {
   open: boolean;
   productName: string;
   pending: boolean;
   onConfirm: () => void;
   onClose: () => void;
+  portal?: boolean;
 }) {
   const { t } = useI18n();
   const titleId = useId();
   const descId = useId();
+  const noteId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
@@ -63,9 +66,9 @@ function TrackConfirmDialog({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!open || (portal && typeof document === 'undefined')) return null;
 
-  return createPortal(
+  const content = (
     <div
       className={styles.confirmBackdrop}
       data-testid="track-confirm-backdrop"
@@ -78,13 +81,13 @@ function TrackConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={descId}
+        aria-describedby={`${descId} ${noteId}`}
         className={styles.confirmDialog}
         data-testid="track-confirm-dialog"
       >
         <h2 id={titleId} className={styles.confirmTitle}>{t('track.confirmTitle')}</h2>
         <p id={descId} className={styles.confirmText}>{t('track.confirmText', { name: productName })}</p>
-        <p className={styles.confirmNote}>{t('track.confirmHonestNote')}</p>
+        <p id={noteId} className={styles.confirmNote}>{t('track.confirmHonestNote')}</p>
         <div className={styles.confirmActions}>
           <button
             type="button"
@@ -107,9 +110,10 @@ function TrackConfirmDialog({
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
   );
+
+  return portal ? createPortal(content, document.body) : content;
 }
 
 export function useInterest(productId: string | null, productName = '') {

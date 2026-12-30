@@ -11,6 +11,10 @@
 }
 .screen :global(.kaida) { background:var(--glass-canvas, var(--bg)); }
 .screen :global(.kaida.kaida-app > .ph) { max-width:720px; background:transparent; }
+@media (min-width:1024px) {
+  .screen :global(.kaida.kaida-app > .ph) { max-width:840px; }
+  .gallery { max-width:520px; }
+}
 
 /* top bar: back 48 + «Предложение» */
 .top { display:flex; align-items:center; gap:4px; flex:none; min-height:64px; padding:12px 16px 8px; background:var(--glass-bar-bg); backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); -webkit-backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); box-shadow:inset 0 -1px 0 var(--glass-card-border); }
@@ -29,6 +33,8 @@
 .track > li { flex:0 0 100%; height:100%; scroll-snap-align:start; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:16px; }
 .track img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
 .logo { width:64px; height:auto; fill:var(--primary); opacity:.1; flex:none; }
+.noPhotoBar { display:flex; align-items:center; gap:10px; min-height:48px; padding:10px 14px; border:1px solid var(--glass-card-border); border-radius:var(--radius-card, 12px); background:var(--sunken); color:var(--ink2); }
+.noPhotoLogo { width:20px; height:auto; fill:var(--primary); opacity:.35; flex:none; }
 .frameLabel { font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); color:var(--ink); margin:0; }
 .photoNav { position:absolute; top:50%; margin-top:-22px; z-index:2; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid var(--glass-card-border); border-radius:var(--radius-control, 8px); background:var(--glass-bar-bg); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); color:var(--ink); cursor:pointer; }
 .photoNav svg { width:24px; height:24px; }
@@ -60,8 +66,8 @@
 .savedNote { margin:-8px 0 0; font:400 0.8125rem/calc(1.35em + 0.45px) var(--sans); color:var(--ink2); }
 
 /* freshness pill: D2 scale */
-.fresh { align-self:flex-start; display:inline-flex; align-items:center; gap:4px; padding:2px 8px 2px 6px; border-radius:4px; font:500 0.8125rem/calc(1.2em + 2.4px) var(--sans); font-variant-numeric:tabular-nums; color:#fff; background:var(--success); }
-.fresh svg { width:16px; height:16px; }
+.fresh { align-self:flex-start; display:inline-flex; align-items:center; gap:6px; padding:4px 10px 4px 8px; border-radius:4px; font:500 0.8125rem/calc(1.2em + 2.4px) var(--sans); font-variant-numeric:tabular-nums; color:#fff; background:var(--success); max-width:100%; }
+.fresh svg { width:16px; height:16px; flex:none; }
 .fresh[data-tier='2'] { background:#a6d04a; color:var(--ink); }
 .fresh[data-tier='3'] { background:#f2b13a; color:var(--ink); }
 .fresh[data-tier='4'] { background:var(--primary); }

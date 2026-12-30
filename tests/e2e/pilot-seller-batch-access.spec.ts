@@ -5,8 +5,8 @@ import { testDatabaseUrl } from '../integration/database';
 // PH5b (pilot-seller-batch-access): non-AI batch creation (/seller/batch) in SourceSheet on /seller while AI text is off.
 const PILOT_OFF_ORIGIN = 'http://127.0.0.1:3101';
 const AI_FAKE_ORIGIN = 'http://127.0.0.1:3100';
-const ENTRY_LABEL = 'Добавить или обновить товары';
-const SHEET_TITLE = 'Как добавить или обновить товары?';
+const ENTRY_LABEL = 'Добавить товар';
+const SHEET_TITLE = 'Добавить товар';
 
 test.use({ deviceScaleFactor: 2 });
 
@@ -91,7 +91,7 @@ async function assertMobileAndEnlargedLayout(page: Page, surface: Locator, info:
   }
 }
 
-test('PH5b: pilot mode (AI text off) exposes non-AI batch creation in SourceSheet, remembers choice, guards Back, and passes 360 px + 320 px 200%', async ({ page }, info) => {
+test('PH5b: pilot mode (AI text off) exposes non-AI batch creation in SourceSheet with stable order, splits price-list onto showcase, guards Back, and passes 360 px + 320 px 200%', async ({ page }, info) => {
   await withSeller(page, '+77000998401', PILOT_OFF_ORIGIN, async ({ pool, sellerId, pointId }) => {
     // AC1 & AC6: empty showcase (0 offers) in pilot mode opens SourceSheet with manual + batch (no AI text)
     await page.goto(`${PILOT_OFF_ORIGIN}/seller`);
@@ -100,7 +100,7 @@ test('PH5b: pilot mode (AI text off) exposes non-AI batch creation in SourceShee
     await expect(sheet).toBeVisible();
     await expect(sheet.getByTestId('source-manual-input')).toBeVisible();
     await expect(sheet.getByTestId('source-batch-input')).toBeVisible();
-    await expect(sheet.getByTestId('source-batch-input')).toContainText('Добавить списком');
+    await expect(sheet.getByTestId('source-batch-input')).toContainText('Несколько товаров');
     await expect(sheet.getByTestId('source-batch-input')).toContainText('Несколько новых карточек за один раз');
     await expect(sheet.getByTestId('source-text-input')).toHaveCount(0);
     await expect(sheet.getByTestId('source-price-list')).toHaveCount(0);
@@ -111,7 +111,7 @@ test('PH5b: pilot mode (AI text off) exposes non-AI batch creation in SourceShee
     }
     await assertMobileAndEnlargedLayout(page, sheet, info, 'ph5b-source-sheet');
 
-    // AC2: selecting batch navigates to /seller/batch?back=%2Fseller; Back returns to /seller; choice is remembered
+    // AC2: selecting batch navigates to /seller/batch?back=%2Fseller; Back returns to /seller; order stays stable (UI-15-01)
     await sheet.getByTestId('source-batch-input').click();
     await expect(page).toHaveURL(`${PILOT_OFF_ORIGIN}/seller/batch?back=%2Fseller`);
     await expect(page.getByRole('heading', { name: 'Добавить списком', exact: true })).toBeVisible();
@@ -122,21 +122,22 @@ test('PH5b: pilot mode (AI text off) exposes non-AI batch creation in SourceShee
     await page.getByRole('button', { name: ENTRY_LABEL, exact: true }).click();
     const reopened = page.getByRole('dialog', { name: SHEET_TITLE });
     const methods = reopened.locator('button[data-testid^="source-"]');
-    await expect(methods.first()).toHaveAttribute('data-testid', 'source-batch-input');
-    await expect(reopened.getByTestId('source-batch-input').getByTestId('source-last-choice')).toHaveText('Ваш прошлый выбор');
+    await expect(methods.first()).toHaveAttribute('data-testid', 'source-manual-input');
+    await expect(reopened.getByTestId('source-last-choice')).toHaveCount(0);
 
-    // AC1 with existing editable offer: SourceSheet shows batch, manual, and price-list (still 0 AI text)
+    // AC1 with existing editable offer: showcase exposes direct «Цены и наличие» CTA while SourceSheet stays creation-only (UI-14-02)
     await pool.query(
       `INSERT INTO offers (seller_id, location_id, title, title_search, card_id, price_amount, price_currency, price_unit_code, status, last_confirmed_at)
        VALUES ($1, $2, 'Пилотный товар PH5b', lower('Пилотный товар PH5b'), gen_random_uuid(), 1200, 'KZT', 'kg', 'active', now())`,
       [sellerId, pointId],
     );
     await page.goto(`${PILOT_OFF_ORIGIN}/seller`);
+    await expect(page.getByTestId('showcase-price-list-cta')).toBeVisible();
     await page.getByRole('button', { name: ENTRY_LABEL, exact: true }).click();
     const withOfferSheet = page.getByRole('dialog', { name: SHEET_TITLE });
     await expect(withOfferSheet.getByTestId('source-batch-input')).toBeVisible();
     await expect(withOfferSheet.getByTestId('source-manual-input')).toBeVisible();
-    await expect(withOfferSheet.getByTestId('source-price-list')).toBeVisible();
+    await expect(withOfferSheet.getByTestId('source-price-list')).toHaveCount(0);
     await expect(withOfferSheet.getByTestId('source-text-input')).toHaveCount(0);
 
     // AC3: open-redirect guard on /seller/batch?back=https://evil.example

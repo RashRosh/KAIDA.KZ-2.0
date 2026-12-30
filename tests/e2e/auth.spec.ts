@@ -81,7 +81,7 @@ test('anonymous search, modal login, persistence, search after login and logout'
     expect(otpResponse.status()).toBe(201);
     const requested = await otpResponse.json();
     const testCode = requested.delivery.code as string;
-    await expect(dialog.getByText(`Код для ${phone}`, { exact: true })).toBeVisible();
+    await expect(dialog.getByText(`Код для ${morePhone(phone)}`, { exact: true })).toBeVisible();
     await expect(dialog.getByText(`Тестовый код: ${testCode}`, { exact: true })).toBeVisible();
 
     await dialog.getByRole('textbox', { name: 'Код из 6 цифр', exact: true }).fill(testCode === '999999' ? '000000' : '999999');
@@ -93,7 +93,7 @@ test('anonymous search, modal login, persistence, search after login and logout'
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL('/more');
     await expect(signedIn).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Выйти', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Выйти из аккаунта', exact: true })).toBeVisible();
 
     await page.goBack();
     await expect(page).toHaveURL(`/?${new URLSearchParams({ q: 'баранина' })}`);
@@ -117,7 +117,7 @@ test('anonymous search, modal login, persistence, search after login and logout'
     await expect(reopenedPage.getByText(morePhone(phone), { exact: true })).toBeVisible();
     await reopened.close();
 
-    await page.getByRole('button', { name: 'Выйти', exact: true }).click();
+    await page.getByRole('button', { name: 'Выйти из аккаунта', exact: true }).click();
     await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
     const me = await page.request.get('/api/auth/me');
     expect(me.status()).toBe(200);

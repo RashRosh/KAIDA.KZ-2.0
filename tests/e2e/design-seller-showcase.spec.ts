@@ -88,15 +88,15 @@ test('S01.ST04–ST08: frame, task with one tap, tabs, every card state, nav', a
   await expect(nav.getByRole('link', { name: 'Витрина' })).toHaveAttribute('aria-current', 'page');
   // actuality-words Q1 / CJM P2-14.2: the one tap stays on the showcase.
   const task = page.getByTestId('actuality-task');
-  await expect(task.getByRole('button', { name: 'Всё актуально · 1' })).toBeVisible();
-  await expect(task.getByRole('button', { name: 'Проверить' })).toBeVisible();
+  await expect(task.getByRole('button', { name: 'Подтвердить цену и\u00a0наличие · 1' })).toBeVisible();
+  await expect(task.getByRole('button', { name: 'Проверить по\u00a0одному' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Все · 7' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('link', { name: 'Черновики · 2' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Архив · 1' })).toBeVisible();
   const card = (n: number) => page.getByTestId(`seller-card-${id(500 + n)}`);
   await expect(card(1).getByText('2 точки · Лоток 4, Павильон 12')).toBeVisible();
   await expect(card(1).getByTestId('status-published')).toBeVisible();
-  await expect(card(1).getByRole('img', { name: 'Продавец подтвердил: 2 ч' })).toBeVisible();
+  await expect(card(1).getByText('Подтверждено 2 ч назад')).toBeVisible();
   await expect(card(2).getByText('Выключено')).toBeVisible();
   await expect(card(3).getByText('Подтвердите актуальность')).toBeVisible();
   await expect(card(4).getByText('Нужно подтвердить')).toBeVisible();
@@ -150,11 +150,11 @@ test('S15: list with hidden card, per-card actions, error; empty', async ({ page
   await page.goto('/seller?actuality=1');
   await expect(page.getByRole('heading', { level: 1, name: 'Актуальность · 2' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Назад' })).toBeVisible();
-  await expect(page.getByText('Эти карточки скрыты от покупателей, пока вы их не подтвердите.')).toBeVisible();
+  await expect(page.getByTestId('actuality-expired-visibility')).toContainText('Просроченные карточки');
   const row = page.getByTestId(`actuality-row-${id(503)}`);
   await expect(row.getByRole('button', { name: 'Товар есть, цена та же: Огурцы грунтовые' })).toBeVisible();
   await expect(row.getByRole('button', { name: 'Изменить: Огурцы грунтовые' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Всё актуально · 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Подтвердить цену и\u00a0наличие · 1' })).toBeVisible();
   await expect(page.getByText('Как работает актуальность')).toBeVisible();
   await noOverflow(page);
   await shot(page, info, 'S15-ST02-list-360');
@@ -176,7 +176,8 @@ test('S16: archive list and empty', async ({ page }, info) => {
   await shot(page, info, 'S16-ST02-list-360', false);
   await mock(page, { offers: offers.filter((item) => item.actuality.stage !== 'archived') });
   await page.goto('/seller?tab=archive');
-  await expect(page.getByRole('heading', { name: 'В архиве пусто.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Архив', exact: true })).toBeVisible();
+  await expect(page.getByTestId('archive-empty')).toContainText('14 дней');
   await shot(page, info, 'S16-ST01-empty-360', false);
 });
 

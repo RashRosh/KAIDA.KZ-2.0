@@ -52,10 +52,11 @@ async function login(page: Page, phone: string) {
 
 async function createSeller(page: Page, projectName: string, scenario: GeoScenario) {
   await page.goto('/seller/points');
-  await page.getByLabel('Название для покупателей').fill(`S8 E2E seller ${projectName}-${scenario}`);
+  await page.getByLabel('Название точки').fill(`S8 E2E seller ${projectName}-${scenario}`);
   await page.getByLabel('Тип торговой точки').selectOption('shop');
   await page.getByLabel('Адрес').fill(`Алматы, S8 E2E address ${projectName}-${scenario}`);
   await page.getByRole('button', { name: 'Сохранить точку' }).click();
+  await expect(page.getByRole('heading', { name: 'Мои точки', level: 1 })).toBeVisible();
   await expect(page.getByText('Местоположение не задано', { exact: true }).first()).toBeVisible();
   await page.goto('/seller/points');
 }
@@ -87,7 +88,7 @@ test('S8 Seller explicitly saves browser geolocation and public Search hides raw
     ));
     await page.getByRole('button', { name: /^Изменить торговую точку/ }).click();
     await page.getByRole('button', { name: /^Я сейчас здесь/ }).click();
-    await expect(page.getByText('Точка отмечена в черновике')).toBeVisible();
+    await expect(page.locator('.kaida-desktop-main').getByText('Точка отмечена в черновике')).toBeVisible();
     expect((await (await page.request.get('/api/seller/me')).json()).seller.locations[0].geo).toBeNull();
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     const saved = await saveResponse;
@@ -147,7 +148,7 @@ test('Seller can preview and explicitly save a map link when browser geolocation
       && response.request().method() === 'PUT'
     ));
     await page.getByRole('button', { name: 'Подтвердить', exact: true }).click();
-    await expect(page.getByText('Точка отмечена в черновике')).toBeVisible();
+    await expect(page.locator('.kaida-desktop-main').getByText('Точка отмечена в черновике')).toBeVisible();
     expect((await (await page.request.get('/api/seller/me')).json()).seller.locations[0].geo).toBeNull();
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     const saved = await saveResponse;

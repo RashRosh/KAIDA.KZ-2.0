@@ -70,15 +70,15 @@ test('the Seller adds a wholesale price; a unit change blocks saving; the buyer 
     // The sheet: each field reports its own error, nothing is saved until all are valid.
     await editor.getByRole('button', { name: 'Оптовая цена', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Оптовая цена' });
-    await expect(sheet.getByRole('textbox', { name: 'Цена', exact: true })).toBeFocused();
+    await expect(sheet.getByRole('textbox', { name: /^Цена за кг/ })).toBeFocused();
     await expect(sheet.getByText('₸ / кг')).toBeVisible();
     await sheet.getByRole('button', { name: 'Сохранить' }).click();
     await expect(sheet.getByText('Укажите цену больше 0 ₸')).toBeVisible();
     await expect(sheet.getByText('Укажите, сколько единиц в одной таре')).toBeVisible();
-    await sheet.getByRole('textbox', { name: 'Цена', exact: true }).fill('650');
+    await sheet.getByRole('textbox', { name: /^Цена за кг/ }).fill('650');
     await expect(sheet.getByText('Укажите цену больше 0 ₸')).toHaveCount(0);
     await expect(sheet.getByRole('combobox', { name: 'Тара' })).toHaveValue('box');
-    await sheet.getByRole('textbox', { name: 'Сколько кг в одном ящике' }).fill('10');
+    await sheet.getByRole('textbox', { name: 'Вес ящика, кг' }).fill('10');
     await expect(sheet.getByText('Покупатель увидит: от 1 ящика (≈ 10 кг)')).toBeVisible();
     await sheet.getByRole('button', { name: 'Сохранить' }).click();
     await expect(sheet).toHaveCount(0);
@@ -91,18 +91,18 @@ test('the Seller adds a wholesale price; a unit change blocks saving; the buyer 
     await chooseUnit(page, 'piece');
     await expect(row.getByText('Изменилась единица цены. Укажите, сколько шт в одном ящике, или уберите оптовую цену.')).toBeVisible();
     await expect(row.getByTestId('wholesale-line')).toContainText('(≈ ? шт)');
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).not.toHaveURL(/\/seller\/change-sets\//);
     await expect(editor.getByText('Заполните 1 поле')).toBeVisible();
 
     await chooseUnit(page, 'kg');
     await row.getByRole('button', { name: 'Проверить' }).click();
-    await expect(sheet.getByRole('textbox', { name: 'Сколько кг в одном ящике' })).toHaveValue('');
-    await sheet.getByRole('textbox', { name: 'Сколько кг в одном ящике' }).fill('10');
+    await expect(sheet.getByRole('textbox', { name: 'Вес ящика, кг' })).toHaveValue('');
+    await sheet.getByRole('textbox', { name: 'Вес ящика, кг' }).fill('10');
     await sheet.getByRole('button', { name: 'Сохранить' }).click();
     await expect(row.getByText(/Изменилась единица цены/)).toHaveCount(0);
 
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\//);
     await expect(page.locator('.kv').filter({ hasText: 'Оптовая цена' })).toContainText(/650\s₸\s\/\sкг\s·\sот\s1\sящика\s\(≈\s10\sкг\)/u);
     await page.getByRole('button', { name: publishButton }).click();

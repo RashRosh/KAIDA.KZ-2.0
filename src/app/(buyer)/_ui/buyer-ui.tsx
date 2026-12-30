@@ -31,6 +31,7 @@ export function cameFromList() {
   return openedFromList;
 }
 export type BuyerSection = 'search' | 'nearby' | 'more' | 'favourites';
+export type BuyerLayout = 'default' | 'results' | 'narrow';
 
 // «Рядом» from the navigation starts locating at once (UX1C); a modified click just opens the page.
 export function markNearbyIntent(event: MouseEvent<HTMLAnchorElement>) {
@@ -69,24 +70,31 @@ export function BuyerNav({ active }: { active: BuyerSection }) {
           aria-current={active === item.key ? 'page' : undefined}
           onClick={item.key === 'nearby' ? markNearbyIntent : undefined}
         >
-          <span data-part="nav-pill"><SearchIcon name={item.icon} /></span>{item.label}
+          <span data-part="nav-pill"><SearchIcon name={item.icon} /></span>
+          <span data-part="nav-label">{item.label}</span>
         </Link>
       ))}
     </nav>
   );
 }
 
-export function BuyerScreen({ section, top, children, overlay, className, nav = true }: {
+export function BuyerScreen({ section, top, children, overlay, className, nav = true, layout = 'default' }: {
   className?: string;
   // D3: the Offer page (B08) has no bottom navigation; the way back is the arrow in its top bar.
   nav?: boolean;
+  layout?: BuyerLayout;
   section: BuyerSection;
   top?: React.ReactNode;
   children: React.ReactNode;
   overlay?: React.ReactNode;
 }) {
   const screen = (
-    <Phone>
+    <Phone
+      className={navStyles.buyerShell}
+      layout={layout === 'results' ? 'wide' : 'narrow'}
+      data-buyer-section={section}
+      data-buyer-layout={layout}
+    >
       {top}
       {children}
       {nav && <BuyerNav active={section} />}
@@ -233,6 +241,7 @@ export function ResultSkeletons({ count = 2, className }: { count?: number; clas
 export function useBuyerSection(): BuyerSection {
   const pathname = usePathname();
   if (pathname.startsWith('/nearby')) return 'nearby';
+  if (pathname.startsWith('/favourites')) return 'favourites';
   if (pathname.startsWith('/more')) return 'more';
   return 'search';
 }

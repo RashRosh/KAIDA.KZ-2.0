@@ -79,12 +79,6 @@ export function SellerFeedbackSummaryBlock({ enabled }: { enabled: boolean }) {
       <section className={frame.feedbackCard} aria-busy="true" aria-label={t('feedback.title')} data-testid="seller-feedback-summary">
         <div className={frame.feedbackSkel}>
           <div className={frame.feedbackSkelBar} />
-          <div className={frame.feedbackSkelGrid}>
-            <div className={frame.feedbackSkelCell} />
-            <div className={frame.feedbackSkelCell} />
-            <div className={frame.feedbackSkelCell} />
-            <div className={frame.feedbackSkelCell} />
-          </div>
         </div>
       </section>
     );
@@ -119,13 +113,12 @@ export function SellerFeedbackSummaryBlock({ enabled }: { enabled: boolean }) {
     activePoint.matched === 0 &&
     activePoint.problems === 0;
 
-  return (
-    <section className={frame.feedbackCard} aria-label={t('feedback.title')} data-testid="seller-feedback-summary">
-      <div className={frame.feedbackHead}>
-        <h2 className={frame.feedbackTitle}>{t('feedback.title')}</h2>
-        {updatedTime && <p className={frame.feedbackMeta}>{t('feedback.updatedAt', { time: updatedTime })}</p>}
-      </div>
+  const allPointsZero = summary.points.every(
+    (point) => point.routes === 0 && point.contacts.total === 0 && point.matched === 0 && point.problems === 0,
+  );
 
+  const detailsBody = (
+    <>
       <div className={frame.feedbackPointRow}>
         {summary.points.length > 1 ? (
           <div className={frame.feedbackSelectWrap}>
@@ -147,7 +140,7 @@ export function SellerFeedbackSummaryBlock({ enabled }: { enabled: boolean }) {
         ) : (
           <p className={frame.feedbackPointName}>{activePoint.locationName}</p>
         )}
-        <Link href={`/seller/points/${activePoint.locationId}/products`} className={frame.feedbackLink}>
+        <Link href={`/seller/points/${activePoint.locationId}/products?from=showcase`} className={frame.feedbackLink}>
           {t('feedback.pointProducts')}
           <SellerIcon name="right" size={16} />
         </Link>
@@ -183,6 +176,48 @@ export function SellerFeedbackSummaryBlock({ enabled }: { enabled: boolean }) {
       )}
 
       <p className={frame.feedbackFoot}>{t('feedback.footnote')}</p>
+    </>
+  );
+
+  // UI-14-01: collapse all-zero stats into a single compact disclosure row so products stay above the fold.
+  if (allPointsZero) {
+    return (
+      <section className={frame.feedbackCard} aria-label={t('feedback.title')} data-testid="seller-feedback-summary">
+        <details data-testid="feedback-zero-disclosure">
+          <summary
+            data-testid="feedback-zero-summary"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              minHeight: 44,
+              cursor: 'pointer',
+              listStyle: 'none',
+            }}
+          >
+            <span className={frame.feedbackPointName} style={{ fontWeight: 500 }}>{t('feedback.zeroCollapsed')}</span>
+            <span className={frame.feedbackLink} style={{ flex: 'none' }}>
+              {t('feedback.showDetails')}
+              <SellerIcon name="down" size={16} />
+            </span>
+          </summary>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 10 }}>
+            {updatedTime && <p className={frame.feedbackMeta}>{t('feedback.updatedAt', { time: updatedTime })}</p>}
+            {detailsBody}
+          </div>
+        </details>
+      </section>
+    );
+  }
+
+  return (
+    <section className={frame.feedbackCard} aria-label={t('feedback.title')} data-testid="seller-feedback-summary">
+      <div className={frame.feedbackHead}>
+        <h2 className={frame.feedbackTitle}>{t('feedback.title')}</h2>
+        {updatedTime && <p className={frame.feedbackMeta}>{t('feedback.updatedAt', { time: updatedTime })}</p>}
+      </div>
+      {detailsBody}
     </section>
   );
 }

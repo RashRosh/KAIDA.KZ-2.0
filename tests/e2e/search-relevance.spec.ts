@@ -98,12 +98,12 @@ test('the default order is relevance: the Product card, whole words, then a word
   await expectOrder(page, ['linked', 'whole', 'prefix']);
   expect(JSON.parse((await storedState(page)) ?? 'null')).toEqual({ v: 2, query: productName, sort: 'relevance' });
   await trigger(page).click();
-  // Relevance is the default value of the list («По умолчанию»), never «По соответствию».
-  await expect(popover(page).getByRole('button')).toHaveCount(4);
-  await expect(popover(page).getByRole('button', { name: 'По умолчанию', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // Relevance is the default value of the list («По совпадению»), alongside 6 explicit direction options.
+  await expect(popover(page).getByRole('button')).toHaveCount(7);
+  await expect(popover(page).getByRole('button', { name: 'По совпадению', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('explicit sorts keep their order and direction; «По умолчанию» returns to relevance without a direction', async ({ page }) => {
+test('explicit sorts keep their order and direction; «По совпадению» returns to relevance without a direction', async ({ page }) => {
   const searches: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
@@ -111,15 +111,15 @@ test('explicit sorts keep their order and direction; «По умолчанию»
   });
   await searchProduct(page);
   await trigger(page).click();
-  // «По актуальности»: the freshest first — the order that relevance replaced as the default.
-  await (await menu(page)).getByRole('button', { name: /^По актуальности/ }).click();
+  // «Сначала свежие» / «Сначала старые»: explicit actuality directions.
+  await (await menu(page)).getByRole('button', { name: /Сначала свежие/ }).click();
   await expectOrder(page, ['prefix', 'whole', 'linked']);
-  await (await menu(page)).getByRole('button', { name: /^По актуальности/ }).click();
+  await (await menu(page)).getByRole('button', { name: /Сначала старые/ }).click();
   await expectOrder(page, ['linked', 'whole', 'prefix']);
   expect(JSON.parse((await storedState(page)) ?? 'null')).toEqual({ v: 2, query: productName, sort: 'actuality', direction: 'asc' });
 
-  // «По умолчанию» is back to relevance: no direction on the request, none in the tab state.
-  await (await menu(page)).getByRole('button', { name: 'По умолчанию', exact: true }).click();
+  // «По совпадению» is back to relevance: no direction on the request, none in the tab state.
+  await (await menu(page)).getByRole('button', { name: /По совпадению/ }).click();
   await expectOrder(page, ['linked', 'whole', 'prefix']);
   expect(JSON.parse((await storedState(page)) ?? 'null')).toEqual({ v: 2, query: productName, sort: 'relevance' });
   expect(searches.at(-1)).toContain('sort=relevance');
@@ -134,7 +134,7 @@ test('Back from an Offer keeps the relevance order; an explicit actuality is res
   await expectOrder(page, ['linked', 'whole', 'prefix']);
 
   await trigger(page).click();
-  await (await menu(page)).getByRole('button', { name: /^По актуальности/ }).click();
+  await (await menu(page)).getByRole('button', { name: /Сначала свежие/ }).click();
   await expectOrder(page, ['prefix', 'whole', 'linked']);
   await page.keyboard.press('Escape');
   await page.getByRole('article').first().getByRole('link').first().click();

@@ -52,8 +52,16 @@ export function daysLabel(days: number, t: ReturnType<typeof useSellerI18n>['t']
   return t(pluralKey('actuality.days', days), { count: days });
 }
 
-// S01: the task, not a status — shown while some card has waited a day or more. actuality-words: a primary counted button
-// «Всё актуально · N» confirms every due card that buyers still see (one tap); «Проверить» opens the review list.
+// Guard: one-tap confirmation applies ONLY to visible due cards — never hidden/expired or archived cards.
+export function selectOneTapConfirmableCards(cards: readonly SellerCard[]): SellerCard[] {
+  return cards.filter((card) => {
+    const actuality = card.actuality;
+    return actuality !== null && actuality.due && actuality.stage !== 'hidden' && actuality.stage !== 'archived';
+  });
+}
+
+// S01: the task, not a status — shown while some card has waited a day or more. A primary counted button
+// «Подтвердить цену и наличие · N» confirms only visible due cards; «Проверить по одному» opens the review list.
 export function ActualityTask({ due, oneTap, busy, error, onCheck, onConfirmAll }: {
   due: SellerCard[];
   oneTap: SellerCard[];
@@ -65,6 +73,7 @@ export function ActualityTask({ due, oneTap, busy, error, onCheck, onConfirmAll 
   const { t } = useSellerI18n();
   if (due.length === 0) return null;
   const hidden = due.filter((card) => card.actuality?.stage === 'hidden').length;
+  const safeOneTap = selectOneTapConfirmableCards(oneTap);
   return (
     <div className={`${frame.notice} ${frame.task}`} data-testid="actuality-task">
       <div>
@@ -75,13 +84,30 @@ export function ActualityTask({ due, oneTap, busy, error, onCheck, onConfirmAll 
             {t(pluralKey('actuality.taskCount', due.length), { count: due.length })}
             {hidden > 0 ? ` · ${t(pluralKey('actuality.taskHidden', hidden), { count: hidden })}` : ''}
           </p>
+          {hidden > 0 && (
+            <p className="c c2" data-testid="actuality-expired-visibility">
+              {t('actuality.expiredVisibilityHint')}
+            </p>
+          )}
           <PushToggle variant="task" />
         </div>
       </div>
-      {oneTap.length > 0 && (
-        <button type="button" className="btn btn-p lg w" disabled={busy} onClick={onConfirmAll} data-testid="actuality-all">
-          <SellerIcon name="checkCircle" size={20} />{t('actuality.allGoodCount', { count: oneTap.length })}
-        </button>
+      {safeOneTap.length > 0 && (
+        <>
+          <button
+            type="button"
+            className="btn btn-p lg w"
+            disabled={busy}
+            onClick={onConfirmAll}
+            data-testid="actuality-all"
+            aria-describedby="actuality-task-one-tap-scope"
+          >
+            <SellerIcon name="checkCircle" size={20} />{t('actuality.allGoodCount', { count: safeOneTap.length })}
+          </button>
+          <p id="actuality-task-one-tap-scope" className="c c2" data-testid="actuality-one-tap-scope" style={{ margin: 0 }}>
+            {t('actuality.oneTapScope', { count: safeOneTap.length })}
+          </p>
+        </>
       )}
       {error && (
         <div className="banner err" role="alert" style={{ padding: '10px 12px', borderRadius: 10 }}>
@@ -125,6 +151,7 @@ export function ActualityScreen({ due, oneTap, bulk, externalNotice, onClose, on
   }, [rowDone]);
   const busy = bulk.busy || rowBusy;
   const error = bulk.error || rowError;
+  const safeOneTap = selectOneTapConfirmableCards(oneTap);
   const steps: [string, string, string, string][] = [
     ['0', 'var(--success-soft)', 'var(--success)', 'actuality.how0'],
     ['2', 'var(--warning-soft)', 'var(--warning)', 'actuality.how2'],
@@ -145,7 +172,10 @@ export function ActualityScreen({ due, oneTap, bulk, externalNotice, onClose, on
           <div className={frame.notice} role="status"><SellerIcon name="clock" /><p>{t('actuality.listHint')}</p></div>
         )}
         {due.some((card) => card.actuality?.stage === 'hidden') && (
-          <div className={`${frame.notice} ${frame.noticeWarn}`}><SellerIcon name="eyeOff" /><p>{t('actuality.hiddenNotice')}</p></div>
+          <div className={`${frame.notice} ${frame.noticeWarn}`} data-testid="actuality-expired-visibility">
+            <SellerIcon name="eyeOff" />
+            <p>{t('actuality.expiredVisibilityHint')}</p>
+          </div>
         )}
         {due.map((card) => {
           const actuality = card.actuality!;
@@ -193,10 +223,20 @@ export function ActualityScreen({ due, oneTap, bulk, externalNotice, onClose, on
           <div className={`${frame.notice} ${frame.noticeErr}`} role="alert"><SellerIcon name="alert" /><p>{t('actuality.confirmError')}</p></div>
         )}
       </main>
-      {oneTap.length > 0 && (
+      {safeOneTap.length > 0 && (
         <div className="foot">
-          <button type="button" className="btn btn-p lg w" disabled={busy} onClick={() => void onConfirmAll()} data-testid="actuality-all">
-            <SellerIcon name="checkCircle" size={20} />{t('actuality.allGoodCount', { count: oneTap.length })}
+          <p id="actuality-screen-one-tap-scope" className="c c2" data-testid="actuality-one-tap-scope" style={{ margin: 0 }}>
+            {t('actuality.oneTapScope', { count: safeOneTap.length })}
+          </p>
+          <button
+            type="button"
+            className="btn btn-p lg w"
+            disabled={busy}
+            onClick={() => void onConfirmAll()}
+            data-testid="actuality-all"
+            aria-describedby="actuality-screen-one-tap-scope"
+          >
+            <SellerIcon name="checkCircle" size={20} />{t('actuality.allGoodCount', { count: safeOneTap.length })}
           </button>
         </div>
       )}

@@ -71,11 +71,12 @@ test('Seller must price a proposal, confirms it once and buyer sees the KZT amou
 
     // Seller cabinet: point, contacts and «Добавить товар» are separate destinations (seller-cabinet-overview).
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill(`S4 E2E продавец ${testInfo.project.name}`);
-    await page.getByLabel('Название для покупателей').fill(`S4 E2E точка ${testInfo.project.name}`);
+    await page.getByLabel(/Имя продавца/).fill(`S4 E2E продавец ${testInfo.project.name}`);
+    await page.getByLabel('Название точки').fill(`S4 E2E точка ${testInfo.project.name}`);
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill('Алматы, S4 E2E адрес');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
+    await expect(page.getByRole('heading', { name: 'Мои точки', level: 1 })).toBeVisible();
     await expect(page.getByText('Местоположение не задано', { exact: true })).toBeVisible();
     await completeOnboardingGeo(pool, phone);
     // seller-showcase-editor: «Добавить или обновить товары» → «Заполнить вручную» opens the editor in place.
@@ -84,10 +85,10 @@ test('Seller must price a proposal, confirms it once and buyer sees the KZT amou
     await fillOfferFields(page, { product: 'Баранина' });
     await editor.getByRole('option', { name: 'Баранина', exact: true }).click();
     await fillOfferFields(page, { unit: 'kg' });
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(editor.getByText('Укажите цену больше 0 ₸', { exact: true })).toBeVisible();
     await expect(editor.getByRole('alert').filter({ hasText: 'Заполните 1 поле' })).toBeVisible();
-    await expect(editor.getByRole('textbox', { name: 'Цена', exact: true })).toBeFocused();
+    await expect(editor.getByRole('textbox', { name: /^Цена/ })).toBeFocused();
 
     const sellerRow = (await pool.query('SELECT s.id FROM sellers s JOIN users u ON u.id=s.owner_user_id WHERE u.phone_e164=$1', [phone])).rows[0];
     expect(Number((await pool.query('SELECT count(*) FROM offers WHERE seller_id=$1', [sellerRow.id])).rows[0].count)).toBe(0);
@@ -96,7 +97,7 @@ test('Seller must price a proposal, confirms it once and buyer sees the KZT amou
     await fillOfferFields(page, { price: '4321.50', comment: 'S4 E2E свежий привоз' });
     // One point: chosen automatically and shown as such.
     await expect(editor.getByText('Выбрана автоматически', { exact: true })).toBeVisible();
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+(\?.*)?$/);
     await expect(page.getByRole('heading', { name: 'Проверьте карточку', level: 1 })).toBeVisible();
 

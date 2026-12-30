@@ -211,7 +211,7 @@ test('buyer Telegram OTP login (deep-link + repeat instant), zero testCode, open
 
     // Repeat login with already-linked Telegram phone -> instant delivery (status: 'sent'), no /start needed!
     await page.goto(`${PILOT_AUTH_BASE_URL}/more`);
-    await page.getByRole('button', { name: 'Выйти', exact: true }).click();
+    await page.getByRole('button', { name: 'Выйти из аккаунта', exact: true }).click();
     await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
     // Shift previous challenge back 65s in test DB so resend throttle doesn't stall E2E.
     const pool = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
@@ -343,7 +343,7 @@ test('operator /operator/pilot-access allowlist + manual OTP fallback (2A + 3A) 
     // Seller enters the 6-digit code in PointContactStatus -> contact verified!
     await sellerPage.getByLabel('Код из 6 цифр').fill(pointCode);
     await sellerPage.getByRole('button', { name: 'Подтвердить номер', exact: true }).click();
-    await expect(sellerPage.getByText('Подтверждён', { exact: true }).first()).toBeVisible();
+    await expect(sellerPage.getByText('Номер подтверждён', { exact: true }).first()).toBeVisible();
 
     // 7. Operator removes sellerPhone from allowlist.
     await opPage.getByTestId(`allowlist-remove-${sellerPhone}`).click();

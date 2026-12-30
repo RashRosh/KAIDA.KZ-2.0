@@ -150,8 +150,8 @@ test.describe('seller voice input', () => {
     if (mobile) await page.setViewportSize({ width: 360, height: 800 });
     await withSeller(page, voicePhone(info.project.name, 1), async (pointId) => {
       await page.goto('/seller');
-      await page.getByRole('button', { name: 'Добавить или обновить товары', exact: true }).click();
-      const sheet = page.getByRole('dialog', { name: 'Как добавить или обновить товары?', exact: true });
+      await page.getByRole('button', { name: 'Добавить товар', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Добавить товар', exact: true });
       await expect(sheet.getByTestId('source-manual-input')).toBeVisible();
       await expect(sheet.getByTestId('source-text-input')).toBeVisible();
       const voice = sheet.getByTestId('source-voice-input');
@@ -373,8 +373,8 @@ test.describe('seller voice input', () => {
     // A seller outside SELLER_VOICE_INPUT_ALLOWLIST: the server keeps voice off for them.
     await withSeller(page, '+77000583001', async () => {
       await page.goto('/seller');
-      await page.getByRole('button', { name: 'Добавить или обновить товары', exact: true }).click();
-      const sheet = page.getByRole('dialog', { name: 'Как добавить или обновить товары?', exact: true });
+      await page.getByRole('button', { name: 'Добавить товар', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Добавить товар', exact: true });
       await expect(sheet.getByTestId('source-text-input')).toBeVisible();
       await expect(sheet.getByTestId('source-voice-input')).toHaveCount(0);
       expect((await page.goto('/seller/voice-input'))?.status()).toBe(404);

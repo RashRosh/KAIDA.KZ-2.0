@@ -79,11 +79,12 @@ test('S6 seller proposes alias as canonical Product and confirms the Offer', asy
     await expect(page).toHaveURL(PLAIN_SEARCH_URL);
 
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill('S6 E2E продавец');
-    await page.getByLabel('Название для покупателей').fill('S6 E2E точка');
+    await page.getByLabel(/Имя продавца/).fill('S6 E2E продавец');
+    await page.getByLabel('Название точки').fill('S6 E2E точка');
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill('Алматы, S6 E2E адрес');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
+    await expect(page.getByRole('heading', { name: 'Мои точки', level: 1 })).toBeVisible();
     await expect(page.getByText('Местоположение не задано', { exact: true }).first()).toBeVisible();
     await completeOnboardingGeo(pool, phone);
     await proposeNewOffer(page, { product: 'мясо барана', price: '1' });

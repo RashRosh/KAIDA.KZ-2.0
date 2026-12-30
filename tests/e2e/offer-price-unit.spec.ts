@@ -71,16 +71,16 @@ test('Seller chooses a canonical or own price unit that survives locale switch a
     await expect(unitButton()).toHaveText('Выберите');
     await unitButton().click();
     const sheet = page.getByRole('dialog', { name: 'Цена за' });
-    await expect(sheet.getByRole('radio')).toHaveText([/^кг/, /^л/, /^шт/, /^упак\./, /^Другое/]);
-    await sheet.getByRole('radio', { name: /^Другое/ }).click();
+    await expect(sheet.getByRole('radio')).toHaveText(['Килограмм', 'Литр', 'Штука', 'Упаковка', 'Другая единица']);
+    await sheet.getByRole('radio', { name: 'Другая единица' }).click();
     await expect(sheet).toHaveCount(0);
     await editor.getByRole('combobox', { name: 'Название товара' }).fill('Баранина');
-    await editor.getByRole('textbox', { name: 'Цена', exact: true }).fill('4200');
+    await editor.getByRole('textbox', { name: /^Цена/ }).fill('4200');
 
     // «Другое» is one word of letters; the error sits on that field.
     const custom = editor.getByRole('textbox', { name: 'Своя единица' });
     await custom.fill('два ведра');
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(editor.getByText('Напишите одно слово без цифр и пробелов')).toBeVisible();
     await expect(custom).toBeFocused();
     await expect(custom).toHaveAttribute('aria-invalid', 'true');
@@ -89,7 +89,7 @@ test('Seller chooses a canonical or own price unit that survives locale switch a
     // The editor has no language switch (it lives on «Ещё»).
     await expect(page.getByRole('button', { name: 'ҚАЗ', exact: true })).toHaveCount(0);
 
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+(\?.*)?$/);
     await expect(page.getByText(/4\s200 ₸ \/ ведро/).first()).toBeVisible();
 
@@ -99,12 +99,12 @@ test('Seller chooses a canonical or own price unit that survives locale switch a
     editor = offerEditor(page);
     await expect(unitButton()).toHaveText('ведро');
     await expect(editor.getByRole('textbox', { name: 'Своя единица' })).toHaveValue('ведро');
-    await expect(editor.getByRole('textbox', { name: 'Цена', exact: true })).toHaveValue(/^4200(\.00)?$/);
+    await expect(editor.getByRole('textbox', { name: /^Цена/ })).toHaveValue(/^4200(\.00)?$/);
     // An explicit canonical choice clears the own value.
     await unitButton().click();
-    await page.getByRole('dialog', { name: 'Цена за' }).getByRole('radio', { name: /^кг/ }).click();
+    await page.getByRole('dialog', { name: 'Цена за' }).getByRole('radio', { name: 'Килограмм' }).click();
     await expect(editor.getByRole('textbox', { name: 'Своя единица' })).toHaveCount(0);
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page.getByText(/4\s200 ₸ \/ кг/).first()).toBeVisible();
     await page.getByRole('button', { name: /^(Подтвердить и опубликовать|Опубликовать|Опубликовать без фото)$/ }).click();
     await expect(page).toHaveURL(/\/seller(\?.*)?$/);
@@ -117,13 +117,13 @@ test('Seller chooses a canonical or own price unit that survives locale switch a
     editor = offerEditor(page);
     await expect(unitButton()).toHaveText('кг');
     await unitButton().click();
-    await page.getByRole('dialog', { name: 'Цена за' }).getByRole('radio', { name: /^шт/ }).click();
+    await page.getByRole('dialog', { name: 'Цена за' }).getByRole('radio', { name: 'Штука' }).click();
     await editor.getByRole('button', { name: 'Проверить и сохранить' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+\?/);
     await expect(page.getByText(/4\s200 ₸ \/ шт/).first()).toBeVisible();
     await backToEdit(page).click();
     await expect(page).toHaveURL(/\/seller\?.*edit=[0-9a-f-]+.*from=[0-9a-f-]+/);
-    await expect(unitButton()).toHaveText('шт.');
+    await expect(unitButton()).toHaveText('шт');
     await offerEditor(page).getByRole('button', { name: 'Проверить и сохранить' }).click();
     await page.getByRole('button', { name: /^(Подтвердить и опубликовать|Опубликовать|Опубликовать без фото)$/ }).click();
     await expect(page).toHaveURL(/\/seller(\?.*)?$/);

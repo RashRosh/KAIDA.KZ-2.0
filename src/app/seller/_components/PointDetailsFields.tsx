@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import {
   dayScheduleSchema,
+  hasAnyKnownDay,
   MAX_INTERVALS_PER_DAY,
   WEEKDAYS,
   type DaySchedule,
@@ -45,9 +46,11 @@ function LoginNotice({ id, text }: { id: string; text: string }) {
   );
 }
 
-function Chip({ testId, label, onClick, disabled }: { testId: string; label: string; onClick: () => void; disabled: boolean }) {
+function Chip({ testId, label, icon, onClick, disabled }: { testId: string; label: string; icon?: string; onClick: () => void; disabled: boolean }) {
   return (
-    <button type="button" className={`btn btn-o ${frame.hoursBtnSm}`} data-testid={testId} style={{ alignSelf: 'flex-start', textAlign: 'left' }} onClick={onClick} disabled={disabled}>{label}</button>
+    <button type="button" className={`btn btn-o ${frame.hoursBtnSm}`} data-testid={testId} style={{ alignSelf: 'flex-start', textAlign: 'left' }} onClick={onClick} disabled={disabled}>
+      {icon && <Ic name={icon} className="sm" />}{label}
+    </button>
   );
 }
 
@@ -64,11 +67,16 @@ export function PointContactsFields({ value, onChange, disabled, saved, loginPho
 }) {
   const { t } = useSellerI18n();
   const chips = contactChips(value, loginPhone);
+  const phoneCanonical = canonicalPhone(value.phone);
+  const whatsappCanonical = canonicalPhone(value.whatsapp);
+  const phoneVerified = holdsLoginNumber(value.phone, loginPhone) || Boolean(saved?.phone?.verified && saved.phone.e164 === phoneCanonical);
+  const whatsappVerified = holdsLoginNumber(value.whatsapp, loginPhone) || Boolean(saved?.whatsapp?.verified && saved.whatsapp.e164 === whatsappCanonical);
+  const canCopyValidPhone = phoneCanonical !== null && value.whatsapp.trim() === '';
   const badge = (contact: PointContactView | null | undefined, draft: string) => holdsLoginNumber(draft, loginPhone)
-    ? <span className={`${frame.pointBadge} ${frame.detailBadgeOk}`}><Ic name="check" />{t('pointDetails.verified')}</span>
+    ? <span className={`${frame.pointBadge} ${frame.detailBadgeOk}`}><Ic name="check" />{t('pointDetails.numberVerified')}</span>
     : contact && contact.e164 === canonicalPhone(draft)
     ? contact.verified
-      ? <span className={`${frame.pointBadge} ${frame.detailBadgeOk}`}><Ic name="check" />{t('pointDetails.verified')}</span>
+      ? <span className={`${frame.pointBadge} ${frame.detailBadgeOk}`}><Ic name="check" />{t('pointDetails.numberVerified')}</span>
       : <span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}><Ic name="clock" />{t('pointDetails.waiting')}</span>
     : undefined;
   return (
@@ -79,15 +87,19 @@ export function PointContactsFields({ value, onChange, disabled, saved, loginPho
       <p className="c c2">{t('pointDetails.contactsHelp')}</p>
       <div className="fld">
         <ChannelLabel channel="phone" htmlFor="point-phone" label={t('pointDetails.phone')} badge={badge(saved?.phone, value.phone)} />
-        <input id="point-phone" className="inp" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 7XX XXX XX XX" value={value.phone} onChange={(event) => onChange({ ...value, phone: event.target.value })} disabled={disabled} aria-describedby={chips.phoneNotice ? 'point-phone-notice' : undefined} />
-        {chips.phoneNotice && <LoginNotice id="point-phone-notice" text={t('pointDetails.loginNoticePhone')} />}
+        <input id="point-phone" className="inp" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 7XX XXX XX XX" value={value.phone} onChange={(event) => onChange({ ...value, phone: event.target.value })} disabled={disabled} aria-describedby={phoneCanonical ? 'point-phone-notice' : undefined} />
+        {phoneCanonical && (
+          <LoginNotice id="point-phone-notice" text={t(phoneVerified ? 'pointDetails.consequencePhone' : 'pointDetails.consequencePhonePending')} />
+        )}
         {chips.loginNumber && loginPhone && <Chip testId="chip-login-number" label={t('pointDetails.useLoginNumber', { phone: formatLoginPhone(loginPhone) })} onClick={() => onChange({ ...value, phone: formatPhone(loginPhone) })} disabled={disabled} />}
       </div>
       <div className="fld">
         <ChannelLabel channel="whatsapp" htmlFor="point-whatsapp" label="WhatsApp" badge={badge(saved?.whatsapp, value.whatsapp)} />
-        <input id="point-whatsapp" className="inp" type="tel" inputMode="tel" placeholder="+7 7XX XXX XX XX" value={value.whatsapp} onChange={(event) => onChange({ ...value, whatsapp: event.target.value })} disabled={disabled} aria-describedby={chips.whatsappNotice ? 'point-whatsapp-notice' : undefined} />
-        {chips.whatsappNotice && <LoginNotice id="point-whatsapp-notice" text={t('pointDetails.loginNoticeWhatsapp')} />}
-        {chips.samePhone && <Chip testId="chip-same-phone" label={t('pointDetails.sameAsPhone')} onClick={() => onChange({ ...value, whatsapp: value.phone.trim() })} disabled={disabled} />}
+        <input id="point-whatsapp" className="inp" type="tel" inputMode="tel" placeholder="+7 7XX XXX XX XX" value={value.whatsapp} onChange={(event) => onChange({ ...value, whatsapp: event.target.value })} disabled={disabled} aria-describedby={whatsappCanonical ? 'point-whatsapp-notice' : undefined} />
+        {whatsappCanonical && (
+          <LoginNotice id="point-whatsapp-notice" text={t(whatsappVerified ? 'pointDetails.consequenceWhatsapp' : 'pointDetails.consequenceWhatsappPending')} />
+        )}
+        {canCopyValidPhone && <Chip testId="chip-same-phone" icon="copy" label={t('pointDetails.copyFromPhone')} onClick={() => onChange({ ...value, whatsapp: value.phone.trim() })} disabled={disabled} />}
       </div>
       {/* seller-tg-contact: only through the KAIDA bot (D-1 = A); this point shows it by its own switch (D-2 = A). */}
       {telegram && <TelegramContactBlock linked={value.telegramLinked} onLinkedChange={(telegramLinked) => onChange({ ...value, telegramLinked })} disabled={disabled} />}
@@ -191,9 +203,23 @@ export function OpeningHoursFields({ value, onChange, disabled, needsReview, sou
   return (
     <fieldset aria-describedby="hours-help" className={frame.pointFormFieldset}>
       <legend className="h3" style={{ padding: 0, marginBottom: 4 }}>{t('hours.label')}</legend>
-      {sourceName && (
-        <div className={`banner info ${frame.pointNoticeBanner}`}>
-          <Ic name="copy" className="sm" style={{ color: 'var(--info)', flex: 'none', marginTop: 2 }} /><p className={`c ${frame.pointNoticeText}`}>{t('pointDetails.copiedFrom', { name: sourceName })}</p>
+      {sourceName && hasAnyKnownDay(value) && (
+        <div className={`banner info ${frame.pointNoticeBanner}`} data-testid="hours-inherited-banner" style={{ alignItems: 'center' }}>
+          <Ic name="copy" className="sm" style={{ color: 'var(--info)', flex: 'none' }} />
+          <p className={`c ${frame.pointNoticeText}`} style={{ flex: 1 }}>{t('pointDetails.copiedFromShort', { name: sourceName })}</p>
+          <button
+            type="button"
+            className={`btn btn-g sm ${frame.hoursRowBtn}`}
+            disabled={disabled || edit !== null}
+            data-testid="hours-inherited-edit"
+            onClick={() => {
+              const first = groups[0];
+              if (first) open(first.days, first.schedule);
+              else open([], null);
+            }}
+          >
+            {t('hoursEditor.change')}
+          </button>
         </div>
       )}
       {needsReview ? (

@@ -93,8 +93,10 @@ test('B08 tracking confirmation: Cancel/Escape send 0 PUT; Confirm sends 1 PUT; 
   await trackBtn.click();
   const dialog = page.getByTestId('track-confirm-dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('Отслеживать товар?');
-  await expect(dialog).toContainText('Автоматические уведомления об изменении цены и наличии пока не подключены.');
+  await expect(dialog).toContainText('Добавить товар в подборку?');
+  await expect(dialog).toContainText('Уведомления пока не отправляются.');
+  await expect(dialog).toHaveAttribute('aria-describedby', /.+/);
+  await expect(page.getByTestId('track-confirm-accept')).toHaveText('Добавить в подборку');
   expect(putCount).toBe(0);
   await assertNoClipping(page, '[data-testid="track-confirm-dialog"]');
   await capture(page, info, 'saved-track-confirm-dialog-360', false);
@@ -117,7 +119,7 @@ test('B08 tracking confirmation: Cancel/Escape send 0 PUT; Confirm sends 1 PUT; 
   await expect(dialog).toHaveCount(0);
   expect(putCount).toBe(1);
   await expect(trackBtn).toHaveAttribute('aria-pressed', 'true');
-  await expect(trackBtn).toContainText('Товар отслеживается');
+  await expect(trackBtn).toContainText('В подборке');
 
   // 4. Click active button -> DELETE without modal
   await trackBtn.click();
@@ -182,13 +184,13 @@ test('Unified «Сохранённое» list shows offers and tracked products 
   await expect(page.getByText('3 записи')).toBeVisible();
   await expect(page.getByTestId('saved-offers-section')).toBeVisible();
   await expect(page.getByTestId('saved-products-section')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Предложения · 1' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Отслеживаемые товары · 2' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Сохранённые предложения · 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Товары в подборке · 2' })).toBeVisible();
 
   const prodCard2 = page.getByTestId(`saved-product-${prodId2}`);
   await expect(prodCard2.getByRole('link', { name: 'Найти предложения' })).toHaveAttribute(
     'href',
-    `/?q=${encodeURIComponent('Мёд горный')}&productId=${prodId2}`,
+    `/?q=${encodeURIComponent('Мёд горный')}&product=${prodId2}`,
   );
 
   await assertNoClipping(page);
@@ -198,7 +200,7 @@ test('Unified «Сохранённое» list shows offers and tracked products 
   await prodCard2.getByRole('button', { name: 'Убрать' }).click();
   await expect(prodCard2).toHaveCount(0);
   await expect(page.getByText('2 записи')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Отслеживаемые товары · 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Товары в подборке · 1' })).toBeVisible();
 
   // Stress 320 px + 200%
   await page.setViewportSize({ width: 320, height: 800 });

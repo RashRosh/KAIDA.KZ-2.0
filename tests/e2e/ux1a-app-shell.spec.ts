@@ -17,23 +17,28 @@ async function expectBuyerShell(page: Page, navItems: string[] = ['Поиск', 
   await expect(page.getByRole('button', { name: 'Открыть меню', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  // The phone column: at most 480 px, centred, the navigation at its bottom edge.
+  // The column: at most columnMax, centred; navigation sits at the top on desktop (>=1024px) and at the bottom on mobile.
   const column = await page.locator('.kaida-app > .ph').boundingBox();
   const viewport = page.viewportSize()!;
   expect(column).not.toBeNull();
-  // design-search/design-nearby: the migrated result surfaces widen to the 720 px adaptation of the new baseline.
   expect(column!.width).toBeLessThanOrEqual(columnMax);
   expect(Math.abs(column!.x + column!.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(1);
   const navBox = (await nav.boundingBox())!;
-  expect(Math.abs(navBox.y + navBox.height - viewport.height)).toBeLessThanOrEqual(1);
+  if (viewport.width >= 1024) {
+    expect(navBox.y).toBeLessThanOrEqual(1);
+  } else {
+    expect(Math.abs(navBox.y + navBox.height - viewport.height)).toBeLessThanOrEqual(1);
+  }
 }
 
 test('buyer routes share the mockup phone column and bottom navigation without horizontal overflow', async ({ page }) => {
+  const viewport = page.viewportSize()!;
+  const isDesktop = viewport.width >= 1024;
   for (const path of ['/', '/nearby', '/more', '/login']) {
     await page.goto(path);
-    // design-search-home (D6) and design-nearby (D5) are migrated: 720 px column.
     const migrated = path === '/' || path === '/nearby';
-    await expectBuyerShell(page, undefined, migrated ? 720 : undefined);
+    const maxCol = migrated ? (isDesktop ? 880 : 720) : undefined;
+    await expectBuyerShell(page, undefined, maxCol);
     if (path === '/login') await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
   }
 
@@ -71,7 +76,7 @@ test('seller area uses the seller app shell without horizontal overflow', async 
 
 test('anonymous seller entry opens auth over the current page', async ({ page }) => {
   await page.goto('/more');
-  await page.getByRole('link', { name: 'Я продавец — моя витрина', exact: true }).click();
+  await page.getByRole('link', { name: 'Продавцам', exact: true }).click();
   await expect(page).toHaveURL('/more');
   await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
 });

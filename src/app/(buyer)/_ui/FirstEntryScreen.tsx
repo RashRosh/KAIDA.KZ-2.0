@@ -93,7 +93,9 @@ export function FirstEntryScreen() {
     try {
       if (window.localStorage.getItem(DEMO_SEEN_KEY) !== '1') {
         window.localStorage.setItem(DEMO_SEEN_KEY, '1');
-        play = !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const prefersReduced = typeof window.matchMedia === 'function'
+          && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        play = !document.hidden && !prefersReduced;
       }
     } catch {
       // Without storage we cannot guarantee a one-shot demo.
@@ -125,9 +127,11 @@ export function FirstEntryScreen() {
     if (!main || !note || !inp || !card || !layer || !q) return;
     const controller = new AbortController();
     const { signal } = controller;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduce = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
     document.addEventListener('visibilitychange', finishDemo, { signal });
-    reduce.addEventListener('change', finishDemo, { signal });
+    reduce?.addEventListener?.('change', finishDemo, { signal });
     main.addEventListener('scroll', finishDemo, { passive: true, signal });
     const timeout = window.setTimeout(finishDemo, 1800);
     Promise.all([import('./welcome-flight'), document.fonts.ready]).then(([{ playFlight }]) => {
@@ -234,6 +238,7 @@ export function FirstEntryScreen() {
           <p>{t('start.sub')}</p>
         </div>
         <form role="search" aria-label={t('search.area')} className={styles.search} onSubmit={submit} noValidate
+          onPointerDown={(event) => { if (!(event.target as Element).closest('button')) stopDemo(); }}
           onClick={(event) => { if (!(event.target as Element).closest('button')) focusField(); }}
         >
           <SearchIcon name="search" />
@@ -291,7 +296,7 @@ export function FirstEntryScreen() {
           </div>
         )}
         {phase !== 'off' && (
-          <div className={styles.demo} aria-hidden="true" onClick={focusField}>
+          <div className={styles.demo} aria-hidden="true" onPointerDown={(event) => { event.preventDefault(); stopDemo(); focusField(); }} onClick={() => { stopDemo(); focusField(); }}>
             <WelcomeDemoCard cardRef={cardRef} hidden={playing || phase === 'pending'} />
             {playing && (
               <div className={styles.scene} ref={layerRef} data-testid="welcome-flight">
@@ -315,12 +320,12 @@ export function FirstEntryScreen() {
   );
 }
 
-function WelcomeDemoCard({
+export function WelcomeDemoCard({
   cardRef,
   hidden,
 }: {
-  cardRef: RefObject<HTMLElement | null>;
-  hidden: boolean;
+  cardRef?: RefObject<HTMLElement | null>;
+  hidden?: boolean;
 }) {
   const { t } = useI18n();
 
@@ -330,11 +335,13 @@ function WelcomeDemoCard({
       className={`${styles.card}${hidden ? ` ${styles.cardHidden}` : ''}`}
       data-testid="welcome-demo-card"
     >
+      <div className={styles.demoHead}>
+        <span className={styles.fresh} data-testid="welcome-demo-badge">{t('start.demoBadge')}</span>
+      </div>
       <div className={styles.cardMain}>
         <div className={styles.photo}>
           {/* eslint-disable-next-line @next/next/no-img-element -- optimized local demo asset */}
           <img src={HONEY} alt="" width={96} height={96} />
-          <span className={styles.fresh}>{t('start.ex1.fresh')}</span>
         </div>
         <div className={styles.details}>
           <p className={styles.product}>{t('start.ex1.name')}</p>
@@ -350,10 +357,6 @@ function WelcomeDemoCard({
             <circle cx="26" cy="9" r="2.6" fill="var(--surface)" stroke="currentColor" strokeWidth="1.6" />
           </svg>
           <span>{t('start.ex1.dist')}</span>
-        </span>
-        <span className={styles.contacts}>
-          <SearchIcon name="phone" />
-          <SearchIcon name="whatsapp" />
         </span>
       </div>
     </article>

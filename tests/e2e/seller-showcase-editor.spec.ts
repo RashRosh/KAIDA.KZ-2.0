@@ -77,18 +77,18 @@ test('a new card in two of three points with an own price is published after the
     await expect(nav.getByRole('link', { name: 'Точки' })).toBeVisible();
 
     // Both working ways are shown as equal active choices.
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).first().click();
-    const source = page.getByRole('dialog', { name: 'Как добавить или обновить товары?' });
-    await expect(source.getByRole('button', { name: /^Заполнить вручную/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Добавить товар' }).first().click();
+    const source = page.getByRole('dialog', { name: 'Добавить товар' });
+    await expect(source.getByRole('button', { name: /^Один товар/ })).toBeVisible();
     await expect(source.getByRole('button', { name: /^Написать списком/ })).toBeVisible();
     await expect(source.locator('button:disabled')).toHaveCount(0);
-    await source.getByRole('button', { name: /^Заполнить вручную/ }).click();
+    await source.getByRole('button', { name: /^Один товар/ }).click();
     const editor = offerEditor(page);
     await expect(editor.getByRole('heading', { name: 'Новая карточка' })).toBeVisible();
     await expect(editor.getByRole('button', { name: 'Надиктовать' })).toHaveCount(0);
 
     // Required fields are reported after the first attempt, with a summary.
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(editor.getByText('Заполните 4 поля')).toBeVisible();
     await expect(editor.getByText('Напишите, что это за товар')).toBeVisible();
     await expect(editor.getByText('Укажите цену больше 0 ₸')).toBeVisible();
@@ -116,7 +116,7 @@ test('a new card in two of three points with an own price is published after the
     await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
     await expect(page.getByRole('button', { name: new RegExp(`^${points[2]}`) })).toContainText('Своё');
     await page.getByRole('button', { name: 'Готово' }).click();
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
 
     await expect(page).toHaveURL(/\/seller\/change-sets\//);
     await expect(page.getByRole('heading', { name: 'Проверьте карточку', level: 1 })).toBeVisible();
@@ -132,7 +132,7 @@ test('a new card in two of three points with an own price is published after the
     await expect(card.getByText('Дополнить', { exact: true })).toHaveCount(0);
     await card.getByRole('button', { name: 'Добавить фотографии: Баранина, лопатка' }).click();
     await expect(page).toHaveURL(/edit=.*focus=photos/);
-    await expect(offerEditor(page).getByLabel('Добавить', { exact: true })).toBeFocused();
+    await expect(offerEditor(page).getByLabel('Добавить фото', { exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(card).toBeVisible();
     const offers = await ownedOffers(page);
@@ -161,7 +161,7 @@ test('a change in all points keeps an own price unless chosen; one point gets it
     await fillOfferFields(page, { product: 'Курага', price: '1800', unit: 'kg' });
     const editor = offerEditor(page);
     await choosePoints(page, [points[0]!, points[1]!]);
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await page.getByRole('button', { name: publishButton }).click();
     await expect(showcaseCard(page, /Курага/)).toBeVisible();
 
@@ -181,7 +181,7 @@ test('a change in all points keeps an own price unless chosen; one point gets it
     await page.getByRole('button', { name: 'Изменить во всех точках' }).click();
     const all = offerEditor(page);
     await all.getByRole('combobox', { name: 'Название товара' }).fill('Курага отборная');
-    await all.getByRole('textbox', { name: 'Цена', exact: true }).fill('1700');
+    await all.getByRole('textbox', { name: /^Цена/ }).fill('1700');
     await expect(all.getByRole('checkbox', { name: new RegExp(points[1]!) })).not.toBeChecked();
     await expect(all.getByText('своя цена: 2 000 ₸')).toBeVisible();
     await all.getByRole('checkbox', { name: new RegExp(points[2]!) }).check();
@@ -233,7 +233,7 @@ test('an unfinished card is kept as a draft, resumed and published; closing with
     await expect(resumed.getByRole('heading', { name: 'Черновик' })).toBeVisible();
     await expect(resumed.getByRole('combobox', { name: 'Название товара' })).toHaveValue('Черешня');
     await fillOfferFields(page, { price: '2500', unit: 'kg' });
-    await resumed.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await resumed.getByRole('button', { name: 'Проверить карточку' }).click();
     await page.getByRole('button', { name: publishButton }).click();
     await expect(showcaseCard(page, /Черешня/)).toBeVisible();
     // With no drafts left the tabs give way to «Карточки · N».
@@ -251,7 +251,7 @@ test('a change made on another device is caught at review; «Обновить» 
     await prepareSeller(page, phone, `D ${tag}`, [`Точка ${tag}`]);
     await openNewCard(page);
     await fillOfferFields(page, { product: 'Мёд', price: '4000', unit: 'kg' });
-    await offerEditor(page).getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await offerEditor(page).getByRole('button', { name: 'Проверить карточку' }).click();
     await page.getByRole('button', { name: publishButton }).click();
     await expect(showcaseCard(page, /Мёд/)).toBeVisible();
 
@@ -274,11 +274,11 @@ test('a change made on another device is caught at review; «Обновить» 
     }
 
     await page.getByRole('button', { name: publishButton }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Карточку уже изменили с другого устройства — обновите' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Цена уже изменилась. Сравните значения.' })).toBeVisible();
     expect((await ownedOffers(page))[0]!.price.amount).toBe('4100');
     await page.getByRole('link', { name: 'Обновить' }).click();
     const editor = offerEditor(page);
-    await expect(editor.getByRole('textbox', { name: 'Цена', exact: true })).toHaveValue('4200');
+    await expect(editor.getByRole('textbox', { name: /^Цена/ })).toHaveValue('4200');
     await editor.getByRole('button', { name: 'Проверить и сохранить' }).click();
     await page.getByRole('button', { name: publishButton }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Изменения опубликованы' })).toBeVisible();
@@ -303,11 +303,11 @@ test('in Kazakh at 320 px the showcase and the editor fit; old addresses lead to
     await expect(page.getByRole('heading', { name: 'Менің витринам', level: 1 })).toBeVisible();
     let overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    await page.getByRole('button', { name: 'Тауар қосу немесе жаңарту' }).first().click();
-    await page.getByRole('button', { name: /^Қолмен толтыру/ }).click();
+    await page.getByRole('button', { name: 'Тауар қосу' }).first().click();
+    await page.getByRole('button', { name: /^Бір тауар/ }).click();
     const editor = offerEditor(page);
     await expect(editor.getByRole('heading', { name: 'Жаңа карточка' })).toBeVisible();
-    await editor.getByRole('button', { name: 'Тексеру және жариялау' }).click();
+    await editor.getByRole('button', { name: 'Карточканы тексеру' }).click();
     await expect(editor.getByText('Бұл қандай тауар екенін жазыңыз')).toBeVisible();
     overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);

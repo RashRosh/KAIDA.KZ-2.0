@@ -110,7 +110,7 @@ test.describe('CJM 24.11 #2 visit outcome (matched / problem)', () => {
 
       await reasonButtons.nth(2).click();
       await expect(guestPage.getByTestId('outcome-no-photo-note')).toContainText('У карточки нет фото — оператор сверит с описанием.');
-      await guestPage.getByLabel('Комментарий · необязательно').fill('Витрина не соответствует описанию.');
+      await guestPage.getByLabel('Комментарий · по желанию').fill('Витрина не соответствует описанию.');
       await guestPage.getByRole('button', { name: 'Отправить', exact: true }).click();
       await expect(guestPage.getByText('Сообщение отправлено', { exact: true })).toBeVisible();
       await expect(guestPage.getByText('Спасибо, мы проверим предложение.', { exact: true })).toBeVisible();

@@ -127,11 +127,14 @@ test('RU: link through the bot, show on a point, buyer t.me link, refresh by sta
   try {
     await openPoint(page, who);
     const block = page.getByTestId('telegram-contact-block');
+    const whyBot = block.getByTestId('telegram-why-bot');
+    await expect(whyBot.locator('summary')).toHaveText('Зачем нужен бот');
+    await whyBot.locator('summary').click();
     await expect(block.getByText('Покупатели смогут написать вам в Telegram.', { exact: false })).toBeVisible();
     await expect(page.getByLabel('Telegram', { exact: true })).toHaveCount(0);
 
     const linkResponse = page.waitForResponse((response) => response.url().endsWith('/api/seller/telegram-contact/link') && response.request().method() === 'POST');
-    await block.getByRole('button', { name: 'Подключить через бота KAIDA' }).click();
+    await block.getByRole('button', { name: 'Подключить Telegram' }).click();
     const { link } = await (await linkResponse).json() as { link: { botUrl: string } };
     expect(link.botUrl).toMatch(new RegExp(`^https://t\\.me/${E2E_TELEGRAM_BOT_USERNAME}\\?start=pc_[A-Za-z0-9_-]{43}$`));
     const botLink = block.getByRole('link', { name: 'Открыть бота KAIDA' });
@@ -143,7 +146,7 @@ test('RU: link through the bot, show on a point, buyer t.me link, refresh by sta
     expect(botReply.messages.at(-1)!.text).toBe('Telegram @shop_one подключён к KAIDA.KZ. Вернитесь в кабинет и выберите точки, где показывать Telegram.');
     // The cabinet notices the Start by itself (polling every 3 s).
     await expect(block.getByTestId('telegram-status')).toHaveText('Подключён @shop_one', { timeout: 15_000 });
-    const showSwitch = block.getByRole('switch', { name: /Показывать мой Telegram/ });
+    const showSwitch = block.getByRole('switch', { name: /Показывать в\s+этой точке/ });
     await expect(showSwitch).toHaveAttribute('aria-checked', 'false');
     await expectNoOverflow(page);
     await showSwitch.click();
@@ -159,7 +162,7 @@ test('RU: link through the bot, show on a point, buyer t.me link, refresh by sta
     await openPoint(page, who);
     await block.getByRole('button', { name: 'Обновить сейчас' }).click();
     await expect(block.getByTestId('telegram-status')).toHaveText('Подключён @shop_two');
-    await expect(block.getByRole('switch', { name: /Показывать мой Telegram/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(block.getByRole('switch', { name: /Показывать в\s+этой точке/ })).toHaveAttribute('aria-checked', 'true');
     // A second press within a minute is refused calmly.
     await block.getByRole('button', { name: 'Обновить сейчас' }).click();
     await expect(block.getByText('Обновлять можно раз в минуту. Попробуйте чуть позже.', { exact: false })).toBeVisible();
@@ -183,7 +186,7 @@ test('RU: link through the bot, show on a point, buyer t.me link, refresh by sta
     await expectBuyerTelegram(page, who, 'shop_three');
     await openPoint(page, who);
     await block.getByRole('button', { name: 'Отключить Telegram' }).click();
-    await expect(block.getByRole('button', { name: 'Подключить через бота KAIDA' })).toBeVisible();
+    await expect(block.getByRole('button', { name: 'Подключить Telegram' })).toBeVisible();
     await expectBuyerTelegram(page, who, null);
 
     // The only browser error is the deliberate 429 of the second «Обновить сейчас» within a minute.
@@ -207,7 +210,7 @@ test('KK at 360 px and 320 px + 200 %: the Telegram block fits, linked state and
     await page.goto(`${PILOT_AUTH_BASE_URL}/seller/points`);
     await page.locator('button[aria-label*="' + who.pointName + '"]').first().click();
     const block = page.getByTestId('telegram-contact-block');
-    const connect = block.getByRole('button', { name: 'KAIDA боты арқылы қосу' });
+    const connect = block.getByRole('button', { name: 'Telegram қосу' });
     await expect(connect).toBeVisible();
     expect(Math.round((await connect.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
     await expectNoOverflow(page);
@@ -220,7 +223,7 @@ test('KK at 360 px and 320 px + 200 %: the Telegram block fits, linked state and
     const botReply = await (await page.request.get(`${TELEGRAM_STUB_BASE_URL}/__messages?chat_id=${who.tgId}`)).json() as { messages: Array<{ text: string }> };
     expect(botReply.messages.at(-1)!.text).toBe('Telegram @kk_shop_one KAIDA.KZ-ке қосылды. Кабинетке оралып, Telegram көрсетілетін нүктелерді таңдаңыз.');
     await expect(block.getByTestId('telegram-status')).toHaveText('@kk_shop_one қосылды', { timeout: 15_000 });
-    const showSwitch = block.getByRole('switch', { name: /Менің Telegram-ымды көрсету/ });
+    const showSwitch = block.getByRole('switch', { name: /Осы нүктеде көрсету/ });
     await expect(showSwitch).toBeVisible();
     expect(Math.round((await showSwitch.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
     await expect(block.getByRole('button', { name: 'Қазір жаңарту' })).toBeVisible();

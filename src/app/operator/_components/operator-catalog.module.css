@@ -28,7 +28,25 @@
 .actions {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+.modeGroup {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--glass-card-border, var(--line));
+  border-radius: var(--radius-control, 8px);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.modeTitle {
+  margin: 0;
+  color: var(--ink2);
+  font: 600 0.8125rem/calc(1.2em + 2.4px) var(--sans);
+  letter-spacing: var(--track-body);
 }
 
 .panel {
@@ -50,7 +68,131 @@
   gap: 8px;
 }
 
+.resultItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--glass-card-border, var(--line));
+  border-radius: var(--radius-control, 8px);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.previewBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-card-border, var(--line));
+  border-radius: var(--radius-control, 8px);
+  background: var(--info-soft);
+  min-width: 0;
+}
+
+.seenBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--glass-card-border, var(--line));
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  min-width: 0;
+}
+
 .name {
   overflow-wrap: anywhere;
   min-width: 0;
+}
+
+/* Desktop split layout (>=1024px) for OperatorApp: list left, detail right. Below 1024px stays single-column. */
+.operatorShell {
+  min-height: 100dvh;
+}
+
+.splitBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.feedPane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.detailPane {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.detailPaneOpen {
+  display: flex;
+}
+
+.feedPaneHiddenMobile {
+  display: none;
+}
+
+.detailScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.detailPlaceholder {
+  display: none;
+}
+
+.selectedCard {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+@media (min-width: 1024px) {
+  .operatorShell :global(.kaida.kaida-app > .ph) {
+    max-width: 1120px;
+  }
+
+  .splitBody {
+    display: grid;
+    grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .feedPane,
+  .feedPaneHiddenMobile {
+    display: flex;
+    border-right: 1px solid var(--glass-card-border, var(--line));
+  }
+
+  .detailPane {
+    display: flex;
+  }
+
+  .detailPlaceholder {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    text-align: center;
+    color: var(--ink2);
+  }
 }

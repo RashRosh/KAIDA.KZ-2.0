@@ -76,9 +76,9 @@ test('reviews, recovers and confirms a mixed text selection in one pass', async 
 
     await action.click();
     await expect(page.getByRole('heading', { name: 'Новые товары · 1' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Цены и возврат · 1' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Снять с витрины · 1' })).toBeVisible();
-    await expect(page.getByTestId('text-confirm-summary')).toHaveText('Новые: 1 · Цены и возврат: 1 · Снять: 1');
+    await expect(page.getByRole('heading', { name: 'Изменённые товары · 1' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Скрываемые с витрины · 1' })).toBeVisible();
+    await expect(page.getByTestId('text-confirm-summary')).toHaveText('Новые: 1 · Цены и возврат: 1 · Снять: 1 · Затронет 1 точку');
     await expect(page.getByText('1 450 ₸ → 1 500 ₸')).toBeVisible();
     expect((await pool.query('SELECT count(*)::int AS n FROM seller_change_sets WHERE seller_id = $1', [sellerId])).rows[0].n).toBe(1);
     await checkWidth(page, 360);

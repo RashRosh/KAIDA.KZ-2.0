@@ -26,7 +26,7 @@ export function InlineLanguage() {
   }
 
   return (
-    <div className="li">
+    <div className="li lang-item">
       <Ic name="globe" className="c2" />
       <div className="mid"><div className="ts">{t('more.language')}</div></div>
       <div className="lang lang-row" role="group" aria-label={t('more.language')}>

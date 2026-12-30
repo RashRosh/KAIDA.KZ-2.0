@@ -3,8 +3,8 @@ import { Pool } from 'pg';
 import { testDatabaseUrl } from '../integration/database';
 import { fillOfferFields, offerEditor, publishButton } from './offer-editor-helpers';
 
-const entryLabel = 'Добавить или обновить товары';
-const choiceLabel = 'Как добавить или обновить товары?';
+const entryLabel = 'Добавить товар';
+const choiceLabel = 'Добавить товар';
 const pointName = 'Точка выбора способа';
 const singleMethodOrigin = 'http://127.0.0.1:3101';
 
@@ -86,13 +86,14 @@ async function captureLayout(page: Page, surface: Locator, info: TestInfo, name:
   }
 }
 
-test('3100 offers two equal input methods and remembers the last method across entry points', async ({ page }, info) => {
+test('3100 offers two equal input methods in fixed stable order with visible sheet heading across entry points', async ({ page }, info) => {
   await withSeller(page, '+77000995001', async (pointId) => {
     await page.goto('/seller');
     const entry = page.getByRole('button', { name: entryLabel, exact: true });
     await expect(entry).toHaveAttribute('aria-haspopup', 'dialog');
     await entry.click();
     const sheet = page.getByRole('dialog', { name: choiceLabel, exact: true });
+    await expect(sheet.getByRole('heading', { name: choiceLabel, exact: true })).toBeVisible();
     const methods = sheet.getByTestId(/^source-(text|manual)-input$/);
     await expect(methods).toHaveCount(2);
     await expect(sheet.getByRole('button')).toHaveCount(3);
@@ -106,13 +107,13 @@ test('3100 offers two equal input methods and remembers the last method across e
     await expect(sheet.getByTestId('source-text-input')).toBeEnabled();
     await sheet.getByTestId('source-text-input').click();
     await expect(page).toHaveURL(/\/seller\/text-input$/);
-    expect(await page.evaluate(() => localStorage.getItem('kaida_seller_input_method'))).toBe('text');
 
+    // UI-15-01: method order stays fixed (no reshuffling or «Ваш прошлый выбор» badge)
     await page.goto('/seller');
     await entry.click();
-    await expect(methods.first()).toHaveAttribute('data-testid', 'source-text-input');
+    await expect(methods.first()).toHaveAttribute('data-testid', 'source-manual-input');
     await expect(methods.first()).toBeFocused();
-    await expect(methods.first().getByTestId('source-last-choice')).toHaveText('Ваш прошлый выбор');
+    await expect(sheet.getByTestId('source-last-choice')).toHaveCount(0);
     await captureLayout(page, sheet, info, 'showcase-input');
 
     await page.goto('/seller/points');
@@ -120,9 +121,9 @@ test('3100 offers two equal input methods and remembers the last method across e
     const pointSheet = page.getByTestId('add-products-sheet');
     const pointMethods = pointSheet.getByTestId(/^add-products-(text|manual)$/);
     await expect(pointMethods).toHaveCount(2);
-    await expect(pointMethods.first()).toHaveAttribute('data-testid', 'add-products-text');
+    await expect(pointMethods.first()).toHaveAttribute('data-testid', 'add-products-manual');
     await expect(pointMethods.first()).toBeFocused();
-    await expect(pointMethods.first().getByTestId('source-last-choice')).toHaveText('Ваш прошлый выбор');
+    await expect(pointSheet.getByTestId('source-last-choice')).toHaveCount(0);
     await captureLayout(page, page.getByRole('dialog'), info, 'point-input');
     await pointSheet.getByRole('button', { name: 'Готово, добавлю позже', exact: true }).click();
     await expect(pointSheet).toHaveCount(0);
@@ -141,7 +142,7 @@ test('3100 continues adding cards from the showcase and from a point after publi
 
     async function publish(product: string, returnPath: string) {
       await fillOfferFields(page, { product, price: '2680', unit: 'kg' });
-      await offerEditor(page).getByRole('button', { name: 'Проверить и опубликовать', exact: true }).click();
+      await offerEditor(page).getByRole('button', { name: 'Проверить карточку', exact: true }).click();
       await expect(page).toHaveURL(/\/seller\/change-sets\/[^?]+/);
       await page.getByRole('button', { name: publishButton }).click();
       await expect(banner).toContainText('Карточка уже видна покупателям');

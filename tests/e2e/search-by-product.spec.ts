@@ -89,7 +89,7 @@ test('a selected Product with an empty candidate set says there are no offers', 
   await page.goto('/');
   await field(page).fill('тунец');
   await page.getByRole('option', { name: 'Тунец', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('сейчас нет предложений');
+  await expect(page.getByRole('status')).toContainText('сейчас не предлагают');
 });
 
 test('keyboard: arrows move the active option and Enter chooses it; Escape closes the list', async ({ page }) => {
@@ -106,11 +106,15 @@ test('keyboard: arrows move the active option and Enter chooses it; Escape close
   await expect(page).toHaveURL(/product=/);
 });
 
-test('popular chips stay text searches', async ({ page }) => {
+test('live example chips open real active offers for that product', async ({ page }) => {
+  // Pin live examples response so parallel specs inserting fresh offers never crowd seed «Баранина» out of the top 5.
+  await page.route('**/api/search/examples*', (route) => route.fulfill({
+    json: { examples: [{ productId: LAMB, label: 'Баранина', query: 'Баранина', nameLocale: 'ru' }] },
+  }));
   await page.goto('/');
-  await page.getByRole('group', { name: 'Популярные запросы' }).getByRole('button', { name: 'Баранина', exact: true }).click();
+  await page.getByRole('group', { name: 'Примеры поиска' }).getByRole('button', { name: 'Баранина', exact: true }).click();
   await expect(page.getByRole('article').first()).toBeVisible();
-  await expect(page).not.toHaveURL(/product=/);
+  await expect(page).toHaveURL(new RegExp(`product=${LAMB}`));
 });
 
 // Search Home only: a touch session scrolls the field block near the top once when the suggestions open; a mouse never does.

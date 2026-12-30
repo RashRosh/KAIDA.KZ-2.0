@@ -84,8 +84,8 @@ test('new point: «Не указано» → weekdays → own Saturday → split
     await editor(page).getByRole('button', { name: 'Отмена' }).click();
     await expect(summary(page)).toContainText('10:00–15:00');
 
-    await page.getByLabel('Имя', { exact: true }).fill('Часы');
-    await page.getByLabel('Название для покупателей').fill('Точка часов');
+    await page.getByLabel(/Имя продавца/).fill('Часы');
+    await page.getByLabel('Название точки').fill('Точка часов');
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill('Алматы');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();

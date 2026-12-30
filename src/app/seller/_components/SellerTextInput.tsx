@@ -13,8 +13,9 @@ import { clientRequestId } from '../../_components/client-request-id';
 import styles from './text-input.module.css';
 
 const REVIEW_STORAGE_PREFIX = 'kaida:text-input-review:';
-// The text being written survives errors, point creation and a reload of this tab; it never leaves the browser.
+// The text and chosen point survive errors, point creation and a reload of this tab; they never leave the browser.
 const TEXT_STORAGE_KEY = 'kaida:text-input-text';
+const POINT_STORAGE_KEY = 'kaida:text-input-point';
 // seller-ai-text-real-parser §6.2: the client waits longer than the largest server-side parser timeout (180 s).
 const CLIENT_WAIT_MS = 200_000;
 
@@ -61,6 +62,23 @@ function storeText(value: string) {
     else sessionStorage.removeItem(TEXT_STORAGE_KEY);
   } catch {
     // Without storage the text still stays on this screen.
+  }
+}
+
+function readStoredPoint(): string | null {
+  try {
+    return sessionStorage.getItem(POINT_STORAGE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+function storePoint(id: string | null) {
+  try {
+    if (id) sessionStorage.setItem(POINT_STORAGE_KEY, id);
+    else sessionStorage.removeItem(POINT_STORAGE_KEY);
+  } catch {
+    // Without storage the point still stays on this screen.
   }
 }
 
@@ -123,9 +141,21 @@ export function SellerTextInputScreen() {
         setSeller({ kind: 'ready', seller: data.seller });
         // The point the Seller came from is the target; never another one silently. One point is the target itself.
         if (requestedPoint) {
-          if (locations.some((location) => location.id === requestedPoint)) setPointId(requestedPoint);
-          else setError('pointNotFound');
-        } else if (locations.length === 1) setPointId(locations[0]!.id);
+          if (locations.some((location) => location.id === requestedPoint)) {
+            setPointId(requestedPoint);
+            storePoint(requestedPoint);
+          } else {
+            setError('pointNotFound');
+          }
+        } else if (locations.length === 1) {
+          setPointId(locations[0]!.id);
+          storePoint(locations[0]!.id);
+        } else {
+          const savedPoint = readStoredPoint();
+          if (savedPoint && locations.some((location) => location.id === savedPoint)) {
+            setPointId(savedPoint);
+          }
+        }
       } catch {
         if (alive) setSeller({ kind: 'error' });
       }
@@ -145,7 +175,9 @@ export function SellerTextInputScreen() {
   }
 
   function choosePoint(id: string) {
-    setPointId(id || null);
+    const next = id || null;
+    setPointId(next);
+    storePoint(next);
     requestId.current = null;
     if (error === 'pointNotFound') setError(null);
   }
@@ -191,7 +223,6 @@ export function SellerTextInputScreen() {
     <Phone>
       <Bar title={t('textInput.title')} onBack={() => router.push('/seller')} />
       <main ref={composer} className={`body ${frame.list} ${styles.composer}`}>
-        <p className="c c2">{t('textInput.hint')}</p>
         {missingPoint ? (
           <div className={`banner soft ${frame.confirmCard}`} role="status" data-testid="text-input-point-required">
             <p className={`ts ${frame.sourceTitle}`}>{t('textInput.pointRequiredTitle')}</p>
@@ -212,12 +243,15 @@ export function SellerTextInputScreen() {
               </div>
             ) : <p className={styles.pointLabel}>{t('textInput.target')}</p>}
             {target && (
-            <p className="t" data-testid="text-input-target-name"><b className={styles.emphasis}>{target.name}</b> · {target.addressText}</p>
+              <p className="t" data-testid="text-input-target-name"><b className={styles.emphasis}>{target.name}</b> · {target.addressText}</p>
             )}
           </div>
         )}
         <div className="fld">
           <label htmlFor="seller-text-input">{t('textInput.label')}</label>
+          <p id="seller-text-input-example" className="hint" data-testid="text-input-example" style={{ margin: 0 }}>
+            {t('textInput.example')}
+          </p>
           <div className={styles.fieldSizer} data-text={text}>
             <textarea
               id="seller-text-input"
@@ -227,8 +261,10 @@ export function SellerTextInputScreen() {
               onChange={(event) => edit(event.target.value)}
               disabled={locked}
               placeholder={t('textInput.placeholder')}
+              aria-describedby="seller-text-input-example seller-text-input-hint"
             />
           </div>
+          <p id="seller-text-input-hint" className="hint" style={{ margin: 0 }}>{t('textInput.hint')}</p>
         </div>
         <p className={busy ? styles.progress : 'vh'} role="status" data-testid="text-input-progress">
           {busy ? t('textInput.sending') : ''}
@@ -238,7 +274,7 @@ export function SellerTextInputScreen() {
             <p className="c" style={{ color: 'var(--ink)' }}>{t(ERROR_KEYS[error])}</p>
             {canRetry && (
               <div className={styles.errorActions}>
-                <button type="button" className={`btn btn-o sm ${frame.hoursBtnSm}`} onClick={() => void submit()} disabled={locked || text.trim() === '' || !target || missingPoint}>
+                <button type="button" className={`btn btn-o sm ${frame.hoursBtnSm}`} data-testid="text-input-retry" onClick={() => void submit()} disabled={locked || text.trim() === '' || !target || missingPoint}>
                   {t('textInput.retry')}
                 </button>
                 <Link className={`btn btn-g sm ${frame.hoursBtnSm}`} href={target ? `/seller?new=1&at=${target.id}` : '/seller?new=1'}>{t('source.manual')}</Link>

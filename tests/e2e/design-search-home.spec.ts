@@ -7,15 +7,26 @@ import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
-test('B02.ST01: the Search Home in B02 presentation — wordmark, title, field at the top, five chips', async ({ page }, info) => {
+test('B02.ST01: the Search Home in B02 presentation — wordmark, title, field at the top, live example chips', async ({ page }, info) => {
+  await page.route('**/api/search/examples*', (route) => route.fulfill({
+    json: {
+      examples: [
+        { productId: '10000000-0000-4000-8000-000000000001', label: 'Баранина', query: 'Баранина', nameLocale: 'ru' },
+        { productId: '10000000-0000-4000-8000-000000000002', label: 'Говядина', query: 'Говядина', nameLocale: 'ru' },
+        { label: 'Мёд', query: 'Мёд', nameLocale: 'ru' },
+        { label: 'Картофель', query: 'Картофель', nameLocale: 'ru' },
+        { label: 'Кумыс', query: 'Кумыс', nameLocale: 'ru' },
+      ],
+    },
+  }));
   await page.goto('/');
   const wordmark = page.getByRole('img', { name: 'KAIDA' });
   await expect(wordmark).toBeVisible();
   await expect(wordmark).toHaveCSS('fill', 'rgb(153, 0, 204)');
   expect(Number(await wordmark.evaluate((el) => el.getBoundingClientRect().height))).toBeCloseTo(28, 0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Что ищете?');
-  await expect(page.getByText('Популярные запросы')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Популярные запросы' }).getByRole('button')).toHaveText(['Баранина', 'Говядина', 'Мёд', 'Картофель', 'Кумыс']);
+  await expect(page.getByText('Примеры поиска')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Примеры поиска' }).getByRole('button')).toHaveText(['Баранина', 'Говядина', 'Мёд', 'Картофель', 'Кумыс']);
   // The arrow appears only with text.
   await expect(page.getByRole('button', { name: 'Искать', exact: true })).toHaveCount(0);
   const field = page.getByRole('searchbox', { name: 'Какой товар ищете?' });

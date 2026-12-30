@@ -16,16 +16,17 @@ test('a known Product without Offers and an unknown query show their own state, 
   await page.goto('/');
   await search(page, 'Тунец');
   const status = page.getByRole('status');
-  await expect(status).toContainText('По запросу «Тунец» сейчас нет предложений');
-  await expect(status).toContainText('Этот товар есть в каталоге KAIDA, но активных предложений сейчас нет.');
+  await expect(status).toContainText('Тунец сейчас не предлагают');
+  await expect(status).toContainText('Посмотрите другие товары рядом.');
   await expect(page.getByRole('article')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Изменить запрос' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Посмотреть рядом' })).toHaveAttribute('href', '/nearby');
+  await expect(page.getByRole('link', { name: 'Другие товары рядом' })).toHaveAttribute('href', '/nearby');
 
   await search(page, 'единорог');
-  await expect(status).toContainText('Ничего не найдено по запросу «единорог»');
+  await expect(status).toContainText('Не нашли такой товар');
   await expect(status).toContainText('Проверьте написание');
   await expect(status).not.toContainText('каталоге KAIDA');
+  await expect(page.getByRole('button', { name: 'Исправить запрос' })).toBeVisible();
   // No new empty-state CTA; existing Favourites now has a normal navigation destination in B03.
   await expect(page.getByRole('main').getByText(/Сообщить|уведом|Возможно, вы ищете|Избранное/i)).toHaveCount(0);
   await expect(page.getByRole('navigation').getByRole('link', {name:'Сохранённое',exact:true})).toBeVisible();
@@ -36,27 +37,29 @@ test('the same states in Kazakh', async ({ page }) => {
   await page.goto('/');
   await search(page, 'Тунец');
   const status = page.getByRole('status');
-  await expect(status).toContainText('«Тунец» сұрауы бойынша қазір ұсыныстар жоқ');
-  await expect(status).toContainText('белсенді ұсыныстар жоқ');
+  await expect(status).toContainText('Тунец қазір ұсынылмайды');
+  await expect(status).toContainText('Жақын маңдағы басқа тауарларды қарап көріңіз.');
   await expect(page.getByRole('button', { name: 'Сұрауды өзгерту' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Жақын жердегіні көру' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Жақын маңдағы басқа тауарлар' })).toBeVisible();
   await search(page, 'единорог');
-  await expect(status).toContainText('«единорог» сұрауы бойынша ештеңе табылмады');
+  await expect(status).toContainText('Мұндай тауар табылмады');
 });
 
-test('«Изменить запрос» focuses and selects the field and sends no search; «Посмотреть рядом» opens Nearby', async ({ page }) => {
+test('«Исправить запрос» focuses and selects the field and sends no search; «Другие товары рядом» opens Nearby', async ({ page }) => {
   await page.goto('/');
   await search(page, 'единорог');
-  await expect(page.getByRole('status')).toContainText('Ничего не найдено по запросу');
+  await expect(page.getByRole('status')).toContainText('Не нашли такой товар');
   const requests: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/api/search')) requests.push(request.url()); });
-  await page.getByRole('button', { name: 'Изменить запрос' }).click();
+  await page.getByRole('button', { name: 'Исправить запрос' }).click();
   const field = page.getByRole('searchbox');
   await expect(field).toBeFocused();
   expect(await field.evaluate((element: HTMLInputElement) => [element.selectionStart, element.selectionEnd, element.value.length])).toEqual([0, 8, 8]);
   expect(requests).toEqual([]);
 
-  await page.getByRole('link', { name: 'Посмотреть рядом' }).click();
+  await search(page, 'Тунец');
+  await expect(page.getByRole('status')).toContainText('Тунец сейчас не предлагают');
+  await page.getByRole('link', { name: 'Другие товары рядом' }).click();
   await expect(page).toHaveURL(/\/nearby/);
 });
 
@@ -68,15 +71,15 @@ test('a long query and a word without spaces fit at 320 px and enlarged text, ru
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
   await search(page, 'ЖасылБазардағыЖаңаӘкелінгенКөкөністерЖәнеЖемістерЖәнеТағыбасқалар');
-  await expect(page.getByRole('status')).toContainText('Ничего не найдено по запросу');
+  await expect(page.getByRole('status')).toContainText('Не нашли такой товар');
   await page.addStyleTag({ content: 'html{font-size:200% !important}' });
   expect(await fits()).toEqual({ page: true, main: 0 });
-  await expect(page.getByRole('button', { name: 'Изменить запрос' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Исправить запрос' })).toBeVisible();
 
   await setLocaleCookie(page.context(), 'kk');
   await page.goto('/');
   await search(page, 'Тунец');
-  await expect(page.getByRole('status')).toContainText('қазір ұсыныстар жоқ');
+  await expect(page.getByRole('status')).toContainText('қазір ұсынылмайды');
   await page.addStyleTag({ content: 'html{font-size:200% !important}' });
   expect(await fits()).toEqual({ page: true, main: 0 });
 });
@@ -85,6 +88,6 @@ test('a known Product with Offers shows the results as before, without the empty
   await page.goto('/');
   await search(page, 'Баранина');
   await expect(page.getByRole('article').first()).toBeVisible();
-  await expect(page.getByText('сейчас нет предложений')).toHaveCount(0);
+  await expect(page.getByText('сейчас не предлагают')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Изменить запрос' })).toHaveCount(0);
 });

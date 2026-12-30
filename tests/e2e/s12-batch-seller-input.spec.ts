@@ -84,11 +84,12 @@ test('Seller reviews and confirms several Offer changes as one persisted batch',
   const pointName = `S12 E2E точка ${testInfo.project.name}`;
   try {
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill(sellerName);
-    await page.getByLabel('Название для покупателей').fill(pointName);
+    await page.getByLabel(/Имя продавца/).fill(sellerName);
+    await page.getByLabel('Название точки').fill(pointName);
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill('Алматы, S12 E2E адрес');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
+    await expect(page.getByRole('heading', { name: 'Мои точки', level: 1 })).toBeVisible();
     await expect(page.getByText('Местоположение не задано', { exact: true }).first()).toBeVisible();
 
     await makeBuyerEligible(auth.pool, auth.userId, testInfo.project.name);
@@ -106,12 +107,12 @@ test('Seller reviews and confirms several Offer changes as one persisted batch',
     const second = page.getByTestId('batch-item-1');
     await second.getByLabel('Действие').selectOption('deactivate_offer');
     await second.getByLabel('Предложение', { exact: true }).selectOption({ label: 'Говядина · активно' });
-    await page.getByRole('button', { name: 'Проверить и подтвердить' }).click();
+    await page.getByTestId('batch-submit').click();
 
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+$/);
-    // One confirmation page lists both changes in seller words (seller-cabinet-overview S-10).
-    await expect(page.getByText('Изменение предложения', { exact: true })).toBeVisible();
-    await expect(page.getByText('Выключение предложения', { exact: true })).toBeVisible();
+    // One confirmation page lists both changes in seller words (seller-cabinet-overview S-10, grouped per Track D).
+    await expect(page.getByRole('heading', { name: 'Изменённые товары · 1' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Скрываемые с витрины · 1' })).toBeVisible();
     const reviewUrl = page.url();
     await page.reload();
     await expect(page.getByText('S12 новая баранина', { exact: true })).toBeVisible();

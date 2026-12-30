@@ -65,7 +65,7 @@ test('Telegram (D-1 = A): no typed field, «unavailable» without the bot, a typ
     await expect(page.getByLabel('Telegram', { exact: true })).toHaveCount(0);
     await expect(page.getByTestId('chip-telegram')).toHaveCount(0);
     await expect(page.getByTestId('telegram-unavailable')).toHaveText('Подключение Telegram сейчас недоступно.');
-    await expect(page.getByRole('button', { name: 'Подключить через бота KAIDA' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Подключить Telegram' })).toHaveCount(0);
     // Saving the point does not delete the stored value.
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     await expect(page.getByText('Торговая точка сохранена.', { exact: true })).toBeVisible();

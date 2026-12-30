@@ -66,7 +66,7 @@ test('a non-seed Production KB Product chosen from suggestions is published and 
     await editor.getByRole('option', { name: KB_PRODUCT }).click();
     await expect(name).toHaveValue(KB_PRODUCT);
     await fillOfferFields(page, { price: '9000', unit: 'kg' });
-    await offerEditor(page).getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await offerEditor(page).getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\//);
     await page.getByRole('button', { name: publishButton }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Опубликовано. Карточка уже видна покупателям' })).toBeVisible();
@@ -107,7 +107,7 @@ test('typing баран and бар shows Баранина among the catalog sugg
     await editor.getByRole('option', { name: 'Баранина', exact: true }).click();
     await expect(name).toHaveValue('Баранина');
     await fillOfferFields(page, { price: '4000', unit: 'kg' });
-    await offerEditor(page).getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await offerEditor(page).getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\//);
     await page.getByRole('button', { name: publishButton }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Опубликовано. Карточка уже видна покупателям' })).toBeVisible();

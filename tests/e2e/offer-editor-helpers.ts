@@ -2,12 +2,12 @@ import { expect, type Page } from '@playwright/test';
 
 // seller-showcase-editor: the card editor (AI-S09 · AI off) is a full screen of the seller app.
 export function offerEditor(page: Page) {
-  return page.locator('.kaida-app').filter({ has: page.getByRole('button', { name: /^(Проверить и опубликовать|Проверить и сохранить|Тексеру және жариялау|Тексеру және сақтау|Повторить|Қайталау|Отправляем…)$/ }) });
+  return page.locator('.kaida-app').filter({ has: page.getByRole('button', { name: /^(Проверить карточку|Проверить и опубликовать|Проверить и сохранить|Карточканы тексеру|Тексеру және жариялау|Тексеру және сақтау|Повторить|Қайталау|Отправляем…)$/ }) });
 }
 
 export type OfferFields = { product?: string; price?: string; unit?: 'kg' | 'piece' | 'liter' | 'package' | ''; comment?: string };
 
-const unitNames = { kg: /^кг/, piece: /^шт/, liter: /^л/, package: /^упак/ } as const;
+const unitNames = { kg: /^(Килограмм|кг)/i, piece: /^(Штука|шт)/i, liter: /^(Литр|л)/i, package: /^(Упаковка|упак)/i } as const;
 
 export async function chooseUnit(page: Page, unit: keyof typeof unitNames) {
   const dialog = offerEditor(page);
@@ -19,18 +19,18 @@ export async function chooseUnit(page: Page, unit: keyof typeof unitNames) {
 export async function fillOfferFields(page: Page, fields: OfferFields) {
   const dialog = offerEditor(page);
   if (fields.product !== undefined) await dialog.getByRole('combobox', { name: 'Название товара' }).fill(fields.product);
-  if (fields.price !== undefined) await dialog.getByRole('textbox', { name: 'Цена', exact: true }).fill(fields.price);
+  if (fields.price !== undefined) await dialog.getByRole('textbox', { name: /^Цена(\s+за\s+.+)?$/ }).fill(fields.price);
   if (fields.unit !== undefined) await chooseUnit(page, fields.unit === '' ? 'kg' : fields.unit);
   if (fields.comment !== undefined) await dialog.getByRole('textbox', { name: /^Комментарий/ }).fill(fields.comment);
 }
 
-// «Добавить или обновить товары» (прямо в редактор при 1 способе или через «Заполнить вручную» при ≥ 2).
+// «Добавить товар» (прямо в редактор при 1 способе или через «Один товар» при ≥ 2).
 export async function openNewCard(page: Page, start = '/seller') {
   await page.goto(start);
-  const cta = page.getByRole('button', { name: 'Добавить или обновить товары' }).first();
+  const cta = page.getByRole('button', { name: 'Добавить товар' }).first();
   const opensSheet = (await cta.getAttribute('aria-haspopup')) === 'dialog';
   await cta.click();
-  if (opensSheet) await page.getByRole('button', { name: /^Заполнить вручную/ }).click();
+  if (opensSheet) await page.getByRole('button', { name: /^Один товар/ }).click();
   const dialog = offerEditor(page);
   await expect(dialog).toBeVisible();
   return dialog;
@@ -50,7 +50,7 @@ export async function proposeNewOffer(page: Page, fields: OfferFields & { point?
   const dialog = await openNewCard(page, start);
   await fillOfferFields(page, { ...fields, unit: fields.unit ?? 'kg' });
   if (fields.point) await choosePoints(page, [fields.point]);
-  await dialog.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+  await dialog.getByRole('button', { name: 'Проверить карточку' }).click();
   await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+(\?.*)?$/);
 }
 

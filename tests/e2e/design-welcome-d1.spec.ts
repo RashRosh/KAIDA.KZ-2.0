@@ -74,11 +74,12 @@ test('first visit moves in before the routes arrive, flashes close up and lands 
   await expect(wordmarkQ).toHaveCSS('opacity', '1');
   await expect(card).toBeVisible();
   await expect(card).toHaveCSS('opacity', '1');
-  for (const text of ['Мёд горный', /3\s800 ₸ \/ 500 г/, '15 мин', '1,8 км · по прямой']) {
+  for (const text of ['Мёд горный', /3\s800 ₸ \/ 500 г/, 'Пример предложения', '1,8 км · по прямой']) {
     await expect(card).toContainText(text);
   }
+  await expect(card).not.toContainText('15 мин');
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByText(/Пример/)).toHaveCount(0);
+  await expect(card.getByTestId('welcome-demo-badge')).toHaveText('Пример предложения');
   await expect(page.getByRole('button', { name: /Повторить|Посмотреть ещё раз/ })).toHaveCount(0);
   await expect(page.locator('[data-contact-channel="telegram"], [aria-label*="Telegram" i], img[src*="24ad95a4b3664ef668a9dad80a7f425a"], a[href*="t.me/"]')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('kaida_fe_demo_seen'))).toBe('1');

@@ -103,16 +103,22 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
             <div className={offerStyles.kv}>
               <SearchIcon name="user" />
               <div>
-                <Link
-                  href={`/sellers/${storefront.seller.id}`}
-                  className={offerStyles.pointLink}
-                  data-testid="point-storefront-seller"
-                  aria-label={t('sellerPoints.openAria', { name: storefront.seller.displayName })}
-                  onNavigate={() => markBuyerOfferOpened()}
-                >
-                  <span>{storefront.seller.displayName}</span>
-                  <SearchIcon name="right" />
-                </Link>
+                {storefront.sellerPublicPointsCount !== 1 ? (
+                  <Link
+                    href={`/sellers/${storefront.seller.id}`}
+                    className={offerStyles.pointLink}
+                    data-testid="point-storefront-seller"
+                    aria-label={t('sellerPoints.openAria', { name: storefront.seller.displayName })}
+                    onNavigate={() => markBuyerOfferOpened()}
+                  >
+                    <span>{storefront.seller.displayName}</span>
+                    <SearchIcon name="right" />
+                  </Link>
+                ) : (
+                  <p className={offerStyles.label} data-testid="point-storefront-seller">
+                    {storefront.seller.displayName}
+                  </p>
+                )}
                 <BuyerSellerRating rating={storefront.sellerRating} />
               </div>
             </div>
@@ -132,7 +138,7 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                 </div>
               )}
             </div>
-            {contacts.length > 0 && (
+            {contacts.length > 0 ? (
               <div className={offerStyles.section} data-testid="point-storefront-contacts">
                 <span className={offerStyles.overline}>{t('offer.contactTitle')}</span>
                 <div className={offerStyles.contacts}>
@@ -162,6 +168,11 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                     </a>
                   ))}
                 </div>
+              </div>
+            ) : (
+              <div className={offerStyles.section} data-testid="point-storefront-no-contacts">
+                <span className={offerStyles.overline}>{t('offer.contactTitle')}</span>
+                <p className={offerStyles.caption}>{t('offer.contactsNotProvided')}</p>
               </div>
             )}
           </section>
@@ -193,7 +204,6 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                             onError={(event) => { event.currentTarget.hidden = true; }}
                           />
                         )}
-                        <ConfirmationBadge offer={offer} className={styles.confirmation} />
                       </div>
                       <div className={styles.cardText}>
                         <div className={styles.cardHeader}>
@@ -231,6 +241,7 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                           </div>
                         )}
                         <WholesaleLine offer={offer} />
+                        <ConfirmationBadge offer={offer} className={styles.confirmation} />
                       </div>
                     </article>
                   </li>

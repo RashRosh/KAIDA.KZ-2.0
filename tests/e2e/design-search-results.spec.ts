@@ -39,23 +39,26 @@ test('B03/B04 source parity: four cards, real age labels, one favourites load, 4
   await expect(page.getByRole('article')).toHaveCount(4);
   await expect(page.getByTestId('favourite-heart').first()).toHaveAttribute('aria-pressed','true');
   await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4);
-  await expect(page.getByRole('group',{name:'Популярные запросы'})).toHaveCount(0);
+  await expect(page.getByRole('group',{name:'Примеры поиска'})).toHaveCount(0);
   await expect(page.getByTestId('opening-hours')).toHaveCount(0);
-  for(const text of ['2 ч','3 дня','40 мин','1 день']) await expect(page.getByRole('article').getByRole('img',{name:`Продавец подтвердил: ${text}`})).toBeVisible();
+  for(const text of ['2 ч','3 дня','40 мин','1 день']) await expect(page.getByRole('article').locator(`[aria-label^="Продавец подтвердил: ${text}"]`)).toBeVisible();
   expect(loads).toBe(1);
   // Independent source measurements: catches legacy CSS winning the cascade (including centred hearts).
   const metrics=await page.getByRole('article').first().evaluate(card=>{
     const heart=card.querySelector<HTMLElement>('[data-testid="favourite-heart"]')!;
-    const photo=heart.parentElement!;
-    const hb=heart.getBoundingClientRect(), pb=photo.getBoundingClientRect();
-    // Rounded to whole pixels: the layout may land a fraction of a pixel off (104.00001), which is not a visual change.
-    return {photo:[Math.round(pb.width),Math.round(pb.height)],heartTop:Math.round(hb.top-pb.top),heartRight:Math.round(pb.right-hb.right),
+    const photo=card.querySelector<HTMLElement>('img')!.parentElement!;
+    const hb=heart.getBoundingClientRect(), cb=card.getBoundingClientRect(), pb=photo.getBoundingClientRect();
+    // Rounded to whole pixels: heart sits in the consistent top-right card corner (§04), photo stays 104×104.
+    return {photo:[Math.round(pb.width),Math.round(pb.height)],heartTop:Math.round(hb.top-cb.top),heartRight:Math.round(cb.right-hb.right),
       price:getComputedStyle(card.querySelector('.pr')!).fontSize,
       pointWeight:getComputedStyle(card.querySelector('[data-testid="card-point"]')!).fontWeight,
       addressSize:getComputedStyle(card.querySelector('[data-testid="card-place"]')!).fontSize,
       radius:getComputedStyle(card).borderRadius};
   });
-  expect(metrics).toEqual({photo:[104,104],heartTop:0,heartRight:0,price:'22px',pointWeight:'500',addressSize:'13px',radius:'12px'});
+  expect(metrics.photo).toEqual([104,104]);
+  expect(metrics.heartTop).toBeLessThanOrEqual(12);
+  expect(metrics.heartRight).toBeLessThanOrEqual(12);
+  expect({price:metrics.price,pointWeight:metrics.pointWeight,addressSize:metrics.addressSize,radius:metrics.radius}).toEqual({price:'22px',pointWeight:'500',addressSize:'13px',radius:'12px'});
   const distanceNote = page.getByText('Расстояния указаны по прямой', { exact: true });
   await expect(distanceNote).toHaveCount(1);
   await expect(distanceNote).toBeVisible();
@@ -65,10 +68,11 @@ test('B03/B04 source parity: four cards, real age labels, one favourites load, 4
   denied=true;
   const trigger=page.getByRole('button',{name:/^Порядок результатов:/});
   await trigger.click();
-  await page.getByRole('button',{name:/^По цене, применить/}).click();
+  // Mixed units (кг, 500 г, упак.) -> UI-28-03 honest amount label.
+  await page.getByRole('button',{name:/По сумме · меньше/}).click();
   await expect(page.getByRole('article')).toHaveCount(2);
   await trigger.click();
-  await page.getByRole('button',{name:/^По расстоянию, применить/}).click();
+  await page.getByRole('button',{name:/Сначала ближе/}).click();
   const notice=page.getByRole('alert').filter({hasText:'Расстояние недоступно.'});
   await expect(notice).toBeVisible();
   await expect(notice.getByRole('button',{name:'Попробовать снова'})).toBeVisible();

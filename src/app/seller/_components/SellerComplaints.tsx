@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SellerComplaint, SellerComplaintsView, SellerRating } from '../../../modules/seller-rating/contracts/seller-rating.contract';
+import { RATING_RULES } from '../../../modules/seller-rating/domain/seller-rating';
+import { pluralForm } from '../../../i18n/format';
 import type { MessageKey } from '../../../i18n/keys';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { Bar, LoadError, LoginRequired, Phone, SkeletonRows, Toast, TOAST_MS } from '../_kaida/ui';
@@ -37,13 +39,29 @@ function dateTime(iso: string, locale: string) {
   return new Intl.DateTimeFormat(locale === 'kk' ? 'kk-KZ' : 'ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }
 
+// UI-23-01: never display «0 из 5»; clearly distinguish 0 ratings, 1..(min-1) progress, and >=min active rating.
+export function ratingDisplaySpec(rating: SellerRating): {
+  key: MessageKey;
+  params?: Record<string, string | number>;
+} {
+  if (rating.shown && rating.sharePercent !== null) {
+    return { key: 'complaints.ratingShare', params: { share: rating.sharePercent, count: rating.count } };
+  }
+  if (rating.count <= 0) {
+    return { key: 'complaints.ratingNone' };
+  }
+  return {
+    key: `complaints.ratingProgress.${pluralForm(rating.count)}` as MessageKey,
+    params: { count: rating.count, min: RATING_RULES.minCountToShow },
+  };
+}
+
 export function RatingLine({ rating }: { rating: SellerRating }) {
   const { t } = useSellerI18n();
+  const spec = ratingDisplaySpec(rating);
   return (
     <p className={css.value} data-testid="seller-rating-value">
-      {rating.shown && rating.sharePercent !== null
-        ? t('complaints.ratingShare', { share: rating.sharePercent, count: rating.count })
-        : t('complaints.ratingFew', { count: rating.count })}
+      {t(spec.key, spec.params)}
     </p>
   );
 }
@@ -154,7 +172,7 @@ export function SellerComplaints() {
 
   return (
     <Phone>
-      <Bar title={t('complaints.title')} onBack={() => router.push('/seller')} />
+      <Bar title={t('complaints.title')} onBack={() => router.push('/seller')} backLabel={t('editor.back')} />
       {state.kind === 'guest' ? <LoginRequired /> : (
         <main className={`body ${frame.list}`} data-testid="seller-complaints">
           {state.kind === 'loading' && <SkeletonRows />}
@@ -165,24 +183,29 @@ export function SellerComplaints() {
             const done = view.complaints.filter((c) => c.state !== 'awaiting');
             return (
               <>
-                <section className={css.rating} aria-label={t('complaints.rating')}>
-                  <h2>{t('complaints.rating')}</h2>
-                  <RatingLine rating={view.rating} />
-                  <p className={css.note}>{t('complaints.ratingNote')}</p>
-                </section>
                 {view.checkCards !== null && <div className={`${frame.notice} ${frame.noticeWarn}`} data-testid="complaints-check-cards"><SellerIcon name="alert" /><p className={css.note} style={{ color: 'var(--ink)' }}>{t('complaints.checkCards', { count: view.checkCards })}</p></div>}
-                <div className={frame.notice}><SellerIcon name="shield" /><p className={css.note} style={{ color: 'var(--ink)' }}>{t('complaints.privacy')}</p></div>
                 {view.complaints.length === 0 ? (
-                  <div className={frame.empty}>
+                  <div className={frame.empty} data-testid="complaints-empty">
                     <span style={{ color: 'var(--success)' }}><SellerIcon name="checkCircle" size={48} /></span>
-                    <h2>{t('complaints.empty')}</h2>
+                    <h2>{t('complaints.emptyTitle')}</h2>
                     <p>{t('complaints.emptyText')}</p>
                   </div>
                 ) : null}
                 {awaiting.length > 0 && <h2 className={css.section}>{t('complaints.awaiting', { count: awaiting.length })}</h2>}
                 {awaiting.map((c) => <ComplaintItem key={c.id} complaint={c} onReplied={reload} />)}
+                {view.complaints.length > 0 && (
+                  <div className={frame.notice} data-testid="complaints-privacy">
+                    <SellerIcon name="shield" />
+                    <p className={css.note} style={{ color: 'var(--ink)' }}>{t('complaints.privacy')}</p>
+                  </div>
+                )}
                 {done.length > 0 && <h2 className={css.section}>{t('complaints.done')}</h2>}
                 {done.map((c) => <ComplaintItem key={c.id} complaint={c} onReplied={reload} />)}
+                <section className={css.rating} aria-label={t('complaints.rating')}>
+                  <h2>{t('complaints.rating')}</h2>
+                  <RatingLine rating={view.rating} />
+                  <p className={css.note}>{t('complaints.ratingNote')}</p>
+                </section>
               </>
             );
           })()}

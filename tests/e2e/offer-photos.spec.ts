@@ -75,7 +75,7 @@ async function openCreate(page: Page) {
 // seller-showcase-editor: the only point is chosen automatically; the editor goes straight to the review.
 async function toConfirm(page: Page) {
   const editor = offerEditor(page);
-  await editor.getByRole('button', { name: /^Проверить и (опубликовать|сохранить)$/ }).click();
+  await editor.getByRole('button', { name: /^(Проверить карточку|Проверить и сохранить)$/ }).click();
   await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
 }
 
@@ -85,7 +85,8 @@ test('Seller adds photos, makes the second the cover and publishes; Buyer opens 
   try {
     const sellerId = await prepareSeller(page, phone, `A ${testInfo.project.name}`);
     const editor = await openCreate(page);
-    await expect(editor.getByText('Карточки с фото выбирают чаще')).toBeVisible();
+    await expect(editor.getByText('0 из 5')).toBeVisible();
+    await expect(editor.getByText('Карточки с фото выбирают чаще')).toHaveCount(0);
 
     await editor.locator('input[type="file"]').setInputFiles([
       { name: 'one.png', mimeType: 'image/png', buffer: await png({ r: 200, g: 40, b: 40 }) },
@@ -178,7 +179,7 @@ test('a rejected file stays at its tile and blocks sending until it is removed; 
     await expect(editor.getByText('Фото слишком маленькое')).toBeVisible();
 
     await fillOfferFields(page, { product: 'Баранина', price: '4800', unit: 'kg' });
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(editor.getByText('Одно из фото не загрузилось — повторите или удалите его')).toBeVisible();
     await expect(page).not.toHaveURL(/change-sets/);
 

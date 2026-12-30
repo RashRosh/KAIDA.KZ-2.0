@@ -41,25 +41,26 @@
 .arrow { color: var(--sort-primary); font-weight: 700; }
 .chevron { color: var(--sort-secondary); }
 .icon { width: 24px; height: 24px; flex: none; }
-.chevron { width: 18px; height: 18px; }
+.chevron { width: 18px; height: 18px; flex: none; }
+.check { width: 18px; height: 18px; flex: none; color: var(--sort-primary); }
 
 .menu {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  z-index: 4;
+  z-index: 20;
   box-sizing: border-box;
   width: min(328px, calc(100vw - 40px));
   max-width: calc(100vw - 40px);
+  max-height: min(360px, 60dvh);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   padding: 6px;
-  border: 1px solid var(--glass-card-border, #e9d9f2);
+  border: 1px solid var(--line, #e9d9f2);
   border-radius: var(--radius-card, 12px);
-  background: var(--glass-sheet-bg, var(--sort-surface));
-  backdrop-filter: blur(var(--glass-sheet-blur, 32px)) saturate(150%);
-  -webkit-backdrop-filter: blur(var(--glass-sheet-blur, 32px)) saturate(150%);
-  box-shadow: var(--glass-card-shine), var(--glass-sheet-shadow);
+  background: var(--sort-surface, #fdfbff);
+  box-shadow: 0 8px 24px rgba(31, 16, 38, 0.14);
   opacity: 1;
   transform: translateY(0) scale(1);
   transform-origin: top left;
@@ -85,8 +86,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 56px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 6px 10px;
   border: 0;
   border-radius: var(--radius-control, 8px);
   background: transparent;

@@ -10,7 +10,13 @@
   overflow: visible;
   text-overflow: clip;
 }
-.rowIcon {
+.screen :global(.lang-row button) {
+  min-width: 44px;
+  min-height: 44px;
+}
+.rowIcon,
+.trailingIcon,
+.logoutIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -22,4 +28,24 @@
 .rowIcon svg {
   width: 22px;
   height: 22px;
+}
+.trailingIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.logoutCard {
+  gap: 0;
+  padding: 0 12px;
+  margin-top: 8px;
+}
+.logoutBtn {
+  width: 100%;
+  min-height: 48px;
+  background: transparent;
+  border: 0;
+  color: var(--danger, #b21f41);
+  cursor: pointer;
+}
+.logoutIcon {
+  color: var(--danger, #b21f41);
 }

@@ -123,7 +123,7 @@ test('shows 7-day interest summary for a single point and passes 360 px + 320 px
   const block = page.getByTestId('seller-feedback-summary');
   await expect(block.getByRole('heading', { level: 2, name: 'Интерес покупателей · 7 дней' })).toBeVisible();
   await expect(block.getByText(p1.name)).toBeVisible();
-  await expect(block.getByRole('link', { name: 'Товары точки' })).toHaveAttribute('href', `/seller/points/${p1.id}/products`);
+  await expect(block.getByRole('link', { name: 'Товары точки' })).toHaveAttribute('href', `/seller/points/${p1.id}/products?from=showcase`);
   await expect(block.getByTestId('feedback-metric-routes')).toContainText('12');
   await expect(block.getByTestId('feedback-metric-contacts')).toContainText('5');
   await expect(block.getByTestId('feedback-metric-contacts')).toContainText('Телефон 3 · WhatsApp 2');
@@ -183,7 +183,7 @@ test('switches between multiple trading points without mixing their numbers', as
   await expect(pointSelect).toHaveValue(p2.id);
   await expect(block.getByTestId('feedback-metric-routes')).toContainText('0');
   await expect(block.getByTestId('feedback-empty-point')).toContainText('За последние 7 дней обращений по этой точке пока не было.');
-  await expect(block.getByRole('link', { name: 'Товары точки' })).toHaveAttribute('href', `/seller/points/${p2.id}/products`);
+  await expect(block.getByRole('link', { name: 'Товары точки' })).toHaveAttribute('href', `/seller/points/${p2.id}/products?from=showcase`);
   await assertNoClipping(page);
   await capture(page, info, 'p2-18-zero-point-360');
 });
@@ -210,6 +210,8 @@ test('distinguishes inactive tracking from zero events', async ({ page }, info) 
 
   await page.goto('/seller');
   const block = page.getByTestId('seller-feedback-summary');
+  await expect(block.getByTestId('feedback-zero-summary')).toContainText('За 7 дней обращений пока нет');
+  await block.getByTestId('feedback-zero-summary').click();
   await expect(block.getByTestId('feedback-tracking-inactive')).toContainText('Учёт реальных нажатий пока не включён в этой среде.');
   await expect(block.getByTestId('feedback-metric-routes')).toHaveCount(0);
   await assertNoClipping(page);

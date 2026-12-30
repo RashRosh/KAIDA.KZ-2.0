@@ -47,8 +47,8 @@ test('#36 manages multiple trading-point cards and requires explicit single/batc
     await authenticate(page, phone);
     await page.goto('/seller/points');
     await expect(page.getByRole('heading', { name: 'Новая торговая точка', level: 1 })).toBeVisible();
-    await page.getByLabel('Имя', { exact: true }).fill(`Seller 36 ${testInfo.project.name}`);
-    await page.getByRole('textbox', { name: 'Название для покупателей', exact: true }).fill(firstName);
+    await page.getByLabel(/Имя продавца/).fill(`Seller 36 ${testInfo.project.name}`);
+    await page.getByRole('textbox', { name: 'Название точки', exact: true }).fill(firstName);
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByRole('textbox', { name: 'Адрес', exact: true }).fill('Алматы, адрес A');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
@@ -61,7 +61,7 @@ test('#36 manages multiple trading-point cards and requires explicit single/batc
     // The mockup button is exactly 44 px; Chromium can report it a few 1/1000 px short.
     expect(Math.round((await add.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
     await add.click();
-    await page.getByRole('textbox', { name: 'Название для покупателей', exact: true }).fill(secondName);
+    await page.getByRole('textbox', { name: 'Название точки', exact: true }).fill(secondName);
     await page.getByLabel('Тип торговой точки').selectOption('pavilion');
     await page.getByRole('textbox', { name: 'Адрес', exact: true }).fill('Алматы, адрес B');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
@@ -72,7 +72,7 @@ test('#36 manages multiple trading-point cards and requires explicit single/batc
     await expect(secondCard).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: secondName, level: 1 })).toBeVisible();
-    await page.getByRole('textbox', { name: 'Название для покупателей', exact: true }).fill(editedName);
+    await page.getByRole('textbox', { name: 'Название точки', exact: true }).fill(editedName);
     await page.getByLabel('Тип торговой точки').selectOption('market');
     await page.getByRole('textbox', { name: 'Адрес', exact: true }).fill('Алматы, изменённый адрес B');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
@@ -92,10 +92,10 @@ test('#36 manages multiple trading-point cards and requires explicit single/batc
     const editor = offerEditor(page);
     await fillOfferFields(page, { product: 'Баранина', price: '4360', unit: 'kg' });
     await expect(editor.getByRole('checkbox', { checked: true })).toHaveCount(0);
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(editor.getByText('Выберите хотя бы одну точку')).toBeVisible();
     await choosePoints(page, [editedName]);
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+(\?.*)?$/);
     await expect(page.getByText(editedName).first()).toBeVisible();
     await page.getByRole('button', { name: publishButton }).click();
@@ -120,10 +120,10 @@ test('#36 manages multiple trading-point cards and requires explicit single/batc
     await firstItem.getByLabel('Точка').selectOption({ label: firstName });
     await secondItem.getByLabel('Товар', { exact: true }).fill('Говядина');
     await secondItem.getByLabel('Цена, ₸').fill('4500');
-    await page.getByRole('button', { name: 'Проверить и подтвердить' }).click();
+    await page.getByTestId('batch-submit').click();
     await expect(secondItem.getByRole('alert')).toContainText('Выберите торговую точку.');
     await secondItem.getByLabel('Точка').selectOption({ label: editedName });
-    await page.getByRole('button', { name: 'Проверить и подтвердить' }).click();
+    await page.getByTestId('batch-submit').click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+$/);
   } finally {
     await cleanup(phone);

@@ -1,0 +1,16 @@
+/* UI-18-03: when no photo is attached, collapse the 1:1 placeholder into a compact row so price and point appear immediately. */
+.compactNoPhoto [data-testid='offer-no-photo'] {
+  aspect-ratio: auto;
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  gap: 8px;
+  text-align: left;
+  min-height: 44px;
+}
+
+.compactNoPhoto [data-testid='offer-no-photo'] svg {
+  width: 20px;
+  height: auto;
+  opacity: 0.4;
+}

@@ -9,6 +9,7 @@ import type { CardPreviewPage } from '../../../modules/seller-input/application/
 import { Bar, Phone } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
+import styles from './CardPreviewScreen.module.css';
 
 // pre-publication-buyer-preview (contract rev 1) as revised by seller-ai-text-real-parser §20 (PO 2026-10-21): the
 // Seller's PRIVATE preview of a card that is not published, a screen of the editor (the form stays mounted, nothing typed
@@ -101,6 +102,7 @@ export function CardPreviewScreen({ state, onClose, onRetry, onPublish, onComple
     );
   }
   const page = pages[current]!;
+  const noPhoto = page.offer.photos.length === 0;
   return (
     <Phone>
       <Bar
@@ -109,7 +111,7 @@ export function CardPreviewScreen({ state, onClose, onRetry, onPublish, onComple
         backLabel={pages.length === 1 ? t('preview.backEdit') : t('preview.backList')}
       />
       {status}
-      <main className="body np" style={{ gap: 0 }} data-testid="card-preview">
+      <main className={`body np${noPhoto ? ` ${styles.compactNoPhoto}` : ''}`} style={{ gap: 0 }} data-testid="card-preview">
         <OfferDetails offer={page.offer} inert scheduleLabel={t('preview.showSchedule')} />
       </main>
       {foot}

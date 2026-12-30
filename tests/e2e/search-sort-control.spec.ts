@@ -118,11 +118,11 @@ async function choose(page: Page, name: RegExp | string) {
   await expect(list(page)).toHaveCount(0);
 }
 
-test('the default row is sliders / «По умолчанию» / an indicator, one trigger below the chips and above the results: no pill, no caption, no ×', async ({ page }) => {
+test('the default row is sort-arrows / «По совпадению» / chevron, one trigger below the chips and above the results: no pill, no caption, no ×', async ({ page }) => {
   await searchProduct(page);
   await expect(trigger(page)).toHaveCount(1);
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По умолчанию');
-  await expect(trigger(page)).toContainText('По умолчанию');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По совпадению');
+  await expect(trigger(page)).toContainText('По совпадению');
   // The whole row is the one button: icon, text and indicator are inside it; nothing else is interactive in the row.
   const row = trigger(page).locator('xpath=ancestor::div[1]');
   await expect(row.getByRole('button')).toHaveCount(1);
@@ -142,7 +142,7 @@ test('the default row is sliders / «По умолчанию» / an indicator, o
 test('a tap on the text, the icon or the indicator opens the same list', async ({ page }) => {
   await searchProduct(page);
   const box = (await trigger(page).boundingBox())!;
-  await trigger(page).getByText('По умолчанию').click();
+  await trigger(page).getByText('По совпадению').click();
   await expect(list(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(list(page)).toHaveCount(0);
@@ -153,7 +153,7 @@ test('a tap on the text, the icon or the indicator opens the same list', async (
   await expect(list(page)).toBeVisible();
 });
 
-test('the list: four items, arrows show what a click applies, and it closes after any choice — also the active default', async ({ page }) => {
+test('the list: seven explicit direction items, checkmark on active, closes after any choice — also the active default', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
@@ -161,48 +161,50 @@ test('the list: four items, arrows show what a click applies, and it closes afte
   });
   await searchProduct(page);
   await trigger(page).click();
-  await expect(list(page).getByRole('button')).toHaveCount(4);
-  await expect(list(page).getByRole('button', { name: 'По умолчанию', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(list(page).getByRole('button', { name: 'По умолчанию', exact: true })).not.toContainText(/[↑↓]/);
-  // inactive explicit items show their natural direction (the result of selecting them)
-  await expect(item(page, /^По цене/)).toContainText('↑');
-  await expect(item(page, /^По расстоянию/)).toContainText('↑');
-  await expect(item(page, /^По актуальности/)).toContainText('↓');
+  await expect(list(page).getByRole('button')).toHaveCount(7);
+  await expect(list(page).getByRole('button', { name: 'По совпадению', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(list(page).getByRole('button', { name: 'По совпадению', exact: true })).not.toContainText(/[↑↓]/);
+  // Explicit direction options (no cryptic arrow-only toggle).
+  await expect(item(page, /Сначала дешевле/)).toBeVisible();
+  await expect(item(page, /Сначала дороже/)).toBeVisible();
+  await expect(item(page, /Сначала ближе/)).toBeVisible();
+  await expect(item(page, /Сначала дальше/)).toBeVisible();
+  await expect(item(page, /Сначала свежие/)).toBeVisible();
+  await expect(item(page, /Сначала старые/)).toBeVisible();
 
   // the active default: closes the list and does nothing else
   const before = requests.length;
-  await item(page, 'По умолчанию').click();
+  await item(page, 'По совпадению').click();
   await expect(list(page)).toHaveCount(0);
   expect(requests.length).toBe(before);
   await expect(trigger(page)).toBeFocused();
 });
 
-test('a different criterion applies its natural direction; the active one reverses; the row shows the current direction, the active item the opposite', async ({ page }) => {
+test('explicit directions apply directly, preserve reverse directions, and keep the trigger label aligned', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
     if (url.pathname === '/api/search') requests.push(url.search);
   });
   await searchProduct(page);
-  await choose(page, /^По цене/);
+  await choose(page, /Сначала дешевле/);
   await expectOrder(page, ['whole', 'prefix', 'linked']);
   // the row: the CURRENT direction; the accessible name is the state, not an action
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По цене, дешевле первыми');
-  await expect(trigger(page)).toContainText('По цене');
-  await expect(trigger(page)).toContainText('↑');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: Сначала дешевле');
+  await expect(trigger(page)).toContainText('Сначала дешевле');
   expect(JSON.parse((await storedState(page)) ?? 'null')).toEqual({ v: 2, query: productName, sort: 'price', direction: 'asc' });
 
-  // the list: the active item shows the OPPOSITE direction and names the action
+  // the list: active option has aria-pressed="true", reverse option is directly selectable
   await trigger(page).click();
-  await expect(item(page, 'По цене, применить: дороже первыми')).toContainText('↓');
-  await expect(item(page, 'По цене, применить: дороже первыми')).toHaveAttribute('aria-pressed', 'true');
-  await expect(item(page, 'По расстоянию, применить: ближе первыми')).toContainText('↑');
-  await expect(item(page, 'По актуальности, применить: сначала актуальные')).toContainText('↓');
-  await item(page, /^По цене/).click();
+  await expect(item(page, 'Сначала дешевле')).toHaveAttribute('aria-pressed', 'true');
+  await expect(item(page, 'применить: Сначала дороже')).toHaveAttribute('aria-pressed', 'false');
+  await expect(item(page, 'применить: Сначала ближе')).toBeVisible();
+  await expect(item(page, 'применить: Сначала свежие')).toBeVisible();
+  await item(page, 'применить: Сначала дороже').click();
   await expect(list(page)).toHaveCount(0);
   await expectOrder(page, ['linked', 'prefix', 'whole']);
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По цене, дороже первыми');
-  await expect(trigger(page)).toContainText('↓');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: Сначала дороже');
+  await expect(trigger(page)).toContainText('Сначала дороже');
   expect(JSON.parse((await storedState(page)) ?? 'null')).toEqual({ v: 2, query: productName, sort: 'price', direction: 'desc' });
 
   // the row never reverses the direction: a tap opens the list
@@ -213,13 +215,13 @@ test('a different criterion applies its natural direction; the active one revers
   expect(requests.length).toBe(requestsBefore);
   await expectOrder(page, ['linked', 'prefix', 'whole']);
 
-  // a different criterion starts in its natural direction
-  await choose(page, /^По актуальности/);
+  // a different criterion starts in the chosen direction
+  await choose(page, /Сначала свежие/);
   await expectOrder(page, ['prefix', 'whole', 'linked']);
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По актуальности, сначала актуальные');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: Сначала свежие');
 });
 
-test('«По умолчанию» is the only way back: relevance without a direction, query and Product kept', async ({ page }) => {
+test('«По совпадению» is the only way back: relevance without a direction, query and Product kept', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
@@ -227,11 +229,11 @@ test('«По умолчанию» is the only way back: relevance without a dire
   });
   await page.goto(`/?q=${encodeURIComponent(productName)}&product=${productId}`);
   await expect(page.getByRole('article').first()).toBeVisible();
-  await choose(page, /^По актуальности/);
+  await choose(page, /Сначала свежие/);
   await expectOrder(page, ['prefix', 'whole', 'linked']);
-  await choose(page, 'По умолчанию');
+  await choose(page, /По совпадению/);
   await expectOrder(page, ['linked', 'whole', 'prefix']);
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По умолчанию');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По совпадению');
   await expect(field(page)).toHaveValue(productName);
   await expect(page).toHaveURL(new RegExp(`product=${productId}`));
   expect(requests.at(-1)).toContain(`product_id=${productId}`);
@@ -242,20 +244,20 @@ test('«По умолчанию» is the only way back: relevance without a dire
 
 test('the row is hidden with no Offers and comes back with the chosen sort', async ({ page }) => {
   await searchProduct(page);
-  await choose(page, /^По цене/);
+  await choose(page, /Сначала дешевле/);
 
   await field(page).fill('zzzzxq');
   await field(page).press('Enter');
-  await expect(page.getByText(/Ничего не найдено по запросу/)).toBeVisible();
+  await expect(page.getByText('Не нашли такой товар')).toBeVisible();
   await expect(trigger(page)).toHaveCount(0);
 
   await field(page).fill(productName);
   await field(page).press('Enter');
   await expect(page.getByRole('article').first()).toBeVisible();
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По цене, дешевле первыми');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: Сначала дешевле');
 });
 
-test('«По расстоянию» without geolocation: a denied prompt gives the notice and the default row, never «distance» without coordinates', async ({ page }) => {
+test('«Сначала ближе» without geolocation: a denied prompt gives the notice and the default row, never «distance» without coordinates', async ({ page }) => {
   await mockGeolocation(page, 'deny');
   const sorts: string[] = [];
   page.on('request', (request) => {
@@ -264,24 +266,24 @@ test('«По расстоянию» without geolocation: a denied prompt gives t
     sorts.push(url.searchParams.get('sort') ?? (JSON.parse(request.postData() ?? '{}') as { sort?: string }).sort ?? 'none');
   });
   await searchProduct(page);
-  await choose(page, /^По расстоянию/);
+  await choose(page, /Сначала ближе/);
   await expect(page.getByText('Расстояние недоступно.')).toBeVisible();
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По умолчанию');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По совпадению');
   expect(await geoCalls(page)).toBe(1);
   expect(sorts).not.toContain('distance');
   expect(JSON.parse((await storedState(page)) ?? 'null')).toEqual({ v: 2, query: productName, sort: 'relevance' });
 });
 
-test('«По расстоянию» with geolocation: one explicit prompt; the row shows it; «По умолчанию» resets without another prompt', async ({ page }) => {
+test('«Сначала ближе» with geolocation: one explicit prompt; the row shows it; «По совпадению» resets without another prompt', async ({ page }) => {
   await mockGeolocation(page, 'grant');
   await searchProduct(page);
-  await choose(page, /^По расстоянию/);
+  await choose(page, /Сначала ближе/);
   await expect.poll(() => geoCalls(page)).toBe(1);
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По расстоянию, ближе первыми');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: Сначала ближе');
   await expectOneLine(page);
-  await choose(page, 'По умолчанию');
+  await choose(page, /По совпадению/);
   await expectOrder(page, ['linked', 'whole', 'prefix']);
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По умолчанию');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По совпадению');
   expect(await geoCalls(page)).toBe(1);
 });
 
@@ -295,22 +297,22 @@ for (const width of [320, 360]) {
     const box = (await list(page).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
-    await item(page, /^По расстоянию/).click();
+    await item(page, /Сначала ближе/).click();
     await expect.poll(() => geoCalls(page)).toBe(1);
-    await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По расстоянию, ближе первыми');
+    await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: Сначала ближе');
     await expectOneLine(page);
   });
 }
 
 test('Back from an Offer and «Поиск» keep the explicit sort and its direction', async ({ page }) => {
   await searchProduct(page);
-  await choose(page, /^По цене/);
+  await choose(page, /Сначала дешевле/);
   await expectOrder(page, ['whole', 'prefix', 'linked']);
   await page.getByRole('article').first().getByRole('link').first().click();
   await expect(page).toHaveURL(/\/offers\//);
   await page.goBack();
   await expectOrder(page, ['whole', 'prefix', 'linked']);
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По цене, дешевле первыми');
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: Сначала дешевле');
 });
 
 test('keyboard: the trigger announces its state, Escape closes the list, and the focus returns to the trigger', async ({ page }) => {
@@ -336,13 +338,13 @@ test('rapid reopen survives the outgoing timer; reduced motion and keyboard stay
   await expect(list(page)).toHaveCount(1);
   await page.clock.fastForward(200);
   await expect(list(page)).toBeVisible();
-  await item(page, /^По цене/).click();
+  await item(page, /Сначала дешевле/).click();
   await expectOrder(page, ['whole', 'prefix', 'linked']);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await trigger(page).focus();
   await page.keyboard.press('Enter');
-  await expect(item(page, 'По цене, применить: дороже первыми')).toBeFocused();
+  await expect(item(page, 'Сначала дешевле')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(list(page)).toHaveCount(0);
   await expect(trigger(page)).toBeFocused();

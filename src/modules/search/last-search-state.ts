@@ -141,3 +141,11 @@ export function writeLastSearchState(state: LastSearchState): void {
     // No storage: «Поиск» opens the Search Home.
   }
 }
+
+export function clearLastSearchState(): void {
+  try {
+    window.sessionStorage.removeItem(LAST_SEARCH_STORAGE_KEY);
+  } catch {
+    // No storage: nothing to clear.
+  }
+}

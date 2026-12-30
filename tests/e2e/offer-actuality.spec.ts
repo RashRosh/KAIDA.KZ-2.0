@@ -46,7 +46,7 @@ async function login(request: APIRequestContext, phone: string) {
 async function publish(page: Page, product: string) {
   await openNewCard(page);
   await fillOfferFields(page, { product, price: '900', unit: 'kg' });
-  await offerEditor(page).getByRole('button', { name: 'Проверить и опубликовать' }).click();
+  await offerEditor(page).getByRole('button', { name: 'Проверить карточку' }).click();
   await page.getByRole('button', { name: publishButton }).click();
   await expect(showcaseCard(page, new RegExp(product))).toBeVisible();
 }
@@ -82,7 +82,7 @@ test('buyers see how fresh offers are; the Seller confirms due cards and restore
     const results = page.getByRole('article').filter({ hasText: tag });
     await expect(results).toHaveCount(2);
     await expect(results.nth(0)).toContainText(names.fresh);
-    await expect(results.nth(0).getByRole('img', { name: /Продавец подтвердил/ })).toContainText(/мин/);
+    await expect(results.nth(0).locator('[aria-label*="Продавец подтвердил"]')).toContainText(/мин/);
     await expect(results.nth(1)).toContainText(names.ageing);
     await expect(results.nth(1)).toContainText('2 дня');
 
@@ -96,9 +96,9 @@ test('buyers see how fresh offers are; the Seller confirms due cards and restore
     await expect(showcaseCard(page, new RegExp(names.archived))).toHaveCount(0);
 
     // actuality-words: one tap confirms the due card buyers still see (the hidden one is left for the list); undo restores it.
-    const all = task.getByRole('button', { name: 'Всё актуально · 1' });
+    const all = task.getByRole('button', { name: 'Подтвердить цену и\u00a0наличие · 1' });
     await expect(all).toBeVisible();
-    await expect(task.getByRole('button', { name: 'Проверить' })).toBeVisible();
+    await expect(task.getByRole('button', { name: 'Проверить по\u00a0одному' })).toBeVisible();
     const box = await all.boundingBox();
     // 44 px as laid out; the browser may report 43.99998 for the same box (sub-pixel layout), so allow a rounding error.
     expect(box!.height).toBeGreaterThanOrEqual(43.9);
@@ -112,12 +112,12 @@ test('buyers see how fresh offers are; the Seller confirms due cards and restore
     await expect(page.getByRole('status').filter({ hasText: 'Подтверждение отменено' })).toBeVisible();
     await expect(task).toContainText('2 карточки · 1 уже скрыта с витрины');
     await expect(showcaseCard(page, new RegExp(names.ageing))).toContainText('Подтвердите актуальность');
-    await expect(task.getByRole('button', { name: 'Всё актуально · 1' })).toBeVisible();
+    await expect(task.getByRole('button', { name: 'Подтвердить цену и\u00a0наличие · 1' })).toBeVisible();
 
     // The review list: a counted footer button and a one-tap confirm per row (also for the hidden card).
-    await task.getByRole('button', { name: 'Проверить' }).click();
+    await task.getByRole('button', { name: 'Проверить по\u00a0одному' }).click();
     await expect(page.getByRole('heading', { name: 'Актуальность · 2', level: 1 })).toBeVisible();
-    await expect(page.getByTestId('actuality-all')).toHaveText('Всё актуально · 1');
+    await expect(page.getByTestId('actuality-all')).toHaveText('Подтвердить цену и\u00a0наличие · 1');
     await page.getByRole('button', { name: new RegExp('^Товар есть, цена та же: ' + names.hidden) }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Актуальность подтверждена' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Актуальность · 1', level: 1 })).toBeVisible();

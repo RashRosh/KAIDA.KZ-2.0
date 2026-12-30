@@ -143,11 +143,12 @@ test('S7 buyer finds the exact buyer-eligible Seller-created Offer through canon
     await login(sellerPage, phone);
 
     await sellerPage.goto('/seller/points');
-    await sellerPage.getByLabel('Имя', { exact: true }).fill(sellerName);
-    await sellerPage.getByLabel('Название для покупателей').fill(locationName);
+    await sellerPage.getByLabel(/Имя продавца/).fill(sellerName);
+    await sellerPage.getByLabel('Название точки').fill(locationName);
     await sellerPage.getByLabel('Тип торговой точки').selectOption('shop');
     await sellerPage.getByLabel('Адрес').fill(`Алматы, S7 E2E адрес ${suffix}`);
     await sellerPage.getByRole('button', { name: 'Сохранить точку' }).click();
+    await expect(sellerPage.getByRole('heading', { name: 'Мои точки', level: 1 })).toBeVisible();
     await expect(sellerPage.getByText('Местоположение не задано', { exact: true }).first()).toBeVisible();
 
     const ids = await sellerIdentity(phone);

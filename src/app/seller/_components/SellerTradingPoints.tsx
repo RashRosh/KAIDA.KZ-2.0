@@ -11,10 +11,11 @@ import { geoDraft, pinAt, confirmAddress, selectAddress, changeAddress, clearPin
 import { inspectManualLocationInput } from '@/modules/locations/contracts/manual-location-input';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import type { PointDetailsView } from '@/modules/locations/details/point-details.contract';
-import { openingHoursSchema, unsetOpeningHours, type OpeningHours } from '@/modules/locations/hours/opening-hours';
+import { hasAnyKnownDay, openingHoursSchema, unsetOpeningHours, WEEKDAYS, type OpeningHours } from '@/modules/locations/hours/opening-hours';
+import { formatInterval, groupSchedule } from '@/modules/locations/hours/opening-hours-view';
 import { OpeningHoursFields, PointContactStatus, PointContactsFields } from './PointDetailsFields';
-import { formatPhone, type ContactsDraft } from './contact-chips';
-import { Bar, Ic, Nav, Phone, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
+import { canonicalPhone, formatPhone, holdsLoginNumber, type ContactsDraft } from './contact-chips';
+import { Bar, DesktopSplit, Ic, Nav, Phone, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
@@ -24,7 +25,8 @@ import { MarketLocationFields, useMarketDirectory } from './MarketLocationFields
 import { emptyMarketDraft, marketDraftOf, marketPartsOf, marketPayload, type MarketDraft } from './market-draft';
 import { isMarketLocationType } from '@/modules/locations/market/market-location';
 import { formatMarketLocation } from '@/modules/locations/market/format-market-location';
-import { availableSellerInputMethods, orderSellerInputMethods, readLastSellerInputMethod, saveLastSellerInputMethod, type SellerInputMethod } from './input-hub';
+import { availableSellerInputMethods, type SellerInputMethod } from './input-hub';
+import { derivedSellerName } from './offer-editor-state';
 
 type ApiError = { error?: { code?: string; message?: string } };
 type LocationResponse = { location?: LocationView; details?: PointDetailsView } & ApiError;
@@ -227,9 +229,10 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     const available = latest && !detailsLoaded ? await loadDetails() : details;
     if (available === null) return;
     const source = latest && available?.get(latest.id);
+    const sourceHasHours = Boolean(source?.openingHours && hasAnyKnownDay(source.openingHours));
     fillDetails(source, true);
     setBaseline(initialSnapshot(undefined, source));
-    setCopiedFrom(latest && source ? latest.name : null);
+    setCopiedFrom(latest && sourceHasHours ? latest.name : null);
     setClientRequestId(crypto.randomUUID());
     setStatus('');
     setMode('add');
@@ -485,10 +488,132 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     const saved = editing ? details.get(editing.id)?.contacts : undefined;
     const nameInvalid = error === t('points.nameRequired');
     const addressInvalid = error === t('points.addressRequired');
+    const marketPayloadFields = isMarketLocationType(type) ? marketPayload(type, market) : null;
+    const marketPreview = marketPayloadFields && 'marketId' in marketPayloadFields
+      ? formatMarketLocation(marketPartsOf({
+        marketId: marketPayloadFields.marketId ?? null,
+        customName: marketPayloadFields.customMarketName ?? null,
+        pavilion: marketPayloadFields.marketPavilion ?? null,
+        row: marketPayloadFields.marketRow ?? null,
+        stall: marketPayloadFields.marketStall ?? null,
+        landmark: marketPayloadFields.marketLandmark ?? null,
+      }, marketDirectory.markets), locale)
+      : null;
+    const explicitPhone = contacts.phone.trim();
+    const explicitWhatsapp = contacts.whatsapp.trim();
+    const explicitTelegram = Boolean(seller) && contacts.telegramLinked;
+    const phoneCanonical = canonicalPhone(explicitPhone);
+    const whatsappCanonical = canonicalPhone(explicitWhatsapp);
+    const phonePublicReady = Boolean(explicitPhone) && (
+      holdsLoginNumber(explicitPhone, loginPhone)
+      || Boolean(saved?.phone?.verified && saved.phone.e164 === phoneCanonical)
+    );
+    const whatsappPublicReady = Boolean(explicitWhatsapp) && (
+      holdsLoginNumber(explicitWhatsapp, loginPhone)
+      || Boolean(saved?.whatsapp?.verified && saved.whatsapp.e164 === whatsappCanonical)
+    );
+    const hasExplicitContacts = Boolean(explicitPhone || explicitWhatsapp || explicitTelegram);
+    const hasKnownHours = hasAnyKnownDay(hours);
+    const hoursGroups = hasKnownHours ? groupSchedule(hours) : [];
+    const dayLabel = (index: number) => t(`hours.day.${WEEKDAYS[index]!}` as MessageKey);
+    const livePointSummary = (
+      <section className={frame.livePreviewCard} aria-label={t('preview.action')} data-testid="point-live-summary">
+        <div className={frame.livePreviewHead}>
+          <span className={frame.livePreviewHeadLabel}>
+            <SellerIcon name="eye" size={18} />
+            <span>{t('preview.action')}</span>
+          </span>
+        </div>
+        <span className={frame.livePreviewBadge}>
+          {t(typeLabelKeys[type])}
+        </span>
+        <div className={frame.livePreviewBody}>
+          <h2 className={frame.livePreviewTitle}>{name.trim() || t('showcase.draftUntitled')}</h2>
+          <p className={frame.cap}>{addressText.trim() || t('points.addressPlaceholder')}</p>
+          {marketPreview?.summaryLine && <p className={frame.cap}>{marketPreview.summaryLine}</p>}
+          {marketPreview?.landmarkLine && <p className={frame.cap}>{marketPreview.landmarkLine}</p>}
+        </div>
+        <div className={frame.livePreviewSection}>
+          <div className={frame.livePreviewLine}>
+            <SellerIcon name="route" size={16} />
+            <span className={frame.livePreviewLineBody}>
+              {draftGeo ? (draftGeoDirty ? t('points.geoDraft') : t('points.geoSet')) : t('points.geoNotSet')}
+            </span>
+          </div>
+        </div>
+        <div className={frame.livePreviewSection}>
+          <span className={frame.sourceSectionLabel}>{t('pointDetails.contacts')}</span>
+          {hasExplicitContacts ? (
+            <>
+              {explicitPhone && (
+                <div className={frame.livePreviewLine} data-testid="point-summary-phone">
+                  <div className={frame.livePreviewLineBody}>
+                    <span>{t('pointDetails.phone')}: <b className="num">{explicitPhone}</b></span>
+                    <span className={frame.cap}>
+                      {phonePublicReady ? t('pointDetails.consequencePhone') : t('pointDetails.consequencePhonePending')}
+                    </span>
+                  </div>
+                </div>
+              )}
+              {explicitWhatsapp && (
+                <div className={frame.livePreviewLine} data-testid="point-summary-whatsapp">
+                  <div className={frame.livePreviewLineBody}>
+                    <span>WhatsApp: <b className="num">{explicitWhatsapp}</b></span>
+                    <span className={frame.cap}>
+                      {whatsappPublicReady ? t('pointDetails.consequenceWhatsapp') : t('pointDetails.consequenceWhatsappPending')}
+                    </span>
+                  </div>
+                </div>
+              )}
+              {explicitTelegram && (
+                <div className={frame.livePreviewLine} data-testid="point-summary-telegram">
+                  <SellerIcon name="telegram" size={16} />
+                  <span className={frame.livePreviewLineBody}>{t('pointDetails.telegramShowPoint')}</span>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className={frame.cap} data-testid="point-summary-no-contacts">{t('pointDetails.none')}</p>
+          )}
+        </div>
+        <div className={frame.livePreviewSection}>
+          <span className={frame.sourceSectionLabel}>{t('hours.label')}</span>
+          {hasKnownHours ? (
+            <ul className={frame.livePreviewHours}>
+              {hoursGroups.map((group) => {
+                const daysText = group.from === group.to ? dayLabel(group.from) : `${dayLabel(group.from)}–${dayLabel(group.to)}`;
+                const valText = group.schedule.kind === 'intervals'
+                  ? group.schedule.intervals.map(formatInterval).join(', ')
+                  : group.schedule.kind === '24h'
+                    ? t('hours.aroundTheClock')
+                    : group.schedule.kind === 'closed'
+                      ? t('hours.dayOff')
+                      : t('hours.notSpecified');
+                return (
+                  <li key={`${group.from}-${group.to}`}>
+                    <span>{daysText}</span>
+                    <span>{valText}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className={frame.cap}>{t('hours.notSet')}</p>
+          )}
+        </div>
+      </section>
+    );
     return (
-      <Phone>
-        <Bar title={editing?.name ?? t('points.new')} onBack={goBack} backDisabled={submitting} backLabel={embedded ? t('points.backToCard') : undefined} />
+      <Phone layout="split">
+        <Bar title={editing?.name ?? t('points.new')} onBack={goBack} backDisabled={submitting} backLabel={embedded ? t('points.backToCard') : t('editor.back')} />
         <form id={`${ids}-form`} className={`body ${frame.formBody}`} onSubmit={submit} noValidate aria-label={mode === 'edit' ? t('points.edit') : t('points.new')}>
+          <DesktopSplit
+            sideLabel={t('preview.action')}
+            sideClassName={frame.desktopOnlySide}
+            desktopOnlySide
+            side={formReady ? livePointSummary : undefined}
+            main={(
+              <>
           {errorBanner}
           {embedded && <p className="c c2">{t('points.sharedHint')}</p>}
           {!formReady && (detailsLoadStatus === 'error' || detailsLoaded ? (
@@ -500,20 +625,20 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
           ) : <p role="status">{t('seller.loading')}</p>)}
           {formReady && (
             <>
-              {!seller && (
-                <div className="fld">
-                  <label htmlFor="seller-display-name">{t('points.sellerName')}</label>
-                  <input id="seller-display-name" className="inp" value={sellerDisplayName} onChange={(event) => setSellerDisplayName(event.target.value)} maxLength={120} disabled={submitting} autoComplete="name" />
-                  <span className="hint">{t('points.sellerNameHelp')}</span>
-                </div>
-              )}
-              <div className="fld">
-                <label htmlFor="trading-location-name">{t('points.name')}</label>
-                <input id="trading-location-name" className="inp" placeholder={t(`points.example.${type}`)}
-                  aria-invalid={nameInvalid} aria-describedby={`${ids}-name-hint${nameInvalid ? ` ${ids}-error` : ''}`}
-                  value={name} onChange={(event) => setName(event.target.value)} maxLength={120} disabled={submitting} required />
-                <span className="hint" id={`${ids}-name-hint`}>{t('points.nameHint')}</span>
-              </div>
+              {!seller && (() => {
+                const previewName = derivedSellerName(sellerDisplayName, name);
+                const sellerNameDescribedBy = [`${ids}-seller-name-hint`, previewName ? `${ids}-seller-name-preview` : null].filter(Boolean).join(' ');
+                return (
+                  <div className="fld">
+                    <label htmlFor="seller-display-name">{t('points.sellerName')} <span className="req">· {t('editor.optional')}</span></label>
+                    <input id="seller-display-name" className="inp" value={sellerDisplayName} onChange={(event) => setSellerDisplayName(event.target.value)} maxLength={120} disabled={submitting} autoComplete="name" aria-describedby={sellerNameDescribedBy} />
+                    <span className="hint" id={`${ids}-seller-name-hint`}>{t('points.sellerNameHelp')}</span>
+                    {previewName && (
+                      <span className="hint" id={`${ids}-seller-name-preview`} aria-live="polite">{t('point.sellerNamePreview', { name: previewName })}</span>
+                    )}
+                  </div>
+                );
+              })()}
               <div className="fld">
                 <label htmlFor="trading-location-type">{t('points.type')}</label>
                 <select id="trading-location-type" className="inp" value={type} onChange={(event) => setType(event.target.value as LocationType)} disabled={submitting} required>
@@ -524,20 +649,17 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                   <option value="other">{t('points.type.other')}</option>
                 </select>
               </div>
-              {isMarketLocationType(type) && (
-                <MarketLocationFields idPrefix={ids} value={market} onChange={setMarket} markets={marketDirectory.markets} failed={marketDirectory.failed} disabled={submitting}
-                  onMarketChosen={(chosen) => {
-                    // only an empty address is filled with the market's address hint; it stays editable (no coordinates)
-                    if (addressText.trim() === '') {
-                      setAddress(changeAddress(address, chosen.addressText));
-                    }
-                  }} />
-              )}
+              <div className="fld">
+                <label htmlFor="trading-location-name">{t('points.name')}</label>
+                <input id="trading-location-name" className="inp" placeholder={t(`points.example.${type}`)}
+                  aria-invalid={nameInvalid} aria-describedby={`${ids}-name-hint${nameInvalid ? ` ${ids}-error` : ''}`}
+                  value={name} onChange={(event) => setName(event.target.value)} maxLength={120} disabled={submitting} required />
+                <span className="hint" id={`${ids}-name-hint`}>{t('points.nameHint')}</span>
+              </div>
               <div className="fld">
                 <AddressSuggestionInput
                   id="trading-location-address"
                   label={t('points.address')}
-                  visibleLabel={t('points.where')}
                   invalid={addressInvalid}
                   describedBy={addressInvalid ? `${ids}-error` : undefined}
                   value={addressText}
@@ -548,14 +670,14 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                     setAddress(selectAddress({ ...suggestion, entryId: suggestion.id }));
                   }}
                   placeholder={t('points.addressPlaceholder')}
-                  hint={t('point.addressHint')}
+                  hint={draftGeo ? undefined : t('points.addressPinHint')}
                   disabled={submitting}
                   required
                   autoComplete="street-address"
                 />
                 <div className={`card ${frame.detailActions}`} style={{ marginTop: 6 }}>
                   <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusy || submitting} onClick={requestGeo}>
-                    <div className={frame.pointPin} aria-hidden="true">{geoBusy ? <span className="spin" /> : <Ic name="locate" />}</div>
+                    <div className={frame.pointPin} aria-hidden="true">{geoBusy ? <span className="spin" /> : <SellerIcon name="aim" size={20} />}</div>
                     <div className={frame.sourceBody}>
                       <div className={`ts ${frame.sourceTitle}`}>{geoBusy ? t('points.locating') : t('points.geoUseMine')}</div>
                       <p className={frame.sourceHint}>{t('points.geoOnce')}</p>
@@ -563,7 +685,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                     <SellerIcon name="right" />
                   </button>
                   <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusy || submitting} onClick={() => setManualGeoOpen(true)}>
-                    <div className={frame.pointPin} aria-hidden="true"><Ic name="link" /></div>
+                    <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="link" size={20} /></div>
                     <div className={frame.sourceBody}>
                       <div className={`ts ${frame.sourceTitle}`}>{t('points.mapAction')}</div>
                     </div>
@@ -590,7 +712,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                     {address.mismatch && (
                       <div className={`banner warn ${frame.geoChoice}`} role="alert">
                         <p>{t('points.mismatch')}</p>
-                        <button type="button" className="btn btn-o w" disabled={submitting} onClick={() => {
+                        <button type="button" className="btn btn-o w" disabled={geoBusy || submitting} onClick={requestGeo}>{t('points.geoUpdatePin')}</button>
+                        <button type="button" className="btn btn-g w" disabled={submitting} onClick={() => {
                           cancelLookup();
                           setAddress(clearPin(address));
                         }}>{t('points.clearPin')}</button>
@@ -599,6 +722,15 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                   </div>
                 )}
               </div>
+              {isMarketLocationType(type) && (
+                <MarketLocationFields idPrefix={ids} value={market} onChange={setMarket} markets={marketDirectory.markets} failed={marketDirectory.failed} disabled={submitting}
+                  onMarketChosen={(chosen) => {
+                    // only an empty address is filled with the market's address hint; it stays editable (no coordinates)
+                    if (addressText.trim() === '') {
+                      setAddress(changeAddress(address, chosen.addressText));
+                    }
+                  }} />
+              )}
               <PointContactsFields value={contacts} onChange={setContacts} disabled={submitting} saved={saved} loginPhone={loginPhone} telegram={Boolean(seller)} />
               {editing && (['phone', 'whatsapp'] as const).map((channel) => {
                 const contact = details.get(editing.id)?.contacts[channel];
@@ -610,19 +742,21 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               <OpeningHoursFields value={hours} onChange={setHours} disabled={submitting} needsReview={hoursNeedsReview} sourceName={copiedFrom} />
             </>
           )}
+              </>
+            )}
+          />
         </form>
         <div className="foot">
           <button type="submit" form={`${ids}-form`} className="btn btn-p lg w" disabled={submitting || !formReady || geoBusy} aria-busy={submitting}>
             {submitting && <span className="spin" />}{submitting ? t('points.saving') : t('points.save')}
           </button>
-          <button type="button" className="btn btn-g w" onClick={goBack} disabled={submitting}>{t('offerManage.cancel')}</button>
         </div>
-        {status && <Toast bottom={140}>{status}</Toast>}
+        {status && <Toast bottom={96}>{status}</Toast>}
         {confirmDiscard && (
           <Sheet title={t('card.discardTitle')} onClose={() => setConfirmDiscard(false)} role="alertdialog" closeButton={false} describedBy={`${ids}-discard`}>
             <p className="t c2" id={`${ids}-discard`}>{embedded ? t('points.discardText') : t('points.discardStandalone')}</p>
             <button type="button" className="btn btn-p lg w" onClick={() => setConfirmDiscard(false)} data-autofocus>{t('card.keep')}</button>
-            <button type="button" className="btn btn-g w" style={{ color: 'var(--danger)' }} onClick={() => closeForm()}>{t('card.close')}</button>
+            <button type="button" className="btn btn-g w" style={{ color: 'var(--danger)' }} onClick={() => closeForm()}>{t('card.leaveWithoutSaving')}</button>
           </Sheet>
         )}
         {manualGeoOpen && <ManualGeoSheet pin={draftGeo} onClose={() => setManualGeoOpen(false)} onConfirm={placePin} />}
@@ -713,7 +847,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                   <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
                 </button>
                 <div className={frame.pointActs}>
-                  <Link className={frame.pointProductsLink} href={`/seller/points/${location.id}/products`} data-testid={`point-products-${location.id}`}>
+                  <Link className={frame.pointProductsLink} href={`/seller/points/${location.id}/products?from=points`} data-testid={`point-products-${location.id}`}>
                     <SellerIcon name="grid" size={18} />
                     <span aria-busy={!countsLoaded && !countsError}>{countsLoaded && cardCounts.has(location.id)
                       ? t('points.products', { count: cardCounts.get(location.id)! }) : t('points.productsLabel')}</span>
@@ -760,8 +894,10 @@ function MapCheck({ pin }: { pin: LocationGeo }) {
   const { latitude, longitude } = pin;
   return (
     <a className={frame.mapLink} target="_blank" rel="noopener noreferrer"
-      href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`}>
+      href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`}
+      style={{ gap: 6 }}>
       {t('points.mapCheck')}
+      <SellerIcon name="external" size={16} />
     </a>
   );
 }
@@ -889,7 +1025,7 @@ export function AddProductsSheet({ location, methods, onSelect, onClose }: {
 }) {
   const { t } = useSellerI18n();
   return (
-    <Sheet title={t('points.addProductsTitle', { name: location.name })} hideTitle onClose={onClose} closeLabel={t('showcase.closeNotice')}>
+    <Sheet title={t('source.addTitle')} onClose={onClose} closeLabel={t('showcase.closeNotice')}>
       <div data-testid="add-products-sheet" className={frame.sourceList}>
         <div className={frame.sourcePointCard}>
           <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
@@ -911,24 +1047,16 @@ export function InputMethodCards({ methods, onSelect, testIds }: {
   testIds: Partial<Record<SellerInputMethod, string>>;
 }) {
   const { t } = useSellerI18n();
-  const [lastMethod] = useState(readLastSellerInputMethod);
-  const ordered = orderSellerInputMethods(methods, lastMethod);
-  return ordered.methods.map((method, index) => (
+  return methods.map((method, index) => (
     <button key={method} type="button" className={frame.sourceCard} data-testid={testIds[method]}
       data-autofocus={index === 0 ? true : undefined}
-      onClick={() => {
-        saveLastSellerInputMethod(method);
-        onSelect(method);
-      }}>
+      onClick={() => onSelect(method)}>
       <span className={frame.sourceIcon} aria-hidden="true">
         <SellerIcon name={method === 'price-list' ? 'layers' : method === 'manual' ? 'pencil' : method === 'voice' ? 'mic' : method === 'photo' ? 'camera' : 'list'} size={20} />
       </span>
       <span className={frame.sourceBody}>
         <span className={frame.sourceTitle}>{t(method === 'price-list' ? 'source.priceList' : `source.${method}`)}</span>
         <span className={frame.sourceHint}>{t(method === 'price-list' ? 'source.priceListHint' : `source.${method}Hint`)}</span>
-        {ordered.remembered === method && (
-          <span className={frame.sourceLastChoice} data-testid="source-last-choice">{t('source.lastChoice')}</span>
-        )}
       </span>
       <span className={frame.sourceChevron} aria-hidden="true"><SellerIcon name="right" size={20} /></span>
     </button>

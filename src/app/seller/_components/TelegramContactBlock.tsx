@@ -147,7 +147,6 @@ export function TelegramContactBlock({ linked, onLinkedChange, disabled }: {
       )}
       {contact && contact.botAvailable && contact.status === 'none' && (
         <>
-          <p className="c c2">{t('pointDetails.telegramConnectHelp')}</p>
           {link ? (
             <div className="banner info" role="status" data-testid="telegram-link" style={{ padding: 12, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, overflowWrap: 'anywhere' }}>
               <p className="c" style={{ margin: 0 }}>{t('pointDetails.telegramWaiting')}</p>
@@ -157,9 +156,15 @@ export function TelegramContactBlock({ linked, onLinkedChange, disabled }: {
             </div>
           ) : (
             <button type="button" className="btn btn-o" data-testid="telegram-connect" style={{ alignSelf: 'flex-start', textAlign: 'left' }} onClick={() => void connect()} disabled={off}>
-              {t('pointDetails.telegramConnect')}
+              {t('pointDetails.telegramConnectShort')}
             </button>
           )}
+          <details data-testid="telegram-why-bot">
+            <summary className="c" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', cursor: 'pointer', color: 'var(--primary-text)' }}>
+              {t('pointDetails.telegramWhyBot')}
+            </summary>
+            <p className="c c2" style={{ marginTop: 4 }}>{t('pointDetails.telegramConnectHelp')}</p>
+          </details>
         </>
       )}
       {contact && contact.status === 'linked' && (
@@ -177,7 +182,7 @@ export function TelegramContactBlock({ linked, onLinkedChange, disabled }: {
           <button type="button" role="switch" aria-checked={linked} className={frame.editorCard} data-testid="telegram-show-switch"
             onClick={() => onLinkedChange(!linked)} disabled={disabled}>
             <div style={{ flex: '1 1 8rem', minWidth: 0 }}>
-              <div className={frame.sourceTitle}>{t('pointDetails.telegramShow')}</div>
+              <div className={frame.sourceTitle}>{t('pointDetails.telegramShowPoint')}</div>
               <p className={frame.sourceHint}>{t('pointDetails.telegramShowHelp')}</p>
             </div>
             <span className={`sw${linked ? ' on' : ''}`} aria-hidden="true" />

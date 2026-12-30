@@ -3,6 +3,7 @@
    live here. Legacy kaida.css remains runtime support; new visual authority is docs/product/DESIGN_BASELINE.md. */
 .kaida.kaida-app{min-height:100dvh;background:var(--glass-canvas, var(--bg))}
 .kaida {
+  --surface-popover: #ffffff;
   --kaida-mark-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30.87 45.64'%3E%3Cpath d='M9.27 18.63c0.93,2.07 -0.12,4.73 -2.35,5.93 -2.23,1.2 -4.79,0.49 -5.72,-1.59 -1.06,-2.36 -1.41,-5.01 -1.07,-7.66 0.5,-3.92 2.5,-7.84 5.87,-10.82 3.37,-2.99 7.48,-4.48 11.4,-4.48 3.92,0 7.64,1.49 10.25,4.48 2.61,2.99 3.6,6.91 3.09,10.83 -0.5,3.92 -2.5,7.84 -5.87,10.82 -4.07,3.61 -8.14,7.22 -12.22,10.83l-2.67 -3.07c-1.48,-1.69 -1.12,-4.44 0.79,-6.14l8.75 -7.76c1.46,-1.29 2.33,-2.99 2.54,-4.69 0.22,-1.7 -0.21,-3.39 -1.34,-4.69 -1.13,-1.3 -2.74,-1.94 -4.44,-1.94 -1.7,0 -3.48,0.65 -4.94,1.94 -1.46,1.3 -2.33,2.99 -2.54,4.69 -0.15,1.15 0,2.29 0.46,3.32z'/%3E%3Cpath d='M11.54 45.64c2.4,0 4.59,-1.94 4.9,-4.34 0.31,-2.4 -1.38,-4.34 -3.78,-4.34 -2.4,0 -4.59,1.94 -4.9,4.34 -0.31,2.4 1.38,4.34 3.78,4.34z'/%3E%3C/svg%3E");
 }
 .kaida .ic.i-logo { --m: var(--kaida-mark-mask); }
@@ -19,8 +20,21 @@
 .kaida button.card.hl{background:rgba(253, 248, 255, 0.86)}
 /* seller-ai-text-real-parser §19: every card on the showcase — subtle violet, thin border; status also in words. */
 .kaida .card.pub{background:rgba(252, 246, 255, 0.82);border:1px solid rgba(153, 0, 204, 0.22)}
+/* Distinct input border (§36): inputs use --line-control rather than faint card border. */
+.kaida .inp{border-color:var(--line-control)}
+.kaida .inp.dis,.kaida .inp:disabled{border-color:var(--line)}
 .kaida input.inp,.kaida textarea.inp{outline:none}
 .kaida textarea.inp{resize:none;display:block;font:400 16px/22px var(--sans)}
+/* Opaque popover/dropdown surface (§36): prevents underlying text bleed-through. */
+.kaida .kaida-popover,.kaida [data-surface="popover"]{background:var(--surface-popover, #ffffff);border:1px solid var(--line-control);border-radius:var(--radius-card, 12px);box-shadow:var(--glass-sheet-shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Form spacing rhythm (§11): 6px label→input, 4–6px input→hint/error, 18–20px fields, 24–28px sections. */
+.kaida .fld{gap:var(--form-label-gap, 6px);min-width:0}
+.kaida .fld>:is(.inp,select,textarea,.chips)+:is(.hint,.emsg){margin-top:-2px}
+.kaida .fld .hint,.kaida .fld .emsg{font-size:0.875rem;line-height:calc(1.2em + 3.2px);letter-spacing:var(--track-body);overflow-wrap:anywhere}
+.kaida .kaida-form-fields{display:flex;flex-direction:column;gap:var(--form-field-gap, 20px);min-width:0}
+.kaida .kaida-form-section{display:flex;flex-direction:column;gap:var(--form-section-intro-gap, 12px);min-width:0}
+.kaida .kaida-form-section+.kaida-form-section{margin-top:calc(var(--form-section-gap, 28px) - var(--form-field-gap, 20px))}
+.kaida .kaida-form-section-head{display:flex;flex-direction:column;gap:var(--form-hint-gap, 4px);min-width:0}
 .kaida .inp:focus-visible,.kaida .inp:focus-within,.kaida input.inp:focus,.kaida textarea.inp:focus{border-color:var(--primary);background-color:var(--surface);box-shadow:inset 0 0 0 0.5px var(--primary),0 0 0 3px rgba(153, 0, 204, 0.16);outline:none}
 .kaida .inp.er,.kaida .inp.er:focus,.kaida .inp.er:focus-within{border-color:var(--danger);box-shadow:inset 0 0 0 0.5px var(--danger),0 0 0 3px rgba(178, 31, 65, 0.14)}
 @media (forced-colors:active){
@@ -33,13 +47,12 @@
 /* stage 6C: the query chips under the results field stay in one scrolling row. */
 .kaida .chips-row .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .kaida .chips-row .chip{flex:none}
-/* Stage 6D: each language button keeps a 44 × 44 px touch area around the 32 px control. */
-.kaida .lang-row button{position:relative;min-width:44px;justify-content:center;border-radius:var(--radius-tag, 4px)}
+/* Stage 6D + §36: language switcher buttons meet 44px minimum touch height with 14px readable text and zero overflow from 320px. */
+.kaida .li.lang-item{flex-wrap:wrap;gap:8px 12px}
+.kaida .lang.lang-row{overflow:visible;height:auto;min-height:44px;max-width:100%;align-items:stretch;border-color:var(--line-control);border-radius:var(--radius-control, 8px)}
+.kaida .lang-row button{position:relative;min-width:44px;min-height:44px;padding:0 12px;justify-content:center;border-radius:var(--radius-tag, 4px);font:500 0.875rem/calc(1.2em + 3.2px) var(--sans);letter-spacing:var(--track-body);white-space:nowrap}
 .kaida .lang-row button[aria-pressed="true"]{font-weight:700}
-.kaida .lang-row button::after{content:"";position:absolute;inset:-7px 0}
-/* Visible overflow lets the touch areas extend past the control. */
-.kaida .lang.lang-row{overflow:visible;border-radius:var(--radius-control, 8px)}
-.kaida .lang button{appearance:none;border:0;background:transparent;padding:0 10px;display:flex;align-items:center;font:500 12px/16px var(--sans);letter-spacing:var(--track-small);color:var(--ink2);cursor:pointer}
+.kaida .lang button{appearance:none;border:0;background:transparent;padding:0 12px;min-height:44px;display:flex;align-items:center;font:500 0.875rem/calc(1.2em + 3.2px) var(--sans);letter-spacing:var(--track-body);color:var(--ink2);cursor:pointer}
 .kaida .lang button[aria-pressed="true"]{background:var(--primary-soft);color:var(--primary-text)}
 .kaida .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .kaida label.cbw{display:contents}
@@ -150,3 +163,41 @@
 /* PO 2026-12-13 (design-h1-italic): bold/semibold Medeo Sans Italic on screen-level H1 headers while product titles & prices stay upright. */
 .kaida .h1{font-size:1.375rem;line-height:max(1.25em, calc(1.1em + 3.8px));font-weight:700;font-style:italic;letter-spacing:var(--track-title)}
 .kaida .bar-t{font-weight:650;font-style:italic;padding-inline-end:2px}
+
+/* Desktop (>=1024px) 2-column & wide layout primitives (§38): collapses cleanly to 1 column <1024px; keeps narrow single-task screens at 480px. */
+.kaida .kaida-desktop-split{display:flex;flex-direction:column;gap:var(--form-field-gap, 20px);width:100%;min-width:0}
+.kaida .kaida-desktop-main,.kaida .kaida-desktop-side{display:flex;flex-direction:column;gap:var(--form-field-gap, 20px);width:100%;min-width:0}
+
+@media (min-width: 1024px){
+  .kaida.kaida-app.kaida-layout-wide>.ph{max-width:var(--buyer-results-max, 880px)}
+  .kaida.kaida-app.kaida-layout-split>.ph,
+  .kaida.kaida-app:has(.kaida-desktop-split)>.ph{max-width:var(--desktop-split-max, 1040px)}
+  .kaida.kaida-app.kaida-layout-split>.ph>:is(main.body,form.body,.bar,.foot),
+  .kaida.kaida-app:has(.kaida-desktop-split)>.ph>:is(main.body,form.body,.bar,.foot){padding-inline:24px}
+  .kaida .kaida-desktop-split{
+    display:grid;
+    grid-template-columns:minmax(min(100%, var(--desktop-split-main-min, 480px)), var(--desktop-split-main-max, 560px)) minmax(min(100%, var(--desktop-split-side-min, 320px)), var(--desktop-split-side-max, 380px));
+    justify-content:center;
+    align-items:start;
+    gap:28px 32px;
+    max-width:var(--desktop-split-max, 1040px);
+    margin-inline:auto;
+  }
+  .kaida .kaida-desktop-side-sticky{
+    position:sticky;
+    top:16px;
+    align-self:start;
+    max-height:calc(100dvh - 140px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .kaida.kaida-app:is(.kaida-layout-wide,.kaida-layout-split,:has(.kaida-desktop-split))>.ph>.sheet,
+  .kaida.kaida-app:is(.kaida-layout-wide,.kaida-layout-split,:has(.kaida-desktop-split))>.ph>.toast{
+    max-width:560px;
+    margin-inline:auto;
+  }
+  .kaida.kaida-app:is(.kaida-layout-split,:has(.kaida-desktop-split))>.ph>.foot>.btn.w{
+    max-width:560px;
+    margin-inline:auto;
+  }
+}

@@ -95,7 +95,7 @@ function assertNoOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 }
 
-test('SourceSheet opens and remembers the price list', async ({ page }) => {
+test('Showcase opens the price list directly and guards unsaved edits on exit', async ({ page }) => {
   const phone = '+77000996201';
   await withSeller(page, phone, async (pool, sellerId, pointId) => {
     await addOffer(pool, sellerId, pointId, 'Прайс товар один', '1000');
@@ -103,15 +103,24 @@ test('SourceSheet opens and remembers the price list', async ({ page }) => {
     await addOffer(pool, sellerId, pointId, 'Прайс товар три', '800', 'inactive');
 
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
-    const source = page.getByRole('dialog', { name: 'Как добавить или обновить товары?' });
-    await expect(source.getByRole('button', { name: /Быстрый прайс-лист/ })).toBeVisible();
-    await source.getByTestId('source-price-list').click();
+    const priceListCta = page.getByTestId('showcase-price-list-cta');
+    await expect(priceListCta).toHaveText('Цены и наличие');
+    await priceListCta.click();
     await expect(page).toHaveURL(/\/seller\/price-list$/);
 
-    await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
-    await expect(page.getByTestId('source-price-list').getByTestId('source-last-choice')).toHaveText('Ваш прошлый выбор');
+    // UI-19-01 & UI-19-03: dirty-exit guard on Back protects unsaved price edits
+    const priceInput = page.getByLabel('Цена товара «Прайс товар один» в тенге');
+    await priceInput.fill('1150');
+    await page.getByRole('button', { name: 'Назад' }).click();
+    const discard = page.getByRole('alertdialog');
+    await expect(discard).toBeVisible();
+    await discard.getByRole('button', { name: 'Продолжить правку', exact: true }).click();
+    await expect(discard).toHaveCount(0);
+    await expect(priceInput).toHaveValue('1150');
+
+    await page.getByRole('button', { name: 'Назад' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Выйти без сохранения', exact: true }).click();
+    await expect(page).toHaveURL(/\/seller$/);
 
     await page.goto('/seller/more');
     await expect(page.getByText('Добавить списком', { exact: true })).toHaveCount(0);

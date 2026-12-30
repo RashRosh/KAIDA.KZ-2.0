@@ -3,8 +3,49 @@
 // System/refresh; Apache-2.0) as the baseline icon set.
 import home from './search-home.module.css';
 
-export type SearchIconName = 'search' | 'pin' | 'heart' | 'more' | 'phone' | 'whatsapp' | 'telegram' | 'route' | 'leaf' | 'alert' | 'close' | 'left' | 'right' | 'user' | 'refresh' | 'blocked' | 'aim' | 'arrow' | 'clock' | 'calendar' | 'check' | 'flag' | 'share';
-export function SearchIcon({ name, filled = false }: { name: SearchIconName; filled?: boolean }) {
+export const SEARCH_ICON_NAMES = [
+  'search',
+  'pin',
+  'heart',
+  'more',
+  'phone',
+  'whatsapp',
+  'telegram',
+  'route',
+  'leaf',
+  'alert',
+  'close',
+  'left',
+  'right',
+  'down',
+  'user',
+  'refresh',
+  'blocked',
+  'aim',
+  'arrow',
+  'clock',
+  'calendar',
+  'check',
+  'flag',
+  'share',
+  'logout',
+  'external',
+  'sort',
+] as const;
+
+export type SearchIconName = (typeof SEARCH_ICON_NAMES)[number];
+
+export function SearchIcon({
+  name,
+  filled = false,
+  size = 24,
+  className,
+}: {
+  name: SearchIconName;
+  filled?: boolean;
+  size?: number;
+  className?: string;
+}) {
   const paths: Record<SearchIconName, React.ReactNode> = {
     search: <><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.5-4.5" /></>,
     pin: <><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></>,
@@ -20,6 +61,7 @@ export function SearchIcon({ name, filled = false }: { name: SearchIconName; fil
     blocked: <><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></>,
     left: <path d="M15 5l-7 7 7 7" />,
     right: <path d="M9 5l7 7-7 7" />,
+    down: <path d="M6 9l6 6 6-6" />,
     arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
     user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
@@ -29,8 +71,27 @@ export function SearchIcon({ name, filled = false }: { name: SearchIconName; fil
     flag: <path d="M5 21V4m0 1h12l-2 4.5L17 14H5" />,
     refresh: <path d="M20.736 12.5C20.4768 17.0998 16.6647 20.75 12 20.75C7.16751 20.75 3.25 16.8325 3.25 12C3.25 7.16751 7.16751 3.25 12 3.25C15.5881 3.25 18.6717 5.40967 20.0219 8.5M20.5 4.5V8.5H16.5" />,
     aim: <path d="M12 2V5M12 19V22M5 12H2M22 12H19M20.5 12C20.5 16.6944 16.6944 20.5 12 20.5C7.30558 20.5 3.5 16.6944 3.5 12C3.5 7.30558 7.30558 3.5 12 3.5C16.6944 3.5 20.5 7.30558 20.5 12ZM15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" />,
+    logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></>,
+    external: <><path d="M14 4h6v6" /><path d="M10 14L20 4" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></>,
+    sort: <><path d="M8 5v14M4 9l4-4 4 4" /><path d="M16 19V5M12 15l4 4 4-4" /></>,
   };
-  return <svg viewBox="0 0 24 24" width="24" height="24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      {paths[name]}
+    </svg>
+  );
 }
 
 // D6 / B02 full wordmark «kaida?».

@@ -22,8 +22,31 @@ type State =
   | { kind: 'error' }
   | { kind: 'ready'; point: Point; offers: SellerOfferView[]; drafts: OfferDraftView[]; total: number };
 
+// UI-22-02: preserve the seller's real origin (?from=showcase vs ?from=points), falling back safely to /seller/points.
+export function resolvePointProductsOrigin(fromParam: string | null): {
+  backHref: '/seller' | '/seller/points';
+  backLabelKey: 'pointProducts.backShowcase' | 'pointProducts.back';
+  navActive: 'showcase' | 'points';
+  fromQuery: string;
+} {
+  if (fromParam === 'showcase') {
+    return {
+      backHref: '/seller',
+      backLabelKey: 'pointProducts.backShowcase',
+      navActive: 'showcase',
+      fromQuery: '?from=showcase',
+    };
+  }
+  return {
+    backHref: '/seller/points',
+    backLabelKey: 'pointProducts.back',
+    navActive: 'points',
+    fromQuery: fromParam === 'points' ? '?from=points' : '',
+  };
+}
+
 // seller-ai-text-real-parser §21 / E2 S22: «Товары точки» — the cards and drafts of ONE point, published and drafts
-// told apart exactly as on «Моя витрина», with «Добавить товары» for this point. Back leads to the point workspace;
+// told apart exactly as on «Моя витрина», with «Добавить товары» for this point. Back leads to the true origin;
 // a card or draft opened from here comes back here.
 export function SellerPointProducts({ pointId, textInputEnabled, voiceInputEnabled = false, photoInputEnabled = false }: { pointId: string; textInputEnabled: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean }) {
   const { locale, t } = useSellerI18n();
@@ -33,7 +56,9 @@ export function SellerPointProducts({ pointId, textInputEnabled, voiceInputEnabl
   const [attempt, setAttempt] = useState(0);
   const [adding, setAdding] = useState(false);
   const [published, setPublished] = useState<{ offerId: string | null } | null>(null);
-  const pointPath = `/seller/points/${pointId}/products`;
+  const origin = resolvePointProductsOrigin(params.get('from'));
+  const basePointPath = `/seller/points/${pointId}/products`;
+  const pointPath = `${basePointPath}${origin.fromQuery}`;
   const back = encodeURIComponent(pointPath);
   const newCardHref = `/seller?new=1&at=${pointId}&back=${back}`;
   const methods = availableSellerInputMethods(textInputEnabled, { voiceInputEnabled, photoInputEnabled });
@@ -64,10 +89,10 @@ export function SellerPointProducts({ pointId, textInputEnabled, voiceInputEnabl
       const rest = new URLSearchParams(params);
       rest.delete('notice');
       rest.delete('offer');
-      router.replace(rest.size > 0 ? `${pointPath}?${rest.toString()}` : pointPath, { scroll: false });
+      router.replace(rest.size > 0 ? `${basePointPath}?${rest.toString()}` : basePointPath, { scroll: false });
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [params, pointPath, router, state.kind]);
+  }, [params, basePointPath, router, state.kind]);
 
   function go(href: string) {
     setPublished(null);
@@ -76,8 +101,8 @@ export function SellerPointProducts({ pointId, textInputEnabled, voiceInputEnabl
   }
 
   const title = state.kind === 'ready' ? state.point.name : t('pointProducts.titleShort');
-  const bar = <Bar title={title} onBack={() => go('/seller/points')} backLabel={t('pointProducts.back')} />;
-  if (state.kind === 'anonymous') return <Phone>{bar}<LoginRequired /><Nav active="points" /></Phone>;
+  const bar = <Bar title={title} onBack={() => go(origin.backHref)} backLabel={t(origin.backLabelKey)} />;
+  if (state.kind === 'anonymous') return <Phone>{bar}<LoginRequired /><Nav active={origin.navActive} /></Phone>;
   if (state.kind !== 'ready') {
     return (
       <Phone>
@@ -92,7 +117,7 @@ export function SellerPointProducts({ pointId, textInputEnabled, voiceInputEnabl
             </div>
           )}
         </main>
-        <Nav active="points" />
+        <Nav active={origin.navActive} />
       </Phone>
     );
   }
@@ -149,7 +174,7 @@ export function SellerPointProducts({ pointId, textInputEnabled, voiceInputEnabl
           onClose={() => setAdding(false)}
         />
       )}
-      <Nav active="points" />
+      <Nav active={origin.navActive} />
     </Phone>
   );
 }

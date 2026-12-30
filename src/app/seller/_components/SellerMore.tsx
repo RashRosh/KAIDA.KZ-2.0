@@ -104,7 +104,7 @@ export function SellerMore({
               >
                 <SellerIcon name="telegram" size={20} className="c2" />
                 <div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('more.supportTelegram')}</div></div>
-                <SellerIcon name="right" />
+                <SellerIcon name="external" size={20} className="c2" />
               </a>
             )}
             {supportWhatsapp && (
@@ -117,7 +117,7 @@ export function SellerMore({
               >
                 <SellerIcon name="whatsapp" size={20} className="c2" />
                 <div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('more.supportWhatsapp')}</div></div>
-                <SellerIcon name="right" />
+                <SellerIcon name="external" size={20} className="c2" />
               </a>
             )}
             <Link className={`li ${frame.detailActionRow}`} href="/privacy" data-testid="seller-more-privacy">
@@ -136,8 +136,18 @@ export function SellerMore({
             <Link className={`li ${frame.detailActionRow}`} href="/">
               <SellerIcon name="search" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('cabinet.buyerEntry')}</div></div><SellerIcon name="right" />
             </Link>
-            <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void logout()} disabled={loggingOut} aria-busy={loggingOut}>
-              {loggingOut ? <span className="spin c2" /> : <SellerIcon name="left" size={20} className="c2" />}<div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{loggingOut ? t('cabinet.loggingOut') : t('cabinet.logout')}</div></div>
+          </div>
+          <div className={`card ${frame.detailActions}`} data-testid="seller-more-logout-section">
+            <button
+              type="button"
+              className={`li ${frame.detailActionRow}`}
+              onClick={() => void logout()}
+              disabled={loggingOut}
+              aria-busy={loggingOut}
+              data-testid="seller-more-logout"
+            >
+              {loggingOut ? <span className="spin c2" /> : <SellerIcon name="logout" size={20} className="c2" />}
+              <div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{loggingOut ? t('cabinet.loggingOut') : t('cabinet.logoutAccount')}</div></div>
             </button>
           </div>
         </main>

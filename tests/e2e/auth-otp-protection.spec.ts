@@ -22,7 +22,7 @@ async function openEntry(page: Page, entry: typeof entries[number]) {
     await page.getByRole('button', { name: 'Сохранить предложение' }).click(); return;
   }
   await page.goto('/more');
-  if (entry === 'seller') await page.getByRole('link', { name: 'Я продавец — моя витрина', exact: true }).click();
+  if (entry === 'seller') await page.getByRole('link', { name: 'Продавцам', exact: true }).click();
   else await page.getByRole('button', { name: /^Войти/ }).click();
 }
 for (const [index, entry] of entries.entries()) {

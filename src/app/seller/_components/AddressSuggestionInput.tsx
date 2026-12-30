@@ -143,10 +143,14 @@ export function AddressSuggestionInput({
     }
   }
 
+  const inputDescribedBy = [
+    describedBy,
+    selectedEntryId ? `${id}-status` : hint ? `${id}-hint` : null,
+  ].filter(Boolean).join(' ') || undefined;
+
   return (
     <div className="fld" style={{ position: 'relative' }}>
-      {visibleLabel && <div className="fl">{visibleLabel}</div>}
-      <label htmlFor={id} className={visibleLabel ? 'vh' : undefined}>{label}</label>
+      <label htmlFor={id}>{visibleLabel ?? label}</label>
       <div style={{ position: 'relative' }}>
         <input
           id={id}
@@ -156,7 +160,7 @@ export function AddressSuggestionInput({
           autoComplete={autoComplete}
           placeholder={placeholder}
           aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
+          aria-describedby={inputDescribedBy}
           aria-autocomplete="list"
           aria-controls={open ? `${id}-suggestions` : undefined}
           aria-activedescendant={open && active >= 0 ? `${id}-suggestion-${active}` : undefined}
@@ -169,7 +173,7 @@ export function AddressSuggestionInput({
         />
         {loading && <span className="spin" aria-hidden="true" style={{ position: 'absolute', right: 12, top: 14 }} />}
       </div>
-      {!selectedEntryId && hint && <span className="hint">{hint}</span>}
+      {!selectedEntryId && hint && <span id={`${id}-hint`} className="hint">{hint}</span>}
       {open && (
         <div ref={menu} id={`${id}-suggestions`} role="listbox" className={`card ${frame.addrDropdown}`}>
           {suggestions.map((suggestion, index) => (
@@ -191,7 +195,7 @@ export function AddressSuggestionInput({
         </div>
       )}
       {selectedEntryId && (
-        <div className={`banner soft ${frame.addrSelected}`} aria-live="polite">
+        <div id={`${id}-status`} className={`banner soft ${frame.addrSelected}`} aria-live="polite">
           <div className={frame.pointChannelHead}><Ic name="check" className="ok" /><span className={`ts ${frame.sourceTitle}`}>{t('points.addressFound')}</span></div>
           <a className="c c2" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>© OpenStreetMap contributors · ODbL</a>
         </div>

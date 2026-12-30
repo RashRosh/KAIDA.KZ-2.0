@@ -78,7 +78,7 @@ async function publishOffer(page: Page, comment: string) {
 }
 
 async function confirmOffer(page: Page) {
-  await offerEditor(page).getByRole('button', { name: 'Проверить и опубликовать' }).click();
+  await offerEditor(page).getByRole('button', { name: 'Проверить карточку' }).click();
   await page.getByRole('button', { name: /^(Подтвердить и опубликовать|Опубликовать|Опубликовать без фото)$/ }).click();
   await expect(page).toHaveURL(/\/seller(\?.*)?$/);
 }

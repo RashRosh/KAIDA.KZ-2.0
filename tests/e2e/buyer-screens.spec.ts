@@ -29,7 +29,7 @@ test.describe('the start page', () => {
     await expect(page.locator('.fe-live')).not.toHaveCount(0);
     await expect(page.getByRole('searchbox', { name: 'Какой товар ищете?' })).toHaveValue('');
     await expect(page.getByTestId('welcome-demo-card')).toBeVisible();
-    await expect(page.getByText(/Пример/)).toHaveCount(0);
+    await expect(page.getByTestId('welcome-demo-badge')).toHaveText('Пример предложения');
     await expect(page.locator('[data-contact-channel="telegram"], [aria-label*="Telegram" i], img[src*="24ad95a4b3664ef668a9dad80a7f425a"]')).toHaveCount(0);
     expect(await page.evaluate(() => window.localStorage.getItem('kaida_fe_demo_seen'))).toBe('1');
 
@@ -58,7 +58,10 @@ test('a result card opens the offer page with seller, comment and interest; navi
   await page.getByRole('searchbox', { name: 'Какой товар ищете?' }).fill('баранина');
   await page.getByRole('button', { name: 'Искать' }).click();
   await expect(page.getByRole('searchbox', { name: 'Какой товар ищете?' })).toHaveValue('баранина');
-  await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toBeVisible();
+  // UI-28-01: with 1 result, sort dropdown is hidden and standalone distance button is shown; with >1 results, sort trigger appears.
+  await expect(
+    page.getByRole('button', { name: /^(Порядок результатов: |Узнать расстояние$)/ }),
+  ).toBeVisible();
   const card = page.getByRole('article').filter({ hasText: SEED_POINT });
   await expect(card).toContainText(/4\s200\s₸/);
   await expect(card.getByRole('link', { name: /^Маршрут до Тестовая мясная точка/ })).toBeVisible();
@@ -88,7 +91,7 @@ test('a result card opens the offer page with seller, comment and interest; navi
   await expect(nav.getByRole('link', { name: 'Ещё' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Язык' }).getByRole('button', { name: 'Русский' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('link', { name: /Я продавец/ }).click();
+  await page.getByRole('link', { name: 'Продавцам', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
   await page.getByRole('button', { name: 'Закрыть' }).click();
   await expect(page).toHaveURL(/\/more$/);

@@ -59,6 +59,30 @@ export function draftSelection({ missing, choices, locationId, uncertain }: {
   return uncertain ? 'unselected' : 'selected';
 }
 
+export function extractDraftSourceSnippet(draft: Pick<OfferDraftView, 'payload'>): string | null {
+  const quote = draft.payload.aiHints?.sourceQuote?.trim();
+  return quote ? quote : null;
+}
+
+export function draftNeedsSellerDecision(row: {
+  missing: readonly unknown[];
+  choices?: readonly string[];
+  uncertain?: unknown;
+  changed?: boolean;
+}): boolean {
+  return row.missing.length > 0 || Boolean(row.choices && row.choices.length > 0) || Boolean(row.uncertain) || Boolean(row.changed);
+}
+
+export function orderReviewDraftRows<T extends { needsDecision: boolean }>(rows: readonly T[]): T[] {
+  const decisionFirst: T[] = [];
+  const rest: T[] = [];
+  for (const row of rows) {
+    if (row.needsDecision) decisionFirst.push(row);
+    else rest.push(row);
+  }
+  return [...decisionFirst, ...rest];
+}
+
 export function textDraftPublishReturn(inputId: string, drafts: number, selected: number, held: number, availability: number) {
   const review = `/seller/text-input/review?input=${encodeURIComponent(inputId)}`;
   const hasRemaining = drafts > selected || held > 0 || availability > 0;
@@ -178,7 +202,7 @@ function SellerTextInputReview({ inputId, fromVoice, fromPhoto }: { inputId: str
     : t('duplicates.summary', { drafts: submission.drafts.length, held: heldCount });
 
   const pendingByDraft = new Map((submission.pendingDraftProposals ?? []).map(({ draftId, changeSetId }) => [draftId, changeSetId]));
-  const rows = submission.drafts.map((draft) => {
+  const rawRows = submission.drafts.map((draft) => {
     const missing = missingDraftFields(draft.payload);
     const uncertain = uncertainByDraft.get(draft.id);
     const price = draft.payload.price.trim();
@@ -188,9 +212,27 @@ function SellerTextInputReview({ inputId, fromVoice, fromPhoto }: { inputId: str
     const state = draftSelection({ missing, choices, locationId: atReviewPoint ? submission.locationId : null, uncertain: Boolean(uncertain) });
     const pending = pendingByDraft.get(draft.id);
     const isReady = state !== 'unavailable' && !pending;
-    return { draft, missing, uncertain, price, choices, selectionKey, isReady, pending,
-      checked: isReady && (selection[selectionKey] ?? (state === 'selected')) };
+    const changed = Boolean(changedRows.drafts?.includes(draft.id));
+    const sourceSnippet = extractDraftSourceSnippet(draft);
+    const needsDecision = draftNeedsSellerDecision({ missing, choices, uncertain, changed });
+    return {
+      draft,
+      missing,
+      uncertain,
+      price,
+      choices,
+      selectionKey,
+      isReady,
+      pending,
+      changed,
+      sourceSnippet,
+      needsDecision,
+      checked: isReady && (selection[selectionKey] ?? (state === 'selected')),
+    };
   });
+  const rows = orderReviewDraftRows(rawRows);
+  const decisionRows = rows.filter((row) => row.needsDecision);
+  const readyRows = rows.filter((row) => !row.needsDecision);
   const ready = rows.filter((row) => row.isReady);
   const selected = ready.filter((row) => row.checked);
   const allSelected = ready.length === selected.length;
@@ -362,66 +404,90 @@ function SellerTextInputReview({ inputId, fromVoice, fromPhoto }: { inputId: str
             </button>
           </div>
         )}
-        {rows.length > 0 && (
-          <div className={styles.listCard}>
-            {rows.map(({ draft, missing, uncertain, price, choices, selectionKey, isReady, checked, pending }) => {
-              const otherPacks = notesByDraft.get(draft.id);
-              const title = draft.payload.title.trim() || t('showcase.draftUntitled');
-              return (
-                <article key={draft.id} className={styles.listRow} data-testid={`text-draft-${draft.id}`}>
-                  <div className={styles.draftRow}>
-                    {isReady && (
-                      <label className={styles.draftSelectWrap}>
-                        <input type="checkbox" className={styles.draftSelect} checked={checked} disabled={publishing}
-                          onChange={({ target }) => {
-                            const nextChecked = target.checked;
-                            setSelection((current) => ({ ...current, [selectionKey]: nextChecked }));
-                          }}
-                          data-testid={`text-batch-select-${draft.id}`} aria-label={t('textBatch.selectLabel', { title })} />
-                      </label>
-                    )}
-                    <button type="button" className="rowbtn" disabled={publishing}
-                      onClick={() => router.push(`/seller?draft=${draft.id}&back=${encodeURIComponent(`/seller/text-input/review?input=${submission.inputId}`)}`)}>
-                      <div className={frame.sourceBody} style={{ textAlign: 'left' }}>
-                        <div className={`ts ${frame.sourceTitle}`}>{title}</div>
-                        {price && <p className={frame.cap}><b className={`num ${styles.emphasis}`}>{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
-                        {missing.length > 0 && <p className={styles.draftProblem}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
-                      </div>
-                      <span className="i-right" aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--ink2)' }}><SellerIcon name="right" /></span>
-                    </button>
+        {rows.length > 0 && (() => {
+          const renderRow = ({ draft, missing, uncertain, price, choices, selectionKey, isReady, checked, pending, changed, sourceSnippet }: typeof rows[number]) => {
+            const otherPacks = notesByDraft.get(draft.id);
+            const title = draft.payload.title.trim() || t('showcase.draftUntitled');
+            return (
+              <article key={draft.id} className={styles.listRow} data-testid={`text-draft-${draft.id}`}>
+                <div className={styles.draftRow}>
+                  {isReady && (
+                    <label className={styles.draftSelectWrap}>
+                      <input type="checkbox" className={styles.draftSelect} checked={checked} disabled={publishing}
+                        onChange={({ target }) => {
+                          const nextChecked = target.checked;
+                          setSelection((current) => ({ ...current, [selectionKey]: nextChecked }));
+                        }}
+                        data-testid={`text-batch-select-${draft.id}`} aria-label={t('textBatch.selectLabel', { title })} />
+                    </label>
+                  )}
+                  <button type="button" className="rowbtn" disabled={publishing}
+                    onClick={() => router.push(`/seller?draft=${draft.id}&back=${encodeURIComponent(`/seller/text-input/review?input=${submission.inputId}`)}`)}>
+                    <div className={frame.sourceBody} style={{ textAlign: 'left' }}>
+                      <div className={`ts ${frame.sourceTitle}`}>{title}</div>
+                      {price && <p className={frame.cap}><b className={`num ${styles.emphasis}`}>{formatAmount(price)} ₸</b>{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}</p>}
+                      {missing.length > 0 && <p className={styles.draftProblem}>{t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') })}</p>}
+                    </div>
+                    <span className="i-right" aria-hidden="true" style={{ display: 'inline-flex', color: 'var(--ink2)' }}><SellerIcon name="right" /></span>
+                  </button>
+                </div>
+                {sourceSnippet && (
+                  <p className={frame.cap} style={{ fontStyle: 'italic' }} data-testid={`draft-source-${draft.id}`}>
+                    {t('textInput.sourceSnippetLabel', { quote: sourceSnippet })}
+                  </p>
+                )}
+                {pending && (
+                  <div role="status" className={styles.pendingDraft}>
+                    <p className="c">{t('textUnified.draftPending')}</p>
+                    <Link className={`btn btn-o ${styles.batchButton}`} href={confirmHref(pending)}>{t('availability.openConfirm')}</Link>
                   </div>
-                  {pending && (
-                    <div role="status" className={styles.pendingDraft}>
-                      <p className="c">{t('textUnified.draftPending')}</p>
-                      <Link className={`btn btn-o ${styles.batchButton}`} href={confirmHref(pending)}>{t('availability.openConfirm')}</Link>
+                )}
+                {changed && <p className={styles.draftProblem}>{t('textUnified.changedDraft')}</p>}
+                {choices && <p className={styles.draftProblem} data-testid="text-price-unready">{t('duplicates.unready')}</p>}
+                {uncertain && <p className={styles.draftProblem} role="status" data-testid="text-uncertain-notice">{uncertain.message}</p>}
+                {isReady && uncertain && !checked && <p className={`c c2 ${styles.batchMessage}`}>{t('textBatch.uncertainUnchecked')}</p>}
+                {choices && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="text-price-choices">
+                    <p className="c" style={{ color: 'var(--ink)' }}>{t('duplicates.choosePrice')}</p>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {choices.map((choice) => (
+                        <button key={choice} type="button" className={`chip ${frame.textChip}`} disabled={publishing} onClick={() => void choosePrice(draft, choice)}>
+                          {formatAmount(choice)} ₸{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}
+                        </button>
+                      ))}
                     </div>
-                  )}
-                  {changedRows.drafts?.includes(draft.id) && <p className={styles.draftProblem}>{t('textUnified.changedDraft')}</p>}
-                  {choices && <p className={styles.draftProblem} data-testid="text-price-unready">{t('duplicates.unready')}</p>}
-                  {uncertain && <p className={styles.draftProblem} role="status" data-testid="text-uncertain-notice">{uncertain.message}</p>}
-                  {isReady && uncertain && !checked && <p className={`c c2 ${styles.batchMessage}`}>{t('textBatch.uncertainUnchecked')}</p>}
-                  {choices && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="text-price-choices">
-                      <p className="c" style={{ color: 'var(--ink)' }}>{t('duplicates.choosePrice')}</p>
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {choices.map((choice) => (
-                          <button key={choice} type="button" className={`chip ${frame.textChip}`} disabled={publishing} onClick={() => void choosePrice(draft, choice)}>
-                            {formatAmount(choice)} ₸{draft.payload.unit ? ` / ${unitShort(draft.payload.unit)}` : ''}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {otherPacks && (
-                    <p className="c c2" data-testid="text-other-pack">{t('duplicates.otherPack', {
-                      cards: otherPacks.map((other) => (other.packLabel ? `${other.title} · ${other.packLabel}` : other.title)).join(', '),
-                    })}</p>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
+                  </div>
+                )}
+                {otherPacks && (
+                  <p className="c c2" data-testid="text-other-pack">{t('duplicates.otherPack', {
+                    cards: otherPacks.map((other) => (other.packLabel ? `${other.title} · ${other.packLabel}` : other.title)).join(', '),
+                  })}</p>
+                )}
+              </article>
+            );
+          };
+
+          if (decisionRows.length > 0 && readyRows.length > 0) {
+            return (
+              <>
+                <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="text-review-needs-decision">
+                  <h2 className={frame.sourceSectionLabel} style={{ margin: 0 }}>{t('textInput.needsDecisionSection', { count: decisionRows.length })}</h2>
+                  <div className={styles.listCard}>{decisionRows.map(renderRow)}</div>
+                </section>
+                <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="text-review-ready">
+                  <h2 className={frame.sourceSectionLabel} style={{ margin: 0 }}>{t('textInput.readySection', { count: readyRows.length })}</h2>
+                  <div className={styles.listCard}>{readyRows.map(renderRow)}</div>
+                </section>
+              </>
+            );
+          }
+
+          return (
+            <div className={styles.listCard} data-testid={decisionRows.length > 0 ? 'text-review-needs-decision' : 'text-review-ready'}>
+              {rows.map(renderRow)}
+            </div>
+          );
+        })()}
         {heldCount > 0 && (
           <SellerTextHeld inputId={submission.inputId} held={submission.held} pendingChangeSetIds={submission.pricePendingChangeSetIds}
             confirmHref={confirmHref} publishing={publishing} chosen={chosen} pickedPrice={pickedPrice}

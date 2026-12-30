@@ -29,12 +29,12 @@ export async function openOffer(card: Locator, productName: string) {
 export async function expectSignedIn(page: Page, phone: string) {
   await page.goto('/more');
   await expect(page.getByText(morePhone(phone), { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Выйти', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Выйти из аккаунта', exact: true })).toBeVisible();
 }
 
 export async function signOutInMore(page: Page) {
   await page.goto('/more');
-  await page.getByRole('button', { name: 'Выйти', exact: true }).click();
+  await page.getByRole('button', { name: 'Выйти из аккаунта', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
 }
 

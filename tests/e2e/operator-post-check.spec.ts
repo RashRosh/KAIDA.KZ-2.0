@@ -78,7 +78,7 @@ test('operator removes a card, the Seller fixes and republishes it, the feed mar
     await prepareSeller(page, seller, point);
     await openNewCard(page);
     await fillOfferFields(page, { product: `Напиток ${word}`, price: '800', unit: 'piece' });
-    await offerEditor(page).getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await offerEditor(page).getByRole('button', { name: 'Проверить карточку' }).click();
     await page.getByRole('button', { name: publishButton }).click();
     await expect(showcaseCard(page, new RegExp(word))).toBeVisible();
     expect(await buyerFinds(page.request, word)).toBe(1);
@@ -116,7 +116,7 @@ test('operator removes a card, the Seller fixes and republishes it, the feed mar
     await expect(page.getByRole('button', { name: 'Включить' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Исправить и опубликовать снова' }).click();
     const editor = offerEditor(page);
-    await editor.getByRole('textbox', { name: 'Цена', exact: true }).fill('850');
+    await editor.getByRole('textbox', { name: /^Цена/ }).fill('850');
     await editor.getByRole('button', { name: 'Проверить и сохранить' }).click();
     await page.getByRole('button', { name: publishButton }).click();
     await expect(showcaseCard(page, new RegExp(word))).toContainText('На витрине');

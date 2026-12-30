@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('lamb: search by the arrow, full offer, responsive layout and refresh', async ({ page }, testInfo) => {
   await page.goto('/welcome');
-  await expect(page.getByText(/Ничего не найдено по запросу/)).toHaveCount(0);
+  await expect(page.getByText(/Не нашли такой товар/)).toHaveCount(0);
   const searchRegion = page.getByRole('search', { name: 'Поиск предложений' });
   // The arrow appears only while there is text in the field (First Entry).
   await expect(searchRegion.getByRole('button', { name: 'Искать', exact: true })).toHaveCount(0);
@@ -56,9 +56,9 @@ test('editing an empty result executes the same real Search flow', async ({ page
   // B03 omits result chips; the existing edit action starts the next deliberate search.
   await page.getByLabel('Какой товар ищете?').fill('единорог');
   await page.getByLabel('Какой товар ищете?').press('Enter');
-  await expect(page.getByRole('status')).toContainText('Ничего не найдено по запросу');
-  await expect(page.getByRole('group', { name: 'Популярные запросы' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Изменить запрос', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Не нашли такой товар');
+  await expect(page.getByRole('group', { name: 'Примеры поиска' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Исправить запрос', exact: true }).click();
   await expect(page.getByRole('searchbox')).toBeFocused();
   await page.getByRole('searchbox').fill('Баранина');
   const responsePromise = page.waitForResponse((response) => response.url().includes('/api/search?'));
@@ -79,7 +79,7 @@ test('unknown product clears the previous result', async ({ page }) => {
   await expect(seedCard).toHaveCount(1);
   await input.fill('единорог');
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Ничего не найдено по запросу');
+  await expect(page.getByRole('status')).toContainText('Не нашли такой товар');
   await expect(page.getByRole('article')).toHaveCount(0);
 });
 
@@ -97,7 +97,7 @@ test('beef has a mandatory price with no unit suffix', async ({ page }) => {
 
 test('empty query is validated without sending an API request', async ({ page }) => {
   let requests = 0;
-  page.on('request', (request) => { if (request.url().includes('/api/search')) requests++; });
+  page.on('request', (request) => { if (new URL(request.url()).pathname === '/api/search') requests++; });
   await page.goto('/');
   const screen = page.getByRole('main');
   const input = page.getByLabel('Какой товар ищете?');

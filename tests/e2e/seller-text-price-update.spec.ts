@@ -136,6 +136,7 @@ test.describe('a new price from the text list', () => {
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await withPool((pool) => pool.query("UPDATE offers SET price_amount='1570', revision=revision+1 WHERE id=$1", [ids.pelmA]));
     await page.getByRole('button', { name: 'Подтвердить' }).click();
+    await expect(page.getByTestId('confirm-conflict-heading')).toBeVisible();
     await page.getByRole('button', { name: 'Отмена' }).click();
 
     await expect(page).toHaveURL(/text-input\/review\?input=/);

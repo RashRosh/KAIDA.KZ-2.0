@@ -61,24 +61,26 @@ test('a point opens from the card, saves for all its cards and the card keeps wh
     const editor = offerEditor(page);
     await expect(editor).toBeVisible();
     await fillOfferFields(page, { product: 'Баранина', price: '5100', unit: 'kg', comment: 'Свежая, утренняя' });
-    const editPoint = editor.getByRole('button', { name: 'Изменить торговую точку Ссылка точка' });
+    const openPointSheet = () => editor.getByRole('button', { name: /Ссылка точка/ }).click();
+    const editPointInSheet = () => page.getByRole('dialog', { name: 'Торговые точки' }).getByRole('button', { name: 'Изменить адрес и контакты' });
 
     // Details must load before Save is enabled: fallback empties must never overwrite real contacts or hours.
     await page.route('**/api/seller/points/details', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
-    await editPoint.click();
+    await openPointSheet();
+    await editPointInSheet().click();
     await expect(page.getByText('Не удалось загрузить контакты и режим работы. Повторите загрузку перед сохранением.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Сохранить точку' })).toBeDisabled();
     await page.getByRole('button', { name: 'Назад к карточке' }).click();
-    await expect(editPoint).toBeFocused();
+    await expect(editPointInSheet()).toBeFocused();
     await page.unroute('**/api/seller/points/details');
 
-    // The pencil label next to the point opens the point editor over the card.
-    await editPoint.click();
+    // «Изменить адрес и контакты» inside the points sheet opens the point editor over the card.
+    await editPointInSheet().click();
     await expect(page.getByText('Изменения точки действуют для всех её карточек.')).toBeVisible();
     const name = page.locator('#trading-location-name');
     await expect(name).toHaveValue('Ссылка точка');
 
-    // Going back with a changed point asks; keeping the edit stays on the point, closing returns to the card.
+    // Going back with a changed point asks; keeping the edit stays on the point, leaving without saving returns to the card.
     await name.fill('Точка не сохранена');
     await page.keyboard.press('Escape');
     const sheet = page.getByRole('alertdialog', { name: 'Закрыть без сохранения?' });
@@ -86,21 +88,24 @@ test('a point opens from the card, saves for all its cards and the card keeps wh
     await sheet.getByRole('button', { name: 'Продолжить правку' }).click();
     await expect(name).toHaveValue('Точка не сохранена');
     await page.getByRole('button', { name: 'Назад к карточке' }).click();
-    await page.getByRole('alertdialog', { name: 'Закрыть без сохранения?' }).getByRole('button', { name: 'Закрыть' }).click();
+    await page.getByRole('alertdialog', { name: 'Закрыть без сохранения?' }).getByRole('button', { name: 'Выйти без сохранения' }).click();
+    await expect(editPointInSheet()).toBeFocused();
+    await page.getByRole('dialog', { name: 'Торговые точки' }).getByRole('button', { name: 'Готово' }).click();
     await expect(editor.getByRole('combobox', { name: 'Название товара' })).toHaveValue('Баранина');
-    await expect(editPoint).toBeFocused();
     expect(await pointName(sellerId)).toBe('Ссылка точка');
 
     // Save: back on the same card, everything typed is in place, the point has its new name, nothing was sent.
-    await editor.getByRole('button', { name: 'Изменить торговую точку Ссылка точка' }).click();
+    await openPointSheet();
+    await editPointInSheet().click();
     await page.locator('#trading-location-name').fill('Точка сохранена');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     await expect(page.getByText('Точка сохранена. Всё введённое на месте')).toBeVisible();
+    await expect(editPointInSheet()).toBeFocused();
+    await page.getByRole('dialog', { name: 'Торговые точки' }).getByRole('button', { name: 'Готово' }).click();
     await expect(editor.getByRole('combobox', { name: 'Название товара' })).toHaveValue('Баранина');
-    await expect(editor.getByRole('textbox', { name: 'Цена', exact: true })).toHaveValue('5100');
+    await expect(editor.getByRole('textbox', { name: /^Цена/ })).toHaveValue('5100');
     await expect(editor.getByRole('textbox', { name: /^Комментарий/ })).toHaveValue('Свежая, утренняя');
     await expect(editor.getByText('Точка сохранена', { exact: true }).first()).toBeVisible();
-    await expect(editor.getByRole('button', { name: 'Изменить торговую точку Точка сохранена' })).toBeFocused();
     expect(await pointName(sellerId)).toBe('Точка сохранена');
     expect(await changeSetCount(sellerId)).toBe(0);
     await expect(page).toHaveURL(/\/seller\?new=1$/);

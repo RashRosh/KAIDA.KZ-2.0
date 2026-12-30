@@ -123,7 +123,7 @@ test('full buyer /for-you flow: OTP -> 0 interests -> entries from / and /favour
     await page.getByRole('dialog').getByRole('button', { name: 'Войти', exact: true }).click();
 
     await expect(page.getByTestId('for-you-empty-interests')).toBeVisible();
-    await expect(page.getByText('Вы пока не отслеживаете товары')).toBeVisible();
+    await expect(page.getByText('В подборке пока нет товаров')).toBeVisible();
 
     // Signed-in buyer with 0 interests does NOT see home-for-you-link on /
     await page.goto('/');
