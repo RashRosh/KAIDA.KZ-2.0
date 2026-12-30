@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { photoUrl } from '@/modules/media/contracts/photo.contract';
 import type { BuyerOfferPage } from '@/modules/search/application/get-buyer-offer';
+import type { CardPreviewPage } from '@/modules/seller-input/application/card-preview';
 import { buildContactActions } from '@/modules/sellers/contact/build-contact-actions';
 import { contactChannel, reportBuyerAction } from './buyer-action-events';
 import { priceBasisText } from '@/modules/offers/price-unit/price-basis';
@@ -55,7 +56,9 @@ function GalleryPhoto({ photoId, alt }: { photoId: string; alt: string }) {
   );
 }
 
-function Gallery({ offer }: { offer: BuyerOfferPage }) {
+type DisplayOffer = BuyerOfferPage | CardPreviewPage['offer'];
+
+function Gallery({ offer }: { offer: DisplayOffer }) {
   const { t } = useI18n();
   const track = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
@@ -116,7 +119,7 @@ function Gallery({ offer }: { offer: BuyerOfferPage }) {
   );
 }
 
-function SellerComment({ offer }: { offer: BuyerOfferPage }) {
+function SellerComment({ offer }: { offer: DisplayOffer }) {
   const { t } = useI18n();
   const [showOriginal, setShowOriginal] = useState(false);
   const comment = offer.sellerComment;
@@ -160,7 +163,7 @@ export function readVisitSignal(offerId: string): boolean {
 
 // Only the point's verified contacts; none at all → no section.
 // `track` (buyer-action-events): only the buyer's own page reports taps; the Seller's previews never do.
-function Contacts({ offer, track = false }: { offer: BuyerOfferPage; track?: boolean }) {
+function Contacts({ offer, track = false }: { offer: DisplayOffer; track?: boolean }) {
   const { t } = useI18n();
   const actions = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
   if (actions.length === 0) return null;
@@ -186,7 +189,7 @@ function Contacts({ offer, track = false }: { offer: BuyerOfferPage; track?: boo
 }
 
 // stage 5A: the route action is honest — shown only when the route capability is available.
-export function OfferRoute({ offer, className, track = false }: { offer: BuyerOfferPage; className?: string; track?: boolean }) {
+export function OfferRoute({ offer, className, track = false }: { offer: DisplayOffer; className?: string; track?: boolean }) {
   const { t } = useI18n();
   if (!offer.routeAvailable) return null;
   return (
@@ -199,7 +202,7 @@ export function OfferRoute({ offer, className, track = false }: { offer: BuyerOf
 // `scheduleLabel` (seller preview only, seller-ai-text-real-parser §20): the week sits behind an explicit disclosure under
 // the status line; the buyer page itself keeps the whole week visible (card-opening-hours §3.3).
 export function OfferDetails({ offer, inert = false, disablePointLink = false, trackActions = false, titleAction, afterTitle, footer, scheduleLabel, distance }: {
-  offer: BuyerOfferPage;
+  offer: DisplayOffer;
   inert?: boolean;
   disablePointLink?: boolean;
   trackActions?: boolean;

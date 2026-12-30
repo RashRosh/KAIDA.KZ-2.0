@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { getRequestLocale } from '@/i18n/server';
 import { getLegalDocument } from '@/modules/legal/legal-documents';
 import { getSupportTelegramFromEnv } from '@/modules/legal/support-telegram';
+import { getSupportWhatsappFromEnv } from '@/modules/legal/support-whatsapp';
 import { LegalDocumentPage } from '../_legal/LegalDocumentPage';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,6 +23,7 @@ export default async function TermsPage() {
     <LegalDocumentPage
       document={getLegalDocument('terms', locale)}
       supportTelegram={getSupportTelegramFromEnv()}
+      supportWhatsapp={getSupportWhatsappFromEnv()}
     />
   );
 }

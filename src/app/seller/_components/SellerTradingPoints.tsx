@@ -7,7 +7,8 @@ import type { OfferDraftView } from '@/modules/offers/drafts/offer-draft.contrac
 import { pointProducts } from '@/modules/offers/point-products';
 import { FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { LocationGeo, LocationType, LocationView } from '@/modules/locations/contracts/location.contract';
-import { parseManualLocationInput } from '@/modules/locations/contracts/manual-location-input';
+import { geoDraft, pinAt, confirmAddress, selectAddress, changeAddress, clearPin, type AddressMatch } from './point-form-state';
+import { inspectManualLocationInput } from '@/modules/locations/contracts/manual-location-input';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import type { PointDetailsView } from '@/modules/locations/details/point-details.contract';
 import { openingHoursSchema, unsetOpeningHours, type OpeningHours } from '@/modules/locations/hours/opening-hours';
@@ -26,7 +27,7 @@ import { formatMarketLocation } from '@/modules/locations/market/format-market-l
 import { availableSellerInputMethods, orderSellerInputMethods, readLastSellerInputMethod, saveLastSellerInputMethod, type SellerInputMethod } from './input-hub';
 
 type ApiError = { error?: { code?: string; message?: string } };
-type LocationResponse = { location?: LocationView } & ApiError;
+type LocationResponse = { location?: LocationView; details?: PointDetailsView } & ApiError;
 type SellerResponse = { seller?: SellerView } & ApiError;
 
 const typeLabelKeys: Record<LocationType, MessageKey> = {
@@ -36,11 +37,26 @@ const typeLabelKeys: Record<LocationType, MessageKey> = {
 // How saved contacts appear in the form: formatted numbers and the point's Telegram switch; a new point copies neither
 // (seller-tg-contact D-2 = A: a new point never shows Telegram by itself).
 function contactsOf(source: PointDetailsView | undefined, copy = false): ContactsDraft {
-  // A new point copies no contact (§18, PO 2026-10-22): «Телефон» starts with the login number, WhatsApp empty.
   const phone = copy ? undefined : source?.contacts.phone?.e164;
   const whatsapp = copy ? undefined : source?.contacts.whatsapp?.e164;
   const telegramLinked = copy ? false : source?.contacts.telegramLinked ?? false;
   return { phone: phone ? formatPhone(phone) : '', whatsapp: whatsapp ? formatPhone(whatsapp) : '', telegramLinked };
+}
+
+function snapshot(
+  sellerName: string, name: string, type: LocationType, address: ReturnType<typeof geoDraft>,
+  market: MarketDraft, contacts: ContactsDraft, hours: OpeningHours,
+) {
+  const { addressText, addressDirectoryEntryId, draftGeo } = address;
+  return JSON.stringify({
+    sellerName: sellerName.trim(), name: name.trim(), type, addressText: addressText.trim(), addressDirectoryEntryId,
+    latitude: draftGeo?.latitude, longitude: draftGeo?.longitude, market: marketPayload(type, market), contacts, hours,
+  });
+}
+
+function initialSnapshot(point?: LocationView, source?: PointDetailsView) {
+  return snapshot('', point?.name ?? '', point?.type ?? 'shop', geoDraft(point?.addressText, point?.geo),
+    marketDraftOf(point?.market), contactsOf(source, !point), source?.openingHours ?? unsetOpeningHours());
 }
 
 function browserGeoErrorKey(error: GeolocationPositionError): MessageKey {
@@ -84,32 +100,32 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
   const [sellerDisplayName, setSellerDisplayName] = useState('');
   const [name, setName] = useState(embeddedLocation?.name ?? '');
   const [type, setType] = useState<LocationType>(embeddedLocation?.type ?? 'shop');
-  const [addressText, setAddressText] = useState(embeddedLocation?.addressText ?? '');
-  const [addressDirectoryEntryId, setAddressDirectoryEntryId] = useState<string | null>(null);
+  const [address, setAddress] = useState(() => geoDraft(embeddedLocation?.addressText, embeddedLocation?.geo));
+  const { addressText, addressDirectoryEntryId, draftGeo, draftGeoDirty } = address;
   // B-MARKET-TEXT: the optional place inside a market (market and pavilion points, D-2 = A)
   const [market, setMarket] = useState<MarketDraft>(() => marketDraftOf(embeddedLocation?.market));
   // the directory is read for the form and, for the list, only when a point names a directory market
   const marketDirectory = useMarketDirectory(mode !== 'closed' || locations.some((location) => Boolean(location.market?.marketId)));
   const [submitting, setSubmitting] = useState(false);
-  const [geoBusyId, setGeoBusyId] = useState<string | null>(null);
-  const [manualGeoLocationId, setManualGeoLocationId] = useState<string | null>(null);
-  const [manualGeoInput, setManualGeoInput] = useState('');
-  const [manualGeoPreview, setManualGeoPreview] = useState<LocationGeo | null>(null);
-  const [manualGeoInvalid, setManualGeoInvalid] = useState(false);
+  const [geoBusy, setGeoBusy] = useState(false);
+  const [manualGeoOpen, setManualGeoOpen] = useState(false);
+  const [nearby, setNearby] = useState<NearbyResult | 'loading' | null>(null);
+  const lookup = useRef<AbortController | null>(null);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [details, setDetails] = useState<Map<string, PointDetailsView>>(new Map());
-  const [contacts, setContacts] = useState<ContactsDraft>({ phone: '', whatsapp: '', telegramLinked: false });
-  // §17: once the Seller edits «Телефон» (including clearing it), nothing refills it on this form.
-  const [phoneTouched, setPhoneTouched] = useState(false);
-  // §18: a point without earlier hours starts with every day «не указано»; nothing is invented.
+  const [detailsLoadStatus, setDetailsLoadStatus] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle');
+  const detailsLoaded = detailsLoadStatus === 'loaded';
+  const [contacts, setContacts] = useState<ContactsDraft>(() => contactsOf(undefined));
   const [hours, setHours] = useState<OpeningHours>(unsetOpeningHours);
   const [hoursNeedsReview, setHoursNeedsReview] = useState(false);
   const [copiedFrom, setCopiedFrom] = useState<string | null>(null);
-  // Embedded in a card: contacts and hours must arrive before the point can be saved, and going back asks when changed.
-  const [formReady, setFormReady] = useState(!embedded);
-  const [baseline, setBaseline] = useState<string | null>(null);
+  const [baseline, setBaseline] = useState(() => initialSnapshot(embeddedLocation));
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [clientRequestId, setClientRequestId] = useState(() => mode === 'add' ? crypto.randomUUID() : null);
+  const editing = locations.find((location) => location.id === editingId);
+  const formReady = mode === 'add' || Boolean(editing && detailsLoaded && details.has(editing.id));
+  const detailRequest = useRef<AbortController | null>(null);
   // contact-default: the owner's login number for the chips; stays null (no chip, no error) when it cannot be read.
   const [loginPhone, setLoginPhone] = useState<string | null>(null);
   const loginPhoneRequested = useRef(false);
@@ -128,53 +144,71 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     })();
   }, [mode]);
 
-  // Whether contacts and hours have arrived: a form opened before that loads them itself instead of the template.
-  const [detailsLoaded, setDetailsLoaded] = useState(false);
-  const loadDetails = useCallback(() => {
-    const load = (async () => {
-      try {
-        const response = await fetch('/api/seller/points/details', { cache: 'no-store' });
-        if (!response.ok) return null;
-        const data = await response.json() as { points: PointDetailsView[] };
-        const loaded = new Map(data.points.map((point) => [point.locationId, point]));
-        setDetails(loaded);
-        setDetailsLoaded(true);
+  const loadDetails = useCallback(async (target?: LocationView, refreshOnly = false) => {
+    detailRequest.current?.abort();
+    const controller = new AbortController();
+    detailRequest.current = controller;
+    if (!refreshOnly) setDetailsLoadStatus('loading');
+    try {
+      const response = await fetch('/api/seller/points/details', {
+        cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+      });
+      if (!response.ok) throw new Error();
+      const data = await response.json() as { points: PointDetailsView[] };
+      if (controller.signal.aborted) return null;
+      const loaded = new Map(data.points.filter((point) => point.contacts && point.openingHours)
+        .map((point) => [point.locationId, point]));
+      if (refreshOnly) {
+        setDetails((current) => new Map([...current, ...loaded]));
         return loaded;
-      } catch {
-        // The cards still work without contacts and hours; the form falls back to the template.
-        return null;
       }
-    })();
-    return load;
+      if (target) {
+        const source = loaded.get(target.id);
+        if (!source) throw new Error();
+        fillDetails(source);
+        setBaseline(initialSnapshot(target, source));
+      }
+      setDetails(loaded);
+      setDetailsLoadStatus('loaded');
+      return loaded;
+    } catch {
+      if (controller.signal.aborted) return null;
+      if (!refreshOnly) setDetailsLoadStatus('error');
+    }
   }, []);
 
-  async function detailsOf(locationId: string | undefined) {
-    if (!locationId) return undefined;
-    if (details.has(locationId) || detailsLoaded) return details.get(locationId);
-    return (await loadDetails())?.get(locationId);
-  }
+  useEffect(() => () => {
+    detailRequest.current?.abort();
+    lookup.current?.abort();
+  }, []);
+
   // seller-ai-text-real-parser §21: «Товары точки · N» — N counted by the same rule as the point's own list.
   const [cardCounts, setCardCounts] = useState<Map<string, number>>(new Map());
-  const loadCardCounts = useCallback(async () => {
+  const [countsLoaded, setCountsLoaded] = useState(false);
+  const [countsError, setCountsError] = useState(false);
+  const loadCardCounts = useCallback(async (signal: AbortSignal) => {
+    setCountsError(false);
     try {
       const [offersResponse, draftsResponse] = await Promise.all([
-        fetch('/api/seller/offers', { cache: 'no-store' }),
-        fetch('/api/seller/drafts', { cache: 'no-store' }),
+        fetch('/api/seller/offers', { cache: 'no-store', signal }),
+        fetch('/api/seller/drafts', { cache: 'no-store', signal }),
       ]);
-      if (!offersResponse.ok || !draftsResponse.ok) return;
+      if (!offersResponse.ok || !draftsResponse.ok) throw new Error();
       const { offers } = await offersResponse.json() as { offers: SellerOfferView[] };
       const { drafts } = await draftsResponse.json() as { drafts: OfferDraftView[] };
+      if (signal.aborted) return;
+      setCountsLoaded(true);
       setCardCounts(new Map((seller?.locations ?? []).map((location) => [location.id, pointProducts(offers, drafts, location.id).total])));
     } catch {
-      // The list works without the counts.
+      if (!signal.aborted) setCountsError(true);
     }
   }, [seller]);
-  const locationCount = locations.length;
   useEffect(() => {
-    if (!seller || embedded) return;
-    const timer = window.setTimeout(() => { void loadDetails(); void loadCardCounts(); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [seller, embedded, locationCount, loadDetails, loadCardCounts]);
+    if (!seller || embedded || mode !== 'closed') return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => { void loadDetails(); void loadCardCounts(controller.signal); }, 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [seller, embedded, mode, loadDetails, loadCardCounts]);
 
   useEffect(() => {
     if (!status) return;
@@ -182,119 +216,124 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     return () => window.clearTimeout(timer);
   }, [status]);
 
-  // A new point copies only the hours of the previous point (point-contacts-hours §2 as revised by §18).
-  function fillDetails(source: PointDetailsView | undefined, copy = false) {
+  function fillDetails(source?: PointDetailsView, copy = false) {
     setContacts(contactsOf(source, copy));
-    setPhoneTouched(false);
     setHours(source?.openingHours ?? unsetOpeningHours());
-    setHoursNeedsReview(source ? source.openingHoursNeedsReview : false);
-  }
-
-  function resetForm() {
-    setName('');
-    setType('shop');
-    setAddressText('');
-    setAddressDirectoryEntryId(null);
-    setMarket(emptyMarketDraft());
-    setEditingId(null);
-    setError('');
+    setHoursNeedsReview(source?.openingHoursNeedsReview ?? false);
   }
 
   async function beginAdd() {
-    resetForm();
-    // point-contacts-hours §2: a new point starts with the latest point's contacts and hours.
     const latest = locations.at(-1);
-    const source = await detailsOf(latest?.id);
+    const available = latest && !detailsLoaded ? await loadDetails() : details;
+    if (available === null) return;
+    const source = latest && available?.get(latest.id);
     fillDetails(source, true);
+    setBaseline(initialSnapshot(undefined, source));
     setCopiedFrom(latest && source ? latest.name : null);
+    setClientRequestId(crypto.randomUUID());
     setStatus('');
     setMode('add');
   }
 
-  async function beginEdit(location: LocationView) {
+  function beginEdit(location: LocationView) {
     setName(location.name);
     setType(location.type);
-    setAddressText(location.addressText);
-    setAddressDirectoryEntryId(null);
+    setAddress(geoDraft(location.addressText, location.geo));
     setMarket(marketDraftOf(location.market));
     setEditingId(location.id);
-    fillDetails(await detailsOf(location.id));
-    setCopiedFrom(null);
-    setError('');
     setStatus('');
     setMode('edit');
+    void loadDetails(location);
   }
 
+  const skipHistoryPopRef = useRef(false);
+
   function closeForm(result: 'saved' | 'cancelled' = 'cancelled') {
-    resetForm();
+    if ((result === 'saved' && onLocationCreated) || (result === 'cancelled' && onClose && !embedded)) {
+      skipHistoryPopRef.current = true;
+      if (typeof window !== 'undefined' && window.history.state?.pointDraft === ids) {
+        window.history.replaceState({ ...window.history.state, pointDraft: undefined }, '');
+      }
+    }
+    detailRequest.current?.abort();
+    cancelLookup();
+    setManualGeoOpen(false);
+    setConfirmDiscard(false);
+    setSellerDisplayName('');
+    setName('');
+    setType('shop');
+    setAddress(geoDraft());
+    setMarket(emptyMarketDraft());
+    setEditingId(null);
+    setCopiedFrom(null);
+    setClientRequestId(null);
+    setError('');
     setMode('closed');
     onClose?.(result);
   }
 
-  // §18: a NEW point's «Телефон» starts with the login number; a cleared field stays cleared.
-  useEffect(() => {
-    if (mode !== 'add' || phoneTouched || !loginPhone || contacts.phone.trim() !== '') return;
-    const timer = window.setTimeout(() => setContacts((current) => (current.phone.trim() === '' ? { ...current, phone: formatPhone(loginPhone) } : current)), 0);
-    return () => window.clearTimeout(timer);
-  }, [mode, phoneTouched, loginPhone, contacts.phone]);
-
-  function changeContacts(next: ContactsDraft) {
-    if (next.phone !== contacts.phone) setPhoneTouched(true);
-    setContacts(next);
-  }
-
-  const snapshot = () => JSON.stringify({ name: name.trim(), type, addressText: addressText.trim(), addressDirectoryEntryId, market: marketPayload(type, market), contacts, hours });
-  const dirty = embedded && formReady && baseline !== null && snapshot() !== baseline;
+  const dirty = mode !== 'closed' && formReady && snapshot(
+    sellerDisplayName, name, type, address, market, contacts, hours,
+  ) !== baseline;
   function goBack() {
-    if (dirty) setConfirmDiscard(true);
+    if (submitting) return;
+    if (manualGeoOpen) setManualGeoOpen(false);
+    else if (confirmDiscard) setConfirmDiscard(false);
+    else if (dirty) setConfirmDiscard(true);
     else closeForm();
   }
   const goBackRef = useRef(goBack);
   useEffect(() => { goBackRef.current = goBack; });
 
-  // The parent card also listens for Escape. Capture it here first so a dirty point always gets its own confirmation.
   useEffect(() => {
-    if (!embedded) return;
+    if (mode === 'closed') return;
     function onKey(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
+      if (event.defaultPrevented || event.key !== 'Escape') return;
       event.preventDefault();
-      event.stopImmediatePropagation();
       goBackRef.current();
     }
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, [embedded]);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mode]);
 
   useEffect(() => {
-    if (!editLocationId || !embeddedLocation) return;
-    let alive = true;
-    void loadDetails().then((loaded) => {
-      if (!alive) return;
-      // Never enable saving with fallback empties: that could erase the point's real contacts and hours.
-      if (!loaded) {
-        setError(t('seller.loadError'));
-        return;
-      }
-      const source = loaded?.get(editLocationId);
-      fillDetails(source);
-      setBaseline(JSON.stringify({
-        name: embeddedLocation.name.trim(),
-        type: embeddedLocation.type,
-        addressText: embeddedLocation.addressText.trim(),
-        addressDirectoryEntryId: null,
-        market: marketPayload(embeddedLocation.type, marketDraftOf(embeddedLocation.market)),
-        contacts: contactsOf(source),
-        hours: source?.openingHours ?? unsetOpeningHours(),
-      }));
-      setFormReady(true);
-    });
-    return () => { alive = false; };
-    // The point is read once when the card opens its editor.
+    if (!dirty) return;
+    skipHistoryPopRef.current = false;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    // One same-URL entry lets device Back reach the editor before the router leaves the page.
+    const armBack = () => window.history.pushState({ ...window.history.state, pointDraft: ids }, '');
+    function onBack() {
+      armBack();
+      goBackRef.current();
+    }
+    armBack();
+    window.addEventListener('popstate', onBack);
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+      window.removeEventListener('beforeunload', warn);
+      if (!skipHistoryPopRef.current && window.history.state?.pointDraft === ids) window.history.back();
+    };
+  }, [dirty, ids]);
+
+  useEffect(() => {
+    if (!embeddedLocation) return;
+    const timer = window.setTimeout(() => void loadDetails(embeddedLocation), 0);
+    return () => window.clearTimeout(timer);
+    // Read once on opening the card, so a parent refresh never resets the draft.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (error) document.getElementById(`${ids}-error`)?.scrollIntoView({ block: 'nearest' });
+  }, [error, ids]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!formReady || submitting || geoBusy) return;
     shakeErrors();
     setError('');
     setStatus('');
@@ -316,22 +355,32 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     const savedTelegramLinked = mode === 'edit' && editingId ? details.get(editingId)?.contacts.telegramLinked ?? false : false;
     const telegram = contacts.telegramLinked !== savedTelegramLinked ? { telegramLinked: contacts.telegramLinked } : {};
 
-    const previous = mode === 'edit' ? locations.find((location) => location.id === editingId) : undefined;
+    const location = {
+      name: normalizedName, type, addressText: normalizedAddress, ...marketPayload(type, market),
+      ...(addressDirectoryEntryId ? { addressDirectoryEntryId } : {}),
+      ...(draftGeoDirty || (mode === 'add' && draftGeo) ? { geo: draftGeo } : {}),
+      details: { phone: contacts.phone.trim() || null, whatsapp: contacts.whatsapp.trim() || null, ...telegram, openingHours: hours },
+    };
+    const request = clientRequestId ? { clientRequestId } : {};
     setSubmitting(true);
     try {
       const firstSetup = !seller;
       const response = await fetch(firstSetup ? '/api/seller/setup' : mode === 'edit' ? `/api/seller/locations/${editingId}` : '/api/seller/locations', {
         method: mode === 'edit' ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(30000),
         body: JSON.stringify(firstSetup
-          ? { seller: { displayName: sellerDisplayName.trim() || normalizedName }, location: { name: normalizedName, type, addressText: normalizedAddress, ...(addressDirectoryEntryId ? { addressDirectoryEntryId } : {}), ...marketPayload(type, market) } }
-          : { name: normalizedName, type, addressText: normalizedAddress, ...(addressDirectoryEntryId ? { addressDirectoryEntryId } : {}), ...marketPayload(type, market) }),
+          ? { seller: { displayName: sellerDisplayName.trim() || normalizedName }, location, ...request }
+          : { ...location, ...request }),
       });
       const data = await response.json() as LocationResponse & SellerResponse;
       const savedSeller = firstSetup ? data.seller : null;
-      const savedLocation = firstSetup ? savedSeller?.locations[0] : data.location;
-      if (!response.ok || !savedLocation) {
-        setError(data.error?.code === 'PILOT_SELLER_INVITE_ONLY' ? t('pilotSeller.inviteOnlyError') : t('points.saveError'));
+      const savedLocation = data.location ?? savedSeller?.locations[0];
+      if (!response.ok || !savedLocation || (firstSetup && !savedSeller)) {
+        const code = data.error?.code;
+        setError(code === 'PILOT_SELLER_INVITE_ONLY' ? t('pilotSeller.inviteOnlyError')
+          : code === 'INVALID_PHONE' ? t('error.INVALID_PHONE')
+          : code === 'TELEGRAM_NOT_LINKED' ? t('pointDetails.telegramRelink') : t('points.saveError'));
         return;
       }
 
@@ -341,25 +390,10 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
           ? locations.map((location) => location.id === savedLocation.id ? savedLocation : location)
           : [...locations, savedLocation],
       };
-      const detailsResponse = await fetch(`/api/seller/locations/${savedLocation.id}/details`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: contacts.phone.trim() || null, whatsapp: contacts.whatsapp.trim() || null, ...telegram, openingHours: hours }),
-      });
-      if (!detailsResponse.ok) {
-        const detailsError = await detailsResponse.json().catch(() => ({})) as { error?: { code?: string } };
-        onSellerChange(nextSeller);
-        if (mode === 'add') { setMode('edit'); setEditingId(savedLocation.id); }
-        setError(detailsError.error?.code === 'INVALID_PHONE' ? t('error.INVALID_PHONE') : detailsError.error?.code === 'TELEGRAM_NOT_LINKED' ? t('pointDetails.telegramRelink') : t('points.saveError'));
-        return;
-      }
-      const savedDetails = (await detailsResponse.json() as { point: PointDetailsView }).point;
-      setDetails((current) => new Map(current).set(savedLocation.id, savedDetails));
+      const savedDetails = data.details;
+      if (savedDetails) setDetails((current) => new Map(current).set(savedLocation.id, savedDetails));
       onSellerChange(nextSeller);
-      const addressChangedWithGeo = Boolean(previous?.geo && previous.addressText !== savedLocation.addressText);
-      setStatus(addressChangedWithGeo
-        ? t('points.addressGeoWarning')
-        : mode === 'edit' ? t('points.saved') : t('points.added'));
+      setStatus(mode === 'edit' ? t('points.saved') : t('points.added'));
       const created = mode === 'add';
       closeForm('saved');
       if (created && onLocationCreated) onLocationCreated(savedLocation);
@@ -371,86 +405,49 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     }
   }
 
-  async function saveGeo(locationId: string, geo: LocationGeo) {
-    setError('');
-    setStatus('');
-    setGeoBusyId(locationId);
-    try {
-      const response = await fetch(`/api/seller/locations/${locationId}/geo`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(geo),
-      });
-      const data = await response.json() as LocationResponse;
-      if (!response.ok || !data.location) {
-        setError(t('points.geoSaveError'));
-        return false;
-      }
-      onSellerChange({
-        ...seller!,
-        locations: locations.map((location) => location.id === locationId ? data.location! : location),
-      });
-      setStatus(t('points.geoSaved'));
-      return true;
-    } catch {
-      setError(t('points.geoSaveError'));
-      return false;
-    } finally {
-      setGeoBusyId(null);
-    }
+  function cancelLookup() {
+    lookup.current?.abort();
+    setGeoBusy(false);
+    setNearby(null);
   }
 
-  function requestGeo(locationId: string) {
+  function placePin(pin: LocationGeo, controller: AbortController, result?: Promise<NearbyResult>) {
+    cancelLookup();
+    lookup.current = controller;
+    setAddress((current) => pinAt(current, pin));
     setError('');
-    setStatus('');
+    setNearby('loading');
+    void (result ?? nearestAddress(pin, controller.signal)).then((match) => {
+      if (!controller.signal.aborted) setNearby(match);
+    });
+  }
+
+  function requestGeo() {
+    setError('');
     if (!navigator.geolocation) {
       setError(t('points.unsupported'));
       return;
     }
-
-    setGeoBusyId(locationId);
+    cancelLookup();
+    const controller = new AbortController();
+    lookup.current = controller;
+    setGeoBusy(true);
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        void saveGeo(locationId, { latitude: position.coords.latitude, longitude: position.coords.longitude });
+      ({ coords }) => {
+        if (!controller.signal.aborted) placePin(coords, new AbortController());
       },
       (geoError) => {
-        setGeoBusyId(null);
+        if (controller.signal.aborted) return;
+        setGeoBusy(false);
         setError(t(browserGeoErrorKey(geoError)));
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   }
 
-  function openManualGeo(locationId: string) {
-    setManualGeoLocationId(locationId);
-    setManualGeoInput('');
-    setManualGeoPreview(null);
-    setManualGeoInvalid(false);
-    setError('');
-    setStatus('');
-  }
-
-  function closeManualGeo() {
-    setManualGeoLocationId(null);
-    setManualGeoInput('');
-    setManualGeoPreview(null);
-    setManualGeoInvalid(false);
-  }
-
-  function changeManualGeo(value: string) {
-    setManualGeoInput(value);
-    const parsed = parseManualLocationInput(value);
-    setManualGeoPreview(parsed ? { latitude: parsed.latitude, longitude: parsed.longitude } : null);
-    setManualGeoInvalid(false);
-    setError('');
-  }
-
-  async function confirmManualGeo() {
-    if (!manualGeoLocationId || !manualGeoPreview) {
-      setManualGeoInvalid(true);
-      return;
-    }
-    if (await saveGeo(manualGeoLocationId, manualGeoPreview)) closeManualGeo();
+  function chooseNearby(entry: AddressMatch | null) {
+    setAddress(confirmAddress(address, entry));
+    setNearby(null);
   }
 
   function openManualInput(locationId: string) {
@@ -478,101 +475,144 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     />
   );
   const errorBanner = error && (
-    <div className={`banner err ${frame.notice} ${frame.noticeErr} ${frame.pointNoticeBanner}`} role="alert">
+    <div id={`${ids}-error`} className={`banner err ${frame.notice} ${frame.noticeErr} ${frame.pointNoticeBanner}`} role="alert">
       <SellerIcon name="alert" size={20} /><p className="c" style={{ color: 'var(--ink)', flex: 1 }}>{error}</p>
     </div>
   );
 
   // AI-S12A · Point: one screen for a new or an existing point — name, place, contacts, opening hours.
   if (mode !== 'closed') {
-    const editing = mode === 'edit' ? locations.find((location) => location.id === editingId) : undefined;
     const saved = editing ? details.get(editing.id)?.contacts : undefined;
+    const nameInvalid = error === t('points.nameRequired');
+    const addressInvalid = error === t('points.addressRequired');
     return (
       <Phone>
         <Bar title={editing?.name ?? t('points.new')} onBack={goBack} backDisabled={submitting} backLabel={embedded ? t('points.backToCard') : undefined} />
         <form id={`${ids}-form`} className={`body ${frame.formBody}`} onSubmit={submit} noValidate aria-label={mode === 'edit' ? t('points.edit') : t('points.new')}>
           {errorBanner}
           {embedded && <p className="c c2">{t('points.sharedHint')}</p>}
-          {!seller && (
-            <div className="fld">
-              <label htmlFor="seller-display-name">{t('points.sellerName')}</label>
-              <input id="seller-display-name" className="inp" value={sellerDisplayName} onChange={(event) => setSellerDisplayName(event.target.value)} maxLength={120} disabled={submitting} autoComplete="name" />
-              <span className="hint">{t('points.sellerNameHelp')}</span>
+          {!formReady && (detailsLoadStatus === 'error' || detailsLoaded ? (
+            <div className={`banner err ${frame.geoChoice}`} role="alert">
+              <p>{t('points.detailsError')}</p>
+              <button type="button" className="btn btn-o w" data-testid="point-details-retry"
+                onClick={() => void loadDetails(editing)}>{t('editor.retry')}</button>
             </div>
-          )}
-          <div className="fld">
-            <label htmlFor="trading-location-name">{t('points.name')}</label>
-            <input id="trading-location-name" className="inp" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} disabled={submitting} required />
-            <span className="hint">{t('points.nameHint')}</span>
-          </div>
-          <div className="fld">
-            <label htmlFor="trading-location-type">{t('points.type')}</label>
-            <select id="trading-location-type" className="inp" value={type} onChange={(event) => setType(event.target.value as LocationType)} disabled={submitting} required>
-              <option value="market">{t('points.type.market')}</option>
-              <option value="shop">{t('points.type.shop')}</option>
-              <option value="pavilion">{t('points.type.pavilion')}</option>
-              <option value="home">{t('points.type.home')}</option>
-              <option value="other">{t('points.type.other')}</option>
-            </select>
-          </div>
-          {isMarketLocationType(type) && (
-            <MarketLocationFields idPrefix={ids} value={market} onChange={setMarket} markets={marketDirectory.markets} failed={marketDirectory.failed} disabled={submitting}
-              onMarketChosen={(chosen) => {
-                // only an empty address is filled with the market's address hint; it stays editable (no coordinates)
-                if (addressText.trim() === '') {
-                  setAddressText(chosen.addressText);
-                  setAddressDirectoryEntryId(null);
-                }
-              }} />
-          )}
-          <div className="fld">
-            <AddressSuggestionInput
-              id="trading-location-address"
-              label={t('points.address')}
-              visibleLabel={t('points.where')}
-              value={addressText}
-              onChange={setAddressText}
-              selectedEntryId={addressDirectoryEntryId}
-              onSelectedEntryIdChange={setAddressDirectoryEntryId}
-              placeholder={t('points.addressPlaceholder')}
-              hint={t('point.addressHint')}
-              disabled={submitting}
-              required
-              autoComplete="street-address"
-            />
-            {editing && (
-              <div className={`card ${frame.detailActions}`} style={{ marginTop: 6 }}>
-                <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusyId === editing.id || submitting} onClick={() => requestGeo(editing.id)}>
-                  <div className={frame.pointPin} aria-hidden="true">{geoBusyId === editing.id ? <span className="spin" /> : <Ic name="locate" />}</div>
-                  <div className={frame.sourceBody}>
-                    <div className={`ts ${frame.sourceTitle}`}>{geoBusyId === editing.id ? t('points.locating') : editing.geo ? t('points.geoUpdate') : t('points.geoUseMine')}</div>
-                    <p className={frame.sourceHint}>{editing.geo ? t('points.geoSet') : t('points.geoOnce')}</p>
-                  </div>
-                  <SellerIcon name="right" />
-                </button>
-                <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusyId === editing.id || submitting} onClick={() => openManualGeo(editing.id)}>
-                  <div className={frame.pointPin} aria-hidden="true"><Ic name="link" /></div>
-                  <div className={frame.sourceBody}>
-                    <div className={`ts ${frame.sourceTitle}`}>{t('source.manual')}</div>
-                    <p className={frame.sourceHint}>2GIS · Google Maps · Яндекс Карты</p>
-                  </div>
-                  <SellerIcon name="right" />
-                </button>
+          ) : <p role="status">{t('seller.loading')}</p>)}
+          {formReady && (
+            <>
+              {!seller && (
+                <div className="fld">
+                  <label htmlFor="seller-display-name">{t('points.sellerName')}</label>
+                  <input id="seller-display-name" className="inp" value={sellerDisplayName} onChange={(event) => setSellerDisplayName(event.target.value)} maxLength={120} disabled={submitting} autoComplete="name" />
+                  <span className="hint">{t('points.sellerNameHelp')}</span>
+                </div>
+              )}
+              <div className="fld">
+                <label htmlFor="trading-location-name">{t('points.name')}</label>
+                <input id="trading-location-name" className="inp" placeholder={t(`points.example.${type}`)}
+                  aria-invalid={nameInvalid} aria-describedby={`${ids}-name-hint${nameInvalid ? ` ${ids}-error` : ''}`}
+                  value={name} onChange={(event) => setName(event.target.value)} maxLength={120} disabled={submitting} required />
+                <span className="hint" id={`${ids}-name-hint`}>{t('points.nameHint')}</span>
               </div>
-            )}
-          </div>
-          <PointContactsFields value={contacts} onChange={changeContacts} disabled={submitting} sourceName={mode === 'add' ? copiedFrom : null} saved={saved} loginPhone={loginPhone} telegram={Boolean(seller)} />
-          {editing && (['phone', 'whatsapp'] as const).map((channel) => {
-            const contact = details.get(editing.id)?.contacts[channel];
-            return contact && !contact.verified ? (
-              <PointContactStatus key={channel} label={channel === 'phone' ? t('pointDetails.phone') : 'WhatsApp'} contact={contact}
-                onVerified={() => { setStatus(t('pointDetails.verifiedStatus')); void loadDetails(); }} />
-            ) : null;
-          })}
-          <OpeningHoursFields value={hours} onChange={setHours} disabled={submitting} needsReview={hoursNeedsReview} />
+              <div className="fld">
+                <label htmlFor="trading-location-type">{t('points.type')}</label>
+                <select id="trading-location-type" className="inp" value={type} onChange={(event) => setType(event.target.value as LocationType)} disabled={submitting} required>
+                  <option value="market">{t('points.type.market')}</option>
+                  <option value="shop">{t('points.type.shop')}</option>
+                  <option value="pavilion">{t('points.type.pavilion')}</option>
+                  <option value="home">{t('points.type.home')}</option>
+                  <option value="other">{t('points.type.other')}</option>
+                </select>
+              </div>
+              {isMarketLocationType(type) && (
+                <MarketLocationFields idPrefix={ids} value={market} onChange={setMarket} markets={marketDirectory.markets} failed={marketDirectory.failed} disabled={submitting}
+                  onMarketChosen={(chosen) => {
+                    // only an empty address is filled with the market's address hint; it stays editable (no coordinates)
+                    if (addressText.trim() === '') {
+                      setAddress(changeAddress(address, chosen.addressText));
+                    }
+                  }} />
+              )}
+              <div className="fld">
+                <AddressSuggestionInput
+                  id="trading-location-address"
+                  label={t('points.address')}
+                  visibleLabel={t('points.where')}
+                  invalid={addressInvalid}
+                  describedBy={addressInvalid ? `${ids}-error` : undefined}
+                  value={addressText}
+                  onChange={(value) => setAddress(changeAddress(address, value))}
+                  selectedEntryId={addressDirectoryEntryId}
+                  onSelectAddress={(suggestion) => {
+                    cancelLookup();
+                    setAddress(selectAddress({ ...suggestion, entryId: suggestion.id }));
+                  }}
+                  placeholder={t('points.addressPlaceholder')}
+                  hint={t('point.addressHint')}
+                  disabled={submitting}
+                  required
+                  autoComplete="street-address"
+                />
+                <div className={`card ${frame.detailActions}`} style={{ marginTop: 6 }}>
+                  <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusy || submitting} onClick={requestGeo}>
+                    <div className={frame.pointPin} aria-hidden="true">{geoBusy ? <span className="spin" /> : <Ic name="locate" />}</div>
+                    <div className={frame.sourceBody}>
+                      <div className={`ts ${frame.sourceTitle}`}>{geoBusy ? t('points.locating') : t('points.geoUseMine')}</div>
+                      <p className={frame.sourceHint}>{t('points.geoOnce')}</p>
+                    </div>
+                    <SellerIcon name="right" />
+                  </button>
+                  <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusy || submitting} onClick={() => setManualGeoOpen(true)}>
+                    <div className={frame.pointPin} aria-hidden="true"><Ic name="link" /></div>
+                    <div className={frame.sourceBody}>
+                      <div className={`ts ${frame.sourceTitle}`}>{t('points.mapAction')}</div>
+                    </div>
+                    <SellerIcon name="right" />
+                  </button>
+                </div>
+                {draftGeo && (
+                  <div className={frame.geoChoice} aria-live="polite">
+                    {!addressDirectoryEntryId && <p className="ts">{draftGeoDirty ? t('points.geoDraft') : t('points.geoSet')}</p>}
+                    <MapCheck pin={draftGeo} />
+                    {nearby === 'loading' && <p className="c c2">{t('points.searchAddress')}</p>}
+                    {(nearby === 'none' || nearby === 'error') && (
+                      <p className="c c2">{nearby === 'none' ? t('points.noAddress') : t('points.lookupError')}</p>
+                    )}
+                    {nearby && typeof nearby === 'object' && (
+                      <div className={`card ${frame.confirmCard}`} data-testid="point-nearby">
+                        <p className={frame.cap}>{t('points.nearby')}</p>
+                        <p className="ts">{nearby.addressText}</p>
+                        <a className={frame.addrOsmLink} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors · ODbL</a>
+                        <button type="button" className="btn btn-o w" disabled={submitting} onClick={() => chooseNearby(nearby)}>{t('points.useAddress')}</button>
+                        <button type="button" className="btn btn-g w" disabled={submitting} onClick={() => chooseNearby(null)}>{t('points.keepAddress')}</button>
+                      </div>
+                    )}
+                    {address.mismatch && (
+                      <div className={`banner warn ${frame.geoChoice}`} role="alert">
+                        <p>{t('points.mismatch')}</p>
+                        <button type="button" className="btn btn-o w" disabled={submitting} onClick={() => {
+                          cancelLookup();
+                          setAddress(clearPin(address));
+                        }}>{t('points.clearPin')}</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+              <PointContactsFields value={contacts} onChange={setContacts} disabled={submitting} saved={saved} loginPhone={loginPhone} telegram={Boolean(seller)} />
+              {editing && (['phone', 'whatsapp'] as const).map((channel) => {
+                const contact = details.get(editing.id)?.contacts[channel];
+                return contact && !contact.verified ? (
+                  <PointContactStatus key={channel} label={channel === 'phone' ? t('pointDetails.phone') : 'WhatsApp'} contact={contact}
+                    onVerified={() => { setStatus(t('pointDetails.verifiedStatus')); void loadDetails(undefined, true); }} />
+                ) : null;
+              })}
+              <OpeningHoursFields value={hours} onChange={setHours} disabled={submitting} needsReview={hoursNeedsReview} sourceName={copiedFrom} />
+            </>
+          )}
         </form>
         <div className="foot">
-          <button type="submit" form={`${ids}-form`} className="btn btn-p lg w" disabled={submitting || !formReady} aria-busy={submitting}>
+          <button type="submit" form={`${ids}-form`} className="btn btn-p lg w" disabled={submitting || !formReady || geoBusy} aria-busy={submitting}>
             {submitting && <span className="spin" />}{submitting ? t('points.saving') : t('points.save')}
           </button>
           <button type="button" className="btn btn-g w" onClick={goBack} disabled={submitting}>{t('offerManage.cancel')}</button>
@@ -580,40 +620,12 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
         {status && <Toast bottom={140}>{status}</Toast>}
         {confirmDiscard && (
           <Sheet title={t('card.discardTitle')} onClose={() => setConfirmDiscard(false)} role="alertdialog" closeButton={false} describedBy={`${ids}-discard`}>
-            <p className="t c2" id={`${ids}-discard`}>{t('points.discardText')}</p>
+            <p className="t c2" id={`${ids}-discard`}>{embedded ? t('points.discardText') : t('points.discardStandalone')}</p>
             <button type="button" className="btn btn-p lg w" onClick={() => setConfirmDiscard(false)} data-autofocus>{t('card.keep')}</button>
-            <button type="button" className="btn btn-g w" style={{ color: 'var(--danger)' }} onClick={() => { setConfirmDiscard(false); closeForm(); }}>{t('card.close')}</button>
+            <button type="button" className="btn btn-g w" style={{ color: 'var(--danger)' }} onClick={() => closeForm()}>{t('card.close')}</button>
           </Sheet>
         )}
-        {manualGeoLocationId && (
-          <Sheet title={t('points.where')} onClose={closeManualGeo} describedBy={`${ids}-manual-geo-hint`}>
-            <div className="fld">
-              <label htmlFor={`${ids}-manual-geo`}>{t('source.manual')}</label>
-              <input id={`${ids}-manual-geo`} className={`inp${manualGeoInvalid ? ' er' : ''}`} value={manualGeoInput}
-                onChange={(event) => changeManualGeo(event.target.value)} placeholder="43.238949, 76.889709"
-                maxLength={2048} autoComplete="off" spellCheck={false} aria-invalid={manualGeoInvalid}
-                aria-describedby={`${ids}-manual-geo-hint${manualGeoInvalid ? ` ${ids}-manual-geo-error` : ''}`} data-autofocus />
-              <span className="hint" id={`${ids}-manual-geo-hint`}>2GIS · Google Maps · Яндекс Карты · 43.238949, 76.889709</span>
-              {manualGeoInvalid && <div className="emsg" id={`${ids}-manual-geo-error`}><Ic name="alert" />{t('points.geoGeneric')}</div>}
-            </div>
-            {error && <div className={`banner err ${frame.notice} ${frame.noticeErr}`} role="alert"><SellerIcon name="alert" size={20} /><span>{error}</span></div>}
-            {manualGeoPreview && (
-              <div className={`card ${frame.confirmCard}`} role="status" data-testid="manual-geo-preview">
-                <div className={`ts ${frame.sourceTitle}`}>{t('point.geoYes')}</div>
-                <div className={`kv ${frame.confirmKv}`} style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-                  <span>{t('points.where')}</span>
-                  <span className="num" style={{ textAlign: 'left' }}>{manualGeoPreview.latitude.toFixed(6)}, {manualGeoPreview.longitude.toFixed(6)}</span>
-                </div>
-                <p className={frame.cap}>{t('points.geoSet')}</p>
-              </div>
-            )}
-            <button type="button" className="btn btn-p lg w" onClick={() => void confirmManualGeo()}
-              disabled={geoBusyId === manualGeoLocationId} aria-busy={geoBusyId === manualGeoLocationId}>
-              {geoBusyId === manualGeoLocationId && <span className="spin" />}{t('confirm.confirm')}
-            </button>
-            <button type="button" className="btn btn-g w" onClick={closeManualGeo} disabled={geoBusyId === manualGeoLocationId}>{t('offerManage.cancel')}</button>
-          </Sheet>
-        )}
+        {manualGeoOpen && <ManualGeoSheet pin={draftGeo} onClose={() => setManualGeoOpen(false)} onConfirm={placePin} />}
       </Phone>
     );
   }
@@ -688,9 +700,9 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                           </span>
                         )}
                       </div>
-                    ) : (
+                    ) : detailsLoaded && point && !point.contacts.telegramLinked ? (
                       <p className={frame.cap}>{t('pointDetails.none')}</p>
-                    )}
+                    ) : null}
                     {!location.geo && <p className={frame.cap}>{t('points.geoNotSet')}</p>}
                     {point?.openingHoursNeedsReview && (
                       <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`}>
@@ -703,7 +715,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                 <div className={frame.pointActs}>
                   <Link className={frame.pointProductsLink} href={`/seller/points/${location.id}/products`} data-testid={`point-products-${location.id}`}>
                     <SellerIcon name="grid" size={18} />
-                    <span>{t('points.products', { count: cardCounts.get(location.id) ?? 0 })}</span>
+                    <span aria-busy={!countsLoaded && !countsError}>{countsLoaded && cardCounts.has(location.id)
+                      ? t('points.products', { count: cardCounts.get(location.id)! }) : t('points.productsLabel')}</span>
                     <SellerIcon name="right" size={18} />
                   </Link>
                   <button type="button" className={`btn btn-g ${frame.pointActBtn}`} onClick={() => addProducts(location)}
@@ -723,6 +736,146 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
       {addProductsSheet}
       <Nav active="points" />
     </Phone>
+  );
+}
+
+type NearbyResult = AddressMatch | 'none' | 'error';
+
+async function nearestAddress(pin: LocationGeo, signal: AbortSignal): Promise<NearbyResult> {
+  try {
+    const query = new URLSearchParams({ lat: String(pin.latitude), lng: String(pin.longitude) });
+    const response = await fetch(`/api/seller/locations/reverse-geocode?${query}`, {
+      cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    });
+    if (!response.ok) return 'error';
+    const { nearest } = await response.json() as { nearest: AddressMatch | null };
+    return nearest ?? 'none';
+  } catch {
+    return 'error';
+  }
+}
+
+function MapCheck({ pin }: { pin: LocationGeo }) {
+  const { t } = useSellerI18n();
+  const { latitude, longitude } = pin;
+  return (
+    <a className={frame.mapLink} target="_blank" rel="noopener noreferrer"
+      href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`}>
+      {t('points.mapCheck')}
+    </a>
+  );
+}
+
+function ManualGeoSheet({ pin, onClose, onConfirm }: {
+  pin: LocationGeo | null;
+  onClose: () => void;
+  onConfirm: (value: LocationGeo, controller: AbortController, lookup?: Promise<NearbyResult>) => void;
+}) {
+  const { t } = useSellerI18n();
+  const id = useId();
+  const [input, setInput] = useState('');
+  const [coordinates, setCoordinates] = useState(false);
+  const [manualGeoError, setManualGeoError] = useState<MessageKey | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [preview, setPreview] = useState<LocationGeo | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const nearby = useRef<Promise<NearbyResult> | undefined>(undefined);
+  useEffect(() => () => request.current?.abort(), []);
+
+  async function change(value: string, raw: boolean) {
+    request.current?.abort();
+    request.current = null;
+    nearby.current = undefined;
+    setCoordinates(raw);
+    setInput(value);
+    setManualGeoError(null);
+    setPreview(null);
+    setLoading(false);
+    if (!value.trim()) return;
+    const inspected = inspectManualLocationInput(value);
+    if (inspected.kind === 'parsed') {
+      setPreview(inspected.value);
+      return;
+    }
+    if (inspected.kind !== 'short_link' || raw) {
+      setManualGeoError('points.mapInvalid');
+      return;
+    }
+    const controller = new AbortController();
+    request.current = controller;
+    setLoading(true);
+    try {
+      const response = await fetch('/api/seller/locations/resolve-map-link', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input: value.trim() }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+      });
+      if (!response.ok) throw new Error();
+      const result = await response.json() as { resolved: true; location: LocationGeo } | { resolved: false; reason: string };
+      if (controller.signal.aborted) return;
+      if (result.resolved) {
+        setPreview(result.location);
+        nearby.current = nearestAddress(result.location, controller.signal);
+      } else {
+        setManualGeoError(result.reason === 'unresolved_short_link' ? 'points.mapShortError'
+          : result.reason === 'network_unavailable' ? 'points.mapOffline' : 'points.mapInvalid');
+      }
+    } catch {
+      if (!controller.signal.aborted) setManualGeoError('points.mapOffline');
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
+  }
+
+  function confirm() {
+    if (!preview) {
+      setManualGeoError(manualGeoError ?? 'points.mapInvalid');
+      return;
+    }
+    // Transfer any in-flight lookup to the form. Closing the sheet otherwise cancels it.
+    const controller = request.current ?? new AbortController();
+    request.current = null;
+    onConfirm(preview, controller, nearby.current);
+    onClose();
+  }
+
+  const invalid = manualGeoError !== null;
+  return (
+    <Sheet title={t('points.mapAction')} onClose={onClose} closeLabel={t('cabinet.close')} describedBy={`${id}-hint`}>
+      <div className="fld">
+        <label htmlFor={id}>{t('points.mapLabel')}</label>
+        <input id={id} className="inp" value={coordinates ? '' : input} inputMode="url"
+          onChange={(event) => void change(event.target.value, false)} placeholder={t('points.mapPlaceholder')}
+          maxLength={2048} autoComplete="off" spellCheck={false} aria-invalid={!coordinates && invalid}
+          aria-describedby={`${id}-hint${!coordinates && invalid ? ` ${id}-error` : ''}`} data-autofocus />
+        <span className="hint" id={`${id}-hint`}>{t('points.mapHelp')}</span>
+        <div className={frame.mapLinks}>
+          <a href="https://2gis.kz/" target="_blank" rel="noopener noreferrer">2GIS</a>
+          <a href="https://yandex.kz/maps/" target="_blank" rel="noopener noreferrer">{t('points.mapYandex')}</a>
+          <a href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer">Google Maps</a>
+        </div>
+      </div>
+      <details className={frame.advancedGeo}>
+        <summary>{t('points.mapCoordinates')}</summary>
+        <div className="fld">
+          <label htmlFor={`${id}-pair`}>{t('points.mapPair')}</label>
+          <input id={`${id}-pair`} className="inp" value={coordinates ? input : ''} placeholder="43.238949, 76.889709"
+            onChange={(event) => void change(event.target.value, true)} maxLength={80} autoComplete="off"
+            aria-invalid={coordinates && invalid} aria-describedby={coordinates && invalid ? `${id}-error` : undefined} />
+        </div>
+      </details>
+      {manualGeoError && <div className="emsg banner err" id={`${id}-error`} role="alert">{t(manualGeoError)}</div>}
+      {loading && <p role="status">{t('points.mapLoading')}</p>}
+      {preview ? (
+        <div className={`card ${frame.confirmCard}`} role="status" data-testid="manual-geo-preview">
+          <div className="ts">{t('points.mapPreview')}</div>
+          <MapCheck pin={preview} />
+          <span className={frame.cap}>{preview.latitude.toFixed(6)}, {preview.longitude.toFixed(6)}</span>
+        </div>
+      ) : pin && <MapCheck pin={pin} />}
+      <button type="button" className="btn btn-p lg w" onClick={confirm} disabled={loading} aria-busy={loading}>{t('confirm.confirm')}</button>
+      <button type="button" className="btn btn-g w" onClick={onClose}>{t('offerManage.cancel')}</button>
+    </Sheet>
   );
 }
 

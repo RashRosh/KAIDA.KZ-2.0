@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { connection } from 'next/server';
 import { getSupportTelegramFromEnv } from '@/modules/legal/support-telegram';
+import { getSupportWhatsappFromEnv } from '@/modules/legal/support-whatsapp';
 import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
 import { resolveCurrentUser } from '@/modules/identity/application/resolve-current-user';
 import { SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
@@ -27,5 +28,12 @@ export default async function Page() {
   // The visit-outcome switch, support contact and archive count are read per request, not at build time.
   await connection();
   const archiveCount = await archiveCountForSession((await cookies()).get(SESSION_COOKIE_NAME)?.value);
-  return <SellerMore complaintsEnabled={reportsEnabled()} supportTelegram={getSupportTelegramFromEnv()} archiveCount={archiveCount} />;
+  return (
+    <SellerMore
+      complaintsEnabled={reportsEnabled()}
+      supportTelegram={getSupportTelegramFromEnv()}
+      supportWhatsapp={getSupportWhatsappFromEnv()}
+      archiveCount={archiveCount}
+    />
+  );
 }

@@ -20,6 +20,7 @@ import {
   type WholesaleContainer,
 } from '../../../modules/offers/wholesale/wholesale';
 import { WholesaleLine } from '../../(buyer)/_ui/WholesaleLine';
+import { revealSuggestion } from '../../(buyer)/_ui/product-suggestions';
 import type { SellerChangeSetView } from '../../../modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
@@ -210,6 +211,13 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
     activePoints: cardOffers.filter((offer) => offer.status === 'active').length,
     uploading: photos.some((tile) => tile.status === 'uploading'),
   });
+  function previewReason() {
+    if (previewCheck.ok) return '';
+    const fields = previewCheck.missing.filter((key) => key !== 'upload').map((key) => t(`preview.field.${key}`));
+    if (!fields.length) return t('preview.upload');
+    const prompt = t('preview.required', { fields: new Intl.ListFormat(locale).format(fields) });
+    return previewCheck.missing.includes('upload') ? `${prompt} ${t('photos.waitUpload')}.` : prompt;
+  }
   async function openPreview() {
     if (!previewCheck.ok || busyRef.current) return;
     const body = previewBody(values, mode.kind === 'create' ? { kind: 'create' } : { kind: 'edit', offerIds: cardOffers.map((offer) => offer.id) }, currentPhotoIds);
@@ -268,12 +276,19 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
     else if (dirty) setOverlay('discard');
     else onClose();
   }
-  useEffect(() => { requestCloseRef.current = requestClose; });
+  const editingPointRef = useRef(false);
+  useEffect(() => {
+    requestCloseRef.current = requestClose;
+    editingPointRef.current = typeof view === 'object' && 'editPoint' in view;
+  });
 
   // Escape and the phone's Back close the top layer first, then ask before discarding changes.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); requestCloseRef.current(); }
+      if (event.key === 'Escape' && !event.defaultPrevented && !editingPointRef.current) {
+        event.preventDefault();
+        requestCloseRef.current();
+      }
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -873,20 +888,25 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
                 role="combobox"
                 aria-autocomplete="list"
                 aria-expanded={suggestOpen}
-                aria-controls={`${ids}-suggestions`}
-                aria-activedescendant={activeSuggestion >= 0 ? `${ids}-suggestion-${activeSuggestion}` : undefined}
+                aria-controls={suggestOpen ? `${ids}-suggestions` : undefined}
+                aria-activedescendant={suggestOpen && activeSuggestion >= 0 ? `${ids}-suggestion-${activeSuggestion}` : undefined}
                 aria-invalid={errors.title ? true : undefined}
                 aria-describedby={err('title')}
                 disabled={disabled}
               />
               {suggestOpen && (
-                <ul id={`${ids}-suggestions`} role="listbox" aria-label={t('card.suggestions')} className="card"
-                  style={{ position: 'absolute', top: 78, left: 0, right: 0, zIndex: 2, margin: 0, padding: '4px 0', listStyle: 'none', gap: 0, boxShadow: 'var(--shadow-md)' }}>
+                <ul id={`${ids}-suggestions`} role="listbox" aria-label={t('card.suggestions')}
+                  style={{
+                    position: 'absolute', top: 78, left: 0, right: 0, zIndex: 40, margin: 0, padding: '4px 0', listStyle: 'none',
+                    background: '#ffffff', border: '1px solid var(--line, #e2e8f0)', borderRadius: 14, boxShadow: 'var(--shadow-md)',
+                    maxHeight: 'min(260px, 42dvh)', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch',
+                  }}>
                   {suggestions.map((suggestion, index) => (
                     <li key={suggestion.id} id={`${ids}-suggestion-${index}`} role="option" aria-selected={index === activeSuggestion} className="li"
+                      ref={index === activeSuggestion ? revealSuggestion : undefined}
                       style={{ minHeight: 48, padding: '8px 12px', cursor: 'pointer', background: index === activeSuggestion ? 'var(--primary-soft)' : undefined }}
                       onMouseDown={(event) => { event.preventDefault(); chooseSuggestion(suggestion); }}>
-                      <Ic name="search" className="c2 sm" /><div className="mid"><div className="ts">{suggestion.name}</div></div>
+                      <Ic name="search" className="c2 sm" /><div className="mid"><div className="ts" style={{ display: 'block', overflowWrap: 'anywhere' }}>{suggestion.name}</div></div>
                     </li>
                   ))}
                 </ul>
@@ -1114,18 +1134,16 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
           </>
         ) : (
           <>
-            {!isPoint && (
-              <>
-                <button type="button" className="btn btn-o w" onClick={() => void openPreview()} disabled={disabled || !previewCheck.ok} data-testid="preview-open">
-                  <Ic name="eye" className="sm" />{t('preview.future')}
-                </button>
-                {!previewCheck.ok && (
-                  <p className="c c2" style={{ margin: 0 }} data-testid="preview-reason">
-                    {previewCheck.reasons.map((reason) => t(reason === 'titlePrice' ? (values.wholesaleOnly ? 'preview.needTitleWholesale' : 'preview.needTitlePrice') : reason === 'point' ? 'preview.needPoint' : 'photos.waitUpload')).join('. ')}
-                  </p>
-                )}
-              </>
-            )}
+            {!isPoint && (previewCheck.ok ? (
+              <button type="button" className="btn btn-o w" onClick={() => void openPreview()} disabled={disabled}
+                style={{ WebkitUserSelect: 'none', userSelect: 'none' }} data-testid="preview-open">
+                <Ic name="eye" className="sm" />{t('preview.future')}
+              </button>
+            ) : (
+              <p className="c c2" role="status" style={{ margin: 0, WebkitUserSelect: 'none', userSelect: 'none' }} data-testid="preview-reason">
+                {previewReason()}
+              </p>
+            ))}
             <button type="button" className="btn btn-p lg w" onClick={() => void send()} disabled={disabled}>
               {failure === 'send' ? <><Ic name="refresh" className="sm" />{t('editor.retry')}</> : isCreate ? t('card.review') : t('card.reviewEdit')}
             </button>

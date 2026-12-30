@@ -37,6 +37,20 @@ describe('previewAvailability', () => {
       .toEqual(['titlePrice', 'point', 'upload']);
   });
 
+  it('names only the unmet preview requirements, including wholesale units and photo uploads', () => {
+    const missing = (patch: Partial<CardValues>, uploading = false) => {
+      const check = previewAvailability(values(patch), 'create', { ...idle, uploading });
+      return check.ok ? [] : check.missing;
+    };
+    expect(missing({ title: ' ' })).toEqual(['title']);
+    expect(missing({ amount: '0' })).toEqual(['price']);
+    expect(missing({ title: '', amount: '', points: {} })).toEqual(['title', 'price', 'point']);
+    expect(missing({ wholesaleOnly: true })).toEqual(['wholesale']);
+    expect(missing({ wholesaleOnly: true, unit: { code: '', custom: '' } })).toEqual(['unit', 'wholesale']);
+    expect(missing({}, true)).toEqual(['upload']);
+    expect(missing({ points: {} }, true)).toEqual(['point', 'upload']);
+  });
+
   it('on an existing card the points already on the showcase count', () => {
     expect(previewAvailability(values({ points: {} }), 'edit', { activePoints: 2, uploading: false }).ok).toBe(true);
     expect(previewAvailability(values({ points: {} }), 'edit', idle).reasons).toEqual(['point']);

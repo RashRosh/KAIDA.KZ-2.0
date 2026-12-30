@@ -1,20 +1,23 @@
-/* B-FUZZY-SUGGEST / AG-2: light-glass floating suggestion menu on Search Results. */
+/* Keep the floating list opaque above Search Results. */
 .menu {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  z-index: 20;
+  z-index: 40;
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--glass-card-border);
+  border: 1px solid var(--line, #e2e8f0);
   border-radius: var(--radius-card, 12px);
-  background: var(--glass-sheet-bg, var(--surface));
+  background: #ffffff;
   -webkit-backdrop-filter: blur(var(--glass-sheet-blur, 32px)) saturate(150%);
   backdrop-filter: blur(var(--glass-sheet-blur, 32px)) saturate(150%);
-  box-shadow: var(--glass-card-shine), var(--glass-sheet-shadow);
-  overflow: hidden;
+  box-shadow: var(--shadow-md, 0 4px 12px rgba(31, 16, 38, 0.12));
+  max-height: min(280px, 42dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .menuItem {
@@ -56,7 +59,6 @@
 
 @media (prefers-reduced-transparency: reduce) {
   .menu {
-    background: var(--surface, #fdfbff);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

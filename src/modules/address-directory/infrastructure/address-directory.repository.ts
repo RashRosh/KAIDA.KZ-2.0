@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, between, desc, eq, gte, lte, or, sql } from 'drizzle-orm';
+import type { GeoBoundingBox } from '../../geo/geo-bounding-box';
 import type { Database } from '../../../db/client';
 import type { AddressDirectoryEntry, AddressDirectoryKind, AddressDirectorySuggestion } from '../contracts/address-directory.contract';
 import { ADDRESS_DIRECTORY_LIMIT } from '../contracts/address-directory.contract';
@@ -43,6 +44,18 @@ export async function searchActiveAddressDirectory(database: DirectoryDb, query:
       asc(addressDirectoryEntries.sourceKey),
     )
     .limit(ADDRESS_DIRECTORY_LIMIT);
+  return rows.map(mapEntry);
+}
+
+export async function activeEntriesInBounds(database: DirectoryDb, box: GeoBoundingBox): Promise<AddressDirectoryEntry[]> {
+  const { longitude: range } = box;
+  const { latitude, longitude, importId } = addressDirectoryEntries;
+  const longitudeFilter = range.kind === 'all' ? undefined
+    : range.kind === 'range' ? between(longitude, range.min, range.max)
+    : or(gte(longitude, range.min), lte(longitude, range.max));
+  const rows = await database.select(selection).from(addressDirectoryEntries)
+    .innerJoin(addressDirectoryImports, eq(addressDirectoryImports.id, importId))
+    .where(and(eq(addressDirectoryImports.status, 'active'), between(latitude, box.minLatitude, box.maxLatitude), longitudeFilter));
   return rows.map(mapEntry);
 }
 

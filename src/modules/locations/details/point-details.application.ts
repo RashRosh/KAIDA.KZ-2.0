@@ -15,6 +15,7 @@ import {
   type PointDetailsView,
 } from './point-details.contract';
 import {
+  type PointDetailsDb,
   findOwnerLoginPhone,
   isNumberOnSellerPoint,
   listPointDetails,
@@ -57,32 +58,40 @@ export async function replaceOwnedPointDetails(
   dependencies: { database?: Database; clock?: IdentityClock } = {},
 ): Promise<PointDetailsView> {
   const database = dependencies.database ?? getDatabase();
+  const seller = await findSellerByOwner(database, ownerUserId);
+  if (!seller) throw new LocationNotFoundError();
+  return database.transaction((tx) => savePointDetailsInTransaction(tx, seller.id, locationId, input, {
+    clock: dependencies.clock, legacyWhatsappProof: true,
+  }));
+}
+
+// The caller has established ownership and opened the transaction. Combined saves
+// persist login proof only for an explicit phone, never from WhatsApp alone.
+export async function savePointDetailsInTransaction(
+  tx: PointDetailsDb, sellerId: string, locationId: string, input: PointDetailsInput,
+  options: { clock?: IdentityClock; legacyWhatsappProof?: boolean } = {},
+): Promise<PointDetailsView> {
   const phoneE164 = normalize(input.phone, 'phone');
   const whatsappPhoneE164 = normalize(input.whatsapp, 'whatsapp');
   // seller-tg-contact (D-1 = A): Telegram is never typed in; only null (clear) or the bot-linked toggle is accepted.
   if (typeof input.telegram === 'string' && input.telegram.trim() !== '') throw new TelegramContactError('TELEGRAM_BOT_REQUIRED');
-  const seller = await findSellerByOwner(database, ownerUserId);
-  if (!seller) throw new LocationNotFoundError();
-  const clock = dependencies.clock ?? systemIdentityClock;
-  return database.transaction(async (tx) => {
-    // D-2 = A: «Показывать мой Telegram» copies the linked username to this point only; off (or a cleared Telegram)
-    // hides it on this point only. Omitted keeps the point as it is.
-    let telegram: { telegramUsername?: string | null; telegramVerifiedAt?: Date | null | SQL } = {};
-    if (input.telegramLinked === true) {
-      const contact = await findSellerTelegramContact(tx, seller.id);
-      if (!contact) throw new TelegramContactError('TELEGRAM_NOT_LINKED');
-      telegram = { telegramUsername: contact.telegramUsername, telegramVerifiedAt: sql`COALESCE(${locations.telegramVerifiedAt}, ${clock()})` };
-    } else if (input.telegramLinked === false || input.telegram !== undefined) {
-      telegram = { telegramUsername: null, telegramVerifiedAt: null };
-    }
-    const view = await updatePointDetails(tx, seller.id, locationId, { phoneE164, whatsappPhoneE164, ...telegram, openingHours: input.openingHours });
-    if (!view) throw new LocationNotFoundError();
-    // contact-default §4.8: a point that holds the login number records the proof, so the contact does not vanish if the
-    // login number is ever changed (idempotent; the number is verified by the login code already).
-    const login = await findOwnerLoginPhone(tx, seller.id);
-    if (login && (phoneE164 === login || whatsappPhoneE164 === login)) await recordVerifiedPhone(tx, seller.id, login, clock());
-    return view;
-  });
+  const clock = options.clock ?? systemIdentityClock;
+  // Omitted keeps the point's current Telegram choice.
+  let telegram: { telegramUsername?: string | null; telegramVerifiedAt?: Date | null | SQL } = {};
+  if (input.telegramLinked === true) {
+    const contact = await findSellerTelegramContact(tx, sellerId);
+    if (!contact) throw new TelegramContactError('TELEGRAM_NOT_LINKED');
+    telegram = { telegramUsername: contact.telegramUsername, telegramVerifiedAt: sql`COALESCE(${locations.telegramVerifiedAt}, ${clock()})` };
+  } else if (input.telegramLinked === false || input.telegram !== undefined) {
+    telegram = { telegramUsername: null, telegramVerifiedAt: null };
+  }
+  const view = await updatePointDetails(tx, sellerId, locationId, { phoneE164, whatsappPhoneE164, ...telegram, openingHours: input.openingHours });
+  if (!view) throw new LocationNotFoundError();
+  const login = await findOwnerLoginPhone(tx, sellerId);
+  if (login && (phoneE164 === login || (options.legacyWhatsappProof && whatsappPhoneE164 === login))) {
+    await recordVerifiedPhone(tx, sellerId, login, clock());
+  }
+  return view;
 }
 
 export async function requestPointContactCode(

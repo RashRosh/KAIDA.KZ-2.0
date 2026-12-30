@@ -29,6 +29,7 @@ export type LegalDocument = {
   readonly contactsLead: string;
   readonly emailLabel: string;
   readonly telegramLabel: string;
+  readonly whatsappLabel: string;
   readonly crossLink: {
     readonly prompt: string;
     readonly label: string;
@@ -60,6 +61,7 @@ const DOCUMENTS: Record<LegalDocumentKind, Record<Locale, LegalDocument>> = {
       contactsLead: 'Контакты по вопросам персональных данных:',
       emailLabel: 'Email',
       telegramLabel: 'Поддержка в Telegram',
+      whatsappLabel: 'Поддержка в WhatsApp',
       crossLink: {
         prompt: 'Также ознакомьтесь с правилами сервиса:',
         label: 'Условия использования',
@@ -184,6 +186,7 @@ const DOCUMENTS: Record<LegalDocumentKind, Record<Locale, LegalDocument>> = {
       contactsLead: 'Дербес деректер бойынша байланыс:',
       emailLabel: 'Email',
       telegramLabel: 'Telegram қолдауы',
+      whatsappLabel: 'WhatsApp қолдауы',
       crossLink: {
         prompt: 'Сервис ережелерімен де танысыңыз:',
         label: 'Пайдалану шарттары',
@@ -310,6 +313,7 @@ const DOCUMENTS: Record<LegalDocumentKind, Record<Locale, LegalDocument>> = {
       contactsLead: 'По вопросам работы сервиса, жалобам и юридическим обращениям:',
       emailLabel: 'Email',
       telegramLabel: 'Поддержка в Telegram',
+      whatsappLabel: 'Поддержка в WhatsApp',
       crossLink: {
         prompt: 'Как мы обрабатываем и храним данные:',
         label: 'Политика конфиденциальности',
@@ -389,6 +393,7 @@ const DOCUMENTS: Record<LegalDocumentKind, Record<Locale, LegalDocument>> = {
       contactsLead: 'Сервис жұмысы, шағымдар және құқықтық өтініштер бойынша:',
       emailLabel: 'Email',
       telegramLabel: 'Telegram қолдауы',
+      whatsappLabel: 'WhatsApp қолдауы',
       crossLink: {
         prompt: 'Деректерді қалай өңдейміз және сақтаймыз:',
         label: 'Құпиялылық саясаты',

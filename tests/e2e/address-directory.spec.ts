@@ -66,7 +66,8 @@ async function chooseGreenMarket(address: Locator) {
   await expect(address.page().getByText('© OpenStreetMap contributors · ODbL').first()).toBeVisible();
   await option.click();
   await expect(address).toHaveValue('Алматы, Зелёный базар');
-  await expect(address.page().getByText('43.263000, 76.956000')).toBeVisible();
+  await expect(address.page().getByText('Адрес найден · геопозиция определена')).toBeVisible();
+  await expect(address.page().getByText('43.263000, 76.956000')).toHaveCount(0);
 }
 
 test.beforeEach(async () => { await seedDirectory(); });
@@ -84,9 +85,9 @@ test('a directory result saves canonical address and geo from the Trading Points
     await address.fill('Ручной адрес');
     await expect(page.getByText('43.263000, 76.956000')).toHaveCount(0);
     await chooseGreenMarket(address);
-    const detailsSaved = page.waitForResponse((response) => /\/api\/seller\/locations\/[0-9a-f-]+\/details$/.test(response.url()) && response.request().method() === 'PUT');
+    const saved = page.waitForResponse((response) => response.url().endsWith('/api/seller/setup') && response.request().method() === 'POST');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
-    expect((await detailsSaved).status()).toBe(200);
+    expect((await saved).status()).toBe(201);
 
     const me = await page.request.get('/api/seller/me');
     expect((await me.json()).seller.locations[0]).toMatchObject({

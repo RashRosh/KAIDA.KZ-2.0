@@ -7,7 +7,7 @@ import { testDatabaseUrl } from '../integration/database';
 
 // One phone per test: the tests of a file run in parallel and each cleans up its own Seller.
 const phoneFor = (project: string, test: 1 | 2 | 3 | 4 | 5 | 6) => `+7700008${project === 'mobile' ? '1' : '2'}00${test}`;
-const LOGIN_CHIP = /^Указать\sмой\sномер\s\+7\s700\s008\s[12]0\s0[1-6]$/;
+const LOGIN_CHIP = /^Использовать номер входа \(\+7\s700\s008\s[12]0\s0[1-6]\)$/;
 const SAME_CHIP = 'Использовать этот же\u00a0номер';
 // seller-ai-text-real-parser §17 (PO 2026-10-21): numbers show as «+7 701 000 00 01» with non-breaking spaces.
 const fmt = (e164: string) => `+7\u00a0${e164.slice(2, 5)}\u00a0${e164.slice(5, 8)}\u00a0${e164.slice(8, 10)}\u00a0${e164.slice(10, 12)}`;
@@ -67,7 +67,7 @@ const target = async (locator: ReturnType<Page['locator']>) => {
   await expect.poll(async () => (await locator.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
 };
 
-test('first point: the login number is prefilled with its public-number notice; clearing persists; WhatsApp only on a tap; nothing is stored before saving; buyers get the icons', async ({ page }, testInfo) => {
+test('first point: the login number requires a tap and shows its public-number notice; clearing persists; WhatsApp only on a tap; nothing is stored before saving; buyers get the icons', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const phone = phoneFor(testInfo.project.name, 1);
   const pointName = `Контакты точка ${testInfo.project.name}`;
@@ -79,11 +79,13 @@ test('first point: the login number is prefilled with its public-number notice; 
     await page.goto('/seller/points');
     await expect(page.getByRole('heading', { name: 'Новая торговая точка', level: 1 })).toBeVisible();
 
-    // A new point starts with the login number, confirmed, with the notice that buyers will call it; WhatsApp stays
-    // empty (a phone is not assumed to have WhatsApp) and is offered by a chip.
     const phoneField = page.getByLabel('Телефон', { exact: true });
     const whatsappField = page.getByLabel('WhatsApp', { exact: true });
     const chip = page.getByTestId('chip-login-number');
+    await expect(chip).toHaveText(LOGIN_CHIP);
+    await expect(phoneField).toHaveValue('');
+    await expect(page.getByText(NOTICE_PHONE, { exact: true })).toHaveCount(0);
+    await chip.click();
     await expect(phoneField).toHaveValue(fmt(phone));
     await expect(whatsappField).toHaveValue('');
     await expect(page.getByText(NOTICE_PHONE, { exact: true })).toBeVisible();
@@ -123,7 +125,7 @@ test('first point: the login number is prefilled with its public-number notice; 
     await page.getByRole('textbox', { name: 'Адрес', exact: true }).fill('Алматы, контактный адрес');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     await expect(page.locator('[data-testid^="trading-point-"]').getByText(pointName, { exact: true })).toBeVisible();
-    expect(detailsCalls).toHaveLength(1);
+    expect(detailsCalls).toEqual([]);
 
     // Saved: the login number is recorded as verified for the Seller, and the point holds both numbers.
     const stored = await withPool(async (pool) => (await pool.query(
@@ -168,6 +170,7 @@ test('leaving the form after a chip tap stores nothing', async ({ page }, testIn
     await chip.click();
     await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue(fmt(phone));
     await page.getByRole('button', { name: 'Отмена' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Закрыть', exact: true }).click();
     expect(await withPool(async (pool) => (await pool.query('SELECT phone_e164, whatsapp_phone_e164 FROM locations WHERE id=$1', [ids[0]])).rows[0]))
       .toEqual({ phone_e164: null, whatsapp_phone_e164: null });
     expect(await withPool(async (pool) => (await pool.query('SELECT count(*)::int AS n FROM seller_verified_phones WHERE seller_id=$1', [sellerId])).rows[0].n)).toBe(0);
@@ -184,26 +187,24 @@ test('leaving the form after a chip tap stores nothing', async ({ page }, testIn
   }
 });
 
-test('a new point starts with the login number, never the previous point\'s phone; an existing point is never prefilled', async ({ page }, testInfo) => {
+test('a new point copies only hours and an existing point is never prefilled', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const copyPhone = phoneFor(testInfo.project.name, 3);
   const emptyPhone = phoneFor(testInfo.project.name, 4);
   await cleanup(copyPhone);
   await cleanup(emptyPhone);
   try {
-    // (C) two points, the latest has another phone: «Добавить» still starts with the login number (§18, PO 2026-10-22).
     await login(page, copyPhone);
     await seedSeller(copyPhone, [['Первая', null, null], ['Вторая', '+77010008399', '+77010008398']]);
     await page.goto('/seller/points');
     await page.getByRole('button', { name: 'Добавить торговую точку' }).click();
-    await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue(fmt(copyPhone));
+    await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue('');
     // WhatsApp is never copied from another point (§18, PO 2026-10-22); only the hours are.
     await expect(page.getByLabel('WhatsApp', { exact: true })).toHaveValue('');
     await expect(page.getByText(/^Режим работы как у точки «Вторая»/)).toBeVisible();
-    await expect(page.getByTestId('chip-login-number')).toHaveCount(0);
-    // The field holds the login number, so its notice shows; WhatsApp is empty, so «same number» is offered.
-    await expect(page.getByText(NOTICE_PHONE, { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: SAME_CHIP, exact: true })).toBeVisible();
+    await expect(page.getByTestId('chip-login-number')).toHaveText(LOGIN_CHIP);
+    await expect(page.getByText(NOTICE_PHONE, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: SAME_CHIP, exact: true })).toHaveCount(0);
     // Editing the point that holds a number shows its own number and no login chip.
     await page.getByRole('button', { name: 'Отмена' }).click();
     await page.getByRole('button', { name: 'Изменить торговую точку Вторая' }).click();
@@ -212,14 +213,13 @@ test('a new point starts with the login number, never the previous point\'s phon
     await expect(page.getByTestId('chip-login-number')).toHaveCount(0);
     await page.getByRole('button', { name: 'Отмена' }).click();
 
-    // A second point whose latest point has no phone starts with the login number; the existing point stays empty.
     await page.context().clearCookies();
     await login(page, emptyPhone);
     await seedSeller(emptyPhone, [['Без телефона', null, null]]);
     await page.goto('/seller/points');
     await page.getByRole('button', { name: 'Добавить торговую точку' }).click();
-    await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue(fmt(emptyPhone));
-    await expect(page.getByTestId('chip-login-number')).toHaveCount(0);
+    await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue('');
+    await expect(page.getByTestId('chip-login-number')).toHaveText(LOGIN_CHIP);
     await page.getByRole('button', { name: 'Отмена' }).click();
     await page.getByRole('button', { name: 'Изменить торговую точку Без телефона' }).click();
     await expect(page.getByLabel('Телефон', { exact: true })).toHaveValue('');
@@ -284,12 +284,15 @@ test('texts fit at 320 and 390 px without short words at line ends or horizontal
       await page.setViewportSize({ width, height: 760 });
       await page.goto('/seller/points');
       await expect(page.getByRole('heading', { name: 'Новая торговая точка', level: 1 })).toBeVisible();
+      await page.getByTestId('chip-login-number').click();
       await expect(page.getByTestId('chip-same-phone')).toBeVisible();
       await page.getByTestId('chip-same-phone').click();
       await expect(page.getByText(NOTICE_WHATSAPP, { exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       const ends = await lineEnds(page, '[data-testid^="chip-"], .banner.info p, p.c.c2');
       expect(ends.filter((word) => SHORT.has(word))).toEqual([]);
+      await page.getByRole('button', { name: 'Отмена' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Закрыть', exact: true }).click();
     }
   } finally {
     await cleanup(phone);

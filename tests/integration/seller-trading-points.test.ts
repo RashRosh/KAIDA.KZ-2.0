@@ -3,6 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { PUT as updateLocationRequest } from '../../src/app/api/seller/locations/[id]/route';
 import { POST as createLocationRequest } from '../../src/app/api/seller/locations/route';
+import { POST as setupRequest } from '../../src/app/api/seller/setup/route';
+import { unsetOpeningHours } from '../../src/modules/locations/hours/opening-hours';
+import { listOwnedPointDetails } from '../../src/modules/locations/details/point-details.application';
 import type { Database } from '../../src/db/client';
 import { findNearbyOffers } from '../../src/modules/discovery/application/find-nearby-offers';
 import { createOwnedLocation } from '../../src/modules/locations/application/create-owned-location';
@@ -49,6 +52,7 @@ async function cleanupUser(userId: string, phone: string) {
   await pool.query('DELETE FROM seller_change_sets WHERE seller_id IN (SELECT id FROM sellers WHERE owner_user_id=$1)', [userId]);
   await pool.query('DELETE FROM offers WHERE seller_id IN (SELECT id FROM sellers WHERE owner_user_id=$1)', [userId]);
   await pool.query('DELETE FROM locations WHERE seller_id IN (SELECT id FROM sellers WHERE owner_user_id=$1)', [userId]);
+  await pool.query('DELETE FROM seller_verified_phones WHERE seller_id IN (SELECT id FROM sellers WHERE owner_user_id=$1)', [userId]);
   await pool.query('DELETE FROM sellers WHERE owner_user_id=$1', [userId]);
   await pool.query('DELETE FROM auth_sessions WHERE user_id=$1', [userId]);
   await pool.query('DELETE FROM auth_otp_challenges WHERE phone_e164=$1', [phone]);
@@ -86,6 +90,58 @@ afterAll(async () => {
 });
 
 describe('#36 Seller Trading Points on PostgreSQL 18', () => {
+  it('rolls back setup on invalid phone and replays the committed first point', async () => {
+    const owner = await fixture('0381');
+    try {
+      await pool.query('DELETE FROM locations WHERE seller_id=$1', [owner.seller.id]);
+      await pool.query('DELETE FROM sellers WHERE id=$1', [owner.seller.id]);
+      const geo = { latitude: 43, longitude: 76 };
+      const setup = (phone: string | null) => setupRequest(request('/api/seller/setup', 'POST', owner.token, {
+        seller: { displayName: 'Atomic' },
+        location: { name: 'First', type: 'shop', addressText: 'A', geo,
+          details: { phone, whatsapp: owner.phone, openingHours: unsetOpeningHours() } },
+        clientRequestId: '10000000-0000-4000-8000-000000000381',
+      }));
+      expect((await setup('bad')).status).toBe(400);
+      const responses = await Promise.all([setup(null), setup(null)]);
+      expect(responses.map(r => r.status)).toEqual([201, 201]);
+      const result = await responses[0]!.json();
+      expect(result).toMatchObject({ location: { geo }, details: { contacts: { phone: null } } });
+      expect(await responses[1]!.json()).toEqual(result);
+      expect(await (await setup(null)).json()).toEqual(result);
+      expect((await pool.query('SELECT * FROM seller_verified_phones WHERE seller_id=$1', [result.seller.id])).rows).toHaveLength(0);
+    } finally { await cleanupUser(owner.userId, owner.phone); }
+  });
+
+  it('saves details once, rolls back bad edits, preserves omissions and replaces deleted retries', async () => {
+    const owner = await fixture('0382');
+    try {
+      const geo = { latitude: 43, longitude: 76 };
+      const identity = { name: 'New', type: 'shop', addressText: 'A' };
+      const details = { phone: owner.phone, whatsapp: null, openingHours: unsetOpeningHours() };
+      const create = () => createLocationRequest(request('/api/seller/locations', 'POST', owner.token, {
+        ...identity, geo, details, clientRequestId: '10000000-0000-4000-8000-000000000382',
+      }));
+      const results = await Promise.all([create(), create(), create()].map(async r => (await r).json()));
+      const { location } = results[0];
+      expect(results[0]).toMatchObject({ location: { geo }, details: { contacts: { phone: { e164: owner.phone, verified: true } } } });
+      expect(results).toEqual([results[0], results[0], results[0]]);
+      expect((await pool.query('SELECT * FROM seller_verified_phones WHERE seller_id=$1', [owner.seller.id])).rows).toHaveLength(1);
+      const edit = (changes: object) => updateLocationRequest(request('/api/seller/locations/' + location.id,
+        'PUT', owner.token, { ...identity, ...changes }), context(location.id));
+      expect((await edit({ name: 'Rollback', geo: null, details: { ...details, phone: 'bad' } })).status).toBe(400);
+      expect((await pool.query('SELECT name,latitude FROM locations WHERE id=$1', [location.id])).rows[0]).toEqual({ name: 'New', latitude: 43 });
+      expect(await (await edit({ addressText: 'B', geo: null })).json()).toEqual({ location: { ...location, addressText: 'B', geo: null } });
+      const points = await listOwnedPointDetails(owner.userId, { database: db });
+      expect(points).toHaveLength(2);
+      expect(points).toContainEqual(results[0].details);
+      const empty = await createOwnedLocation(owner.userId, { ...identity, type: 'shop', details: { ...details, phone: null } }, { database: db });
+      expect(empty.details?.contacts.phone).toBeNull();
+      await pool.query('DELETE FROM locations WHERE id=$1', [location.id]);
+      expect((await (await create()).json()).location.id).not.toBe(location.id);
+    } finally { await cleanupUser(owner.userId, owner.phone); }
+  });
+
   it('exposes strict owner-scoped create/edit APIs with non-disclosing not-found semantics and preserves geo', async () => {
     const owner = await fixture('0361');
     const foreign = await fixture('0362');

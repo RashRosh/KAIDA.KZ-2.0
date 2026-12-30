@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import type { SupportTelegram } from '@/modules/legal/support-telegram';
+import type { SupportWhatsapp } from '@/modules/legal/support-whatsapp';
 import { SellerTradingPoints } from './SellerTradingPoints';
 import { PilotSellerInviteOnly } from './PilotSellerInviteOnly';
 import { Bar, LoadError, LoginRequired, Nav, Phone } from '../_kaida/ui';
@@ -46,7 +47,7 @@ function useOwnedSeller() {
 }
 
 // AI-S12 «Мои точки»: loading, sign-in and error states around the list and the point screen.
-export function SellerPointsSection({ textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, supportTelegram = null }: { textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean; supportTelegram?: SupportTelegram | null }) {
+export function SellerPointsSection({ textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, supportTelegram = null, supportWhatsapp = null }: { textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean; supportTelegram?: SupportTelegram | null; supportWhatsapp?: SupportWhatsapp | null }) {
   const { t } = useSellerI18n();
   const router = useRouter();
   // seller-ai-text-real-parser §16: opened from the text list without a point — create one, then go back to the list
@@ -55,7 +56,7 @@ export function SellerPointsSection({ textInputEnabled = false, voiceInputEnable
   const { state, setSeller, retry } = useOwnedSeller();
   if (state.kind === 'ready') {
     if (!state.seller && !state.pilotSellerAllowed) {
-      return <PilotSellerInviteOnly activeTab="points" title={t('points.title')} supportTelegram={supportTelegram} />;
+      return <PilotSellerInviteOnly activeTab="points" title={t('points.title')} supportTelegram={supportTelegram} supportWhatsapp={supportWhatsapp} />;
     }
     return (
       <SellerTradingPoints

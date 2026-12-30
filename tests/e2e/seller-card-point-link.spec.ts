@@ -66,7 +66,7 @@ test('a point opens from the card, saves for all its cards and the card keeps wh
     // Details must load before Save is enabled: fallback empties must never overwrite real contacts or hours.
     await page.route('**/api/seller/points/details', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
     await editPoint.click();
-    await expect(page.getByText('Не удалось загрузить данные продавца.')).toBeVisible();
+    await expect(page.getByText('Не удалось загрузить контакты и режим работы. Повторите загрузку перед сохранением.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Сохранить точку' })).toBeDisabled();
     await page.getByRole('button', { name: 'Назад к карточке' }).click();
     await expect(editPoint).toBeFocused();

@@ -54,13 +54,23 @@ function MarkedName({ name, query }: { name: string; query: string }) {
   return <>{name.slice(0, at)}<b>{name.slice(at, at + typed.length)}</b>{name.slice(at + typed.length)}</>;
 }
 
+// aria-activedescendant leaves focus in the input. Scroll only the list, never the surrounding form.
+export function revealSuggestion(option: HTMLLIElement | null) {
+  const list = option?.parentElement;
+  if (!option || !list) return;
+  const bounds = list.getBoundingClientRect();
+  const row = option.getBoundingClientRect();
+  if (row.top < bounds.top || row.height > list.clientHeight) list.scrollTop += row.top - bounds.top - list.clientTop;
+  else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom + list.clientTop;
+}
+
 export function ProductSuggestionList({ id, label, suggestions, activeIndex, onChoose, variant = 'menu', query = '' }: {
   id: string;
   label: string;
   suggestions: SuggestedProduct[];
   activeIndex: number;
   onChoose: (suggestion: SuggestedProduct) => void;
-  // D6: `rows` — the Search Home / Welcome list under the field; `menu` — the floating light-glass list of started Search.
+  // D6: `rows` — the Search Home / Welcome list under the field; `menu` — the floating list of started Search.
   variant?: 'menu' | 'rows';
   query?: string;
 }) {
@@ -69,6 +79,7 @@ export function ProductSuggestionList({ id, label, suggestions, activeIndex, onC
       <ul id={id} role="listbox" aria-label={label} className={home.rows}>
         {suggestions.map((suggestion, index) => (
           <li key={suggestion.id} id={`${id}-option-${index}`} role="option" aria-selected={index === activeIndex} className={home.row}
+            ref={index === activeIndex ? revealSuggestion : undefined}
             onMouseDown={(event) => { event.preventDefault(); onChoose(suggestion); }}>
             <SearchIcon name="search" /><span><MarkedName name={suggestion.name} query={query} /></span>
           </li>
@@ -80,6 +91,7 @@ export function ProductSuggestionList({ id, label, suggestions, activeIndex, onC
     <ul id={id} role="listbox" aria-label={label} className={menuStyles.menu}>
       {suggestions.map((suggestion, index) => (
         <li key={suggestion.id} id={`${id}-option-${index}`} role="option" aria-selected={index === activeIndex} className={menuStyles.menuItem}
+          ref={index === activeIndex ? revealSuggestion : undefined}
           onMouseDown={(event) => { event.preventDefault(); onChoose(suggestion); }}>
           <SearchIcon name="search" /><span><MarkedName name={suggestion.name} query={query} /></span>
         </li>

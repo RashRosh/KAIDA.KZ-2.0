@@ -10,6 +10,7 @@ import { previewHref } from '../../../modules/offers/preview/preview-link';
 import type { SellerChangeSetView } from '../../../modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerView } from '../../../modules/sellers/contracts/seller.contract';
 import type { SupportTelegram } from '../../../modules/legal/support-telegram';
+import type { SupportWhatsapp } from '../../../modules/legal/support-whatsapp';
 import type { SellerTextSubmissionSummary } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import type { MessageKey } from '../../../i18n/keys';
@@ -152,7 +153,7 @@ const noticeText: Record<string, MessageKey> = {
 
 // AI-S01 «Моя витрина» · AI off (seller-showcase-editor §2): one primary action, cards grouped by product across
 // points, drafts, the incomplete-card reminder; the editor and the card screen replace it while open.
-export function SellerShowcase({ commentTranslationEnabled = false, textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, complaintsEnabled = false, supportTelegram = null }: { commentTranslationEnabled?: boolean; textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean; complaintsEnabled?: boolean; supportTelegram?: SupportTelegram | null }) {
+export function SellerShowcase({ commentTranslationEnabled = false, textInputEnabled = false, voiceInputEnabled = false, photoInputEnabled = false, complaintsEnabled = false, supportTelegram = null, supportWhatsapp = null }: { commentTranslationEnabled?: boolean; textInputEnabled?: boolean; voiceInputEnabled?: boolean; photoInputEnabled?: boolean; complaintsEnabled?: boolean; supportTelegram?: SupportTelegram | null; supportWhatsapp?: SupportWhatsapp | null }) {
   const { locale, t } = useSellerI18n();
   const router = useRouter();
   const params = useSearchParams();
@@ -252,7 +253,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   if (data.kind === 'loading') return screen(<main className={`body ${frame.list}`} aria-busy="true">{cta}<SkeletonRows /></main>);
   if (data.kind === 'error') return screen(<main className={`body ${frame.list}`}>{cta}<LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
   if (!data.seller && !data.pilotSellerAllowed) {
-    return <PilotSellerInviteOnly activeTab="showcase" title={t('showcase.title')} supportTelegram={supportTelegram} />;
+    return <PilotSellerInviteOnly activeTab="showcase" title={t('showcase.title')} supportTelegram={supportTelegram} supportWhatsapp={supportWhatsapp} />;
   }
 
   const cards = groupCards(data.offers);

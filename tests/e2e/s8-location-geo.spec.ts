@@ -82,19 +82,22 @@ test('S8 Seller explicitly saves browser geolocation and public Search hides raw
     expect((await before.json()).seller.locations[0].geo).toBeNull();
 
     const saveResponse = page.waitForResponse((response) => (
-      /\/api\/seller\/locations\/[0-9a-f-]+\/geo$/.test(response.url())
+      /\/api\/seller\/locations\/[0-9a-f-]+$/.test(response.url())
       && response.request().method() === 'PUT'
     ));
     await page.getByRole('button', { name: /^Изменить торговую точку/ }).click();
-    await page.getByRole('button', { name: /^Использовать моё местоположение/ }).click();
+    await page.getByRole('button', { name: /^Я сейчас здесь/ }).click();
+    await expect(page.getByText('Точка отмечена в черновике')).toBeVisible();
+    expect((await (await page.request.get('/api/seller/me')).json()).seller.locations[0].geo).toBeNull();
+    await page.getByRole('button', { name: 'Сохранить точку' }).click();
     const saved = await saveResponse;
     expect(saved.status()).toBe(200);
     expect((await saved.json()).location.geo).toEqual(GEO);
-    await expect(page.getByRole('status').filter({ hasText: 'Местоположение сохранено.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Торговая точка сохранена.' })).toBeVisible();
 
     await page.reload();
     await page.getByRole('button', { name: /^Изменить торговую точку/ }).click();
-    await expect(page.getByRole('button', { name: /^Обновить местоположение/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Я сейчас здесь/ })).toBeVisible();
     await createLambOffer(page, comment);
 
     const search = await page.context().request.get('/api/search?q=%D0%91%D0%B0%D1%80%D0%B0%D0%BD%D0%B8%D0%BD%D0%B0');
@@ -119,7 +122,7 @@ test('Seller can preview and explicitly save a map link when browser geolocation
   const comment = `S8 manual privacy ${testInfo.project.name}`;
   let mutationRequests = 0;
   page.on('request', (request) => {
-    if (/\/api\/seller\/locations\/[0-9a-f-]+\/geo$/.test(request.url()) && request.method() === 'PUT') mutationRequests += 1;
+    if (/\/api\/seller\/locations\/[0-9a-f-]+(?:\/geo|\/details)?$/.test(request.url()) && request.method() === 'PUT') mutationRequests += 1;
   });
 
   await cleanup(phone);
@@ -127,12 +130,12 @@ test('Seller can preview and explicitly save a map link when browser geolocation
     await login(page, phone);
     await createSeller(page, testInfo.project.name, 'manual');
     await page.getByRole('button', { name: /^Изменить торговую точку/ }).click();
-    await page.getByRole('button', { name: /^Заполнить вручную/ }).click();
+    await page.getByRole('button', { name: /^Указать по ссылке с карты/ }).click();
 
-    const input = page.getByLabel('Заполнить вручную', { exact: true });
+    const input = page.getByLabel('Ссылка с карты', { exact: true });
     await input.fill('https://example.com/not-a-supported-map');
     await page.getByRole('button', { name: 'Подтвердить', exact: true }).click();
-    await expect(page.getByText('Не удалось определить местоположение. Попробуйте снова.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Не удалось определить точку' })).toBeVisible();
     expect(mutationRequests).toBe(0);
 
     await input.fill('https://www.google.com/maps/place/Almaty/@43.238949,76.889709,16z');
@@ -140,15 +143,18 @@ test('Seller can preview and explicitly save a map link when browser geolocation
     expect(mutationRequests).toBe(0);
 
     const saveResponse = page.waitForResponse((response) => (
-      /\/api\/seller\/locations\/[0-9a-f-]+\/geo$/.test(response.url())
+      /\/api\/seller\/locations\/[0-9a-f-]+$/.test(response.url())
       && response.request().method() === 'PUT'
     ));
     await page.getByRole('button', { name: 'Подтвердить', exact: true }).click();
+    await expect(page.getByText('Точка отмечена в черновике')).toBeVisible();
+    expect((await (await page.request.get('/api/seller/me')).json()).seller.locations[0].geo).toBeNull();
+    await page.getByRole('button', { name: 'Сохранить точку' }).click();
     const saved = await saveResponse;
     expect(saved.status()).toBe(200);
     expect((await saved.json()).location.geo).toEqual(GEO);
     expect(mutationRequests).toBe(1);
-    await expect(page.getByRole('status').filter({ hasText: 'Местоположение сохранено.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Торговая точка сохранена.' })).toBeVisible();
 
     const me = await page.context().request.get('/api/seller/me');
     expect(me.status()).toBe(200);
@@ -193,14 +199,14 @@ test('S8 browser geolocation denial stays client-side and keeps onboarding resum
 
   let mutationRequests = 0;
   page.on('request', (request) => {
-    if (/\/api\/seller\/locations\/[0-9a-f-]+\/geo$/.test(request.url()) && request.method() === 'PUT') mutationRequests += 1;
+    if (/\/api\/seller\/locations\/[0-9a-f-]+(?:\/geo|\/details)?$/.test(request.url()) && request.method() === 'PUT') mutationRequests += 1;
   });
 
   try {
     await login(page, phone);
     await createSeller(page, testInfo.project.name, 'failure');
     await page.getByRole('button', { name: /^Изменить торговую точку/ }).click();
-    await page.getByRole('button', { name: /^Использовать моё местоположение/ }).click();
+    await page.getByRole('button', { name: /^Я сейчас здесь/ }).click();
     await expect(page.getByText('Доступ к геопозиции запрещён.', { exact: false })).toBeVisible();
     expect(mutationRequests).toBe(0);
 

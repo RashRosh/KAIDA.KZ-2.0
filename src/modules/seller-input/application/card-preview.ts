@@ -22,7 +22,11 @@ import { assertPhotosOwnedBy } from './assert-photos-owned';
 // result is not stored and has no address; identifiers are synthetic (`preview:<n>`, not uuids, resolved by no route). Only the
 // signed-in Seller's own points, Offers and photos can be used.
 
-export type CardPreviewPage = { locationId: string; offer: BuyerOfferPage };
+export type CardPreviewPage = {
+  locationId: string;
+  offer: (BuyerOfferPage & { previewPendingConfirmation?: false })
+    | (Omit<BuyerOfferPage, 'lastConfirmedAt'> & { previewPendingConfirmation: true; lastConfirmedAt?: undefined });
+};
 
 // the stored price has two decimals (numeric(…,2)); the preview shows it the same way
 function twoDecimals(amount: string): string {
@@ -47,13 +51,13 @@ export async function buildCardPreview(
   await assertPhotosOwnedBy(db, input.photoIds, ownerUserId);
 
   // one row per point that would be on the showcase: where, at what price, since when confirmed
-  type Row = { locationId: string; priceAmount: string | null; confirmedAt: Date };
+  type Row = { locationId: string; priceAmount: string | null; confirmedAt: Date | null };
   let rows: Row[];
   if (input.kind === 'create') {
     rows = input.points.map((point) => ({
       locationId: point.locationId,
       priceAmount: input.price === null ? null : twoDecimals(point.ownPrice ?? input.price),
-      confirmedAt: now,
+      confirmedAt: null,
     }));
   } else {
     const ids = input.offers.map((offer) => offer.offerId);
@@ -80,7 +84,7 @@ export async function buildCardPreview(
       ...input.addPoints.map((locationId) => ({
         locationId,
         priceAmount: input.price === null ? null : twoDecimals(input.price),
-        confirmedAt: now,
+        confirmedAt: null,
       })),
     ];
   }
@@ -146,9 +150,10 @@ export async function buildCardPreview(
       locationId: row.locationId,
       offer: {
         ...offer,
-        actuality: buyerActuality(row.confirmedAt, now, policy),
         photos: input.photoIds.map((id) => ({ id })),
-        lastConfirmedAt: row.confirmedAt.toISOString(),
+        ...(row.confirmedAt === null
+          ? { previewPendingConfirmation: true as const, lastConfirmedAt: undefined }
+          : { actuality: buyerActuality(row.confirmedAt, now, policy), lastConfirmedAt: row.confirmedAt.toISOString() }),
       },
     };
   });

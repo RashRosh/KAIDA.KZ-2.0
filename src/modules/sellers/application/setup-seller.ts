@@ -1,12 +1,18 @@
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
-import { createLocation } from '../../locations/infrastructure/locations.repository';
-import type { SellerSetupInput, SellerView } from '../contracts/seller.contract';
+import { createPointForOwner } from '../../locations/application/save-location';
+import { locationSaveSchema } from '../../locations/contracts/location.contract';
+import type { PointDetailsView } from '../../locations/details/point-details.contract';
+import { sellerSetupBodySchema, type SellerView } from '../contracts/seller.contract';
+import { z } from 'zod';
 import { createSeller, findSellerByOwner } from '../infrastructure/sellers.repository';
-import { findActiveAddressDirectoryEntry } from '../../address-directory/infrastructure/address-directory.repository';
-import { AddressDirectoryEntryNotFoundError } from '../../address-directory/application/address-directory-errors';
-import { marketColumnsFor } from '../../locations/market/market-location';
-import { assertActiveMarket } from '../../locations/market/markets.repository';
+
+export const setupSaveSchema = sellerSetupBodySchema.extend({
+  location: locationSaveSchema,
+  clientRequestId: z.uuid().optional(),
+}).refine(({ clientRequestId, location }) =>
+  !clientRequestId || !location.clientRequestId || clientRequestId === location.clientRequestId,
+);
 
 export class SellerAlreadyExistsError extends Error {
   readonly code = 'SELLER_ALREADY_EXISTS' as const;
@@ -31,35 +37,24 @@ function isOwnedSellerUniqueViolation(error: unknown): boolean {
 
 export async function setupSeller(
   ownerUserId: string,
-  input: SellerSetupInput,
+  input: z.infer<typeof setupSaveSchema>,
   dependencies: { database?: Database } = {},
-): Promise<SellerView> {
+): Promise<SellerView & { details?: PointDetailsView }> {
   const database = dependencies.database ?? getDatabase();
   try {
-    return await database.transaction(async (tx) => {
+    const first = {
+      ...input.location,
+      name: input.location.name.trim(),
+      addressText: input.location.addressText.trim(),
+      clientRequestId: input.clientRequestId ?? input.location.clientRequestId,
+    };
+    const { seller, location: saved } = await createPointForOwner(database, ownerUserId, first, async (tx) => {
       const existing = await findSellerByOwner(tx, ownerUserId);
       if (existing) throw new SellerAlreadyExistsError();
-      const selected = input.location.addressDirectoryEntryId
-        ? await findActiveAddressDirectoryEntry(tx, input.location.addressDirectoryEntryId)
-        : null;
-      if (input.location.addressDirectoryEntryId && !selected) throw new AddressDirectoryEntryNotFoundError();
-      const market = marketColumnsFor(input.location);
-      await assertActiveMarket(tx, market.marketId);
-
-      const seller = await createSeller(tx, {
-        ownerUserId,
-        displayName: input.seller.displayName.trim(),
-      });
-      const location = await createLocation(tx, {
-        sellerId: seller.id,
-        name: input.location.name.trim(),
-        addressText: selected?.addressText ?? input.location.addressText.trim(),
-        type: input.location.type,
-        ...(selected ? { geo: { latitude: selected.latitude, longitude: selected.longitude } } : {}),
-        market,
-      });
-      return { ...seller, locations: [location] };
-    });
+      return createSeller(tx, { ownerUserId, displayName: input.seller.displayName.trim() });
+    }, false);
+    const { details, ...location } = saved;
+    return { ...seller, locations: [location], ...(details ? { details } : {}) };
   } catch (error) {
     if (error instanceof SellerAlreadyExistsError) throw error;
     if (isOwnedSellerUniqueViolation(error)) throw new SellerAlreadyExistsError();

@@ -7,8 +7,13 @@
 }
 .kaida .ic.i-logo { --m: var(--kaida-mark-mask); }
 .kaida .fb .ic.i-logo { aspect-ratio: 30.87 / 45.64; }
-.kaida.kaida-app>.ph{width:100%;max-width:480px;height:100dvh;margin:0 auto;border:0;border-radius:0;box-shadow:none;background:transparent}
+.kaida.kaida-app>.ph{width:100%;max-width:480px;height:100dvh;overflow:clip;margin:0 auto;border:0;border-radius:0;box-shadow:none;background:transparent}
 .kaida.kaida-app>.ph>main.body{overflow-y:auto}
+.kaida.kaida-app > .ph > form.body {
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
 .kaida button.card,.kaida button.li,.kaida button.inp{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .kaida button.card{background:var(--glass-card-bg)}
 .kaida button.card.hl{background:rgba(253, 248, 255, 0.86)}
@@ -39,7 +44,15 @@
 .kaida .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .kaida label.cbw{display:contents}
 .kaida .img>img,.kaida .mt>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.kaida .sheet{max-height:92%;overflow-y:auto}
+.kaida .sheet {
+  bottom:var(--sheet-bottom, 0px);
+  max-height:min(calc(100dvh - 16px - env(safe-area-inset-top)), 92%, var(--sheet-height, 100dvh));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scroll-padding-top:72px;
+}
+.kaida .sheet > .sheet-h { position:sticky; top:0; z-index:2; background:inherit; }
+.kaida .sheet > .sheet-h .ib { min-width:44px; min-height:44px; flex:none; }
 .kaida .rowbtn{appearance:none;border:0;background:transparent;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;gap:12px;width:100%;border-radius:var(--radius-control, 8px)}
 .kaida .rowbtn:focus-visible{outline:2px solid var(--focus);outline-offset:4px}
 .kaida .photo-shortcut{appearance:none;position:absolute;z-index:1;left:12px;top:12px;width:56px;height:56px;border:1.5px dashed var(--line-control);border-radius:var(--radius-control, 8px);background:var(--sunken);color:var(--primary-text);display:flex;align-items:center;justify-content:center;cursor:pointer}

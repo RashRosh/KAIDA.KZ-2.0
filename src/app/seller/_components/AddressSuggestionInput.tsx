@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { AddressDirectorySuggestion } from '@/modules/address-directory/contracts/address-directory.contract';
+import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import { Ic } from '../_kaida/ui';
 import frame from '../_kaida/seller-screen.module.css';
 
@@ -12,7 +13,8 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   selectedEntryId: string | null;
-  onSelectedEntryIdChange: (value: string | null) => void;
+  onSelectedEntryIdChange?: (value: string | null) => void;
+  onSelectAddress?: (suggestion: AddressDirectorySuggestion) => void;
   placeholder: string;
   hint?: string;
   disabled?: boolean;
@@ -30,6 +32,7 @@ export function AddressSuggestionInput({
   onChange,
   selectedEntryId,
   onSelectedEntryIdChange,
+  onSelectAddress,
   placeholder,
   hint,
   disabled,
@@ -38,8 +41,9 @@ export function AddressSuggestionInput({
   required,
   autoComplete = 'off',
 }: Props) {
+  const { t } = useSellerI18n();
+  const menu = useRef<HTMLDivElement>(null);
   const [suggestions, setSuggestions] = useState<AddressDirectorySuggestion[]>([]);
-  const [selected, setSelected] = useState<AddressDirectorySuggestion | null>(null);
   const [active, setActive] = useState(-1);
   const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -47,8 +51,37 @@ export function AddressSuggestionInput({
   const query = value.trim();
   const open = focused && !selectedEntryId && suggestions.length > 0;
 
+  useLayoutEffect(() => {
+    const list = menu.current;
+    const field = list?.parentElement;
+    if (!open || !list || !field) return;
+    const scroller = field.closest('.body, .sheet');
+    const viewport = window.visualViewport;
+    function fit() {
+      if (!list || !field) return;
+      const rect = field.getBoundingClientRect();
+      const bounds = scroller?.getBoundingClientRect();
+      const top = viewport?.offsetTop ?? 0;
+      const bottom = top + (viewport?.height ?? window.innerHeight);
+      const above = rect.top - Math.max(top, bounds?.top ?? top);
+      const below = Math.min(bottom, bounds?.bottom ?? bottom) - rect.bottom;
+      const flip = below < 180 && above > below;
+      list.toggleAttribute('data-above', flip);
+      list.style.setProperty('--available-height', `${Math.max(0, (flip ? above : below) - 8)}px`);
+    }
+    fit();
+    scroller?.addEventListener('scroll', fit);
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
+    return () => {
+      scroller?.removeEventListener('scroll', fit);
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
+    };
+  }, [open]);
+
   useEffect(() => {
-    if (selectedEntryId || query.length < 3) {
+    if (!focused || selectedEntryId || query.length < 3) {
       const timer = window.setTimeout(() => { setSuggestions([]); setLoading(false); }, 0);
       return () => window.clearTimeout(timer);
     }
@@ -62,28 +95,34 @@ export function AddressSuggestionInput({
         signal: controller.signal,
       })
         .then(async (response) => response.ok ? (await response.json() as { suggestions: AddressDirectorySuggestion[] }).suggestions : [])
-        .then((found) => { setSuggestions(found); setActive(-1); })
+        .then((found) => { if (controller.signal.aborted) return; setSuggestions(found); setActive(-1); })
         .catch((error: unknown) => { if (!(error instanceof DOMException && error.name === 'AbortError')) setSuggestions([]); })
-        .finally(() => setLoading(false));
+        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 250);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [query, selectedEntryId]);
+  }, [focused, query, selectedEntryId]);
 
   function change(next: string) {
-    if (selectedEntryId) {
-      onSelectedEntryIdChange(null);
-      setSelected(null);
-    }
+    if (selectedEntryId) onSelectedEntryIdChange?.(null);
+    setSuggestions([]);
+    setActive(-1);
+    request.current?.abort();
     onChange(next);
   }
 
   function choose(suggestion: AddressDirectorySuggestion) {
-    onChange(suggestion.addressText);
-    onSelectedEntryIdChange(suggestion.id);
-    setSelected(suggestion);
+    if (onSelectAddress) onSelectAddress(suggestion);
+    else {
+      onChange(suggestion.addressText);
+      onSelectedEntryIdChange?.(suggestion.id);
+    }
     setSuggestions([]);
     setActive(-1);
   }
+
+  useEffect(() => {
+    if (open && active >= 0) menu.current?.children[active]?.scrollIntoView({ block: 'nearest' });
+  }, [active, open]);
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (!open) return;
@@ -97,6 +136,8 @@ export function AddressSuggestionInput({
       event.preventDefault();
       choose(suggestions[active]!);
     } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
       setSuggestions([]);
       setActive(-1);
     }
@@ -117,7 +158,8 @@ export function AddressSuggestionInput({
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           aria-autocomplete="list"
-          aria-controls={`${id}-suggestions`}
+          aria-controls={open ? `${id}-suggestions` : undefined}
+          aria-activedescendant={open && active >= 0 ? `${id}-suggestion-${active}` : undefined}
           required={required}
           onFocus={() => setFocused(true)}
           onBlur={() => window.setTimeout(() => setFocused(false), 100)}
@@ -127,12 +169,13 @@ export function AddressSuggestionInput({
         />
         {loading && <span className="spin" aria-hidden="true" style={{ position: 'absolute', right: 12, top: 14 }} />}
       </div>
-      {hint && <span className="hint">{hint}</span>}
+      {!selectedEntryId && hint && <span className="hint">{hint}</span>}
       {open && (
-        <div id={`${id}-suggestions`} role="listbox" className={`card ${frame.addrDropdown}`}>
+        <div ref={menu} id={`${id}-suggestions`} role="listbox" className={`card ${frame.addrDropdown}`}>
           {suggestions.map((suggestion, index) => (
             <button
               key={suggestion.id}
+              id={`${id}-suggestion-${index}`}
               type="button"
               role="option"
               aria-selected={index === active}
@@ -147,11 +190,9 @@ export function AddressSuggestionInput({
           <a className={`c c2 ${frame.addrOsmLink}`} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a>
         </div>
       )}
-      {selectedEntryId && selected && (
+      {selectedEntryId && (
         <div className={`banner soft ${frame.addrSelected}`} aria-live="polite">
-          <div className={frame.pointChannelHead}><Ic name="check" className="ok" /><span className={`ts ${frame.sourceTitle}`}>{selected.displayName}</span></div>
-          <span className={frame.cap}>{selected.addressText}</span>
-          <span className={`${frame.cap} num`}>{selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)}</span>
+          <div className={frame.pointChannelHead}><Ic name="check" className="ok" /><span className={`ts ${frame.sourceTitle}`}>{t('points.addressFound')}</span></div>
           <a className="c c2" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>© OpenStreetMap contributors · ODbL</a>
         </div>
       )}

@@ -241,8 +241,15 @@ export async function createBatchSellerChangeSet(
     await lockCardsForProposal(tx, cardIds);
 
     const prepared: PreparedItem[] = [];
-    for (const item of input.items) {
-      prepared.push(await prepareItem(tx, seller.id, item));
+    for (const [index, item] of input.items.entries()) {
+      try {
+        prepared.push(await prepareItem(tx, seller.id, item));
+      } catch (error) {
+        if (error instanceof Error) {
+          (error as Error & { itemIndex?: number }).itemIndex = index;
+        }
+        throw error;
+      }
     }
 
     const changeSet = await createChangeSet(tx, seller.id);

@@ -10,6 +10,7 @@ import { isVoiceInputEnabledForSession } from '@/modules/seller-voice-input/appl
 import { isPhotoInputEnabledForSession } from '@/modules/seller-photo-input/application/photo-input-access';
 import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
 import { getSupportTelegramFromEnv } from '@/modules/legal/support-telegram';
+import { getSupportWhatsappFromEnv } from '@/modules/legal/support-whatsapp';
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   // The translation switch is read per request, not at build time.
@@ -29,6 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         photoInputEnabled={photoInputEnabled}
         complaintsEnabled={reportsEnabled()}
         supportTelegram={getSupportTelegramFromEnv()}
+        supportWhatsapp={getSupportWhatsappFromEnv()}
       />
     </Suspense>
   );

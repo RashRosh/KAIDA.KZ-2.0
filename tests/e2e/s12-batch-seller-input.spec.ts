@@ -96,6 +96,7 @@ test('Seller reviews and confirms several Offer changes as one persisted batch',
     await createOffer(page, 'Говядина', '3500.00', 'S12 старая говядина');
 
     await page.goto('/seller/batch');
+    await page.getByTestId('batch-mode-manage').click();
     const first = page.getByTestId('batch-item-0');
     await first.getByLabel('Действие').selectOption('update_offer');
     await first.getByLabel('Предложение', { exact: true }).selectOption({ label: 'Баранина · активно' });
@@ -105,7 +106,7 @@ test('Seller reviews and confirms several Offer changes as one persisted batch',
     const second = page.getByTestId('batch-item-1');
     await second.getByLabel('Действие').selectOption('deactivate_offer');
     await second.getByLabel('Предложение', { exact: true }).selectOption({ label: 'Говядина · активно' });
-    await page.getByRole('button', { name: 'Проверить весь пакет' }).click();
+    await page.getByRole('button', { name: 'Проверить и подтвердить' }).click();
 
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+$/);
     // One confirmation page lists both changes in seller words (seller-cabinet-overview S-10).
