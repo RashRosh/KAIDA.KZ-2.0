@@ -633,7 +633,7 @@
     margin-inline: auto;
   }
 
-  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :not(.nav):not(.scrim):not(.sheet):not(.toast) {
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav) > .ph > :not(.nav):not(.scrim):not(.sheet):not(.toast)) {
     grid-column: 2;
     width: 100%;
     max-width: var(--desktop-seller-max, 1240px);
@@ -708,7 +708,7 @@
     align-items: stretch;
     justify-content: flex-start;
     gap: 4px;
-    padding: 16px 14px;
+    padding: 16px 10px;
     background: var(--astap-surface, #FEFEFE);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -849,16 +849,17 @@
   .sidebarRoleLink {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     width: 100%;
     min-height: 44px;
-    padding: 8px 12px;
+    padding: 8px;
     border: 1px solid var(--astap-line-strong, #CDC7DC);
     border-radius: var(--radius-control, 8px);
     background: var(--astap-surface, #FEFEFE);
     color: var(--ink);
-    font: 500 0.875rem/calc(1.2em + 3.2px) var(--sans);
+    font: 500 0.8125rem/calc(1.2em + 2.4px) var(--sans);
     letter-spacing: var(--track-body);
+    white-space: nowrap;
     text-decoration: none;
     transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
   }
@@ -877,6 +878,17 @@
 @media (min-width: 1280px) {
   .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) {
     grid-template-columns: var(--desktop-sidebar-w, 232px) minmax(0, 1fr);
+  }
+
+  .screen :global(.kaida.kaida-app) > :global(.ph) > :global(.nav) {
+    padding: 16px 14px;
+  }
+
+  .sidebarRoleLink {
+    gap: 10px;
+    padding: 8px 12px;
+    font: 500 0.875rem/calc(1.2em + 3.2px) var(--sans);
+    letter-spacing: var(--track-body);
   }
 
   .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(.bar) {

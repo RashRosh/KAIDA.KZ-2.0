@@ -239,14 +239,14 @@
     border-top: 1px solid var(--astap-line, #E4E0EE);
   }
 
-  .showcaseRowBtn {
+  .showcaseCard .showcaseRowBtn:global(.rowbtn) {
     grid-column: 1 / -1;
     grid-row: 1;
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr);
     align-items: center;
     gap: 0 14px;
-    padding: 0 28px 0 0;
+    padding: 0 32px 0 0;
   }
 
   .showcaseRowBtn :global(.img) {
