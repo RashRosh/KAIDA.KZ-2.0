@@ -248,7 +248,7 @@ describe('S-TG-CONTACT link through the KAIDA bot', () => {
     expect(await count()).toBe(before);
     // A non-pc_ token is still the login flow: its own neutral «код» reply, no contact change.
     await start(TG.one, 'abcdefghijklmnop123456', 'shop_one');
-    expect(stub.messages.at(-1)!.text).toBe('Ссылка устарела или код уже использован. Запросите новый код на сайте ASTAP.');
+    expect(stub.messages.at(-1)!.text).toBe('Ссылка устарела или код уже использован. Запросите новый код на сайте KAIDA.KZ.');
     expect(await count()).toBe(before);
   });
 
