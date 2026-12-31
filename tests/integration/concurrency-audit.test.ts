@@ -35,7 +35,11 @@ let pool: Pool;
 let testDbUrl: string;
 const originalDatabaseUrl = process.env.DATABASE_URL;
 
-const T0 = new Date('2026-12-17T06:00:00.000Z');
+// Recomputed per test as a recent past timestamp (1 h ago, never in the future) so offers published via `clock` stay
+// fresh (< archiveHours = 336 h) even inside internal lookups that compare against wall-clock `now()`, while remaining
+// strictly before DB `clock_timestamp()` writes (e.g. operator removals).
+const recentPastTimestamp = () => new Date(Math.floor(Date.now() / 1000) * 1000 - 60 * 60 * 1000);
+let T0 = recentPastTimestamp();
 const clock = () => T0;
 const SELLER = { id: '34000000-0000-4000-8000-000000000001', phone: '+77010003401' };
 const OPERATOR = { id: '34000000-0000-4000-8000-000000000002', phone: '+77010003402' };
@@ -60,6 +64,7 @@ async function cleanup() {
 }
 
 async function prepare() {
+  T0 = recentPastTimestamp();
   await cleanup();
   await pool.query('INSERT INTO users (id, phone_e164, created_at) VALUES ($1,$2,$3),($4,$5,$3),($6,$7,$3)',
     [SELLER.id, SELLER.phone, T0, OPERATOR.id, OPERATOR.phone, BUYER.id, BUYER.phone]);
@@ -392,7 +397,7 @@ describe('operator removal ↔ seller proposal', () => {
     const cardId = await publishCard('Аудит курага текст цена', point);
     const offer = (await listOwnedOffers(SELLER.id, { database: db, clock })).find((candidate) => candidate.cardId === cardId)!;
     const review = await applySellerTextInput(SELLER.id, 'Аудит курага текст цена 3500 за кг.', {
-      database: db, env: { SELLER_TEXT_INPUT: 'fake' }, locationId: point,
+      database: db, env: { SELLER_TEXT_INPUT: 'fake' }, locationId: point, clock,
     });
     const heldLine = review.held.find((line) => line.candidates.some((candidate) => candidate.offerId === offer.id))!;
     expect(heldLine).toBeDefined();
@@ -405,7 +410,7 @@ describe('operator removal ↔ seller proposal', () => {
           offerId: offer.id,
           price: '3500',
         }],
-      }, { database: sellerDb }),
+      }, { database: sellerDb, clock }),
     );
 
     expect(waitedForCardLock).toBe(true);
@@ -419,7 +424,7 @@ describe('operator removal ↔ seller proposal', () => {
     const cardId = await publishCard('Аудит курага текст единый', point);
     const offer = (await listOwnedOffers(SELLER.id, { database: db, clock })).find((candidate) => candidate.cardId === cardId)!;
     const review = await applySellerTextInput(SELLER.id, 'Аудит курага текст единый 3600 за кг.', {
-      database: db, env: { SELLER_TEXT_INPUT: 'fake' }, locationId: point,
+      database: db, env: { SELLER_TEXT_INPUT: 'fake' }, locationId: point, clock,
     });
     const heldLine = review.held.find((line) => line.candidates.some((candidate) => candidate.offerId === offer.id))!;
     expect(heldLine).toBeDefined();
@@ -434,7 +439,7 @@ describe('operator removal ↔ seller proposal', () => {
           price: '3600',
         }],
         availability: [],
-      }, { database: sellerDb }),
+      }, { database: sellerDb, clock }),
     );
 
     expect(waitedForCardLock).toBe(true);
@@ -510,7 +515,7 @@ describe('deadlock freedom under multi-card proposals, removal, report and undo'
     const reportDetail = await loadReport(submitted.receipt, { database: db, clock });
 
     const review = await applySellerTextInput(SELLER.id, 'Дедлок микс финики 3700 за кг.', {
-      database: db, env: { SELLER_TEXT_INPUT: 'fake' }, locationId: first,
+      database: db, env: { SELLER_TEXT_INPUT: 'fake' }, locationId: first, clock,
     });
     const heldLine = review.held.find((line) => line.candidates.some((candidate) => candidate.offerId === offerFirst!.id))!;
 
@@ -538,7 +543,7 @@ describe('deadlock freedom under multi-card proposals, removal, report and undo'
             price: '3700',
           }],
           availability: [],
-        }, { database: dbs[2]!.db })),
+        }, { database: dbs[2]!.db, clock })),
         settled(resolveReport(OPERATOR.id, submitted.receipt, {
           token: reportDetail.current!.token, disposition: 'removed', reason: 'photo_mismatch', sellerComment: '', rationale: '',
         }, { database: dbs[3]!.db, clock })),
