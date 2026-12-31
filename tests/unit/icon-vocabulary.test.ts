@@ -260,17 +260,19 @@ describe('Track C shared tokens, borders, touch targets, layering & desktop shel
   it('renders BuyerScreen navigation before main content in DOM (WCAG 2.4.3) with ASTAP wordmark and RU/KK seller role link', async () => {
     const ruHtml = await renderWithLocale(
       'ru',
-      createElement(BuyerScreen, {
-        section: 'search',
-        children: createElement('main', { className: 'body' }, 'PageBody'),
-      }),
+      createElement(
+        BuyerScreen,
+        { section: 'search' } as Parameters<typeof BuyerScreen>[0],
+        createElement('main', { className: 'body' }, 'PageBody'),
+      ),
     );
     const kkHtml = await renderWithLocale(
       'kk',
-      createElement(BuyerScreen, {
-        section: 'nearby',
-        children: createElement('main', { className: 'body' }, 'PageBody'),
-      }),
+      createElement(
+        BuyerScreen,
+        { section: 'nearby' } as Parameters<typeof BuyerScreen>[0],
+        createElement('main', { className: 'body' }, 'PageBody'),
+      ),
     );
 
     const navIndex = ruHtml.indexOf('<nav ');
