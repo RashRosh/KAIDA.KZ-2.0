@@ -11,10 +11,6 @@
 }
 .screen :global(.kaida) { background:var(--glass-canvas, var(--bg)); }
 .screen :global(.kaida.kaida-app > .ph) { max-width:720px; background:transparent; }
-@media (min-width:1024px) {
-  .screen :global(.kaida.kaida-app > .ph) { max-width:840px; }
-  .gallery { max-width:520px; }
-}
 
 /* top bar: back 48 + «Предложение» */
 .top { display:flex; align-items:center; gap:4px; flex:none; min-height:64px; padding:12px 16px 8px; background:var(--glass-bar-bg); backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); -webkit-backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); box-shadow:inset 0 -1px 0 var(--glass-card-border); }
@@ -24,6 +20,7 @@
 
 .body { gap:0; padding:0 !important; }
 .details { display:flex; flex-direction:column; gap:24px; padding:12px 16px 24px; }
+.detailAside, .detailMainExtra { display:contents; }
 
 /* gallery: square, radius card */
 .gallery { position:relative; }
@@ -204,4 +201,196 @@
 @container (max-width: 17rem) {
   .confirmActions { flex-direction:column; }
   .confirmActions > button { flex:none; width:100%; }
+}
+
+/* D-Desk-2: Offer Detail 2-column Master/Detail (>=1024px) + clean solid desktop surfaces. */
+@media (min-width:1024px) {
+  .screen :global(.kaida) {
+    --desktop-buyer-max: 1200px;
+    background: var(--astap-canvas, #F6F5FA);
+  }
+  .screen :global(.kaida.kaida-app > .ph) {
+    max-width: none;
+    width: 100%;
+  }
+  .screen .top {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding: 20px 24px 8px;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+  .screen .top h1 {
+    font-size: 1.5rem;
+    line-height: calc(1.1em + 4px);
+    letter-spacing: var(--track-headline);
+  }
+  .screen .body {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+  }
+  .screen .details[data-master-detail='true'] {
+    max-width: 1200px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 16px 24px 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto 1fr;
+    column-gap: 32px;
+    row-gap: 24px;
+    align-items: start;
+  }
+  .screen .details[data-master-detail='true'] > :is(.gallery, .noPhotoBar) {
+    grid-column: 1;
+    grid-row: 1;
+    max-width: none;
+    width: 100%;
+  }
+  .screen .details[data-master-detail='true'] .frame {
+    aspect-ratio: 4 / 3;
+    max-height: 520px;
+    border: 1px solid var(--astap-line, #E4E0EE);
+    box-shadow: none;
+  }
+  .screen .details[data-master-detail='true'] .noPhotoBar {
+    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface, #FEFEFE);
+  }
+  .screen .details[data-master-detail='true'] .detailAside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 22px;
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-card, 12px);
+    background: var(--astap-surface, #FEFEFE);
+    min-width: 0;
+  }
+  /* Zero card-inside-card inside the sticky Master/Detail aside. */
+  .screen .details[data-master-detail='true'] .detailAside .card {
+    padding: 16px 0 0;
+    border: 0;
+    border-top: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .screen .details[data-master-detail='true'] .detailAside .section {
+    padding-top: 16px;
+    border-top: 1px solid var(--astap-line, #E4E0EE);
+  }
+  .screen .details[data-master-detail='true'] .detailMainExtra {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .screen .details[data-master-detail='true'] .detailMainExtra > [data-testid='offer-comment'],
+  .screen .details[data-master-detail='true'] .detailMainExtra > .outcomeWrap {
+    padding: 20px 22px;
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-card, 12px);
+    background: var(--astap-surface, #FEFEFE);
+  }
+  .screen .details[data-master-detail='true'] .comment {
+    max-width: 65ch;
+  }
+  /* Single-column flows sharing offer.module.css (e.g. report flow, unavailable states). */
+  .screen .details:not([data-master-detail='true']),
+  .screen .state {
+    max-width: 680px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 16px 24px 48px;
+  }
+  .screen .empty {
+    max-width: 440px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .screen .state > .primary {
+    max-width: 360px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .screen .card,
+  .screen .rows,
+  .screen .notePlain,
+  .screen .confirmDialog {
+    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .screen .confirmDialog {
+    box-shadow: 0 18px 48px rgba(25, 22, 36, 0.2);
+  }
+  .screen .secondary,
+  .screen .lineButton,
+  .screen .outcomeBtn {
+    border: 1px solid var(--astap-line-strong, #CDC7DC);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+  }
+  .screen .textarea {
+    border-color: var(--astap-line-control, #938BAE);
+    background: var(--astap-surface, #FEFEFE);
+  }
+  .screen .row {
+    border-top-color: var(--astap-line, #E4E0EE);
+  }
+  .screen .outcomeDone {
+    border-color: var(--astap-line, #E4E0EE);
+    background: var(--astap-sunken, #EFEDF6);
+  }
+  .screen .sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    justify-content: flex-end;
+    padding: 12px 24px 20px;
+    border-top: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
+  }
+  .screen .sticky > .primary {
+    pointer-events: auto;
+    flex: 0 1 380px;
+    width: 380px;
+    max-width: 100%;
+    background: var(--astap-action, #635599);
+    box-shadow: 0 8px 24px rgba(25, 22, 36, 0.16);
+  }
+}
+
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+  .screen .primary:hover {
+    background: var(--astap-action-hover, #524585);
+  }
+  .screen .secondary:hover,
+  .screen .lineButton:hover,
+  .screen .outcomeBtn:hover {
+    border-color: var(--astap-action, #635599);
+    background: var(--astap-action-soft, #F3F1FA);
+    color: var(--astap-action, #635599);
+  }
 }

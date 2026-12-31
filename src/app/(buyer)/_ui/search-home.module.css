@@ -36,7 +36,91 @@
 @media (prefers-reduced-motion:no-preference) { .chip:not(:disabled):active, .go:not(:disabled):active { transform:scale(.97); } }
 @media (min-width:600px) { .top { padding-left:24px; padding-right:24px; } .body { padding-left:24px; padding-right:24px; } }
 @media (min-width:1024px) {
-  .form, .popular, .forYouLink { max-width:640px; width:100%; margin-inline:auto; }
+  .body {
+    --desktop-buyer-max: 960px;
+    max-width: 960px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 56px 24px 56px;
+    gap: 28px;
+  }
+  .form {
+    --buyer-single-field-max: 680px;
+    max-width: 680px;
+    width: 100%;
+    margin-inline: auto;
+    gap: 18px;
+  }
+  .title {
+    font-size: 1.75rem;
+    line-height: calc(1.1em + 4px);
+    letter-spacing: var(--track-display);
+  }
+  .field {
+    min-height: 54px;
+    padding: 0 6px 0 16px;
+    border: 1.5px solid var(--astap-line-control, #938BAE);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .field:focus-within {
+    border-color: var(--astap-action, #635599);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: 0 0 0 3px rgba(126, 113, 177, 0.2);
+  }
+  .go {
+    background: var(--astap-action, #635599);
+    transition: background-color 140ms var(--ease-out), transform 100ms var(--ease-out);
+  }
+  .popular {
+    max-width: 680px;
+    width: 100%;
+    margin-inline: auto;
+    gap: 10px;
+  }
+  .popular :global(.chips) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .popular button.chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--ink);
+  }
+  .rows {
+    border: 1px solid var(--astap-line-strong, #CDC7DC);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: 0 8px 24px rgba(25, 22, 36, 0.1);
+  }
+  .row {
+    border-top-color: var(--astap-line, #E4E0EE);
+  }
+  .forYouLink {
+    max-width: 680px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 14px 18px;
+    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+  .field:hover { border-color: var(--astap-action, #635599); }
+  .go:not(:disabled):hover { background: var(--astap-action-hover, #524585); }
+  .popular button.chip:not(:disabled):hover { border-color: var(--astap-action, #635599); background: var(--astap-action-soft, #F3F1FA); color: var(--astap-action, #635599); }
+  .forYouLink:hover { border-color: var(--astap-action-border, #CFC8E6); background: var(--astap-surface, #FEFEFE); }
 }
 
 /* B-INTEREST-FEED (PO D-1 = A): compact entry to /for-you shown only to signed-in buyers with >= 1 interest. */

@@ -238,22 +238,83 @@
 }
 
 @media (min-width: 1024px) {
+  .legalScreen :global(.kaida) {
+    background: var(--astap-canvas, #F6F5FA);
+  }
+
   .legalScreen :global(.kaida.kaida-app > .ph) {
+    max-width: none;
+    width: 100%;
+  }
+
+  .legalScreen .top {
     max-width: 1040px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 20px 24px 8px;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .legalScreen .top .title {
+    font-size: 1.5rem;
+    line-height: calc(1.1em + 4px);
+    letter-spacing: var(--track-headline);
+  }
+
+  .content {
+    max-width: 1040px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 12px 24px 48px;
   }
 
   .layout {
     display: grid;
-    grid-template-columns: minmax(220px, 260px) minmax(0, 680px);
+    grid-template-columns: minmax(220px, 256px) minmax(0, 760px);
     gap: 24px;
     align-items: start;
     justify-content: center;
   }
 
+  .articleColumn {
+    max-width: 760px;
+    width: 100%;
+  }
+
   .toc {
     position: sticky;
-    top: 16px;
-    max-height: calc(100dvh - 96px);
+    top: 24px;
+    max-height: calc(100dvh - 48px);
     overflow-y: auto;
+    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .sheet,
+  .crossCard {
+    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .sheet section {
+    padding: 20px 24px;
+  }
+
+  .sheet section + section {
+    border-top-color: var(--astap-line, #E4E0EE);
+  }
+
+  .sheet p,
+  .list {
+    max-width: 68ch;
   }
 }

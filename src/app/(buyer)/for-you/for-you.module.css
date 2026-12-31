@@ -445,3 +445,85 @@
   .top { padding-left: 24px; padding-right: 24px; }
   .body { padding-left: 24px !important; padding-right: 24px !important; }
 }
+
+/* D-Desk-2: For You desktop (>=1024px) — max-width 1200px, 2-col card grid, crisp #FEFEFE surfaces. */
+@media (min-width: 1024px) {
+  .top {
+    --desktop-buyer-max: 1200px;
+    max-width: 1200px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 20px 24px 8px;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .top h1 {
+    font-size: 1.5rem;
+    line-height: calc(1.1em + 4px);
+    letter-spacing: var(--track-headline);
+  }
+  .body {
+    --desktop-buyer-max: 1200px;
+    max-width: 1200px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 12px 24px 48px !important;
+    gap: 16px !important;
+  }
+  .list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+  .list > li {
+    display: flex;
+    min-width: 0;
+  }
+  .list > li > article {
+    width: 100%;
+  }
+  .chipAll,
+  .chipItem,
+  .geoBtn,
+  .geoResetBtn,
+  .geoNotice,
+  .emptyCompact,
+  .secondary {
+    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .chipAll[aria-pressed='true'],
+  .chipItem[data-active='true'] {
+    border-color: var(--astap-action, #635599);
+    background: var(--astap-action-soft, #F3F1FA);
+  }
+  .chipRemove {
+    border-left-color: var(--astap-line, #E4E0EE);
+  }
+  .geoBtn,
+  .geoResetBtn,
+  .secondary {
+    border-color: var(--astap-line-strong, #CDC7DC);
+  }
+  .empty,
+  .emptyCompact {
+    max-width: 480px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .actions {
+    max-width: 360px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .notice,
+  .geoNotice {
+    max-width: 680px;
+  }
+}

@@ -843,13 +843,13 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
           </div>
         )}
         {emptyKind === 'Known' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', padding: '0 8px' }}>
+          <div className={design.emptyActions} style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', padding: '0 8px' }}>
             <Link href="/nearby" className="btn btn-p w" onClick={markNearbyIntent}><Ic name="pin" className="sm" />{t('search.seeOtherNearby')}</Link>
             <button type="button" className="btn btn-o w" onClick={focusAndSelectInput}><Ic name="pencil" className="sm" />{t('search.editQuery')}</button>
           </div>
         )}
         {emptyKind === 'Unknown' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', padding: '0 8px' }}>
+          <div className={design.emptyActions} style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', padding: '0 8px' }}>
             <button type="button" className="btn btn-p w" onClick={focusAndSelectInput}><Ic name="pencil" className="sm" />{t('search.fixQuery')}</button>
           </div>
         )}

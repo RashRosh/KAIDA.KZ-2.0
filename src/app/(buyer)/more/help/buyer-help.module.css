@@ -102,3 +102,42 @@
     padding-inline: 24px;
   }
 }
+
+/* D-Desk-2: Buyer Help desktop (>=1024px) — centered 960px container, crisp #FEFEFE sheet. */
+@media (min-width: 1024px) {
+  .top .title {
+    font-size: 1.5rem;
+    line-height: calc(1.1em + 4px);
+    letter-spacing: var(--track-headline);
+  }
+
+  .content {
+    max-width: 960px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 12px 24px 48px;
+    gap: 20px;
+  }
+
+  .sheet {
+    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .sheet section {
+    padding: 20px 24px;
+  }
+
+  .sheet section + section {
+    border-top-color: var(--astap-line, #E4E0EE);
+  }
+
+  .content > a {
+    align-self: flex-start;
+    flex: none;
+    min-width: 220px;
+  }
+}

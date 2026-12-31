@@ -117,3 +117,29 @@
   .root .menu, .root .item, .root .trigger { transition: none; }
   .root .menu { transform: none; }
 }
+
+@media (min-width: 1024px) {
+  .root .trigger {
+    padding: 0 12px;
+    border: 1px solid var(--astap-line-strong, #CDC7DC);
+    border-radius: var(--radius-control, 8px);
+    background: var(--astap-surface, #FEFEFE);
+    font-size: 0.875rem;
+    line-height: calc(1.2em + 3.2px);
+    letter-spacing: var(--track-body);
+    transition: border-color 140ms var(--sort-ease-out), background-color 140ms var(--sort-ease-out), color 140ms var(--sort-ease-out);
+  }
+  .menu {
+    border-color: var(--astap-line-strong, #CDC7DC);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: 0 10px 28px rgba(25, 22, 36, 0.14);
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .root .trigger:hover {
+    border-color: var(--astap-action, #635599);
+    background: var(--astap-action-soft, #F3F1FA);
+    color: var(--astap-action, #635599);
+  }
+}
