@@ -4,12 +4,14 @@ import type { Database } from '../../../db/client';
 type Db = Pick<Database, 'execute'>;
 
 export const DEFAULT_IDENTITY_OTP_RETENTION_HOURS = 24;
+export const DEFAULT_SMS_DISPATCH_RETENTION_DAYS = 30;
 const BATCH_LIMIT = 5_000;
 
 export interface PurgeExpiredIdentityOptions {
   now?: Date;
   dryRun?: boolean;
   retentionHours?: number;
+  smsDispatchRetentionDays?: number;
   otpRateWindowSeconds?: number;
 }
 
@@ -19,6 +21,7 @@ export interface PurgeExpiredIdentityResult {
   contactChallengesDeleted: number;
   telegramOtpTokensDeleted: number;
   telegramContactTokensDeleted: number;
+  smsDispatchesDeleted: number;
 }
 
 function readOtpWindowSecondsFromEnv(env: Readonly<Record<string, string | undefined>> = process.env): number {
@@ -57,15 +60,17 @@ export async function purgeExpiredIdentityRecords(
   const now = options.now ?? new Date();
   const dryRun = options.dryRun === true;
   const retentionHours = Math.max(1, options.retentionHours ?? DEFAULT_IDENTITY_OTP_RETENTION_HOURS);
+  const smsDispatchRetentionDays = Math.max(2, options.smsDispatchRetentionDays ?? DEFAULT_SMS_DISPATCH_RETENTION_DAYS);
   const rateWindowSeconds = Math.max(60, options.otpRateWindowSeconds ?? readOtpWindowSecondsFromEnv());
 
   const retentionCutoffMs = now.getTime() - retentionHours * 3_600_000;
   const windowCutoffMs = now.getTime() - rateWindowSeconds * 1_000;
   const challengeCutoff = new Date(Math.min(retentionCutoffMs, windowCutoffMs));
   const tokenCutoff = new Date(retentionCutoffMs);
+  const smsDispatchCutoff = new Date(now.getTime() - smsDispatchRetentionDays * 86_400_000);
 
   if (dryRun) {
-    const [sessionsRes, loginRes, contactRes, tgOtpRes, tgContactRes] = await Promise.all([
+    const [sessionsRes, loginRes, contactRes, tgOtpRes, tgContactRes, smsRes] = await Promise.all([
       db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM auth_sessions WHERE expires_at < ${now}`),
       db.execute<{ n: number }>(sql`
         SELECT count(*)::int AS n
@@ -87,6 +92,11 @@ export async function purgeExpiredIdentityRecords(
         FROM telegram_contact_link_tokens
         WHERE expires_at < ${tokenCutoff}
       `),
+      db.execute<{ n: number }>(sql`
+        SELECT count(*)::int AS n
+        FROM auth_otp_sms_dispatches
+        WHERE created_at < ${smsDispatchCutoff}
+      `),
     ]);
     return {
       sessionsDeleted: sessionsRes.rows[0]?.n ?? 0,
@@ -94,6 +104,7 @@ export async function purgeExpiredIdentityRecords(
       contactChallengesDeleted: contactRes.rows[0]?.n ?? 0,
       telegramOtpTokensDeleted: tgOtpRes.rows[0]?.n ?? 0,
       telegramContactTokensDeleted: tgContactRes.rows[0]?.n ?? 0,
+      smsDispatchesDeleted: smsRes.rows[0]?.n ?? 0,
     };
   }
 
@@ -172,11 +183,27 @@ export async function purgeExpiredIdentityRecords(
     return res.rows[0]?.n ?? 0;
   });
 
+  const smsDispatchesDeleted = await deleteInBatches(db, async () => {
+    const res = await db.execute<{ n: number }>(sql`
+      WITH doomed AS (
+        SELECT challenge_id FROM auth_otp_sms_dispatches
+        WHERE created_at < ${smsDispatchCutoff}
+        LIMIT ${BATCH_LIMIT}
+      ),
+      deleted AS (
+        DELETE FROM auth_otp_sms_dispatches WHERE challenge_id IN (SELECT challenge_id FROM doomed) RETURNING 1
+      )
+      SELECT count(*)::int AS n FROM deleted
+    `);
+    return res.rows[0]?.n ?? 0;
+  });
+
   return {
     sessionsDeleted,
     loginChallengesDeleted,
     contactChallengesDeleted,
     telegramOtpTokensDeleted,
     telegramContactTokensDeleted,
+    smsDispatchesDeleted,
   };
 }

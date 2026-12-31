@@ -17,7 +17,7 @@ async function main() {
     const result = await purgeExpiredIdentityRecords(db, { dryRun });
     const mode = dryRun ? 'would be removed' : 'removed';
     console.log(
-      `Identity records ${mode} (sessions expired, OTP/tokens older than ${DEFAULT_IDENTITY_OTP_RETENTION_HOURS}h): sessionsDeleted=${result.sessionsDeleted}, loginChallengesDeleted=${result.loginChallengesDeleted}, contactChallengesDeleted=${result.contactChallengesDeleted}, telegramOtpTokensDeleted=${result.telegramOtpTokensDeleted}, telegramContactTokensDeleted=${result.telegramContactTokensDeleted}.`,
+      `Identity records ${mode} (sessions expired, OTP/tokens older than ${DEFAULT_IDENTITY_OTP_RETENTION_HOURS}h): sessionsDeleted=${result.sessionsDeleted}, loginChallengesDeleted=${result.loginChallengesDeleted}, contactChallengesDeleted=${result.contactChallengesDeleted}, telegramOtpTokensDeleted=${result.telegramOtpTokensDeleted}, telegramContactTokensDeleted=${result.telegramContactTokensDeleted}, smsDispatchesDeleted=${result.smsDispatchesDeleted}.`,
     );
   } finally {
     await pool.end();

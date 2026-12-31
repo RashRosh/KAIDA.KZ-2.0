@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   dayScheduleSchema,
   hasAnyKnownDay,
@@ -12,7 +12,7 @@ import {
 } from '@/modules/locations/hours/opening-hours';
 import { formatInterval, scheduleKey } from '@/modules/locations/hours/opening-hours-view';
 import type { PointContactView } from '@/modules/locations/details/point-details.contract';
-import type { OtpDeliveryReceipt } from '@/modules/identity/delivery/otp-delivery';
+import type { OtpChannel, OtpChannelsCapabilities, OtpDeliveryReceipt } from '@/modules/identity/delivery/otp-delivery';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import type { MessageKey } from '@/i18n/keys';
 import { ErrorLine, Ic } from '../_kaida/ui';
@@ -312,16 +312,38 @@ export function PointContactStatus({ label, contact, onVerified }: {
   const { t } = useSellerI18n();
   const [step, setStep] = useState<'idle' | 'sending' | 'code' | 'checking'>('idle');
   const [challenge, setChallenge] = useState<{ id: string; delivery?: OtpDeliveryReceipt } | null>(null);
+  const [channels, setChannels] = useState<OtpChannelsCapabilities | null>(null);
+  const [lastChannel, setLastChannel] = useState<OtpChannel | undefined>(undefined);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
 
-  async function request() {
+  useEffect(() => {
+    if (contact.verified) return;
+    let cancelled = false;
+    fetch('/api/auth/otp/channels')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: OtpChannelsCapabilities | null) => {
+        if (!cancelled && data && (data.primary === 'sms' || data.primary === 'telegram' || data.primary === 'test')) {
+          setChannels({
+            primary: data.primary,
+            fallback: data.fallback === 'telegram' ? 'telegram' : null,
+          });
+        }
+      })
+      .catch(() => { /* Ignore capability lookup error; default channel still works. */ });
+    return () => { cancelled = true; };
+  }, [contact.verified]);
+
+  async function request(channelOverride?: OtpChannel) {
     setError('');
     const previousStep = challenge ? 'code' : 'idle';
+    const channelToSend = channelOverride ?? (challenge ? lastChannel : undefined);
     setStep('sending');
     try {
       const response = await fetch('/api/seller/points/contact-codes', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: contact.e164 }),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(channelToSend ? { phone: contact.e164, channel: channelToSend } : { phone: contact.e164 }),
       });
       const data = await response.json().catch(() => ({})) as {
         challenge?: { id: string };
@@ -331,11 +353,14 @@ export function PointContactStatus({ label, contact, onVerified }: {
       if (!response.ok || !data.challenge) {
         const codeName = data.error?.code;
         if (codeName === 'OTP_REQUEST_THROTTLED') setError(t('error.OTP_REQUEST_THROTTLED'));
+        else if (codeName === 'OTP_RATE_LIMITED') setError(t('error.OTP_RATE_LIMITED'));
         else if (codeName === 'OTP_SOURCE_THROTTLED') setError(t('error.OTP_SOURCE_THROTTLED'));
+        else if (codeName === 'SMS_DAILY_CAP_REACHED' || codeName === 'SMS_TOTAL_CAP_REACHED') setError(t('error.SMS_DAILY_CAP_REACHED'));
         else setError(t('pointDetails.codeRequestError'));
         setStep(previousStep);
         return;
       }
+      setLastChannel(channelToSend);
       setChallenge({ id: data.challenge.id, delivery: data.delivery });
       setStep('code');
     } catch {
@@ -392,15 +417,33 @@ export function PointContactStatus({ label, contact, onVerified }: {
           : <span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}><Ic name="clock" />{t('pointDetails.waiting')}</span>}
       </div>
       {!contact.verified && (step === 'idle' || step === 'sending') && (
-        <button type="button" className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} onClick={() => void request()} disabled={step === 'sending'} aria-busy={step === 'sending'}>
-          {step === 'sending' && <span className="spin" style={{ width: 14, height: 14, borderWidth: 2 }} />}{t('pointDetails.verify')}
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" className={`btn btn-o sm ${frame.hoursBtnSm}`} style={{ alignSelf: 'flex-start' }} onClick={() => void request()} disabled={step === 'sending'} aria-busy={step === 'sending'}>
+            {step === 'sending' && <span className="spin" style={{ width: 14, height: 14, borderWidth: 2 }} />}{t('pointDetails.verify')}
+          </button>
+          {channels?.fallback === 'telegram' && (
+            <button
+              type="button"
+              className={`btn btn-g sm ${frame.hoursBtnSm}`}
+              data-testid="point-contact-telegram-fallback"
+              onClick={() => void request('telegram')}
+              disabled={step === 'sending'}
+            >
+              {t('auth.getCodeTelegram')}
+            </button>
+          )}
+        </div>
       )}
       {!contact.verified && (step === 'code' || step === 'checking') && (
         // Not a <form>: this block sits inside the point form, and Enter must confirm the code, not save the point.
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <p className="t c2">{t('pointDetails.codeSent', { phone: contact.e164 })}</p>
           {challenge?.delivery?.mode === 'test' && <p className="c">{t('auth.testCode', { code: challenge.delivery.code })}</p>}
+          {challenge?.delivery?.mode === 'sms' && challenge.delivery.status === 'sent' && (
+            <div className="banner info" role="status" data-testid="point-contact-sms-sent" style={{ padding: 12, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 4, overflowWrap: 'anywhere' }}>
+              <span className="c">{t('auth.smsSent')}</span>
+            </div>
+          )}
           {challenge?.delivery?.mode === 'telegram' && challenge.delivery.status === 'sent' && (
             <div className="banner info" role="status" data-testid="point-contact-telegram-sent" style={{ padding: 12, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 8, overflowWrap: 'anywhere' }}>
               <span className="c">{t('auth.tgSent', { bot: `@${challenge.delivery.botUsername}` })}</span>
@@ -440,6 +483,17 @@ export function PointContactStatus({ label, contact, onVerified }: {
             {step === 'checking' && <span className="spin" />}{t('pointDetails.confirmCode')}
           </button>
           <button type="button" className="btn btn-g w" onClick={() => void request()} disabled={step === 'checking'}>{t('pointDetails.resend')}</button>
+          {channels?.fallback === 'telegram' && challenge?.delivery?.mode !== 'telegram' && (
+            <button
+              type="button"
+              className="btn btn-g w"
+              data-testid="point-contact-resend-telegram"
+              onClick={() => void request('telegram')}
+              disabled={step === 'checking'}
+            >
+              {t('auth.getCodeTelegram')}
+            </button>
+          )}
         </div>
       )}
       {error && step === 'idle' && <div className="fld"><ErrorLine>{error}</ErrorLine></div>}

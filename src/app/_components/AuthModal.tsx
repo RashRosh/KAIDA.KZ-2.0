@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { normalizeKzPhone } from '@/modules/identity/phone/normalize-phone';
-import type { OtpDeliveryReceipt } from '@/modules/identity/delivery/otp-delivery';
+import type { OtpChannel, OtpChannelsCapabilities, OtpDeliveryReceipt } from '@/modules/identity/delivery/otp-delivery';
 import type { BuyerKey } from '@/i18n/keys';
 import { announceSessionChange } from './session-change';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -172,7 +172,9 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
   const { t } = useI18n();
   const hydrated = useSyncExternalStore(subscribeToNothing, getClientHydrated, getServerHydrated);
   const active = open && hydrated;
-  const activeChannel = resolveAuthDeliveryChannel(deliveryChannel);
+  const [runtimeChannels, setRuntimeChannels] = useState<OtpChannelsCapabilities | null>(null);
+  const activeChannel = resolveAuthDeliveryChannel(deliveryChannel ?? runtimeChannels?.primary);
+  const hasTelegramFallback = runtimeChannels?.fallback === 'telegram';
   const channelNotice = getAuthDeliveryChannelNotice(activeChannel, t);
 
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
@@ -180,6 +182,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
   const [canonicalPhone, setCanonicalPhone] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [delivery, setDelivery] = useState<OtpDeliveryReceipt | null>(null);
+  const [lastRequestedChannel, setLastRequestedChannel] = useState<OtpChannel | undefined>(undefined);
   const [support, setSupport] = useState<SupportHint | null>(null);
   const [code, setCode] = useState('');
   const [phoneError, setPhoneError] = useState('');
@@ -219,7 +222,22 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
 
   useEffect(() => {
     if (!active) { invalidateOperation(); return; }
-    return invalidateOperation;
+    let cancelled = false;
+    fetch('/api/auth/otp/channels')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: OtpChannelsCapabilities | null) => {
+        if (!cancelled && data && (data.primary === 'sms' || data.primary === 'telegram' || data.primary === 'test')) {
+          setRuntimeChannels({
+            primary: data.primary,
+            fallback: data.fallback === 'telegram' ? 'telegram' : null,
+          });
+        }
+      })
+      .catch(() => { /* Keep default channel notice when capability check is unavailable. */ });
+    return () => {
+      cancelled = true;
+      invalidateOperation();
+    };
   }, [active, invalidateOperation]);
 
   useEffect(() => {
@@ -241,6 +259,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
     setCanonicalPhone('');
     setChallengeId('');
     setDelivery(null);
+    setLastRequestedChannel(undefined);
     setSupport(null);
     setCode('');
     setPhoneError('');
@@ -326,7 +345,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
     }
   }
 
-  async function requestCode(event?: FormEvent<HTMLFormElement>) {
+  async function requestCode(event?: FormEvent<HTMLFormElement>, requestedChannel?: OtpChannel) {
     event?.preventDefault();
     if (pending.current || wait > 0) return;
     const requestedPhone = step === 'otp' ? canonicalPhone : phone;
@@ -338,6 +357,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
       return;
     }
     const normalizedPhone = validation.normalized;
+    const channelToSend = requestedChannel ?? (step === 'otp' ? lastRequestedChannel : undefined);
     const current = ++operation.current;
     pending.current = true;
     setPhoneError('');
@@ -348,7 +368,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
       const response = await fetch('/api/auth/otp/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: requestedPhone }),
+        body: JSON.stringify(channelToSend ? { phone: requestedPhone, channel: channelToSend } : { phone: requestedPhone }),
       });
       const data = await response.json() as RequestSuccess & ErrorPayload;
       if (current !== operation.current) return;
@@ -365,9 +385,13 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
           setAnnouncedSourceWait(0);
           setSourceGuidance(true); setDeliveryError(t('error.sourceUnavailable')); return;
         }
-        if (data.error?.code === 'OTP_REQUEST_THROTTLED') {
+        if (data.error?.code === 'OTP_REQUEST_THROTTLED' || data.error?.code === 'OTP_RATE_LIMITED') {
           recordWait(data.error.retryAfterSeconds, normalizedPhone);
-          setDeliveryError(t('error.OTP_REQUEST_THROTTLED'));
+          setDeliveryError(t(data.error.code === 'OTP_RATE_LIMITED' ? 'error.OTP_RATE_LIMITED' : 'error.OTP_REQUEST_THROTTLED'));
+          return;
+        }
+        if (data.error?.code === 'SMS_DAILY_CAP_REACHED' || data.error?.code === 'SMS_TOTAL_CAP_REACHED') {
+          setDeliveryError(t('error.SMS_DAILY_CAP_REACHED'));
           return;
         }
         if (response.status >= 500 && step === 'otp') {
@@ -385,6 +409,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
       setCanonicalPhone(normalizedPhone);
       setChallengeId(data.challenge.id);
       setDelivery(data.delivery);
+      setLastRequestedChannel(channelToSend);
       setSupport(data.support ?? null);
       setCode('');
       setUnusableCode(false);
@@ -465,6 +490,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
     }
     setChallengeId('');
     setDelivery(null);
+    setLastRequestedChannel(undefined);
     setSupport(null);
     setCode('');
     setPhoneError('');
@@ -532,6 +558,18 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
                 )}
                 {wait > 0 && <p className="c c2" style={{ fontVariantNumeric: 'tabular-nums' }} {...(sourceRemaining > 0 ? { 'aria-live': 'off' as const } : { role: 'status' })}>{waitMessage}</p>}
                 <button type="submit" className="btn btn-p lg w" disabled={loading || wait > 0}>{loading ? t('auth.gettingCode') : t('auth.getCode')}</button>
+                {hasTelegramFallback && (
+                  <button
+                    type="button"
+                    className="btn btn-g w"
+                    data-testid="auth-fallback-telegram"
+                    onClick={() => void requestCode(undefined, 'telegram')}
+                    disabled={loading || wait > 0}
+                    style={{ minHeight: 44 }}
+                  >
+                    {t('auth.getCodeTelegram')}
+                  </button>
+                )}
                 <p className="c c2" data-testid="auth-consent" style={{ lineHeight: 1.45, overflowWrap: 'anywhere' }}>
                   {t('auth.consentPrefix')}
                   <a
@@ -577,6 +615,11 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
                 <div className="banner info" role="status" style={{ padding: '10px 12px', borderRadius: 12, gap: 2 }}>
                   <span className="c">{t('auth.testMode')}</span>
                   {delivery.code && <strong className="ts" style={{ fontVariantNumeric: 'tabular-nums' }}>{t('auth.testCode', { code: delivery.code })}</strong>}
+                </div>
+              )}
+              {delivery?.mode === 'sms' && delivery.status === 'sent' && (
+                <div className="banner info" role="status" data-testid="auth-sms-sent" style={{ padding: 12, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 4, overflowWrap: 'anywhere' }}>
+                  <span className="c">{t('auth.smsSent')}</span>
                 </div>
               )}
               {delivery?.mode === 'telegram' && delivery.status === 'sent' && (
@@ -663,6 +706,18 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
                 </p>
                 {wait > 0 && <p className="c c2" style={{ fontVariantNumeric: 'tabular-nums' }} {...(sourceRemaining > 0 ? { 'aria-live': 'off' as const } : { role: 'status' })}>{waitMessage}</p>}
                 <button type="button" className="btn btn-g w" data-source-resend="true" onClick={() => void requestCode()} disabled={loading || wait > 0} aria-disabled={loading || wait > 0}>{loading ? t('auth.gettingCode') : t('auth.resendCode')}</button>
+                {hasTelegramFallback && delivery?.mode !== 'telegram' && (
+                  <button
+                    type="button"
+                    className="btn btn-g w"
+                    data-testid="auth-resend-telegram"
+                    onClick={() => void requestCode(undefined, 'telegram')}
+                    disabled={loading || wait > 0}
+                    style={{ minHeight: 44 }}
+                  >
+                    {t('auth.getCodeTelegram')}
+                  </button>
+                )}
                 <button type="button" className="btn btn-g w" onClick={changePhone} disabled={loading}>{t('auth.changePhone')}</button>
               </form>
             </>

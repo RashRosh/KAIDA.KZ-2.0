@@ -1,5 +1,8 @@
 import { publicPhotoDirectoryOverlaps } from '../../src/modules/media/config/public-photos.config';
-import { validateTelegramBotConfig } from '../../src/modules/identity/delivery/otp-delivery.config';
+import {
+  validateAutoCallSmsConfig,
+  validateTelegramBotConfig,
+} from '../../src/modules/identity/delivery/otp-delivery.config';
 
 // R3 + P2 + P3: pure rules of the deployment preflight. No I/O, no secrets in any message.
 // Used by `pnpm deploy:up` (host, offline rules) and `pnpm deploy:preflight` (tools container, adds the online checks).
@@ -9,6 +12,10 @@ export type Environment = Readonly<Record<string, string | undefined>>;
 
 export const TELEGRAM_AUTH_NOTICE =
   'Telegram Bot OTP delivery is configured; test OTP delivery is disabled fail-closed.';
+export const SMS_AUTH_NOTICE =
+  'AutoCall.kz SMS OTP delivery is configured; test OTP delivery is disabled fail-closed.';
+export const SMS_TELEGRAM_AUTH_NOTICE =
+  'AutoCall.kz SMS OTP (primary) with explicit Telegram reserve is configured; test OTP delivery is disabled fail-closed.';
 
 const HEX_64 = /^[0-9a-fA-F]{64}$/;
 const SOURCE_GENERATION = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -18,18 +25,63 @@ function checkOtpDeliveryProductionConfig(
   add: (level: Finding['level'], code: string, message: string) => void,
 ): void {
   const rawMode = (env.OTP_DELIVERY_MODE ?? '').trim().toLowerCase();
-  if (rawMode !== '' && rawMode !== 'telegram') {
-    add('error', 'otp-delivery-mode', 'OTP_DELIVERY_MODE must be telegram in deployment (test OTP is forbidden).');
-  }
+  const effectiveMode = rawMode === '' ? 'telegram' : rawMode;
   const allowLocalTest = (env.OTP_ALLOW_TEST_DELIVERY_IN_LOCAL_BUILD ?? '').trim();
   if (allowLocalTest !== '' && allowLocalTest !== '0') {
     add('error', 'otp-test-override', 'OTP_ALLOW_TEST_DELIVERY_IN_LOCAL_BUILD must not be set in deployment.');
   }
+  const allowAutoCallLoopback = (env.AUTOCALL_ALLOW_LOOPBACK_MOCK ?? '').trim();
+  if (allowAutoCallLoopback !== '' && allowAutoCallLoopback !== '0') {
+    add('error', 'autocall-loopback-override', 'AUTOCALL_ALLOW_LOOPBACK_MOCK must not be set in deployment.');
+  }
+
+  if (effectiveMode !== 'telegram' && effectiveMode !== 'sms' && effectiveMode !== 'sms_telegram') {
+    add('error', 'otp-delivery-mode', 'OTP_DELIVERY_MODE must be telegram, sms, or sms_telegram in deployment (test OTP is forbidden).');
+    return;
+  }
+
+  if (effectiveMode === 'telegram') {
+    const telegram = validateTelegramBotConfig(env);
+    if (!telegram.ok) {
+      add('error', 'telegram-otp', telegram.reason);
+    } else {
+      add('info', 'telegram-otp', TELEGRAM_AUTH_NOTICE);
+    }
+    return;
+  }
+
+  const sms = validateAutoCallSmsConfig(env, { forbidLoopbackMock: true });
+  if (!sms.ok) {
+    add('error', 'autocall-sms-otp', sms.reason);
+  }
+
+  if (effectiveMode === 'sms') {
+    if (sms.ok) {
+      add('info', 'autocall-sms-otp', SMS_AUTH_NOTICE);
+    }
+    const anyTelegramConfigured = Boolean(
+      (env.TELEGRAM_BOT_TOKEN ?? '').trim()
+      || (env.TELEGRAM_BOT_USERNAME ?? '').trim()
+      || (env.TELEGRAM_BOT_WEBHOOK_SECRET ?? '').trim(),
+    );
+    if (anyTelegramConfigured) {
+      const telegram = validateTelegramBotConfig(env);
+      if (telegram.ok) {
+        add('info', 'telegram-contact-bot', 'Telegram bot credentials are valid for Seller Telegram contact linking.');
+      } else {
+        add('warn', 'telegram-bot-partial', `Partial Telegram bot config detected (Seller Telegram contact linking will stay disabled): ${telegram.reason}`);
+      }
+    }
+    return;
+  }
+
+  // effectiveMode === 'sms_telegram'
   const telegram = validateTelegramBotConfig(env);
   if (!telegram.ok) {
     add('error', 'telegram-otp', telegram.reason);
-  } else {
-    add('info', 'telegram-otp', TELEGRAM_AUTH_NOTICE);
+  }
+  if (sms.ok && telegram.ok) {
+    add('info', 'autocall-sms-otp', SMS_TELEGRAM_AUTH_NOTICE);
   }
 }
 
