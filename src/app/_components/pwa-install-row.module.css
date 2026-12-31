@@ -1,32 +1,35 @@
 /* Subtle PWA install row + accessible inline iOS instructions for BuyerMore and SellerMore. */
-.buyerRow {
+:global(.kaida) button.buyerRow:global(.li),
+:global(.kaida) button.buyerRowGrouped:global(.li) {
   appearance: none;
   width: 100%;
   background: transparent;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--glass-card-border, var(--line));
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.buyerRow:focus-visible {
+:global(.kaida) button.buyerRowGrouped:global(.li) {
+  min-height: 52px;
+  padding: 12px 14px;
+}
+
+:global(.kaida) button.buyerRow:global(.li):first-child,
+:global(.kaida) button.buyerRowGrouped:global(.li):first-child {
+  border-top: 0;
+}
+
+:global(.kaida) button.buyerRow:global(.li):focus-visible,
+:global(.kaida) button.buyerRowGrouped:global(.li):focus-visible {
   outline: 2px solid var(--focus, var(--primary));
   outline-offset: -2px;
   border-radius: var(--radius-control, 8px);
 }
 
-.rowIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  color: var(--ink2);
-}
-
+.rowIcon,
 .sellerIcon {
   display: inline-flex;
   align-items: center;
@@ -63,7 +66,7 @@
   color: var(--ink);
 }
 
-.iosPanelSeller {
+.iosPanelGrouped {
   margin: 0 14px 12px;
 }
 

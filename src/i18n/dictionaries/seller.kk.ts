@@ -1365,4 +1365,12 @@ export const sellerKk = {
   'confirm.conflictRepublishDisabled': 'Басқа өзгерісті өшіріп алмау үшін деректерді жаңартыңыз.',
   'confirm.currentPriceLabel': 'Қазіргі баға',
   'confirm.enteredPriceLabel': 'Енгізілген баға',
+  // NAV+MORE+ICONS Wave 1 shared Seller More copy (provisional KK)
+  'more.buyerModeTitle': 'Сатып алушы режимі',
+  'more.buyerModeHint': 'Жақын жердегі тауарларды көру',
+  'more.actualityTitle': 'Өзектілік',
+  'more.actualityHint': 'Баға мен бар-жоғы',
+  'more.statsTitle': 'Статистика',
+  'more.statsHint': 'Тауарларға қызығушылық',
+  'more.statsUnavailable': 'Статистика сауда нүктесін қосқаннан кейін көрінеді',
 } satisfies Record<SellerKey, string>;

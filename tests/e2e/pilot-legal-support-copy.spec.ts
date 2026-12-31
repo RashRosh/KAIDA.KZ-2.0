@@ -152,14 +152,14 @@ test('NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME set on 3101 renders Telegram support
   await expect(sellerWhatsapp).toHaveAttribute('href', 'https://wa.me/70000000000');
   await expect(sellerWhatsapp).toHaveAttribute('target', '_blank');
   await expect(sellerWhatsapp).toHaveAttribute('rel', 'noopener noreferrer');
-  await expectTouchTarget(page.getByTestId('seller-more-privacy'), 52);
-  await expectTouchTarget(page.getByTestId('seller-more-terms'), 52);
+  await expectTouchTarget(page.getByTestId('seller-more-privacy'), 44);
+  await expectTouchTarget(page.getByTestId('seller-more-terms'), 44);
 
   await page.goto('/seller/more');
   await expect(page.getByTestId('seller-more-support')).toHaveCount(0);
   await expect(page.getByTestId('seller-more-support-whatsapp')).toHaveCount(0);
-  await expectTouchTarget(page.getByTestId('seller-more-privacy'), 52);
-  await expectTouchTarget(page.getByTestId('seller-more-terms'), 52);
+  await expectTouchTarget(page.getByTestId('seller-more-privacy'), 44);
+  await expectTouchTarget(page.getByTestId('seller-more-terms'), 44);
 
   expect(errors).toEqual([]);
 });

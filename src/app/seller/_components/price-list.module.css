@@ -4,6 +4,16 @@
   overflow-wrap: anywhere;
 }
 
+.foot {
+  padding-bottom: 12px;
+}
+
+@media (min-width: 1024px) {
+  .foot {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+}
+
 .listCard {
   min-width: 0;
   border-radius: var(--radius-card, 12px);

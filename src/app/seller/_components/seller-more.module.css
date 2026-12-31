@@ -1,0 +1,227 @@
+/* NAV+MORE+ICONS Wave 2B: Seller More screen layout matching approved concept Screen 02. */
+.accountAvatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.buyerModeCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1px solid rgba(153, 0, 204, 0.22);
+  border-radius: var(--radius-card, 12px);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.buyerModeCard:hover {
+  color: var(--primary-text);
+  border-color: rgba(153, 0, 204, 0.36);
+}
+
+.buyerModeCard:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.buyerModeCard > svg {
+  flex: none;
+  color: var(--primary-text);
+}
+
+.buyerModeBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.buyerModeTitle {
+  font: 600 0.9375rem/calc(1.2em + 2.8px) var(--sans);
+  letter-spacing: var(--track-body);
+  color: var(--primary-text);
+  overflow-wrap: anywhere;
+}
+
+.buyerModeHint {
+  margin: 0;
+  font: 400 0.8125rem/calc(1.25em + 1.8px) var(--sans);
+  letter-spacing: var(--track-body);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+
+.quickGridWrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.quickGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quickCard {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--glass-card-bg);
+  box-shadow: var(--glass-card-shine), var(--glass-card-shadow);
+  backdrop-filter: blur(var(--glass-card-blur));
+  -webkit-backdrop-filter: blur(var(--glass-card-blur));
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.quickCard:hover {
+  color: var(--ink);
+  border-color: var(--line-control);
+}
+
+.quickCard:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.quickIconPill {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control, 8px);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.quickBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+
+.quickTitle {
+  font: 600 0.9375rem/calc(1.2em + 2.8px) var(--sans);
+  letter-spacing: var(--track-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.quickHint {
+  margin: 0;
+  font: 400 0.8125rem/calc(1.25em + 1.8px) var(--sans);
+  letter-spacing: var(--track-body);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 18.5rem) {
+  .quickGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.groupedCard:empty {
+  display: none;
+}
+
+.groupedCard :global(.lang-item) > svg {
+  flex: none;
+}
+
+.countBadge {
+  flex: none;
+}
+
+.legalLinks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 2px 4px;
+}
+
+.legalLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: var(--radius-control, 8px);
+  color: var(--ink2);
+  font: 400 0.875rem/calc(1.2em + 3.2px) var(--sans);
+  letter-spacing: var(--track-body);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.legalLink:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legalLink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.statsSheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.statsUnavailable {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--glass-card-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: 400 0.875rem/calc(1.35em + 1.1px) var(--sans);
+  letter-spacing: var(--track-body);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .quickCard {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buyerModeCard {
+    transition: none;
+  }
+}

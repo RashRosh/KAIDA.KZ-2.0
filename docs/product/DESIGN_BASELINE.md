@@ -34,6 +34,7 @@
 - Hover 120 ms только для мыши; pointer press scale .97 / 100 ms; меню 120 ms; dialog 200 ms; sheet 320 ms; уход 120–200 ms. Только transform/opacity/цвет, без transition: all. Reduced motion отключает движение. Тост 5 s с паузой на focus/hover.
 - Breakpoints системы 360/600/1024/1280. Bottom navigation до 1024; safe-area учитывается. Это не основание применять grid к поисковому списку: конкретная композиция берётся из экранов.
 - Логотип — вопросительный знак из геопина. Иконки QingIcon, исключение — messenger icons Tabler; сохранять лицензии. Не брать старые assets по совпадению имени без сравнения с новыми.
+- **Единый реестр UI-иконок:** все линейные иконки интерфейса (24×24, `strokeWidth=2`, `round`, `currentColor`) живут в `src/app/_components/KaidaIcon.tsx` (`SearchIcon` и `SellerIcon` — тонкие обёртки). Полный аудит 73 ключей и семантические разграничения — в [ICON_REGISTRY.md](ICON_REGISTRY.md).
 
 Это краткий указатель прочитанного, а не замена исходных таблиц и CSS. Точные значения конкретного компонента брать из артефакта.
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import type { MessageKey } from '../../../i18n/keys';
 import { currentPushState, enablePush, type PushState } from '../../_components/push-client';
-import { Ic } from '../_kaida/ui';
+import { KaidaIcon } from '../../_components/KaidaIcon';
 import frame from '../_kaida/seller-screen.module.css';
 
 // actuality-reminders: «Напоминать об обновлении товаров» in the actuality task (compact) and on «Ещё» (a list row).
@@ -22,7 +22,7 @@ export function resolvePushCopyKeys(state: PushState): { labelKey: MessageKey; h
   };
 }
 
-export function PushToggle({ variant }: { variant: 'task' | 'row' }) {
+export function PushToggle({ variant, grouped = false }: { variant: 'task' | 'row'; grouped?: boolean }) {
   const { t } = useSellerI18n();
   const [state, setState] = useState<PushState>('loading');
   const [busy, setBusy] = useState(false);
@@ -58,7 +58,7 @@ export function PushToggle({ variant }: { variant: 'task' | 'row' }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="push-toggle-task">
         {state === 'off' && (
           <button type="button" className={`btn btn-g sm ${frame.inlineActionBtn}`} onClick={() => void enable()} disabled={busy}>
-            <Ic name="bell" className="sm" />{t(copy.labelKey)}
+            <KaidaIcon name="bell" size={16} />{t(copy.labelKey)}
           </button>
         )}
         {hint && (
@@ -71,18 +71,31 @@ export function PushToggle({ variant }: { variant: 'task' | 'row' }) {
     );
   }
 
+  const rowButton = (
+    <button
+      type="button"
+      className={`li ${frame.detailActionRow}`}
+      onClick={() => void enable()}
+      disabled={busy || state !== 'off'}
+      aria-busy={busy}
+      data-testid={grouped ? 'push-toggle-row' : undefined}
+    >
+      <KaidaIcon name="bell" size={20} className={state === 'on' ? 'pt' : 'c2'} />
+      <div className={frame.sourceBody}>
+        <div className={`ts ${frame.sourceTitle}`}>{t(copy.labelKey)}</div>
+        <p className={frame.sourceHint} data-testid={state === 'denied' ? 'push-denied-hint' : undefined}>
+          {t(copy.hintKey)}
+        </p>
+        {error}
+      </div>
+    </button>
+  );
+
+  if (grouped) return rowButton;
+
   return (
     <div className={`card ${frame.detailActions}`} data-testid="push-toggle-row">
-      <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => void enable()} disabled={busy || state !== 'off'} aria-busy={busy}>
-        <Ic name="bell" className={state === 'on' ? 'pt' : 'c2'} />
-        <div className={frame.sourceBody}>
-          <div className={`ts ${frame.sourceTitle}`}>{t(copy.labelKey)}</div>
-          <p className={frame.sourceHint} data-testid={state === 'denied' ? 'push-denied-hint' : undefined}>
-            {t(copy.hintKey)}
-          </p>
-          {error}
-        </div>
-      </button>
+      {rowButton}
     </div>
   );
 }

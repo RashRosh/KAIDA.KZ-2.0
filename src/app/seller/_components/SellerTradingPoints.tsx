@@ -16,6 +16,7 @@ import { formatInterval, groupSchedule } from '@/modules/locations/hours/opening
 import { OpeningHoursFields, PointContactStatus, PointContactsFields } from './PointDetailsFields';
 import { canonicalPhone, formatPhone, holdsLoginNumber, type ContactsDraft } from './contact-chips';
 import { Bar, DesktopSplit, Ic, Nav, Phone, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
+import { InputMethodCards } from '../_kaida/SellerNavContext';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
@@ -809,7 +810,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               <article key={location.id} className={frame.pointCard}>
                 <button type="button" className={frame.pointRow} onClick={() => beginEdit(location)}
                   aria-label={t('points.editNamed', { name: location.name })} data-testid={`trading-point-${location.id}`}>
-                  <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+                  <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="storefront" size={20} /></div>
                   <div className={frame.pointInfo}>
                     <div className={frame.pointName}>{location.name}</div>
                     <p className={frame.cap}>{t(typeLabelKeys[location.type])} · {location.addressText}</p>
@@ -1028,7 +1029,7 @@ export function AddProductsSheet({ location, methods, onSelect, onClose }: {
     <Sheet title={t('source.addTitle')} onClose={onClose} closeLabel={t('showcase.closeNotice')}>
       <div data-testid="add-products-sheet" className={frame.sourceList}>
         <div className={frame.sourcePointCard}>
-          <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+          <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="storefront" size={20} /></div>
           <div className={frame.sourceBody}>
             <p className={frame.sourceHint} style={{ color: 'var(--ink)' }}>{t('points.addProductsHint', { name: location.name })}</p>
             <p className={frame.sourceHint}>{location.addressText}</p>
@@ -1041,24 +1042,4 @@ export function AddProductsSheet({ location, methods, onSelect, onClose }: {
   );
 }
 
-export function InputMethodCards({ methods, onSelect, testIds }: {
-  methods: readonly SellerInputMethod[];
-  onSelect: (method: SellerInputMethod) => void;
-  testIds: Partial<Record<SellerInputMethod, string>>;
-}) {
-  const { t } = useSellerI18n();
-  return methods.map((method, index) => (
-    <button key={method} type="button" className={frame.sourceCard} data-testid={testIds[method]}
-      data-autofocus={index === 0 ? true : undefined}
-      onClick={() => onSelect(method)}>
-      <span className={frame.sourceIcon} aria-hidden="true">
-        <SellerIcon name={method === 'price-list' ? 'layers' : method === 'manual' ? 'pencil' : method === 'voice' ? 'mic' : method === 'photo' ? 'camera' : 'list'} size={20} />
-      </span>
-      <span className={frame.sourceBody}>
-        <span className={frame.sourceTitle}>{t(method === 'price-list' ? 'source.priceList' : `source.${method}`)}</span>
-        <span className={frame.sourceHint}>{t(method === 'price-list' ? 'source.priceListHint' : `source.${method}Hint`)}</span>
-      </span>
-      <span className={frame.sourceChevron} aria-hidden="true"><SellerIcon name="right" size={20} /></span>
-    </button>
-  ));
-}
+export { InputMethodCards };

@@ -40,39 +40,196 @@ async function renderWithSellerI18n(locale: Locale, element: React.ReactElement)
   );
 }
 
-describe('SellerMore icons, logout separation, and language switcher (UI-33-01..03)', () => {
+describe('SellerMore redesigned layout, stats sheet, icons, and RU/KK parity (Wave 2B)', () => {
   for (const locale of ['ru', 'kk'] as const) {
-    it(`renders separated logout with door-exit label and external icons on support links (${locale})`, async () => {
+    it(`renders account, buyer-mode switch, 2 quick cards, grouped rows, compact legal links, and separated logout (${locale})`, async () => {
       const html = await renderWithSellerI18n(
         locale,
         createElement(SellerMore, {
           complaintsEnabled: true,
+          awaitingComplaintsCount: 3,
           archiveCount: 2,
+          hasPoints: true,
+          initialPhone: '+77001234567',
           supportTelegram: { username: 'kaidasup', handle: '@kaidasup', url: 'https://t.me/kaidasup' },
           supportWhatsapp: { phone: '77001234567', displayPhone: '+77001234567', url: 'https://wa.me/77001234567' },
         }),
       );
 
+      // Account card
+      expect(html).toContain('+7 700 123 45 67');
+      expect(html).toContain(locale === 'ru' ? 'Вход по этому номеру' : 'Осы нөмір арқылы кіру');
+
+      // Explicit Buyer-mode switch card -> /
+      expect(html).toContain('data-testid="seller-more-buyer-mode"');
+      expect(html).toContain('href="/"');
+      expect(html).toContain(locale === 'ru' ? 'Режим покупателя' : 'Сатып алушы режимі');
+      expect(html).toContain(locale === 'ru' ? 'Посмотреть товары рядом' : 'Жақын жердегі тауарларды көру');
+
+      // Two priority quick-access cards (Актуальность + Статистика)
+      expect(html).toContain('data-testid="seller-more-actuality"');
+      expect(html).toContain('href="/seller?actuality=1"');
+      expect(html).toContain(locale === 'ru' ? 'Актуальность' : 'Өзектілік');
+      expect(html).toContain(locale === 'ru' ? 'Цены и наличие' : 'Баға мен бар-жоғы');
+
+      expect(html).toContain('data-testid="seller-more-stats"');
+      expect(html).toContain('aria-haspopup="dialog"');
+      expect(html).toContain('aria-expanded="false"');
+      expect(html).toContain('Статистика');
+      expect(html).toContain(locale === 'ru' ? 'Интерес к товарам' : 'Тауарларға қызығушылық');
+
+      // Grouped Management card with flag (complaints) + real awaiting badge + archive-box (archive)
+      expect(html).toContain('data-testid="more-complaints"');
+      expect(html).toContain('data-testid="more-complaints-count">3<');
+      expect(html).toContain('data-testid="more-archive"');
+      expect(html).toContain(locale === 'ru' ? 'Архив · 2' : 'Мұрағат · 2');
+
+      // Support + direct InlineLanguage
+      expect(html).toContain('data-testid="seller-more-support"');
+      expect(html).toContain('data-testid="seller-more-support-whatsapp"');
+      expect(html).toContain('РУС');
+      expect(html).toContain('ҚАЗ');
+
+      // Compact legal links before separated Logout card
+      expect(html).toContain('data-testid="seller-more-privacy"');
+      expect(html).toContain('data-testid="seller-more-terms"');
       expect(html).toContain('data-testid="seller-more-logout-section"');
       expect(html).toContain('data-testid="seller-more-logout"');
       expect(html).toContain(locale === 'ru' ? 'Выйти из аккаунта' : 'Аккаунттан шығу');
-      expect(html).toContain('data-testid="seller-more-support"');
-      expect(html).toContain('data-testid="seller-more-support-whatsapp"');
-      // External support links sit before the final separated logout card.
-      expect(html.indexOf('data-testid="seller-more-support"')).toBeLessThan(
-        html.indexOf('data-testid="seller-more-logout-section"'),
-      );
+
+      // Visual hierarchy order: buyer-mode < quick cards < complaints < support < legal < logout
+      const buyerModePos = html.indexOf('data-testid="seller-more-buyer-mode"');
+      const actualityPos = html.indexOf('data-testid="seller-more-actuality"');
+      const statsPos = html.indexOf('data-testid="seller-more-stats"');
+      const complaintsPos = html.indexOf('data-testid="more-complaints"');
+      const supportPos = html.indexOf('data-testid="seller-more-support"');
+      const privacyPos = html.indexOf('data-testid="seller-more-privacy"');
+      const logoutPos = html.indexOf('data-testid="seller-more-logout-section"');
+      expect(buyerModePos).toBeLessThan(actualityPos);
+      expect(actualityPos).toBeLessThan(statsPos);
+      expect(statsPos).toBeLessThan(complaintsPos);
+      expect(complaintsPos).toBeLessThan(supportPos);
+      expect(supportPos).toBeLessThan(privacyPos);
+      expect(privacyPos).toBeLessThan(logoutPos);
+
+      if (locale === 'kk') {
+        expect(html).not.toContain('Режим покупателя');
+        expect(html).not.toContain('Посмотреть товары рядом');
+        expect(html).not.toContain('Цены и наличие');
+        expect(html).not.toContain('Интерес к товарам');
+        expect(html).not.toContain('Выйти из аккаунта');
+      }
     });
   }
 
-  it('uses SellerIcon logout (not left) for sign-out and external (not right) for support links in source', () => {
-    const src = readFileSync(
+  it('hides fake zero complaints badge and fails closed when WhatsApp/Telegram env is empty', async () => {
+    const html = await renderWithSellerI18n(
+      'ru',
+      createElement(SellerMore, {
+        complaintsEnabled: true,
+        awaitingComplaintsCount: 0,
+        archiveCount: null,
+        supportTelegram: null,
+        supportWhatsapp: null,
+        initialPhone: '+77001234567',
+      }),
+    );
+
+    expect(html).toContain('data-testid="more-complaints"');
+    expect(html).not.toContain('data-testid="more-complaints-count"');
+    expect(html).not.toContain('data-testid="more-archive"');
+    expect(html).not.toContain('data-testid="seller-more-support"');
+    expect(html).not.toContain('data-testid="seller-more-support-whatsapp"');
+  });
+
+  it('opens Stats Sheet with real SellerFeedbackSummaryBlock when hasPoints is true/undefined and honest copy when false', async () => {
+    const htmlWithPoints = await renderWithSellerI18n(
+      'ru',
+      createElement(SellerMore, {
+        hasPoints: true,
+        initialPhone: '+77001234567',
+        initialStatsOpen: true,
+      }),
+    );
+    expect(htmlWithPoints).toContain('role="dialog"');
+    expect(htmlWithPoints).toContain('Интерес покупателей · 7 дней');
+    expect(htmlWithPoints).toContain('data-testid="seller-feedback-summary"');
+    expect(htmlWithPoints).not.toContain('data-testid="seller-more-stats-unavailable"');
+
+    const htmlDefaultUndefined = await renderWithSellerI18n(
+      'ru',
+      createElement(SellerMore, {
+        initialPhone: '+77001234567',
+        initialStatsOpen: true,
+      }),
+    );
+    expect(htmlDefaultUndefined).toContain('data-testid="seller-feedback-summary"');
+
+    for (const locale of ['ru', 'kk'] as const) {
+      const htmlNoPoints = await renderWithSellerI18n(
+        locale,
+        createElement(SellerMore, {
+          hasPoints: false,
+          initialPhone: '+77001234567',
+          initialStatsOpen: true,
+        }),
+      );
+      expect(htmlNoPoints).toContain('role="dialog"');
+      expect(htmlNoPoints).toContain('data-testid="seller-more-stats-unavailable"');
+      expect(htmlNoPoints).toContain(
+        locale === 'ru'
+          ? 'Статистика появится после добавления торговой точки'
+          : 'Статистика сауда нүктесін қосқаннан кейін көрінеді',
+      );
+      expect(htmlNoPoints).not.toContain('data-testid="seller-feedback-summary"');
+      expect(htmlNoPoints).not.toMatch(/спрос|demand/i);
+    }
+  });
+
+  it('uses unified KaidaIcon semantic icons across SellerMore, PushToggle, InlineLanguage, and PwaInstallRow', () => {
+    const sellerMoreSrc = readFileSync(
       join(process.cwd(), 'src', 'app', 'seller', '_components', 'SellerMore.tsx'),
       'utf8',
     );
-    expect(src).toContain('name="logout"');
-    expect(src).not.toContain('name="left"');
-    expect(src).toContain('name="external"');
+    expect(sellerMoreSrc).toContain('name="switch-role"');
+    expect(sellerMoreSrc).toContain('name="clock"');
+    expect(sellerMoreSrc).toContain('name="chart"');
+    expect(sellerMoreSrc).toContain('name="flag"');
+    expect(sellerMoreSrc).not.toContain('name="alert"');
+    expect(sellerMoreSrc).toContain('name="archive-box"');
+    expect(sellerMoreSrc).toContain('name="logout"');
+    expect(sellerMoreSrc).not.toContain('name="left"');
+    expect(sellerMoreSrc).toContain('name="external"');
+    expect(sellerMoreSrc).toContain('<PushToggle variant="row" grouped />');
+    expect(sellerMoreSrc).toContain('<PwaInstallRow variant="seller" grouped />');
+
+    const sellerMoreCss = readFileSync(
+      join(process.cwd(), 'src', 'app', 'seller', '_components', 'seller-more.module.css'),
+      'utf8',
+    );
+    expect(sellerMoreCss).toContain('.groupedCard:empty');
+    expect(sellerMoreCss).toContain('@container');
+
+    const pushSrc = readFileSync(
+      join(process.cwd(), 'src', 'app', 'seller', '_components', 'PushToggle.tsx'),
+      'utf8',
+    );
+    expect(pushSrc).toContain('KaidaIcon');
+    expect(pushSrc).not.toContain('<Ic ');
+
+    const langSrc = readFileSync(
+      join(process.cwd(), 'src', 'app', 'seller', '_kaida', 'InlineLanguage.tsx'),
+      'utf8',
+    );
+    expect(langSrc).toContain('KaidaIcon');
+    expect(langSrc).not.toContain('<Ic ');
+
+    const pwaSrc = readFileSync(
+      join(process.cwd(), 'src', 'app', '_components', 'PwaInstallRow.tsx'),
+      'utf8',
+    );
+    expect(pwaSrc).toContain('KaidaIcon');
+    expect(pwaSrc).not.toContain('<svg');
   });
 });
 

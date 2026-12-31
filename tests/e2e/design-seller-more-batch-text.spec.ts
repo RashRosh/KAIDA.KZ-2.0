@@ -158,8 +158,9 @@ test('E8 SellerMore (/seller/more) and SellerBatch (/seller/batch): action rows 
 
   await page.goto('/seller/more');
   await expect(page.getByText('Добавить списком', { exact: true })).toHaveCount(0);
-  const action = page.getByRole('link', { name: 'Я покупатель — поиск товаров' });
+  const action = page.getByTestId('seller-more-buyer-mode');
   await expect(action).toBeVisible();
+  await expect(action).toContainText('Режим покупателя');
   const rowH = await action.evaluate((el) => el.getBoundingClientRect().height);
   expect(Math.round(rowH)).toBeGreaterThanOrEqual(52);
   await assertNoClipping(page);

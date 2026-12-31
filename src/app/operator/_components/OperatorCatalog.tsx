@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { ErrorLine, Ic } from '../../seller/_kaida/ui';
+import { KaidaIcon } from '../../_components/KaidaIcon';
+import { ErrorLine } from '../../seller/_kaida/ui';
 import type { OperatorCardView } from '../../../modules/moderation/contracts/moderation.contract';
 import type { CatalogCategoryView } from '../../../modules/moderation/contracts/operator-catalog.contract';
 import styles from './operator-catalog.module.css';
@@ -102,7 +103,7 @@ export function CatalogSection({ card, onCard, onToast }: {
       {card.inCatalog ? (
         <>
           <span className={`bd bd-ok ${styles.badge}`}>
-            <Ic name="check" /><span className={styles.name}>Привязана к каталогу: {card.productName}</span>
+            <KaidaIcon name="check" size={14} /><span className={styles.name}>Привязана к каталогу: {card.productName}</span>
           </span>
           <button type="button" className={wrapButton('btn-o')} disabled={busy} onClick={() => void act(
             async () => (await call<{ card: OperatorCardView }>(`/api/operator/cards/${card.cardId}/catalog-link`, { method: 'DELETE' })).card,
@@ -112,8 +113,8 @@ export function CatalogSection({ card, onCard, onToast }: {
       ) : (
         <>
           {card.catalogDismissed
-            ? <span className={`bd bd-n ${styles.badge}`}><Ic name="check" /><span>Проверено, каталог не нужен</span></span>
-            : <span className={`bd bd-warn ${styles.badge}`}><Ic name="info" /><span>Товар вне каталога · свободное название</span></span>}
+            ? <span className={`bd bd-n ${styles.badge}`}><KaidaIcon name="check" size={14} /><span>Проверено, каталог не нужен</span></span>
+            : <span className={`bd bd-warn ${styles.badge}`}><KaidaIcon name="info" size={14} /><span>Товар вне каталога · свободное название</span></span>}
           <div className={styles.actions}>
             <div className={styles.modeGroup} data-testid="operator-catalog-link-group">
               <p className={styles.modeTitle}>1. Если товар уже есть в каталоге</p>
@@ -126,7 +127,7 @@ export function CatalogSection({ card, onCard, onToast }: {
                 onClick={() => toggle('link')}
                 data-testid="operator-catalog-link-toggle"
               >
-                <Ic name="link" className="sm" />Привязать к существующему
+                <KaidaIcon name="link" size={20} />Привязать к существующему
               </button>
               {mode === 'link' && (
                 <LinkPanel
@@ -149,7 +150,7 @@ export function CatalogSection({ card, onCard, onToast }: {
                 onClick={() => toggle('create')}
                 data-testid="operator-catalog-create-toggle"
               >
-                <Ic name="plus" className="sm" />Создать новый товар
+                <KaidaIcon name="plus" size={20} />Создать новый товар
               </button>
               {mode === 'create' && (
                 <CreatePanel
@@ -233,7 +234,7 @@ function LinkPanel({ id, cardTitle, busy, onPick }: {
               </p>
               <button type="button" className={wrapButton('btn-o', styles.start)} disabled={busy} onClick={() => onPick(product)}
                 aria-label={`Привязать к «${product.name}»`}>
-                <Ic name="link" className="sm" /><span className={styles.name}>Привязать к существующему: «{product.name}»</span>
+                <KaidaIcon name="link" size={20} /><span className={styles.name}>Привязать к существующему: «{product.name}»</span>
               </button>
             </li>
           ))}
@@ -358,7 +359,7 @@ function CreatePanel({ id, cardId, cardTitle, initialName, busy, setBusy, onCrea
             <ErrorLine><span className={styles.name}>Такой товар уже есть в каталоге: «{exactMatch.name}».</span></ErrorLine>
             <p className="c c2" style={{ margin: 0 }}>{formatCatalogLinkPreview(cardTitle, exactMatch.name)}</p>
             <button type="button" className={wrapButton('btn-o')} disabled={busy} onClick={() => onLinkExisting(exactMatch)}>
-              <Ic name="link" className="sm" /><span className={styles.name}>Привязать к «{exactMatch.name}»</span>
+              <KaidaIcon name="link" size={20} /><span className={styles.name}>Привязать к «{exactMatch.name}»</span>
             </button>
           </div>
         )}
@@ -370,7 +371,7 @@ function CreatePanel({ id, cardId, cardTitle, initialName, busy, setBusy, onCrea
                 <li key={match.id} className={styles.resultItem}>
                   <p className="c c2" style={{ margin: 0 }}>{formatCatalogLinkPreview(cardTitle, match.name)}</p>
                   <button type="button" className={wrapButton('btn-o', styles.start)} disabled={busy} onClick={() => onLinkExisting(match)}>
-                    <Ic name="link" className="sm" /><span className={styles.name}>Привязать к существующему: «{match.name}»</span>
+                    <KaidaIcon name="link" size={20} /><span className={styles.name}>Привязать к существующему: «{match.name}»</span>
                   </button>
                 </li>
               ))}

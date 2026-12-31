@@ -394,6 +394,12 @@ export const buyerRu = {
   'forYou.geoDenied': 'Не удалось определить местоположение. Лента показана по свежести.',
   'forYou.offersList': 'Предложения по вашим интересам',
   'forYou.back': 'Назад в «Для вас»',
+  // NAV+MORE+ICONS Wave 1 shared navigation & More copy
+  'cabinet.prices': 'Цены',
+  'cabinet.add': 'Добавить',
+  'more.forYouHint': 'По вашим интересам',
+  'more.forSellersHint': 'Открыть витрину',
+  'more.myShowcaseHint': 'Перейти в кабинет',
 } as const;
 
 export type BuyerKey = keyof typeof buyerRu;

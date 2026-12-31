@@ -3,23 +3,23 @@
 import Link from 'next/link';
 import { announceSessionChange } from '../../_components/session-change';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { AuthModal } from '../../_components/AuthModal';
+import { KaidaIcon } from '../../_components/KaidaIcon';
 import { PwaInstallRow } from '../../_components/PwaInstallRow';
 import { forgetPushOnThisDevice } from '../../_components/push-client';
-import { Bar, Ic } from '../../seller/_kaida/ui';
+import { Bar } from '../../seller/_kaida/ui';
 import { InlineLanguage } from '../../seller/_kaida/InlineLanguage';
 import type { SupportTelegram } from '@/modules/legal/support-telegram';
 import type { SupportWhatsapp } from '@/modules/legal/support-whatsapp';
 import { BuyerScreen } from '../_ui/buyer-ui';
-import { SearchIcon } from '../_ui/SearchIcon';
 import { useSellerEntry } from '../_ui/seller-entry';
 import styles from './buyer-more.module.css';
 
-// UI-33-01..03 · buyer «Ещё»: separated Logout with door-arrow icon at the bottom, clear role switch
-// («Моя витрина» for existing sellers, «Продавцам» otherwise), external diagonal arrow for Telegram/WhatsApp,
-// right chevron for internal links, and direct >=44px inline language toggle.
+// NAV+MORE+ICONS Wave 2B · Buyer «Ещё»: compact account card (signed-in or guest),
+// 2 prominent quick-access cards («Для вас» + «Продавцам» / «Моя витрина»),
+// grouped Help / Install / Support / InlineLanguage card, compact legal links, and signed-in-only Logout card.
 
 function formatPhone(e164: string) {
   const digits = e164.replace(/\D/g, '');
@@ -46,6 +46,8 @@ export function BuyerMore({
   const [signInOpen, setSignInOpen] = useState(false);
   const signInButton = useRef<HTMLButtonElement>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const forYouHintId = useId();
+  const sellerHintId = useId();
 
   const loadUser = useCallback(async () => {
     try {
@@ -111,81 +113,149 @@ export function BuyerMore({
     </>
   );
 
+  const sellerEntryTitle = isSeller ? t('buyer.myShowcase') : t('buyer.forSellers');
+  const sellerEntryHint = isSeller ? t('more.myShowcaseHint') : t('more.forSellersHint');
+
   return (
     <BuyerScreen section="more" className={styles.screen} top={<Bar title={t('buyer.more')} />} overlay={overlay}>
-      <main className="body" style={{ gap: 12 }}>
-        <div className="card" style={{ gap: 0, padding: '0 12px' }}>
+      <main className={`body ${styles.body}`}>
+        <div className={`card ${styles.accountCard}`}>
           {phone ? (
-            <div className="li">
-              <div className="lic p" style={{ borderRadius: 20 }}><Ic name="user" /></div>
-              <div className="mid"><div className="ts num">{formatPhone(phone)}</div><p className="c">{t('more.signedInWith')}</p></div>
+            <div className={`li ${styles.accountRow}`}>
+              <div className={styles.avatar} aria-hidden="true">
+                <KaidaIcon name="user" size={20} />
+              </div>
+              <div className="mid">
+                <div className="ts num">{formatPhone(phone)}</div>
+                <p className={styles.accountSub}>{t('more.signedInWith')}</p>
+              </div>
             </div>
           ) : (
-            <button ref={signInButton} type="button" className="li" onClick={() => setSignInOpen(true)} disabled={phone === undefined} style={{ background: 'transparent', border: 0 }}>
-              <Ic name="user" className="c2" />
-              <div className="mid"><div className="ts">{t('auth.signIn')}</div><p className="c">{t('buyer.signInHint')}</p></div>
-              <span className={styles.trailingIcon} aria-hidden="true"><SearchIcon name="right" size={20} /></span>
+            <button
+              ref={signInButton}
+              type="button"
+              className={`li ${styles.signInBtn}`}
+              onClick={() => setSignInOpen(true)}
+              disabled={phone === undefined}
+            >
+              <div className={`${styles.avatar} ${styles.avatarGuest}`} aria-hidden="true">
+                <KaidaIcon name="user" size={20} />
+              </div>
+              <div className="mid">
+                <div className="ts">{t('auth.signIn')}</div>
+                <p className={styles.accountSub}>{t('buyer.signInHint')}</p>
+              </div>
+              <span className={styles.trailingIcon} aria-hidden="true">
+                <KaidaIcon name="right" size={20} />
+              </span>
             </button>
           )}
         </div>
-        <div className="card" style={{ gap: 0, padding: '0 12px' }}>
-          <InlineLanguage />
-          <a
-            className="li"
-            href="/seller"
-            data-testid="buyer-more-seller-entry"
-            onClick={(event) => void seller.enter(event)}
-            style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}
-          >
-            <Ic name="store" className="c2" />
-            <div className="mid"><div className="ts">{isSeller ? t('buyer.myShowcase') : t('buyer.forSellers')}</div></div>
-            <span className={styles.trailingIcon} aria-hidden="true"><SearchIcon name="right" size={20} /></span>
-          </a>
-          <Link href="/more/help" className="li" data-testid="buyer-more-help" style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}>
-            <Ic name="info" className="c2" />
-            <div className="mid"><div className="ts">{t('help.entry')}</div></div>
-            <span className={styles.trailingIcon} aria-hidden="true"><SearchIcon name="right" size={20} /></span>
+
+        <div className={styles.quickGridWrap}>
+          <div className={styles.quickGrid}>
+            <Link
+              href="/for-you"
+              className={styles.quickCard}
+              data-testid="buyer-more-for-you"
+              aria-label={t('forYou.title')}
+              aria-describedby={forYouHintId}
+            >
+              <span className={styles.quickIconPill} aria-hidden="true">
+                <KaidaIcon name="sparkles" size={20} />
+              </span>
+              <div className={styles.quickBody}>
+                <span className={styles.quickTitle}>{t('forYou.title')}</span>
+                <p className={styles.quickHint} id={forYouHintId}>{t('more.forYouHint')}</p>
+              </div>
+            </Link>
+
+            <a
+              href="/seller"
+              className={styles.quickCard}
+              data-testid="buyer-more-seller-entry"
+              aria-label={sellerEntryTitle}
+              aria-describedby={sellerHintId}
+              onClick={(event) => void seller.enter(event)}
+            >
+              <span className={styles.quickIconPill} aria-hidden="true">
+                <KaidaIcon name="storefront" size={20} />
+              </span>
+              <div className={styles.quickBody}>
+                <span className={styles.quickTitle}>{sellerEntryTitle}</span>
+                <p className={styles.quickHint} id={sellerHintId}>{sellerEntryHint}</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <div className={`card ${styles.groupedCard}`}>
+          <Link href="/more/help" className={`li ${styles.row}`} data-testid="buyer-more-help">
+            <span className={styles.rowIcon} aria-hidden="true">
+              <KaidaIcon name="help-circle" size={20} />
+            </span>
+            <div className="mid">
+              <div className={`ts ${styles.rowTitle}`}>{t('help.entry')}</div>
+            </div>
+            <span className={styles.trailingIcon} aria-hidden="true">
+              <KaidaIcon name="right" size={20} />
+            </span>
           </Link>
-          <PwaInstallRow variant="buyer" />
+
+          <PwaInstallRow variant="buyer" grouped />
+
           {supportTelegram && (
             <a
               href={supportTelegram.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="li"
+              className={`li ${styles.row}`}
               data-testid="buyer-more-support"
-              style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}
             >
-              <span className={styles.rowIcon} aria-hidden="true"><SearchIcon name="telegram" /></span>
-              <div className="mid"><div className="ts">{t('more.supportTelegram')}</div></div>
-              <span className={styles.trailingIcon} aria-hidden="true"><SearchIcon name="external" size={20} /></span>
+              <span className={styles.rowIcon} aria-hidden="true">
+                <KaidaIcon name="telegram" size={20} />
+              </span>
+              <div className="mid">
+                <div className={`ts ${styles.rowTitle}`}>{t('more.supportTelegram')}</div>
+              </div>
+              <span className={styles.trailingIcon} aria-hidden="true">
+                <KaidaIcon name="external" size={20} />
+              </span>
             </a>
           )}
+
           {supportWhatsapp && (
             <a
               href={supportWhatsapp.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="li"
+              className={`li ${styles.row}`}
               data-testid="buyer-more-support-whatsapp"
-              style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}
             >
-              <span className={styles.rowIcon} aria-hidden="true"><SearchIcon name="whatsapp" /></span>
-              <div className="mid"><div className="ts">{t('more.supportWhatsapp')}</div></div>
-              <span className={styles.trailingIcon} aria-hidden="true"><SearchIcon name="external" size={20} /></span>
+              <span className={styles.rowIcon} aria-hidden="true">
+                <KaidaIcon name="whatsapp" size={20} />
+              </span>
+              <div className="mid">
+                <div className={`ts ${styles.rowTitle}`}>{t('more.supportWhatsapp')}</div>
+              </div>
+              <span className={styles.trailingIcon} aria-hidden="true">
+                <KaidaIcon name="external" size={20} />
+              </span>
             </a>
           )}
-          <Link href="/privacy" className="li" data-testid="buyer-more-privacy" style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}>
-            <Ic name="shield" className="c2" />
-            <div className="mid"><div className="ts">{t('more.privacy')}</div></div>
-            <span className={styles.trailingIcon} aria-hidden="true"><SearchIcon name="right" size={20} /></span>
+
+          <InlineLanguage />
+        </div>
+
+        <div className={styles.legalLinks}>
+          <Link href="/privacy" className={styles.legalLink} data-testid="buyer-more-privacy">
+            {t('more.privacy')}
           </Link>
-          <Link href="/terms" className="li" data-testid="buyer-more-terms" style={{ textDecoration: 'none', color: 'inherit', borderTop: '1px solid var(--line)' }}>
-            <Ic name="scale" className="c2" />
-            <div className="mid"><div className="ts">{t('more.terms')}</div></div>
-            <span className={styles.trailingIcon} aria-hidden="true"><SearchIcon name="right" size={20} /></span>
+          <Link href="/terms" className={styles.legalLink} data-testid="buyer-more-terms">
+            {t('more.terms')}
           </Link>
         </div>
+
         {phone && (
           <div className={`card ${styles.logoutCard}`}>
             <button
@@ -198,8 +268,12 @@ export function BuyerMore({
             >
               {loggingOut
                 ? <span className="spin c2" />
-                : <span className={styles.logoutIcon} aria-hidden="true"><SearchIcon name="logout" size={22} /></span>}
-              <div className="mid"><div className="ts">{loggingOut ? t('cabinet.loggingOut') : t('more.logoutAccount')}</div></div>
+                : <span className={styles.logoutIcon} aria-hidden="true"><KaidaIcon name="logout" size={20} /></span>}
+              <div className="mid">
+                <div className={`ts ${styles.rowTitle}`}>
+                  {loggingOut ? t('cabinet.loggingOut') : t('more.logoutAccount')}
+                </div>
+              </div>
             </button>
           </div>
         )}

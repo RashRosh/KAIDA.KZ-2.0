@@ -98,13 +98,16 @@ export function SellerArchive() {
   }, [toast]);
 
   const openId = params.get('card');
-  const back = () => router.push('/seller', { scroll: false });
+  const fromShowcase = params.get('from') === 'showcase';
+  const archiveNavActive = fromShowcase ? 'showcase' : 'more';
+  const archivePath = fromShowcase ? '/seller/archive?from=showcase' : '/seller/archive';
+  const back = () => router.push(fromShowcase ? '/seller' : '/seller/more', { scroll: false });
   const screen = (title: string, content: React.ReactNode) => (
     <Phone>
       <Bar title={title} onBack={back} backLabel={t('editor.back')} />
       {content}
       {toast === 'deleted' && <Toast>{t('archive.deleted')}</Toast>}
-      <Nav active="showcase" />
+      <Nav active={archiveNavActive} />
     </Phone>
   );
   // UI-23-03: avoid «Архив · 0» + duplicate «В архиве пусто»; show clean «Архив» when empty.
@@ -124,13 +127,13 @@ export function SellerArchive() {
       <ArchiveReview
         key={open.cardId}
         card={open}
-        onClose={() => router.push('/seller/archive', { scroll: false })}
-        onEdit={() => router.push(`/seller?edit=${open.cardId}&back=${encodeURIComponent(`/seller/archive?card=${open.cardId}`)}`, { scroll: false })}
+        onClose={() => router.push(archivePath, { scroll: false })}
+        onEdit={() => router.push(`/seller?edit=${open.cardId}&back=${encodeURIComponent(`/seller/archive?card=${open.cardId}${fromShowcase ? '&from=showcase' : ''}`)}`, { scroll: false })}
         onRestored={() => router.push('/seller?notice=restored', { scroll: false })}
         onDeleted={async () => {
           await reload();
           setToast('deleted');
-          router.replace('/seller/archive', { scroll: false });
+          router.replace(archivePath, { scroll: false });
         }}
         onStale={() => void reload()}
       />
@@ -148,7 +151,7 @@ export function SellerArchive() {
       )}
       {data.cards.map((card) => (
         <button key={card.cardId} type="button" className={frame.archiveRow} data-testid={`archive-row-${card.cardId}`}
-          onClick={() => router.push(`/seller/archive?card=${card.cardId}`, { scroll: false })}>
+          onClick={() => router.push(`/seller/archive?card=${card.cardId}${fromShowcase ? '&from=showcase' : ''}`, { scroll: false })}>
           <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={56} radius={6} />
           <div className={frame.info}>
             <div className={frame.label}>{cardName(card)}</div>

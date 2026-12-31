@@ -9,7 +9,8 @@ import { PRICE_UNIT_LABELS } from '@/modules/offers/price-unit/price-unit';
 import type { SellerChangeSetView } from '@/modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { SellerIcon } from '../_kaida/SellerIcon';
-import { Bar, LoadError, LoginRequired, Phone, Sheet, SkeletonRows } from '../_kaida/ui';
+import { useSellerNav, type NavTarget } from '../_kaida/SellerNavContext';
+import { Bar, LoadError, LoginRequired, Nav, Phone, Sheet, SkeletonRows } from '../_kaida/ui';
 import frame from '../_kaida/seller-screen.module.css';
 import {
   buildPriceListRows,
@@ -61,6 +62,8 @@ export function SellerPriceList() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SubmitError | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [pendingTarget, setPendingTarget] = useState<NavTarget | null>(null);
+  const { registerNavGuard, requestAddProduct } = useSellerNav();
   const submitting = useRef(false);
   const skipHistoryPopRef = useRef(false);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -121,24 +124,54 @@ export function SellerPriceList() {
   const hiddenInvalid = invalid && !visible.some(({ change }) => change.kind === 'invalid');
   const conflicted = error === 'priceList.conflictError';
 
+  function cancelDiscard() {
+    setPendingTarget(null);
+    setConfirmDiscard(false);
+  }
+
   function leaveConfirmed() {
     skipHistoryPopRef.current = true;
     if (typeof window !== 'undefined' && window.history.state?.priceListDraft === ids) {
       window.history.replaceState({ ...window.history.state, priceListDraft: undefined }, '');
     }
+    const target = pendingTarget;
+    setPendingTarget(null);
     setConfirmDiscard(false);
-    router.push('/seller');
+    if (target?.kind === 'add') {
+      setDrafts({});
+      requestAddProduct({ skipGuard: true });
+      return;
+    }
+    router.push(target?.kind === 'href' ? target.href : '/seller');
   }
 
   function requestLeave() {
     if (busy || submitting.current) return;
     if (confirmDiscard) {
-      setConfirmDiscard(false);
+      cancelDiscard();
       return;
     }
-    if (dirty) setConfirmDiscard(true);
-    else router.push('/seller');
+    if (dirty) {
+      setPendingTarget({ kind: 'href', href: '/seller' });
+      setConfirmDiscard(true);
+    } else {
+      router.push('/seller');
+    }
   }
+
+  useEffect(() => {
+    if (!dirty) {
+      registerNavGuard(null);
+      return;
+    }
+    registerNavGuard((target) => {
+      if (busy || submitting.current) return true;
+      setPendingTarget(target);
+      setConfirmDiscard(true);
+      return true;
+    });
+    return () => registerNavGuard(null);
+  }, [dirty, busy, registerNavGuard]);
 
   const requestLeaveRef = useRef(requestLeave);
   useEffect(() => { requestLeaveRef.current = requestLeave; });
@@ -317,12 +350,13 @@ export function SellerPriceList() {
         </div>
       )}
       {confirmDiscard && (
-        <Sheet title={t('priceList.discardTitle')} onClose={() => setConfirmDiscard(false)} role="alertdialog" closeButton={false} describedBy={`${ids}-discard`}>
+        <Sheet title={t('priceList.discardTitle')} onClose={cancelDiscard} role="alertdialog" closeButton={false} describedBy={`${ids}-discard`}>
           <p className="t c2" id={`${ids}-discard`}>{t('priceList.discardText')}</p>
-          <button type="button" className="btn btn-p lg w" onClick={() => setConfirmDiscard(false)} data-autofocus>{t('card.keep')}</button>
+          <button type="button" className="btn btn-p lg w" onClick={cancelDiscard} data-autofocus>{t('card.keep')}</button>
           <button type="button" className="btn btn-g w" style={{ color: 'var(--danger)' }} onClick={leaveConfirmed}>{t('card.leaveWithoutSaving')}</button>
         </Sheet>
       )}
+      <Nav active="prices" />
     </Phone>
   );
 }

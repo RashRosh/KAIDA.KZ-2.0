@@ -73,6 +73,10 @@
     max-width: var(--shell-narrow-max, 480px);
   }
 
+  :global(.kaida.kaida-app).buyerShell[data-buyer-section='more'] > :global(.ph) {
+    max-width: 580px;
+  }
+
   /* Keep single-field search inputs ergonomically sized and centered instead of full-bleed. */
   :global(.kaida.kaida-app).buyerShell > :global(.ph) :is(header, main) form[role='search'] {
     max-width: var(--buyer-single-field-max, 640px);

@@ -112,8 +112,8 @@ describe('UI-32-01..03: BuyerReportFlow clarity and single recipient notice', ()
   });
 });
 
-describe('UI-33-01..03: BuyerMore logout icon, role switch, and external indicators', () => {
-  it('shows door-arrow logout at bottom, Моя витрина for existing sellers, external icon for Telegram/WhatsApp, and right chevron for internal rows', async () => {
+describe('BuyerMore redesigned layout, quick cards, unified KaidaIcon, and RU/KK parity (Wave 2B)', () => {
+  it('renders account, Для вас + Моя витрина cards, help-circle, external support, inline language, compact legal links, and bottom logout', async () => {
     const htmlRu = await renderBuyer('ru', createElement(BuyerMore, {
       supportTelegram: { username: 'kaida_support', handle: '@kaida_support', url: 'https://t.me/kaida_support' },
       supportWhatsapp: { phone: '77001234567', displayPhone: '+77001234567', url: 'https://wa.me/77001234567' },
@@ -121,55 +121,111 @@ describe('UI-33-01..03: BuyerMore logout icon, role switch, and external indicat
       initialIsSeller: true,
     }));
 
-    // Existing seller gets «Моя витрина» without duplicate «Я продавец»
-    expect(htmlRu).toContain('Моя витрина');
-    expect(htmlRu).not.toContain('Я продавец');
+    // Account card
+    expect(htmlRu).toContain('+7 700 123 45 67');
+    expect(htmlRu).toContain('Вход по этому номеру');
 
-    // Logout is at the bottom with door-arrow icon (`M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4`), never back arrow
-    const logoutIndex = htmlRu.indexOf('data-testid="buyer-more-logout"');
+    // Quick-access card 1: Для вас -> /for-you with sparkles icon
+    expect(htmlRu).toContain('data-testid="buyer-more-for-you"');
+    expect(htmlRu).toContain('href="/for-you"');
+    expect(htmlRu).toContain('Для вас');
+    expect(htmlRu).toContain('По вашим интересам');
+    expect(htmlRu).toContain('M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3z');
+
+    // Quick-access card 2: Existing seller gets «Моя витрина» + «Перейти в кабинет» with storefront icon (NOT pin)
+    const sellerCardIdx = htmlRu.indexOf('data-testid="buyer-more-seller-entry"');
+    const helpIndex = htmlRu.indexOf('data-testid="buyer-more-help"');
+    const sellerSlice = htmlRu.slice(sellerCardIdx, helpIndex);
+    expect(sellerSlice).toContain('Моя витрина');
+    expect(sellerSlice).toContain('Перейти в кабинет');
+    expect(sellerSlice).not.toContain('Я продавец');
+    expect(sellerSlice).toContain('M3 9l1.5-5h15L21 9');
+
+    // Help row uses help-circle icon (NOT info) and right chevron
+    const tgIndex = htmlRu.indexOf('data-testid="buyer-more-support"');
+    const helpSlice = htmlRu.slice(helpIndex, tgIndex);
+    expect(helpSlice).toContain('Как работает KAIDA');
+    expect(helpSlice).toContain('M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.4');
+    expect(helpSlice).toContain('M9 5l7 7-7 7');
+
+    // External diagonal arrow on Telegram & WhatsApp support links
+    const waIndex = htmlRu.indexOf('data-testid="buyer-more-support-whatsapp"');
+    const privacyIndex = htmlRu.indexOf('data-testid="buyer-more-privacy"');
     const termsIndex = htmlRu.indexOf('data-testid="buyer-more-terms"');
+    expect(htmlRu.slice(tgIndex, waIndex)).toContain('M14 4h6v6');
+    expect(htmlRu.slice(waIndex, privacyIndex)).toContain('M14 4h6v6');
+
+    // Direct inline language toggle
+    expect(htmlRu).toContain('РУС');
+    expect(htmlRu).toContain('ҚАЗ');
+
+    // Logout is at the bottom after compact legal links, with door-arrow icon (never back arrow)
+    const logoutIndex = htmlRu.indexOf('data-testid="buyer-more-logout"');
+    expect(privacyIndex).toBeLessThan(termsIndex);
     expect(logoutIndex).toBeGreaterThan(termsIndex);
     const logoutSlice = htmlRu.slice(logoutIndex);
     expect(logoutSlice).toContain('Выйти из аккаунта');
     expect(logoutSlice).toContain('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4');
     expect(logoutSlice).not.toContain('M15 5l-7 7 7 7');
 
-    // External diagonal arrow on Telegram & WhatsApp support links
-    const tgIndex = htmlRu.indexOf('data-testid="buyer-more-support"');
-    const waIndex = htmlRu.indexOf('data-testid="buyer-more-support-whatsapp"');
-    expect(htmlRu.slice(tgIndex, waIndex)).toContain('M14 4h6v6');
-    expect(htmlRu.slice(waIndex, htmlRu.indexOf('data-testid="buyer-more-privacy"'))).toContain('M14 4h6v6');
+    // Never duplicates bottom nav items (Поиск, Рядом, Сохранённое) inside <main>
+    const mainMatch = htmlRu.match(/<main[^>]*>([\s\S]*?)<\/main>/);
+    expect(mainMatch).not.toBeNull();
+    const mainHtml = mainMatch![1]!;
+    expect(mainHtml).not.toContain('href="/nearby"');
+    expect(mainHtml).not.toContain('href="/favourites"');
 
-    // Internal links use right chevron
-    const helpIndex = htmlRu.indexOf('data-testid="buyer-more-help"');
-    expect(htmlRu.slice(helpIndex, tgIndex)).toContain('M9 5l7 7-7 7');
-
-    // Kazakh logout label
+    // Kazakh signed-in seller rendering with zero Russian leaks
     const htmlKk = await renderBuyer('kk', createElement(BuyerMore, {
       initialPhone: '+77001234567',
       initialIsSeller: true,
     }));
+    expect(htmlKk).toContain('Сіз үшін');
+    expect(htmlKk).toContain('Топтамаңыз бойынша');
     expect(htmlKk).toContain('Менің витринам');
+    expect(htmlKk).toContain('Кабинетке өту');
     expect(htmlKk).toContain('Аккаунттан шығу');
+    expect(htmlKk).not.toContain('Для вас');
+    expect(htmlKk).not.toContain('Моя витрина');
+    expect(htmlKk).not.toContain('Выйти из аккаунта');
   });
 
-  it('shows Продавцам / Сатушыларға for non-sellers without promising an instant cabinet and keeps language buttons >=44px', async () => {
+  it('renders guest sign-in card, Продавцам / Сатушыларға, hides logout and unset WhatsApp, and keeps >=44px language controls', async () => {
     const htmlRu = await renderBuyer('ru', createElement(BuyerMore, {
       initialPhone: null,
       initialIsSeller: false,
+      supportTelegram: null,
+      supportWhatsapp: null,
     }));
+    expect(htmlRu).toContain('Войти');
+    expect(htmlRu).toContain('Чтобы сохранять товары в Сохранённое');
     expect(htmlRu).toContain('Продавцам');
+    expect(htmlRu).toContain('Открыть витрину');
     expect(htmlRu).not.toContain('Моя витрина');
     expect(htmlRu).not.toContain('data-testid="buyer-more-logout"');
+    expect(htmlRu).not.toContain('data-testid="buyer-more-support"');
+    expect(htmlRu).not.toContain('data-testid="buyer-more-support-whatsapp"');
 
     const htmlKk = await renderBuyer('kk', createElement(BuyerMore, {
       initialPhone: null,
       initialIsSeller: false,
     }));
     expect(htmlKk).toContain('Сатушыларға');
+    expect(htmlKk).toContain('Витрина ашу');
+    expect(htmlKk).not.toContain('data-testid="buyer-more-logout"');
+    expect(htmlKk).not.toContain('Открыть витрину');
+
+    const buyerMoreSrc = readFileSync(join(process.cwd(), 'src/app/(buyer)/more/BuyerMore.tsx'), 'utf8');
+    expect(buyerMoreSrc).toContain('KaidaIcon');
+    expect(buyerMoreSrc).not.toContain('<Ic ');
+    expect(buyerMoreSrc).toContain('name="sparkles"');
+    expect(buyerMoreSrc).toContain('name="storefront"');
+    expect(buyerMoreSrc).toContain('name="help-circle"');
+    expect(buyerMoreSrc).not.toContain('name="info"');
 
     const css = readFileSync(join(process.cwd(), 'src/app/(buyer)/more/buyer-more.module.css'), 'utf8');
     expect(css).toContain('min-height: 44px;');
+    expect(css).toContain('@container');
   });
 });
 

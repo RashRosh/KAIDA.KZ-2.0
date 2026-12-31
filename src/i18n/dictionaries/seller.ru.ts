@@ -1365,6 +1365,14 @@ export const sellerRu = {
   'confirm.conflictRepublishDisabled': 'Обновите данные, чтобы не перезаписать чужое изменение.',
   'confirm.currentPriceLabel': 'Текущая цена',
   'confirm.enteredPriceLabel': 'Введённая цена',
+  // NAV+MORE+ICONS Wave 1 shared Seller More copy
+  'more.buyerModeTitle': 'Режим покупателя',
+  'more.buyerModeHint': 'Посмотреть товары рядом',
+  'more.actualityTitle': 'Актуальность',
+  'more.actualityHint': 'Цены и наличие',
+  'more.statsTitle': 'Статистика',
+  'more.statsHint': 'Интерес к товарам',
+  'more.statsUnavailable': 'Статистика появится после добавления торговой точки',
 } as const;
 
 export type SellerKey = keyof typeof sellerRu;

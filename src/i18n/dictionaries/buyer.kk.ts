@@ -394,4 +394,10 @@ export const buyerKk = {
   'forYou.geoDenied': 'Орналасқан жерді анықтау мүмкін болмады. Лента өзектілігі бойынша көрсетілді.',
   'forYou.offersList': 'Қызығушылықтарыңыз бойынша ұсыныстар',
   'forYou.back': '«Сіз үшін» бөліміне оралу',
+  // NAV+MORE+ICONS Wave 1 shared navigation & More copy (provisional KK)
+  'cabinet.prices': 'Бағалар',
+  'cabinet.add': 'Қосу',
+  'more.forYouHint': 'Топтамаңыз бойынша',
+  'more.forSellersHint': 'Витрина ашу',
+  'more.myShowcaseHint': 'Кабинетке өту',
 } satisfies Record<BuyerKey, string>;

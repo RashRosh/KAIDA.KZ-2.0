@@ -8,7 +8,7 @@ import { RATING_RULES } from '../../../modules/seller-rating/domain/seller-ratin
 import { pluralForm } from '../../../i18n/format';
 import type { MessageKey } from '../../../i18n/keys';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
-import { Bar, LoadError, LoginRequired, Phone, SkeletonRows, Toast, TOAST_MS } from '../_kaida/ui';
+import { Bar, LoadError, LoginRequired, Nav, Phone, SkeletonRows, Toast, TOAST_MS } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import css from './complaints.module.css';
@@ -145,7 +145,9 @@ function ComplaintItem({ complaint, onReplied }: { complaint: SellerComplaint; o
 export function SellerComplaints() {
   const { t } = useSellerI18n();
   const router = useRouter();
-  const noticeKind = useSearchParams().get('notice');
+  const params = useSearchParams();
+  const noticeKind = params.get('notice');
+  const backHref = params.get('from') === 'more' ? '/seller/more' : '/seller';
   const { state, reload } = useComplaints();
   const [notice, setNotice] = useState<MessageKey | null>(null);
 
@@ -172,7 +174,7 @@ export function SellerComplaints() {
 
   return (
     <Phone>
-      <Bar title={t('complaints.title')} onBack={() => router.push('/seller')} backLabel={t('editor.back')} />
+      <Bar title={t('complaints.title')} onBack={() => router.push(backHref)} backLabel={t('editor.back')} />
       {state.kind === 'guest' ? <LoginRequired /> : (
         <main className={`body ${frame.list}`} data-testid="seller-complaints">
           {state.kind === 'loading' && <SkeletonRows />}
@@ -212,6 +214,7 @@ export function SellerComplaints() {
         </main>
       )}
       {notice && <Toast>{t(notice)}</Toast>}
+      <Nav active="more" />
     </Phone>
   );
 }

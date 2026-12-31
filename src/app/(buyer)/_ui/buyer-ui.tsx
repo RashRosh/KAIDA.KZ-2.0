@@ -155,7 +155,7 @@ export function RouteButton({ offer }: { offer: SearchOffer }) {
       rel="noopener noreferrer"
       aria-label={t('offer.routeTo', { place: offer.location.name })}
     >
-      <Ic name="route" className="sm" />{t('offer.route')}
+      <SearchIcon name="route" size={16} />{t('offer.route')}
     </a>
   );
 }

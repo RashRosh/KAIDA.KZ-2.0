@@ -169,8 +169,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const tab = params.get('tab') === 'drafts' ? 'drafts' : 'all';
-  const hasEditableOffers = data.kind === 'ready' && data.offers.some((offer) => !offer.removal);
-  // UI-14-02 & UI-15-03: creation sheet offers only available creation methods; price-list is a direct showcase action.
+  // UI-14-02 & UI-15-03: creation sheet offers only available creation methods; «Цены» lives permanently in Nav.
   const methods = availableSellerInputMethods(textInputEnabled, { allowBatchCreate: true, hasEditableOffers: false, voiceInputEnabled, photoInputEnabled });
   const canChooseMethod = methods.length > 1;
 
@@ -218,18 +217,13 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     else router.replace(destination, { scroll: false });
   }, [router, tab, back]);
 
-  const cta = (
+  const onboardingCta = (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       <button type="button" className="btn btn-p lg" style={{ flex: '1 1 11rem' }} data-testid="showcase-add-cta"
         onClick={() => canChooseMethod ? setSourceOpen(true) : go('new=1')}
         aria-haspopup={canChooseMethod ? 'dialog' : undefined}>
         <SellerIcon name="plus" size={20} />{t('showcase.addCta')}
       </button>
-      {hasEditableOffers && (
-        <Link href="/seller/price-list" className="btn btn-o lg" style={{ flex: '1 1 9rem' }} data-testid="showcase-price-list-cta">
-          <SellerIcon name="layers" size={18} />{t('showcase.pricesCta')}
-        </Link>
-      )}
     </div>
   );
   const screen = (content: React.ReactNode, extra?: React.ReactNode, layout: PhoneLayout = 'narrow') => (
@@ -259,8 +253,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   );
 
   if (data.kind === 'anonymous') return screen(<LoginRequired />);
-  if (data.kind === 'loading') return screen(<main className={`body ${frame.list}`} aria-busy="true">{cta}<SkeletonRows /></main>);
-  if (data.kind === 'error') return screen(<main className={`body ${frame.list}`}>{cta}<LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
+  if (data.kind === 'loading') return screen(<main className={`body ${frame.list}`} aria-busy="true"><SkeletonRows /></main>);
+  if (data.kind === 'error') return screen(<main className={`body ${frame.list}`}><LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
   if (!data.seller && !data.pilotSellerAllowed) {
     return <PilotSellerInviteOnly activeTab="showcase" title={t('showcase.title')} supportTelegram={supportTelegram} supportWhatsapp={supportWhatsapp} />;
   }
@@ -433,7 +427,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     >
       <div className={frame.livePreviewHead}>
         <span className={frame.livePreviewHeadLabel}>
-          <SellerIcon name="pin" size={18} />
+          <SellerIcon name="storefront" size={18} />
           <span>{t('points.title')}</span>
         </span>
         <Link href="/seller/points" className={frame.feedbackLink} style={{ minHeight: 44 }}>
@@ -486,7 +480,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
                 <h2>{t('showcase.emptyTitle')}</h2>
                 <p>{t('showcase.emptyText')}</p>
               </div>
-              {cta}
+              {onboardingCta}
               {published}
               <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
               <TextReviews reviews={textReviews} />
@@ -508,7 +502,6 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
         sideClassName={frame.desktopListCol}
         main={(
           <>
-            {cta}
             {published}
             <RemovalTask removed={removedCards} onOpenCard={(cardId) => go(`card=${cardId}`)} onShowRemoved={() => navigate('/seller?tab=removed')} />
             <ActualityTask due={dueCards} oneTap={oneTapCards} busy={bulk.busy} error={bulk.error} onCheck={() => go('actuality=1')} onConfirmAll={() => void bulk.confirmAll(oneTapCards.map((card) => card.cardId))} />
@@ -519,7 +512,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
                 <Link href="/seller" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
                 {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
                 {removedCards.length > 0 && <Link href="/seller?tab=removed" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'removed' ? 'page' : undefined} data-testid="showcase-tab-removed">{t('showcase.tabRemoved', { count: removedCards.length })}</Link>}
-                {archivedCards.length > 0 && <Link href="/seller/archive" scroll={false} onNavigate={() => setNotice(null)} data-testid="showcase-archive-chip">{t('archive.chip', { count: archivedCards.length })}</Link>}
+                {archivedCards.length > 0 && <Link href="/seller/archive?from=showcase" scroll={false} onNavigate={() => setNotice(null)} data-testid="showcase-archive-chip">{t('archive.chip', { count: archivedCards.length })}</Link>}
               </nav>
             ) : (
               <h2 className="h3">{t('showcase.cardsCount', { count: liveCards.length })}</h2>
@@ -635,11 +628,11 @@ export function CardRow({ card, onOpen, onAddPhoto, quickActions }: { card: Sell
         <div className={frame.quickActions}>
           {canQuickEditPrice(lead, card.removal) && (
             <button type="button" className="act" data-testid="quick-price-open" aria-haspopup="dialog" disabled={quickActions.busy} onClick={() => quickActions.openPrice(lead)}>
-              <SellerIcon name="tag" size={16} />{t('quickPrice.action')}
+              <SellerIcon name="price-list" size={16} />{t('quickPrice.action')}
             </button>
           )}
           <button type="button" className="act" data-testid="quick-deactivate" disabled={quickActions.busy} onClick={() => void quickActions.deactivate(lead)}>
-            <SellerIcon name="power" size={16} />{t('offerManage.disable')}
+            <SellerIcon name="pause" size={16} />{t('offerManage.disable')}
           </button>
         </div>
       )}
@@ -973,7 +966,7 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh, quickActions, 
               </button>
               {canQuickEditPrice(offer, card.removal) && (
                 <button type="button" className={`li ${frame.detailActionRow}`} data-testid="quick-price-open" aria-haspopup="dialog" disabled={quickActions.busy} onClick={() => quickActions.openPrice(offer)}>
-                  <SellerIcon name="tag" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('quickPrice.action')}</div></div>
+                  <SellerIcon name="price-list" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('quickPrice.action')}</div></div>
                 </button>
               )}
               <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => go(`edit=${card.cardId}${backQuery}`)}>
@@ -986,7 +979,7 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh, quickActions, 
                 </Link>
               )}
               <button type="button" className={`li ${frame.detailActionRow}`} data-testid="quick-deactivate" onClick={() => void quickActions.deactivate(offer)} disabled={quickActions.busy}>
-                <SellerIcon name="power" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('offerManage.disable')}</div><p className={frame.sourceHint}>{t('cardScreen.disableHint')}</p></div>
+                <SellerIcon name="pause" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('offerManage.disable')}</div><p className={frame.sourceHint}>{t('cardScreen.disableHint')}</p></div>
               </button>
             </div>
           )}

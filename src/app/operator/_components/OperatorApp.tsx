@@ -6,6 +6,7 @@ import { ReportsLink } from './ReportsLink';
 import { CatalogSection } from './OperatorCatalog';
 import styles from './operator-catalog.module.css';
 import { formatAmount } from '../../_components/format-amount';
+import { KaidaIcon } from '../../_components/KaidaIcon';
 import { Bar, Ic, LoadError, Phone, Radio, SkeletonRows, Thumb, Toast, TOAST_MS } from '../../seller/_kaida/ui';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
 import {
@@ -349,7 +350,7 @@ function RemovedLine({ removal }: { removal: OperatorRemovalView }) {
     <>
       {/* A long reason wraps inside the card instead of running past its edge (the mockup badge never wraps). */}
       <span className="bd bd-err" style={{ alignSelf: 'flex-start', whiteSpace: 'normal', height: 'auto', minHeight: 24, padding: '4px 8px', maxWidth: '100%' }}>
-        <Ic name="eyeoff" /><span>Снята · {REASON_LABELS[removal.reason]}</span>
+        <KaidaIcon name="eyeOff" size={14} /><span>Снята · {REASON_LABELS[removal.reason]}</span>
       </span>
       <p className="c">Снял оператор · {ago(removal.removedAt)}</p>
     </>
@@ -374,7 +375,7 @@ function FeedRow({ row, selected, busy, onOpen, onRemove, onRestore }: {
           <p className="c c2 num">{priceText(row.price)} · {row.pointName}{row.morePoints > 0 ? ` + ${row.morePoints} точ.` : ''}</p>
           <p className="c">Продавец {row.sellerPhone} · {ago(row.at)} · {KIND_LABELS[row.kind]}</p>
           {!row.inCatalog && !row.catalogDismissed && (
-            <span className={`bd bd-warn ${styles.badge}`}><Ic name="info" /><span>Вне каталога</span></span>
+            <span className={`bd bd-warn ${styles.badge}`}><KaidaIcon name="info" size={14} /><span>Вне каталога</span></span>
           )}
           {!row.inCatalog && row.catalogDismissed && <p className="c c2">Без каталога (проверено)</p>}
           {row.removal && <RemovedLine removal={row.removal} />}
@@ -383,7 +384,7 @@ function FeedRow({ row, selected, busy, onOpen, onRemove, onRestore }: {
       <div style={{ paddingLeft: 68 }}>
         {row.removal
           ? <button type="button" className="btn btn-o" onClick={onRestore} disabled={busy}>Вернуть на витрину</button>
-          : <button type="button" className="btn btn-do" onClick={onRemove} disabled={busy}><Ic name="eyeoff" className="sm" />Снять с витрины</button>}
+          : <button type="button" className="btn btn-do" onClick={onRemove} disabled={busy}><KaidaIcon name="eyeOff" size={20} />Снять с витрины</button>}
       </div>
     </article>
   );
@@ -457,7 +458,7 @@ function OperatorCardPane({ cardId, busy, actionError, onCatalogChange, onRemove
         <div className="foot">
           {card.removal
             ? <button type="button" className="btn btn-p lg w" disabled={busy} onClick={async () => { await onRestore(card.cardId); setAttempt((value) => value + 1); }}>Вернуть на витрину</button>
-            : <button type="button" className="btn btn-d lg w" disabled={busy} onClick={() => onRemove(card)} data-testid="operator-detail-remove"><Ic name="eyeoff" className="sm" />Снять с витрины</button>}
+            : <button type="button" className="btn btn-d lg w" disabled={busy} onClick={() => onRemove(card)} data-testid="operator-detail-remove"><KaidaIcon name="eyeOff" size={20} />Снять с витрины</button>}
         </div>
       )}
     </>
@@ -519,7 +520,7 @@ function RemoveScreen({ title, coverPhotoId, pointsCount, busy, actionError, onC
       <div className="foot" style={{ flexDirection: 'row' }}>
         <button type="button" className="btn btn-o lg" style={{ flex: 1 }} onClick={onCancel} disabled={busy}>Отмена</button>
         <button type="button" className="btn btn-d lg" style={{ flex: 1 }} onClick={() => onConfirm(reason, comment)} disabled={busy}>
-          <Ic name="eyeoff" className="sm" />Снять с витрины
+          <KaidaIcon name="eyeOff" size={20} />Снять с витрины
         </button>
       </div>
     </Phone>

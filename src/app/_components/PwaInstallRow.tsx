@@ -3,6 +3,7 @@
 import { useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useI18n } from '../../i18n/I18nProvider';
 import sellerFrame from '../seller/_kaida/seller-screen.module.css';
+import { KaidaIcon } from './KaidaIcon';
 import {
   getPwaInstallMode,
   getPwaInstallServerSnapshot,
@@ -11,66 +12,7 @@ import {
 } from './pwa-install';
 import styles from './pwa-install-row.module.css';
 
-function InstallIcon({ size }: { size: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M12 3v12" />
-      <path d="M7.5 10.5 12 15l4.5-4.5" />
-      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-    </svg>
-  );
-}
-
-function ChevronIcon({ expanded }: { expanded: boolean }) {
-  return (
-    <svg
-      width={20}
-      height={20}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {expanded ? <path d="M6 9l6 6 6-6" /> : <path d="M9 6l6 6-6 6" />}
-    </svg>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg
-      width={20}
-      height={20}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
-
-export function PwaInstallRow({ variant }: { variant: 'buyer' | 'seller' }) {
+export function PwaInstallRow({ variant, grouped = false }: { variant: 'buyer' | 'seller'; grouped?: boolean }) {
   const { t } = useI18n();
   const mode = useSyncExternalStore(
     subscribePwaInstall,
@@ -112,7 +54,7 @@ export function PwaInstallRow({ variant }: { variant: 'buyer' | 'seller' }) {
       role="region"
       aria-label={t('pwa.install')}
       data-testid="pwa-ios-instructions"
-      className={variant === 'seller' ? `${styles.iosPanel} ${styles.iosPanelSeller}` : styles.iosPanel}
+      className={variant === 'seller' || grouped ? `${styles.iosPanel} ${styles.iosPanelGrouped}` : styles.iosPanel}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault();
@@ -128,14 +70,14 @@ export function PwaInstallRow({ variant }: { variant: 'buyer' | 'seller' }) {
         data-testid="pwa-ios-close"
         onClick={closeIosPanel}
       >
-        <CloseIcon />
+        <KaidaIcon name="close" size={20} />
       </button>
     </div>
   );
 
   if (variant === 'seller') {
-    return (
-      <div className={`card ${sellerFrame.detailActions}`}>
+    const row = (
+      <>
         <button
           ref={triggerRef}
           type="button"
@@ -148,18 +90,22 @@ export function PwaInstallRow({ variant }: { variant: 'buyer' | 'seller' }) {
           onClick={() => void onActivate()}
         >
           <span className={styles.sellerIcon} aria-hidden="true">
-            <InstallIcon size={20} />
+            <KaidaIcon name="download" size={20} />
           </span>
           <div className={sellerFrame.sourceBody}>
             <div className={`ts ${sellerFrame.sourceTitle} ${styles.label}`}>{t('pwa.install')}</div>
           </div>
           <span className={styles.chevron} aria-hidden="true">
-            <ChevronIcon expanded={showIosPanel} />
+            <KaidaIcon name={showIosPanel ? 'down' : 'right'} size={20} />
           </span>
         </button>
         {iosPanel}
-      </div>
+      </>
     );
+
+    if (grouped) return row;
+
+    return <div className={`card ${sellerFrame.detailActions}`}>{row}</div>;
   }
 
   return (
@@ -167,7 +113,7 @@ export function PwaInstallRow({ variant }: { variant: 'buyer' | 'seller' }) {
       <button
         ref={triggerRef}
         type="button"
-        className={`li ${styles.buyerRow}`}
+        className={`li ${grouped ? styles.buyerRowGrouped : styles.buyerRow}`}
         data-testid="pwa-install-row"
         disabled={busy}
         aria-busy={busy || undefined}
@@ -176,13 +122,13 @@ export function PwaInstallRow({ variant }: { variant: 'buyer' | 'seller' }) {
         onClick={() => void onActivate()}
       >
         <span className={styles.rowIcon} aria-hidden="true">
-          <InstallIcon size={22} />
+          <KaidaIcon name="download" size={20} />
         </span>
         <div className="mid">
           <div className={`ts ${styles.label}`}>{t('pwa.install')}</div>
         </div>
         <span className={styles.chevron} aria-hidden="true">
-          <ChevronIcon expanded={showIosPanel} />
+          <KaidaIcon name={showIosPanel ? 'down' : 'right'} size={20} />
         </span>
       </button>
       {iosPanel}

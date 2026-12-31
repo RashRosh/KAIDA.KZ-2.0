@@ -129,7 +129,7 @@ export function SellerPointProducts({ pointId, textInputEnabled, voiceInputEnabl
       {bar}
       <main className={`body ${frame.list}`} data-testid="point-products">
         <div className={frame.pointSummary}>
-          <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="pin" size={20} /></div>
+          <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="storefront" size={20} /></div>
           <div className={frame.pointSummaryBody}>
             <p className={frame.pointSummaryTitle}>{t('pointProducts.heading', { count: state.total })}</p>
             <p className={frame.cap}>{state.point.addressText}</p>

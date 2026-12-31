@@ -74,7 +74,9 @@ test('authenticated seller shell exposes logout and logout clears private seller
     await expect(await logout()).toBeVisible();
     await expect(page.getByText('Вход по этому номеру')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.getByRole('link', { name: 'Я покупатель — поиск товаров' }).click();
+    const buyerMode = page.getByTestId('seller-more-buyer-mode');
+    await expect(buyerMode).toContainText('Режим покупателя');
+    await buyerMode.click();
     await expect(page).toHaveURL(PLAIN_SEARCH_URL);
     await expect(page.getByLabel('Какой товар ищете?')).toBeVisible();
 

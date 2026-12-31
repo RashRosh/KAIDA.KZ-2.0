@@ -125,15 +125,17 @@ test('PH5b: pilot mode (AI text off) exposes non-AI batch creation in SourceShee
     await expect(methods.first()).toHaveAttribute('data-testid', 'source-manual-input');
     await expect(reopened.getByTestId('source-last-choice')).toHaveCount(0);
 
-    // AC1 with existing editable offer: showcase exposes direct «Цены и наличие» CTA while SourceSheet stays creation-only (UI-14-02)
+    // AC1 with existing editable offer: filled showcase moves «Цены» and «Добавить» into 5-item Nav while SourceSheet stays creation-only
     await pool.query(
       `INSERT INTO offers (seller_id, location_id, title, title_search, card_id, price_amount, price_currency, price_unit_code, status, last_confirmed_at)
        VALUES ($1, $2, 'Пилотный товар PH5b', lower('Пилотный товар PH5b'), gen_random_uuid(), 1200, 'KZT', 'kg', 'active', now())`,
       [sellerId, pointId],
     );
     await page.goto(`${PILOT_OFF_ORIGIN}/seller`);
-    await expect(page.getByTestId('showcase-price-list-cta')).toBeVisible();
-    await page.getByRole('button', { name: ENTRY_LABEL, exact: true }).click();
+    await expect(page.getByTestId('showcase-add-cta')).toHaveCount(0);
+    await expect(page.getByTestId('showcase-price-list-cta')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Цены', exact: true })).toHaveAttribute('href', '/seller/price-list');
+    await page.getByTestId('nav-add-product').click();
     const withOfferSheet = page.getByRole('dialog', { name: SHEET_TITLE });
     await expect(withOfferSheet.getByTestId('source-batch-input')).toBeVisible();
     await expect(withOfferSheet.getByTestId('source-manual-input')).toBeVisible();

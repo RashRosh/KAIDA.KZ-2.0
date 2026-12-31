@@ -24,12 +24,13 @@ export async function fillOfferFields(page: Page, fields: OfferFields) {
   if (fields.comment !== undefined) await dialog.getByRole('textbox', { name: /^Комментарий/ }).fill(fields.comment);
 }
 
-// «Добавить товар» (прямо в редактор при 1 способе или через «Один товар» при ≥ 2).
+// «＋ Добавить» в навигации (работает и на пустой, и на заполненной витрине; прямо в редактор при 1 способе или через «Один товар» при ≥ 2).
 export async function openNewCard(page: Page, start = '/seller') {
   await page.goto(start);
-  const cta = page.getByRole('button', { name: 'Добавить товар' }).first();
-  const opensSheet = (await cta.getAttribute('aria-haspopup')) === 'dialog';
-  await cta.click();
+  const addBtn = page.getByTestId('nav-add-product');
+  await expect(addBtn).toBeVisible();
+  const opensSheet = (await addBtn.getAttribute('aria-haspopup')) === 'dialog';
+  await addBtn.click();
   if (opensSheet) await page.getByRole('button', { name: /^Один товар/ }).click();
   const dialog = offerEditor(page);
   await expect(dialog).toBeVisible();

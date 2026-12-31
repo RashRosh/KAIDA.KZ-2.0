@@ -7,20 +7,70 @@
 .screen :global(.kaida.kaida-app > .ph) { background:transparent; }
 
 /* Top bar. First level uses a 22/28 bold italic title. Second level uses a 48px back button and a 17/24 semibold italic title. */
-.screen :global(.bar) { height:auto; min-height:64px; padding:12px 16px 8px; gap:4px; background:var(--glass-bar-bg); backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); -webkit-backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); border-bottom:1px solid var(--glass-card-border); }
-.screen :global(.bar-t) { padding-left:0; padding-inline-end:2px; font:700 1.375rem/max(1.25em, calc(1.1em + 3.8px)) var(--display); font-style:italic; letter-spacing:var(--track-title); }
-.screen :global(.bar:not(:has(> .ib:first-child)) .bar-t) { white-space:normal; overflow-wrap:anywhere; }
-.screen :global(.bar > .ib:first-child) { width:48px; height:48px; margin-left:-12px; border-radius:var(--radius-control, 8px); }
-.screen :global(.bar:has(> .ib:first-child) .bar-t) { font-size:17px; line-height:24px; font-weight:650; letter-spacing:0; }
+.screen :global(.kaida .bar) { height:auto; min-height:64px; padding:12px 16px 8px; gap:4px; background:var(--glass-bar-bg); backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); -webkit-backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%); border-bottom:1px solid var(--glass-card-border); }
+.screen :global(.kaida .bar-t) { padding-left:0; padding-inline-end:2px; font:700 1.375rem/max(1.25em, calc(1.1em + 3.8px)) var(--display); font-style:italic; letter-spacing:var(--track-title); }
+.screen :global(.kaida .bar:not(:has(> .ib:first-child)) .bar-t) { white-space:normal; overflow-wrap:anywhere; }
+.screen :global(.kaida .bar > .ib:first-child) { width:48px; height:48px; margin-left:-12px; border-radius:var(--radius-control, 8px); }
+.screen :global(.kaida .bar:has(> .ib:first-child) .bar-t) { font-size:17px; line-height:24px; font-weight:650; letter-spacing:0; }
 
-/* bottom navigation: icon in a 56×28 pill over the label */
-.screen :global(.nav) { height:calc(64px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); }
-.screen :global(.nav a) { color:var(--ink2); }
-.screen :global(.nav a.on) { color:var(--ink); font-weight:700; }
-.screen :global(.nav .on)::before { display:none; }
-.screen [data-part='nav-pill'] { width:56px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:var(--radius-control, 8px); transition:background-color 100ms var(--ease-out),color 100ms var(--ease-out),transform 100ms var(--ease-out); }
-.screen :global(.nav a.on) [data-part='nav-pill'] { background:var(--primary-soft); color:var(--primary-text); }
-.screen :global(.kaida.motion .nav a:active) { transform:none; }
+/* bottom navigation: 5-item seller bar with central primary "+ Добавить" button */
+.screen :global(.kaida .nav) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.screen :global(.kaida .nav > a),
+.screen :global(.kaida .nav > button) {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.screen :global(.kaida .nav > a.on) { color: var(--ink); font-weight: 700; }
+.screen :global(.kaida .nav .on)::before { display: none; }
+.screen :global(.kaida .nav) [data-part='nav-label'] {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.screen :global(.kaida .nav) [data-part='nav-pill'] {
+  width: min(48px, 100%);
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control, 8px);
+  transition: background-color 100ms var(--ease-out), color 100ms var(--ease-out), transform 100ms var(--ease-out);
+}
+.screen :global(.kaida .nav > a.on) [data-part='nav-pill'] { background: var(--primary-soft); color: var(--primary-text); }
+.screen :global(.kaida .nav) [data-part='nav-add'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.screen :global(.kaida .nav) [data-part='nav-add-pill'] {
+  width: 44px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-card, 12px);
+  background: var(--primary);
+  color: var(--on-primary, #ffffff);
+  box-shadow: 0 2px 8px rgba(153, 0, 204, 0.28);
+  transition: background-color 120ms var(--ease-out), transform 100ms var(--ease-out);
+}
+.screen :global(.kaida .nav > button:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-control, 8px);
+}
+.screen :global(.kaida.motion .nav a:active),
+.screen :global(.kaida.motion .nav button:active) { transform: none; }
 
 /* Z1 controls and messages */
 .screen :global(.btn-o) { border-width:1px; border-color:var(--glass-card-border); box-shadow:var(--glass-card-shine), 0 1px 4px rgba(31, 16, 38, 0.04); }
@@ -397,11 +447,15 @@
 .textSummaryNeutral { padding:12px 14px !important; border-radius:var(--radius-card, 12px) !important; background:var(--sunken) !important; color:var(--ink); }
 .textChip { min-height:44px !important; }
 
+@media (hover: hover) and (pointer: fine) {
+  .screen [data-part='nav-add']:hover [data-part='nav-add-pill'] { background: var(--primary-hover); }
+}
 @media (prefers-reduced-motion:no-preference) {
-  .screen :global(.nav a:active) [data-part='nav-pill'] { transform:scale(.94); }
+  .screen :global(.nav a:active) [data-part='nav-pill'],
+  .screen [data-part='nav-add']:active [data-part='nav-add-pill'] { transform:scale(.94); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .screen :global(.kaida.motion) :is(a,button,[data-part='nav-pill']) { transition:none; transform:none; }
+  .screen :global(.kaida.motion) :is(a,button,[data-part='nav-pill'],[data-part='nav-add-pill']) { transition:none; transform:none; }
   .showcaseFilters :is(.showcaseSearchField, .showcaseChip) { transition:none; }
 }
 .showcaseFilters {
@@ -552,6 +606,9 @@
 }
 
 @media (min-width: 1024px) {
+  .screen :global(.kaida.kaida-app:not(.kaida-layout-split):not(.kaida-layout-wide):has(> .ph > .nav)) > :global(.ph) {
+    max-width: 620px;
+  }
   .desktopSplit {
     display: grid;
     grid-template-columns: minmax(min(100%, var(--desktop-split-main-min, 480px)), var(--desktop-split-main-max, 560px)) minmax(min(100%, var(--desktop-split-side-min, 320px)), var(--desktop-split-side-max, 380px));
@@ -569,70 +626,114 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .screen :global(.nav) {
+  .screen :global(.kaida .nav) {
     order: -1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 4px 8px;
+    gap: 4px 6px;
     height: auto;
     min-height: 56px;
-    padding: 6px 24px;
+    padding: 6px 16px;
     border-top: 0;
     border-bottom: 1px solid var(--glass-card-border, var(--line));
   }
-  .screen :global(.nav a) {
+  .screen :global(.kaida .nav > a) {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     min-height: 44px;
     min-width: 44px;
-    padding: 8px 14px;
+    padding: 8px 12px;
     border-radius: var(--radius-control, 8px);
     font: 500 0.875rem/calc(1.2em + 3.2px) var(--sans);
     letter-spacing: var(--track-body);
     color: var(--ink2);
     transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 100ms var(--ease-out);
   }
-  .screen :global(.nav a.on) {
+  .screen :global(.kaida .nav > a.on) {
     background: var(--primary-soft);
     color: var(--primary-text);
     font-weight: 600;
   }
-  .screen :global(.nav) [data-part='nav-pill'] {
+  .screen :global(.kaida .nav) [data-part='nav-pill'] {
     width: 20px;
     height: 20px;
     border-radius: 0;
     background: transparent;
   }
-  .screen :global(.nav a.on) [data-part='nav-pill'] {
+  .screen :global(.kaida .nav > a.on) [data-part='nav-pill'] {
     background: transparent;
     color: var(--primary-text);
   }
-  .screen :global(.nav) [data-part='nav-pill'] svg {
+  .screen :global(.kaida .nav) [data-part='nav-pill'] svg {
     width: 20px;
     height: 20px;
     flex: none;
   }
+  .screen :global(.kaida .nav > button)[data-part='nav-add'] {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 14px;
+    border-radius: var(--radius-control, 8px);
+    background: var(--primary);
+    color: var(--on-primary, #ffffff);
+    font: 600 0.875rem/calc(1.2em + 3.2px) var(--sans);
+    letter-spacing: var(--track-body);
+    box-shadow: 0 2px 8px rgba(153, 0, 204, 0.24);
+    transition: background-color 140ms var(--ease-out), transform 100ms var(--ease-out);
+  }
+  .screen :global(.kaida .nav) [data-part='nav-add-pill'] {
+    width: 20px;
+    height: 20px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+  }
+  .screen :global(.kaida .nav) [data-part='nav-add-pill'] svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  .screen :global(.kaida .nav > button)[data-part='nav-add']:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .screen :global(.nav a:not(.on):hover) {
+  .screen :global(.kaida .nav > a:not(.on):hover) {
     background: var(--sunken);
     color: var(--ink);
+  }
+  .screen :global(.kaida .nav > button)[data-part='nav-add']:hover {
+    background: var(--primary-hover);
+    color: var(--on-primary, #ffffff);
+  }
+  .screen :global(.kaida .nav > button)[data-part='nav-add']:hover [data-part='nav-add-pill'] {
+    background: transparent;
   }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .screen :global(.nav a:active) { transform: scale(.97); }
-  .screen :global(.nav a:active) [data-part='nav-pill'] { transform: none; }
+  .screen :global(.kaida .nav > a:active),
+  .screen :global(.kaida .nav > button)[data-part='nav-add']:active { transform: scale(.97); }
+  .screen :global(.kaida .nav > a:active) [data-part='nav-pill'],
+  .screen :global(.kaida .nav > button)[data-part='nav-add']:active [data-part='nav-add-pill'] { transform: none; }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
-  .screen :global(.nav a),
-  .screen :global(.nav) [data-part='nav-pill'] {
+  .screen :global(.kaida .nav > a),
+  .screen :global(.kaida .nav > button)[data-part='nav-add'],
+  .screen :global(.kaida .nav) [data-part='nav-pill'],
+  .screen :global(.kaida .nav) [data-part='nav-add-pill'] {
     transition: none;
     transform: none;
   }

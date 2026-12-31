@@ -84,7 +84,8 @@ test('S01.ST04–ST08: frame, task with one tap, tabs, every card state, nav', a
   await expect(title).toBeVisible();
   await expect(title).toHaveCSS('font-size', '22px');
   const nav = page.getByRole('navigation', { name: 'Разделы кабинета' });
-  await expect(nav.getByRole('link')).toHaveCount(3);
+  await expect(nav.getByRole('link')).toHaveCount(4);
+  await expect(nav.getByTestId('nav-add-product')).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Витрина' })).toHaveAttribute('aria-current', 'page');
   // actuality-words Q1 / CJM P2-14.2: the one tap stays on the showcase.
   const task = page.getByTestId('actuality-task');

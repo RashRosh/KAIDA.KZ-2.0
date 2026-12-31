@@ -103,10 +103,12 @@ test('Showcase opens the price list directly and guards unsaved edits on exit', 
     await addOffer(pool, sellerId, pointId, 'Прайс товар три', '800', 'inactive');
 
     await page.goto('/seller');
-    const priceListCta = page.getByTestId('showcase-price-list-cta');
-    await expect(priceListCta).toHaveText('Цены и наличие');
-    await priceListCta.click();
+    const nav = page.getByRole('navigation', { name: 'Разделы кабинета' });
+    const pricesLink = nav.getByRole('link', { name: 'Цены', exact: true });
+    await expect(pricesLink).toHaveAttribute('href', '/seller/price-list');
+    await pricesLink.click();
     await expect(page).toHaveURL(/\/seller\/price-list$/);
+    await expect(nav.getByRole('link', { name: 'Цены', exact: true })).toHaveAttribute('aria-current', 'page');
 
     // UI-19-01 & UI-19-03: dirty-exit guard on Back protects unsaved price edits
     const priceInput = page.getByLabel('Цена товара «Прайс товар один» в тенге');
@@ -118,9 +120,17 @@ test('Showcase opens the price list directly and guards unsaved edits on exit', 
     await expect(discard).toHaveCount(0);
     await expect(priceInput).toHaveValue('1150');
 
-    await page.getByRole('button', { name: 'Назад' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Выйти без сохранения', exact: true }).click();
-    await expect(page).toHaveURL(/\/seller$/);
+    // Dirty-nav guard also intercepts 5-item Nav links & central «Добавить» button
+    await page.getByTestId('nav-add-product').click();
+    await expect(discard).toBeVisible();
+    await discard.getByRole('button', { name: 'Продолжить правку', exact: true }).click();
+    await expect(discard).toHaveCount(0);
+    await expect(priceInput).toHaveValue('1150');
+
+    await nav.getByRole('link', { name: 'Точки', exact: true }).click();
+    await expect(discard).toBeVisible();
+    await discard.getByRole('button', { name: 'Выйти без сохранения', exact: true }).click();
+    await expect(page).toHaveURL(/\/seller\/points$/);
 
     await page.goto('/seller/more');
     await expect(page.getByText('Добавить списком', { exact: true })).toHaveCount(0);

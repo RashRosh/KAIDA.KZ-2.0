@@ -352,14 +352,17 @@ test('UI-14/15/16/17/18-03: showcase collapsed zero stats, split CTAs, stable ad
   expect(cardBox).not.toBeNull();
   expect(cardBox!.y).toBeLessThan(640);
 
-  // UI-14-02 & UI-14-03: split CTAs + concise «На витрине» + paused offer next action
-  await expect(page.getByTestId('showcase-add-cta')).toHaveText('Добавить товар');
-  await expect(page.getByTestId('showcase-price-list-cta')).toHaveAttribute('href', '/seller/price-list');
+  // UI-14-02 & UI-14-03 (NAV+MORE+ICONS): filled showcase removes duplicate top CTAs; «Добавить» & «Цены» live permanently in 5-item Nav
+  await expect(page.getByTestId('showcase-add-cta')).toHaveCount(0);
+  await expect(page.getByTestId('showcase-price-list-cta')).toHaveCount(0);
+  const nav = page.getByRole('navigation', { name: 'Разделы кабинета' });
+  await expect(nav.getByRole('link', { name: 'Цены', exact: true })).toHaveAttribute('href', '/seller/price-list');
   await expect(firstCard.getByTestId('status-published')).toHaveText('На\u00a0витрине');
   await expect(page.getByTestId(`seller-card-${pausedOffer.cardId}`)).toContainText('Включить, чтобы вернуть на витрину');
 
-  // UI-15-01..03: stable method order + visible «Добавить товар» heading + focus return on close
-  const addCta = page.getByTestId('showcase-add-cta');
+  // UI-15-01..03: stable method order + visible «Добавить товар» heading + focus return on close via Nav central button
+  const addCta = page.getByTestId('nav-add-product');
+  await expect(addCta).toHaveText('Добавить');
   await addCta.click();
   const sheet = page.getByRole('dialog', { name: 'Добавить товар', exact: true });
   await expect(sheet.getByRole('heading', { name: 'Добавить товар', exact: true })).toBeVisible();

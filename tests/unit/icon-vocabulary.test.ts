@@ -3,6 +3,13 @@ import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import {
+  KAIDA_ICON_ALIASES,
+  KAIDA_ICON_NAMES,
+  KaidaIcon,
+  resolveKaidaIconName,
+  type KaidaIconName,
+} from '../../src/app/_components/KaidaIcon';
 import { SEARCH_ICON_NAMES, SearchIcon, type SearchIconName } from '../../src/app/(buyer)/_ui/SearchIcon';
 import { SELLER_ICON_NAMES, SellerIcon, type SellerIconName } from '../../src/app/seller/_kaida/SellerIcon';
 import { Bar, DesktopSplit, Phone } from '../../src/app/seller/_kaida/ui';
@@ -20,7 +27,7 @@ async function renderWithLocale(locale: Locale, node: React.ReactElement): Promi
   );
 }
 
-describe('Track C unified icon vocabulary (§05)', () => {
+describe('Unified Semantic Icon Registry (KaidaIcon) & Track C vocabulary (§05)', () => {
   const expectedSearchIcons: readonly SearchIconName[] = [
     'search', 'pin', 'heart', 'more', 'phone', 'whatsapp', 'telegram', 'route', 'leaf',
     'alert', 'close', 'left', 'right', 'down', 'user', 'refresh', 'blocked', 'aim',
@@ -34,30 +41,113 @@ describe('Track C unified icon vocabulary (§05)', () => {
     'camera', 'image', 'telegram', 'whatsapp', 'logout', 'external', 'route', 'aim', 'link',
   ];
 
-  it('keeps all existing SearchIconName icons and exports logout, external, sort, down', () => {
-    expect([...SEARCH_ICON_NAMES]).toEqual(expect.arrayContaining([...expectedSearchIcons]));
-    for (const name of expectedSearchIcons) {
+  const wave1SemanticIcons: readonly KaidaIconName[] = [
+    'storefront', 'price-list', 'archive-box', 'flag', 'document', 'switch-role',
+    'chart', 'sparkles', 'help-circle', 'globe', 'bell', 'download', 'message-circle', 'arrow-left',
+  ];
+
+  it('renders every KAIDA_ICON_NAMES entry with 24×24, stroke 2, round caps/joins, aria-hidden, and focusable=false', () => {
+    expect(new Set(KAIDA_ICON_NAMES).size).toBe(KAIDA_ICON_NAMES.length);
+    for (const name of KAIDA_ICON_NAMES) {
+      const html = renderToStaticMarkup(createElement(KaidaIcon, { name }));
+      expect(html, `KaidaIcon:${name}`).toContain('viewBox="0 0 24 24"');
+      expect(html, `KaidaIcon:${name}`).toContain('stroke-width="2"');
+      expect(html, `KaidaIcon:${name}`).toContain('stroke-linecap="round"');
+      expect(html, `KaidaIcon:${name}`).toContain('stroke-linejoin="round"');
+      expect(html, `KaidaIcon:${name}`).toContain('aria-hidden="true"');
+      expect(html, `KaidaIcon:${name}`).toContain('focusable="false"');
+      expect(html, `KaidaIcon:${name}`).toMatch(/<(path|circle|rect)\b/);
+    }
+  });
+
+  it('keeps all existing SearchIconName icons plus Wave 1 semantic icons', () => {
+    expect([...SEARCH_ICON_NAMES]).toEqual(expect.arrayContaining([...expectedSearchIcons, ...wave1SemanticIcons]));
+    for (const name of SEARCH_ICON_NAMES) {
       const html = renderToStaticMarkup(createElement(SearchIcon, { name }));
       expect(html, `SearchIcon:${name}`).toContain('viewBox="0 0 24 24"');
       expect(html, `SearchIcon:${name}`).toContain('stroke-width="2"');
       expect(html, `SearchIcon:${name}`).toContain('stroke-linecap="round"');
       expect(html, `SearchIcon:${name}`).toContain('stroke-linejoin="round"');
       expect(html, `SearchIcon:${name}`).toContain('aria-hidden="true"');
+      expect(html, `SearchIcon:${name}`).toContain('focusable="false"');
       expect(html, `SearchIcon:${name}`).toMatch(/<(path|circle|rect)\b/);
     }
   });
 
-  it('keeps all existing SellerIconName icons and exports logout, external, route, aim, link', () => {
-    expect([...SELLER_ICON_NAMES]).toEqual(expect.arrayContaining([...expectedSellerIcons]));
-    for (const name of expectedSellerIcons) {
+  it('keeps all existing SellerIconName icons plus Wave 1 semantic icons', () => {
+    expect([...SELLER_ICON_NAMES]).toEqual(expect.arrayContaining([...expectedSellerIcons, ...wave1SemanticIcons]));
+    for (const name of SELLER_ICON_NAMES) {
       const html = renderToStaticMarkup(createElement(SellerIcon, { name }));
       expect(html, `SellerIcon:${name}`).toContain('viewBox="0 0 24 24"');
       expect(html, `SellerIcon:${name}`).toContain('stroke-width="2"');
       expect(html, `SellerIcon:${name}`).toContain('stroke-linecap="round"');
       expect(html, `SellerIcon:${name}`).toContain('stroke-linejoin="round"');
       expect(html, `SellerIcon:${name}`).toContain('aria-hidden="true"');
+      expect(html, `SellerIcon:${name}`).toContain('focusable="false"');
       expect(html, `SellerIcon:${name}`).toMatch(/<(path|circle|rect)\b/);
     }
+  });
+
+  it('renders identical SVG markup across SearchIcon, SellerIcon, and KaidaIcon for every shared name (0 divergences)', () => {
+    const sellerSet = new Set<string>(SELLER_ICON_NAMES);
+    const shared = SEARCH_ICON_NAMES.filter((name) => sellerSet.has(name));
+    expect(shared).toEqual(expect.arrayContaining(['search', 'check', 'left', 'right', 'refresh', 'user']));
+    expect(shared.length).toBeGreaterThanOrEqual(19);
+
+    for (const name of shared) {
+      const searchHtml = renderToStaticMarkup(createElement(SearchIcon, { name }));
+      const sellerHtml = renderToStaticMarkup(createElement(SellerIcon, { name: name as SellerIconName }));
+      const canonicalHtml = renderToStaticMarkup(createElement(KaidaIcon, { name }));
+      expect(searchHtml, `SearchIcon vs SellerIcon for ${name}`).toBe(sellerHtml);
+      expect(searchHtml, `SearchIcon vs KaidaIcon for ${name}`).toBe(canonicalHtml);
+    }
+  });
+
+  it('enforces distinct SVG geometry for all mandated semantic disambiguations', () => {
+    const svg = (name: KaidaIconName) => renderToStaticMarkup(createElement(KaidaIcon, { name }));
+    const pairs: [KaidaIconName, KaidaIconName][] = [
+      ['storefront', 'pin'],
+      ['price-list', 'layers'],
+      ['price-list', 'document'],
+      ['price-list', 'list'],
+      ['archive-box', 'clock'],
+      ['flag', 'alert'],
+      ['route', 'telegram'],
+      ['pause', 'power'],
+      ['document', 'list'],
+      ['arrow-left', 'left'],
+    ];
+    for (const [a, b] of pairs) {
+      expect(svg(a), `${a} must be visually distinct from ${b}`).not.toBe(svg(b));
+    }
+  });
+
+  it('supports outline and filled heart states and resolves aliases cleanly', () => {
+    const outline = renderToStaticMarkup(createElement(KaidaIcon, { name: 'heart', filled: false }));
+    const filled = renderToStaticMarkup(createElement(KaidaIcon, { name: 'heart', filled: true }));
+    expect(outline).toContain('fill="none"');
+    expect(filled).toContain('fill="currentColor"');
+    expect(renderToStaticMarkup(createElement(SearchIcon, { name: 'heart', filled: true }))).toBe(filled);
+
+    for (const [alias, target] of Object.entries(KAIDA_ICON_ALIASES)) {
+      expect(resolveKaidaIconName(alias), `alias:${alias}`).toBe(target);
+      expect(KAIDA_ICON_NAMES).toContain(target);
+    }
+    expect(resolveKaidaIconName('storefront')).toBe('storefront');
+    expect(resolveKaidaIconName('non-existent-icon')).toBeNull();
+  });
+
+  it('documents all 73 distinct legacy and current icon keys in docs/product/ICON_REGISTRY.md', () => {
+    const kaidaCss = readCss('src', 'app', 'seller', 'kaida.css');
+    const kaidaAppCss = readCss('src', 'app', 'seller', 'kaida-app.css');
+    const cssKaida = [...new Set([...kaidaCss.matchAll(/\.kaida\s+\.i-([a-z0-9-]+)\{/g)].map((m) => m[1]!))];
+    const cssKaidaApp = [...new Set([...kaidaAppCss.matchAll(/\.kaida\s+(?:\.ic)?\.i-([a-z0-9-]+)\s*\{/g)].map((m) => m[1]!))];
+    const baseline73 = [...new Set([...expectedSearchIcons, ...expectedSellerIcons, ...cssKaida, ...cssKaidaApp])].sort();
+    expect(baseline73.length).toBe(73);
+
+    const registryDoc = readCss('docs', 'product', 'ICON_REGISTRY.md');
+    const missing = baseline73.filter((key) => !registryDoc.includes(`| \`${key}\` |`));
+    expect(missing).toEqual([]);
   });
 });
 
