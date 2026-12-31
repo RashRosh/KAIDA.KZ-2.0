@@ -13,9 +13,9 @@ import { resultCard, setLocaleCookie } from './buyer-helpers';
 // at 200 % 14/20 → 28/36.8 and 13/18 → 26/33.6 (≈ 1.3) instead of doubling the gap.
 
 const INK2 = 'rgb(97, 91, 100)';
-const SELLER_INK3 = 'rgb(108, 81, 124)';
-const SEARCH_INK = 'rgb(27, 13, 34)'; // Light Atmospheric Glass baseline (--ink).
-const SEARCH_INK2 = 'rgb(82, 58, 97)'; // Light Atmospheric Glass baseline (Search, Offer, Favourites --ink2).
+const SELLER_INK3 = 'rgb(104, 98, 127)';
+const SEARCH_INK = 'rgb(27, 24, 41)'; // ASTAP Light Atmospheric Glass baseline (--ink).
+const SEARCH_INK2 = 'rgb(78, 72, 101)'; // ASTAP Light Atmospheric Glass baseline (Search, Offer, Favourites --ink2).
 const LONG_POINT = 'Павильон «Мясо, молочные продукты и мёд от фермерского хозяйства Жаксылык»';
 const LONG_ADDRESS = 'Алматы, ул. Райымбека батыра, 351/1, торговый центр «Алтын Орда», второй этаж, павильон 12, ряд 4, место 31';
 const LONG_SELLER = 'Ержан Абдрахманович Жаксылыков и сыновья';
