@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import frame from '../_kaida/seller-screen.module.css';
+import desktop from './seller-desktop.module.css';
 import { OTHER_MARKET, type MarketDirectoryOption, type MarketDraft } from './market-draft';
 
 // B-MARKET-TEXT §3.3: the optional «Расположение на рынке» block of a market or pavilion point. The directory belongs to
@@ -51,7 +52,7 @@ export function MarketLocationFields({ idPrefix, value, onChange, markets, faile
         {t('points.market.title')} <span className="req">· {t('points.market.optional')}</span>
       </legend>
       <span id={`${idPrefix}-market-hint`} className="hint">{t('points.market.hint')}</span>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className={desktop.marketSelectGrid}>
         <div className="fld">
           <label htmlFor={`${idPrefix}-market`}>{t('points.market.market')}</label>
           <select id={`${idPrefix}-market`} className="inp" value={value.choice} disabled={disabled} data-testid="market-select"
@@ -78,25 +79,27 @@ export function MarketLocationFields({ idPrefix, value, onChange, markets, faile
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
         <span className={frame.cap}>{t('points.market.detailsLabel')}</span>
-        <div className="fld">
-          <label htmlFor={`${idPrefix}-market-pavilion`}>{t('points.market.pavilion')}</label>
-          <input id={`${idPrefix}-market-pavilion`} className="inp" value={value.pavilion} maxLength={60} autoComplete="off" disabled={disabled}
-            placeholder={t('points.market.pavilionPlaceholder')} onChange={(event) => set({ pavilion: event.target.value })} />
-        </div>
-        <div className="fld">
-          <label htmlFor={`${idPrefix}-market-row`}>{t('points.market.row')}</label>
-          <input id={`${idPrefix}-market-row`} className="inp" value={value.row} maxLength={40} autoComplete="off" disabled={disabled}
-            onChange={(event) => set({ row: event.target.value })} />
-        </div>
-        <div className="fld">
-          <label htmlFor={`${idPrefix}-market-stall`}>{t('points.market.stall')}</label>
-          <input id={`${idPrefix}-market-stall`} className="inp" value={value.stall} maxLength={40} autoComplete="off" disabled={disabled}
-            onChange={(event) => set({ stall: event.target.value })} />
-        </div>
-        <div className="fld">
-          <label htmlFor={`${idPrefix}-market-landmark`}>{t('points.market.landmark')}</label>
-          <input id={`${idPrefix}-market-landmark`} className="inp" value={value.landmark} maxLength={200} autoComplete="off" disabled={disabled}
-            placeholder={t('points.market.landmarkPlaceholder')} onChange={(event) => set({ landmark: event.target.value })} />
+        <div className={desktop.marketDetailsGrid}>
+          <div className="fld">
+            <label htmlFor={`${idPrefix}-market-pavilion`}>{t('points.market.pavilion')}</label>
+            <input id={`${idPrefix}-market-pavilion`} className="inp" value={value.pavilion} maxLength={60} autoComplete="off" disabled={disabled}
+              placeholder={t('points.market.pavilionPlaceholder')} onChange={(event) => set({ pavilion: event.target.value })} />
+          </div>
+          <div className="fld">
+            <label htmlFor={`${idPrefix}-market-row`}>{t('points.market.row')}</label>
+            <input id={`${idPrefix}-market-row`} className="inp" value={value.row} maxLength={40} autoComplete="off" disabled={disabled}
+              onChange={(event) => set({ row: event.target.value })} />
+          </div>
+          <div className="fld">
+            <label htmlFor={`${idPrefix}-market-stall`}>{t('points.market.stall')}</label>
+            <input id={`${idPrefix}-market-stall`} className="inp" value={value.stall} maxLength={40} autoComplete="off" disabled={disabled}
+              onChange={(event) => set({ stall: event.target.value })} />
+          </div>
+          <div className="fld">
+            <label htmlFor={`${idPrefix}-market-landmark`}>{t('points.market.landmark')}</label>
+            <input id={`${idPrefix}-market-landmark`} className="inp" value={value.landmark} maxLength={200} autoComplete="off" disabled={disabled}
+              placeholder={t('points.market.landmarkPlaceholder')} onChange={(event) => set({ landmark: event.target.value })} />
+          </div>
         </div>
       </div>
     </fieldset>

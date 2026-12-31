@@ -272,3 +272,20 @@
     -webkit-backdrop-filter: none;
   }
 }
+
+/* D-Desk-3 (>=1024px): Clean focused desktop photo stage on solid #FEFEFE surface. */
+@media (min-width: 1024px) {
+  .stage,
+  .photoSource {
+    max-width: 760px;
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .stage {
+    padding: 28px 24px;
+  }
+}

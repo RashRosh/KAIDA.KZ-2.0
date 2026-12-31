@@ -1,0 +1,576 @@
+/* D-Desk-3: Seller Desktop Workspace (>=1024px) scoped stylesheet.
+   All desktop layout upgrades live strictly inside @media (min-width: 1024px).
+   Mobile (<1024px) inherits existing vertical flow and visual geometry 100% unchanged. */
+
+/* Neutral mobile structural wrappers matching .kaida-desktop-main / .list flow (<1024px). */
+.showcaseList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.showcasePriceSlot {
+  display: contents;
+}
+
+.pointsGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pointsEmpty {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.fieldGrid2 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-field-gap, 20px);
+  min-width: 0;
+}
+
+.priceUnitPackRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-field-gap, 20px);
+  min-width: 0;
+}
+
+.marketDetailsGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.marketSelectGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.geoActionsCard {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  /* ===== SHARED DESKTOP SURFACES (#FEFEFE, 1px --astap-line, zero glass blur) ===== */
+  .surfaceCard {
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-card, 12px);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 20px;
+  }
+
+  .formCardMain {
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-card, 12px);
+    padding: 22px 24px;
+  }
+
+  .formCardMain :global(.inp) {
+    background: var(--astap-surface, #FEFEFE);
+    border-color: var(--astap-line-control, #938BAE);
+  }
+
+  .formCardMain :global(.inp.dis) {
+    background: var(--astap-sunken, #EFEDF6);
+    border-color: var(--astap-line, #E4E0EE);
+  }
+
+  .formCardMain :global(.inp:focus-within),
+  .formCardMain :global(input.inp:focus),
+  .formCardMain :global(select.inp:focus),
+  .formCardMain :global(textarea.inp:focus) {
+    border-color: var(--astap-action, #635599);
+    box-shadow: 0 0 0 3px rgba(126, 113, 177, 0.2);
+  }
+
+  .fieldGrid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  .marketSelectGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    align-items: start;
+  }
+
+  .marketSelectGrid > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  .marketDetailsGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    align-items: start;
+  }
+
+  /* ===== SELLER SHOWCASE (>=1024px) ===== */
+  .showcaseSplit {
+    max-width: 1160px;
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .showcaseMain {
+    max-width: 1160px;
+    gap: 16px;
+  }
+
+  .showcaseToolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 1160px;
+    width: 100%;
+  }
+
+  .showcaseSeg {
+    align-self: flex-start;
+    background: var(--astap-sunken, #EFEDF6);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-control, 8px);
+    padding: 3px;
+    gap: 4px;
+  }
+
+  .showcaseSeg > a {
+    flex: 0 0 auto;
+    padding: 0 14px;
+  }
+
+  .showcaseSeg > a[aria-current='page'] {
+    background: var(--astap-surface, #FEFEFE);
+    color: var(--astap-action, #635599);
+    box-shadow: 0 1px 2px rgba(25, 22, 36, 0.08);
+  }
+
+  .showcaseFiltersBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    max-width: 1160px;
+  }
+
+  .showcaseFiltersBar > [data-testid='showcase-search'] {
+    flex: 0 1 320px;
+    min-width: 220px;
+  }
+
+  .showcaseFiltersBar > [data-testid='showcase-point-chips'] {
+    flex: 1 1 280px;
+    border-bottom-color: var(--astap-line, #E4E0EE);
+  }
+
+  .showcaseFiltersBar > [data-testid='showcase-filter-empty'] {
+    flex: 1 0 100%;
+  }
+
+  .showcaseSearchInput {
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: inset 0 0 0 1px var(--astap-line-control, #938BAE);
+  }
+
+  .showcaseSearchInput:focus-within {
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: inset 0 0 0 1.5px var(--astap-action, #635599), 0 0 0 3px rgba(126, 113, 177, 0.18);
+  }
+
+  .showcaseList {
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-card, 12px);
+    gap: 0;
+    overflow: hidden;
+    max-width: 1160px;
+  }
+
+  .showcaseCard {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border: 0;
+    border-radius: 0;
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 14px 16px;
+    gap: 6px 16px;
+    transition: background-color 140ms var(--ease-out, ease);
+  }
+
+  .showcaseCard:global(.pub) {
+    background: var(--astap-surface, #FEFEFE);
+    border-color: transparent;
+  }
+
+  .showcaseCard[data-muted='true'] {
+    background: var(--astap-canvas, #F6F5FA);
+  }
+
+  .showcaseCard[data-removed='true'] {
+    border: 0;
+    box-shadow: inset 3px 0 0 var(--danger);
+    background: var(--danger-soft, #FDECEF);
+  }
+
+  .showcaseList > .showcaseCard + .showcaseCard {
+    border-top: 1px solid var(--astap-line, #E4E0EE);
+  }
+
+  .showcaseRowBtn {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 14px;
+    padding: 0 28px 0 0;
+  }
+
+  .showcaseRowBtn :global(.img) {
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: var(--radius-control, 8px) !important;
+    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-sunken, #EFEDF6);
+  }
+
+  .showcaseCard :global(.photo-shortcut) {
+    left: 16px !important;
+    top: 14px !important;
+    width: 56px !important;
+    height: 56px !important;
+    border-color: var(--astap-line-control, #938BAE) !important;
+    background: var(--astap-sunken, #EFEDF6) !important;
+  }
+
+  .showcaseInfo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 2px;
+  }
+
+  .showcaseTitle {
+    grid-column: 1;
+    grid-row: 1;
+    font: 600 0.9375rem/calc(1.2em + 3px) var(--sans);
+    letter-spacing: var(--track-body);
+    color: var(--ink);
+    -webkit-line-clamp: 1;
+  }
+
+  .showcasePointsCap {
+    grid-column: 1;
+    grid-row: 2;
+    font: 400 0.8125rem/calc(1.2em + 2.4px) var(--sans);
+    letter-spacing: var(--track-body);
+    color: var(--ink2);
+  }
+
+  .showcasePriceSlot {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .showcasePriceSlot > div {
+    font-size: 1rem;
+    line-height: calc(1.1em + 3px);
+    letter-spacing: var(--track-body);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .showcaseStatusCol {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start;
+    gap: 6px 12px;
+    padding-left: 70px;
+  }
+
+  .showcaseQuickActions {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    justify-content: flex-end;
+    gap: 4px 12px;
+  }
+
+  .showcaseQuickActions > :global(.act) {
+    min-height: 44px;
+    padding-inline: 8px;
+    border-radius: var(--radius-control, 8px);
+    color: var(--astap-action, #635599);
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 140ms var(--ease-out, ease), color 140ms var(--ease-out, ease);
+  }
+
+  .showcaseNoteSpan {
+    grid-column: 1 / -1;
+    padding-left: 70px;
+  }
+
+  .showcaseSide > section,
+  .showcaseSide > div {
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* ===== TRADING POINTS (>=1024px) ===== */
+  .pointsEmpty {
+    max-width: 560px;
+    padding: 28px 32px;
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-card, 12px);
+  }
+
+  .pointsEmpty > :global(.btn) {
+    align-self: flex-start;
+    width: auto;
+    padding-inline: 20px;
+  }
+
+  .pointsGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+    max-width: 1160px;
+    width: 100%;
+  }
+
+  .pointCardDesktop {
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-card, 12px);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 16px 18px;
+    justify-content: space-between;
+    transition: border-color 140ms var(--ease-out, ease);
+  }
+
+  .pointActsDesktop {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--astap-line, #E4E0EE);
+  }
+
+  .pointProductsLinkDesktop {
+    width: auto;
+    flex: 1 1 auto;
+    border-bottom: 0 !important;
+    padding: 8px 4px !important;
+    border-radius: var(--radius-control, 8px) !important;
+  }
+
+  .pointActBtnDesktop {
+    width: auto !important;
+    flex: 0 0 auto;
+    padding-inline: 12px !important;
+  }
+
+  .pointsAddBtn {
+    width: auto !important;
+    align-self: flex-start;
+    min-height: 44px !important;
+    padding: 10px 20px !important;
+    background: var(--astap-action, #635599) !important;
+    border-color: transparent !important;
+    color: var(--on-primary, #ffffff) !important;
+    box-shadow: none !important;
+    transition: background-color 140ms var(--ease-out, ease);
+  }
+
+  .pointsCreatedDesktop {
+    max-width: 1160px;
+    background: var(--astap-action-soft, #F3F1FA);
+    border: 1px solid var(--astap-action-border, #CFC8E6);
+    box-shadow: none;
+  }
+
+  .pointsCreatedDesktop > :global(.btn) {
+    width: auto;
+    align-self: flex-start;
+  }
+
+  .geoActionsCard {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .geoActionsCard > button {
+    border-top: 0 !important;
+  }
+
+  .geoActionsCard > button + button {
+    border-left: 1px solid var(--astap-line, #E4E0EE) !important;
+  }
+
+  .hoursListDesktop {
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .hoursRowDesktop {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px !important;
+    border-top-color: var(--astap-line, #E4E0EE) !important;
+  }
+
+  /* ===== CARD EDITOR (>=1024px) ===== */
+  .cardEditorSplit {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 24px;
+    max-width: 1160px;
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  .priceUnitPackRow[data-has-pack='true'] {
+    display: grid;
+    grid-template-columns: 1.1fr 0.95fr 1.25fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .priceUnitPackRow[data-has-pack='true'] > :first-child {
+    display: contents;
+  }
+
+  .editorFoot {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px 12px;
+    background: var(--astap-surface, #FEFEFE);
+    border-top: 1px solid var(--astap-line, #E4E0EE);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .editorFoot > :global(.btn.w) {
+    width: auto;
+    min-width: 220px;
+    max-width: none;
+    margin-inline: 0;
+    order: 2;
+  }
+
+  .editorFoot > div {
+    order: 1;
+    margin-right: auto;
+  }
+
+  .editorFoot > p {
+    order: 0;
+    margin-right: auto;
+  }
+
+  .pointFormFoot {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    background: var(--astap-surface, #FEFEFE);
+    border-top: 1px solid var(--astap-line, #E4E0EE);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .pointFormFoot > :global(.btn.w) {
+    width: auto;
+    min-width: 220px;
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .cardEditorSplit {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 28px;
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .showcaseCard:hover {
+    background: #FAF9FD;
+  }
+
+  .showcaseCard[data-removed='true']:hover {
+    background: var(--danger-soft, #FDECEF);
+  }
+
+  .showcaseQuickActions > :global(.act:hover:not(:disabled)) {
+    background: var(--astap-action-soft, #F3F1FA);
+    color: var(--astap-action-hover, #524585);
+  }
+
+  .pointCardDesktop:hover {
+    border-color: var(--astap-action-border, #CFC8E6);
+  }
+
+  .pointsAddBtn:hover {
+    background: var(--astap-action-hover, #524585) !important;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .showcaseCard,
+  .showcaseQuickActions > :global(.act),
+  .pointCardDesktop,
+  .pointsAddBtn {
+    transition: none;
+  }
+}

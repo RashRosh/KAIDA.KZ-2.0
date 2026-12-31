@@ -18,6 +18,7 @@ import type { MessageKey } from '@/i18n/keys';
 import { ErrorLine, Ic } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
+import desktop from './seller-desktop.module.css';
 import { canonicalPhone, contactChips, formatLoginPhone, formatPhone, holdsLoginNumber, type ContactsDraft } from './contact-chips';
 import { TelegramContactBlock } from './TelegramContactBlock';
 
@@ -85,21 +86,23 @@ export function PointContactsFields({ value, onChange, disabled, saved, loginPho
         <h2 className="h3">{t('pointDetails.contacts')}</h2><span className={frame.cap}>{t('editor.optional')}</span>
       </div>
       <p className="c c2">{t('pointDetails.contactsHelp')}</p>
-      <div className="fld">
-        <ChannelLabel channel="phone" htmlFor="point-phone" label={t('pointDetails.phone')} badge={badge(saved?.phone, value.phone)} />
-        <input id="point-phone" className="inp" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 7XX XXX XX XX" value={value.phone} onChange={(event) => onChange({ ...value, phone: event.target.value })} disabled={disabled} aria-describedby={phoneCanonical ? 'point-phone-notice' : undefined} />
-        {phoneCanonical && (
-          <LoginNotice id="point-phone-notice" text={t(phoneVerified ? 'pointDetails.consequencePhone' : 'pointDetails.consequencePhonePending')} />
-        )}
-        {chips.loginNumber && loginPhone && <Chip testId="chip-login-number" label={t('pointDetails.useLoginNumber', { phone: formatLoginPhone(loginPhone) })} onClick={() => onChange({ ...value, phone: formatPhone(loginPhone) })} disabled={disabled} />}
-      </div>
-      <div className="fld">
-        <ChannelLabel channel="whatsapp" htmlFor="point-whatsapp" label="WhatsApp" badge={badge(saved?.whatsapp, value.whatsapp)} />
-        <input id="point-whatsapp" className="inp" type="tel" inputMode="tel" placeholder="+7 7XX XXX XX XX" value={value.whatsapp} onChange={(event) => onChange({ ...value, whatsapp: event.target.value })} disabled={disabled} aria-describedby={whatsappCanonical ? 'point-whatsapp-notice' : undefined} />
-        {whatsappCanonical && (
-          <LoginNotice id="point-whatsapp-notice" text={t(whatsappVerified ? 'pointDetails.consequenceWhatsapp' : 'pointDetails.consequenceWhatsappPending')} />
-        )}
-        {canCopyValidPhone && <Chip testId="chip-same-phone" icon="copy" label={t('pointDetails.copyFromPhone')} onClick={() => onChange({ ...value, whatsapp: value.phone.trim() })} disabled={disabled} />}
+      <div className={desktop.fieldGrid2}>
+        <div className="fld">
+          <ChannelLabel channel="phone" htmlFor="point-phone" label={t('pointDetails.phone')} badge={badge(saved?.phone, value.phone)} />
+          <input id="point-phone" className="inp" type="tel" inputMode="tel" autoComplete="tel" placeholder="+7 7XX XXX XX XX" value={value.phone} onChange={(event) => onChange({ ...value, phone: event.target.value })} disabled={disabled} aria-describedby={phoneCanonical ? 'point-phone-notice' : undefined} />
+          {phoneCanonical && (
+            <LoginNotice id="point-phone-notice" text={t(phoneVerified ? 'pointDetails.consequencePhone' : 'pointDetails.consequencePhonePending')} />
+          )}
+          {chips.loginNumber && loginPhone && <Chip testId="chip-login-number" label={t('pointDetails.useLoginNumber', { phone: formatLoginPhone(loginPhone) })} onClick={() => onChange({ ...value, phone: formatPhone(loginPhone) })} disabled={disabled} />}
+        </div>
+        <div className="fld">
+          <ChannelLabel channel="whatsapp" htmlFor="point-whatsapp" label="WhatsApp" badge={badge(saved?.whatsapp, value.whatsapp)} />
+          <input id="point-whatsapp" className="inp" type="tel" inputMode="tel" placeholder="+7 7XX XXX XX XX" value={value.whatsapp} onChange={(event) => onChange({ ...value, whatsapp: event.target.value })} disabled={disabled} aria-describedby={whatsappCanonical ? 'point-whatsapp-notice' : undefined} />
+          {whatsappCanonical && (
+            <LoginNotice id="point-whatsapp-notice" text={t(whatsappVerified ? 'pointDetails.consequenceWhatsapp' : 'pointDetails.consequenceWhatsappPending')} />
+          )}
+          {canCopyValidPhone && <Chip testId="chip-same-phone" icon="copy" label={t('pointDetails.copyFromPhone')} onClick={() => onChange({ ...value, whatsapp: value.phone.trim() })} disabled={disabled} />}
+        </div>
       </div>
       {/* seller-tg-contact: only through the KAIDA bot (D-1 = A); this point shows it by its own switch (D-2 = A). */}
       {telegram && <TelegramContactBlock linked={value.telegramLinked} onLinkedChange={(telegramLinked) => onChange({ ...value, telegramLinked })} disabled={disabled} />}
@@ -229,9 +232,9 @@ export function OpeningHoursFields({ value, onChange, disabled, needsReview, sou
       ) : (
         <p id="hours-help" className="c c2">{t('hoursEditor.help')}</p>
       )}
-      <ul className={`card ${frame.hoursList}`} aria-label={t('hoursEditor.summary')} data-testid="hours-summary">
+      <ul className={`card ${frame.hoursList} ${desktop.hoursListDesktop}`} aria-label={t('hoursEditor.summary')} data-testid="hours-summary">
         {groups.map((group) => (
-          <li key={group.days.join(',')} className={`li ${frame.hoursRow}`}>
+          <li key={group.days.join(',')} className={`li ${frame.hoursRow} ${desktop.hoursRowDesktop}`}>
             <span className={`ts ${frame.hoursRowDays}`}>{daysLabel(group.days, dayName)}</span>
             <span className={`t ${frame.hoursRowVal}`} style={{ color: group.schedule.kind === 'unset' ? 'var(--ink3)' : undefined }}>{scheduleText(group.schedule, t)}</span>
             <button type="button" className={`btn btn-g sm ${frame.hoursRowBtn}`} disabled={disabled || edit !== null} onClick={() => open(group.days, group.schedule)}

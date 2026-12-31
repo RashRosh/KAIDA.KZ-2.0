@@ -8,10 +8,20 @@
   padding-bottom: 12px;
 }
 
-@media (min-width: 1024px) {
-  .foot {
-    padding-bottom: calc(14px + env(safe-area-inset-bottom));
-  }
+.footBar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tableHead,
+.rowStatus {
+  display: none;
+}
+
+.filtersBar {
+  min-width: 0;
 }
 
 .listCard {
@@ -227,5 +237,256 @@
 
   .toggle[aria-checked='false'] .track {
     background: #cfc9e0;
+  }
+}
+
+/* D-Desk-3 (>=1024px): Dense single-row tabular price editor with crisp #FEFEFE surface. */
+@media (min-width: 1024px) {
+  .filtersBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    max-width: 1160px;
+    width: 100%;
+  }
+
+  .filtersBar > div:first-child {
+    flex: 0 1 320px;
+    min-width: 220px;
+  }
+
+  .filtersBar > [role='group'] {
+    flex: 1 1 280px;
+    border-bottom-color: var(--astap-line, #E4E0EE);
+  }
+
+  .listCard {
+    max-width: 1160px;
+    width: 100%;
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-card, 12px);
+    background: var(--astap-surface, #FEFEFE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .tableHead {
+    display: grid;
+    grid-template-columns: minmax(240px, 1.8fr) 160px 136px minmax(140px, auto);
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    background: var(--astap-canvas, #F6F5FA);
+    border-bottom: 1px solid var(--astap-line, #E4E0EE);
+    color: var(--ink2);
+    font: 600 0.75rem/calc(1.2em + 1.6px) var(--sans);
+    letter-spacing: var(--track-small);
+  }
+
+  .tableHead > span:last-child {
+    text-align: right;
+  }
+
+  .listCard > .row + .row {
+    border-top: 1px solid var(--astap-line, #E4E0EE);
+  }
+
+  .screen .row {
+    grid-template-columns: minmax(240px, 1.8fr) 160px 136px minmax(140px, auto);
+    align-items: center;
+    gap: 6px 16px;
+    padding: 10px 16px;
+    transition: background-color 140ms var(--ease-out, ease);
+  }
+
+  .screen .row[data-changed] {
+    background: var(--astap-action-soft, #F3F1FA);
+  }
+
+  .rowHeader {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .rowHeader h2 {
+    font: 600 0.9375rem/calc(1.2em + 3px) var(--sans);
+    letter-spacing: var(--track-body);
+    color: var(--ink);
+  }
+
+  .wholesaleNote {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .controls {
+    display: contents;
+  }
+
+  .price {
+    grid-column: 2;
+    grid-row: 1;
+    width: 160px;
+    flex: none;
+    flex-wrap: nowrap;
+    padding-inline: 10px;
+    border: 1px solid var(--astap-line-control, #938BAE);
+    border-radius: var(--radius-control, 8px);
+    background: var(--astap-surface, #FEFEFE);
+  }
+
+  .price input {
+    min-height: 42px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: calc(1.2em + 3px);
+    letter-spacing: var(--track-body);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .price > span {
+    white-space: nowrap;
+    flex: none;
+  }
+
+  .price:focus-within {
+    border-color: var(--astap-action, #635599);
+    box-shadow: 0 0 0 3px rgba(126, 113, 177, 0.2);
+  }
+
+  .price[data-inactive] {
+    background: var(--astap-sunken, #EFEDF6);
+    border-color: var(--astap-line, #E4E0EE);
+  }
+
+  .controls .toggle {
+    grid-column: 3;
+    grid-row: 1;
+    width: 136px;
+    min-width: 136px;
+    white-space: nowrap;
+    justify-self: start;
+  }
+
+  .rowStatus {
+    grid-column: 4;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .changedBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: var(--radius-tag, 4px);
+    background: var(--astap-action-soft, #F3F1FA);
+    border: 1px solid var(--astap-action-border, #CFC8E6);
+    color: var(--astap-action, #635599);
+    font: 600 0.75rem/calc(1.2em + 1.6px) var(--sans);
+    letter-spacing: var(--track-small);
+    white-space: nowrap;
+  }
+
+  .unchangedText {
+    color: var(--ink3);
+    font: 400 0.75rem/calc(1.2em + 1.6px) var(--sans);
+    letter-spacing: var(--track-small);
+    white-space: nowrap;
+  }
+
+  .rowReset {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--radius-control, 8px);
+    background: transparent;
+    color: var(--astap-action, #635599);
+    font: 500 0.8125rem/calc(1.2em + 2.4px) var(--sans);
+    letter-spacing: var(--track-body);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease-out, ease), color 140ms var(--ease-out, ease);
+  }
+
+  .rowReset:focus-visible {
+    outline: 2px solid var(--astap-action, #635599);
+    outline-offset: 2px;
+  }
+
+  .rowReset:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .rowFeedback {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .screen .empty {
+    max-width: 560px;
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 20px 24px;
+  }
+
+  .foot {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .footBar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 20px;
+    width: 100%;
+    max-width: 1160px;
+  }
+
+  .submitError {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  .foot .submit {
+    width: auto;
+    min-width: 240px;
+    min-height: 44px;
+    padding: 10px 20px;
+    justify-self: end;
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .screen .row:not([data-changed]):hover {
+    background: #FAF9FD;
+  }
+
+  .rowReset:hover:not(:disabled) {
+    background: var(--astap-surface, #FEFEFE);
+    color: var(--astap-action-hover, #524585);
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .screen .row,
+  .rowReset {
+    transition: none;
   }
 }

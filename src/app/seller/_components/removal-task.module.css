@@ -3,3 +3,14 @@
 .root > div:first-child > .icon { color:var(--danger); }
 .line { margin:0; font:400 0.875rem/calc(1.35em + 2.1px) var(--sans); letter-spacing:var(--track-body); color:var(--ink2); overflow-wrap:anywhere; }
 .cardTitle { margin:0; font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); color:var(--ink); overflow-wrap:anywhere; }
+
+/* D-Desk-3 (>=1024px): Crisp solid surface alignment for removal task banner. */
+@media (min-width: 1024px) {
+  .root {
+    background: var(--astap-surface, #FEFEFE);
+    border-color: var(--danger);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

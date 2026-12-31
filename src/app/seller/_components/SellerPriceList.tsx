@@ -68,6 +68,7 @@ export function SellerPriceList() {
   const submitting = useRef(false);
   const skipHistoryPopRef = useRef(false);
   const searchInput = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const signal = new AbortController();
@@ -221,6 +222,28 @@ export function SellerPriceList() {
     setError((current) => current === 'priceList.submitError' ? null : current);
   }
 
+  function resetDraft(offerId: string) {
+    setDrafts((current) => {
+      if (!(offerId in current)) return current;
+      const next = { ...current };
+      delete next[offerId];
+      return next;
+    });
+    setError((current) => current === 'priceList.submitError' ? null : current);
+  }
+
+  function focusNextPriceInput(currentInput: HTMLInputElement) {
+    const container = listRef.current;
+    if (!container) return;
+    const inputs = Array.from(container.querySelectorAll<HTMLInputElement>('input[data-price-input="true"]:not(:disabled)'));
+    const index = inputs.indexOf(currentInput);
+    if (index >= 0 && index + 1 < inputs.length) {
+      const nextInput = inputs[index + 1]!;
+      nextInput.focus();
+      nextInput.select();
+    }
+  }
+
   async function submit() {
     if (submitting.current || invalid || !count || conflicted) return;
     submitting.current = true;
@@ -280,7 +303,7 @@ export function SellerPriceList() {
           ) : (
             <>
               {(rows.length >= 2 || locations.length >= 2) && (
-                <div className={frame.showcaseFilters}>
+                <div className={`${frame.showcaseFilters} ${styles.filtersBar}`}>
                   {rows.length >= 2 && (
                     <div>
                       <label className={`vh ${frame.showcaseSearchLabel}`} htmlFor="price-list-search">{t('priceList.searchLabel')}</label>
@@ -313,11 +336,19 @@ export function SellerPriceList() {
                 </div>
               )}
               {visible.length > 0 && (
-                <div className={styles.listCard}>
+                <div ref={listRef} className={styles.listCard}>
+                  <div className={styles.tableHead} aria-hidden="true">
+                    <span>{t('card.name')}</span>
+                    <span>{t('card.price')}</span>
+                    <span>{t('priceList.statusOn')}</span>
+                    <span>{t('batch.action')}</span>
+                  </div>
                   {visible.map(({ row, draft, change }) => (
                     <PriceListItem key={row.offerId} row={row} draft={draft} multiPoint={locations.length >= 2}
                       invalid={change.kind === 'invalid'} changed={change.kind !== 'unchanged'} busy={busy}
-                      onChange={(next) => changeDraft(row.offerId, next)} />
+                      onChange={(next) => changeDraft(row.offerId, next)}
+                      onReset={() => resetDraft(row.offerId)}
+                      onEnterNext={focusNextPriceInput} />
                   ))}
                 </div>
               )}
@@ -327,27 +358,29 @@ export function SellerPriceList() {
       )}
       {load.kind === 'ready' && rows.length > 0 && (
         <div className={`foot ${styles.foot}`}>
-          {error && (
-            <div className={styles.submitError}>
-              <p className="t" role="alert">{t(error)}</p>
-              {conflicted && <button type="button" className={styles.action} onClick={reload}>{t('priceList.refresh')}</button>}
-            </div>
-          )}
-          {hiddenInvalid && (
-            <div className={styles.submitError}>
-              <p className="t" role="alert">{t('priceList.invalidPrice')}</p>
-              <button type="button" className={styles.action} onClick={resetFilters}>{t('priceList.resetFilters')}</button>
-            </div>
-          )}
-          <p className="c c2 num" role="status" data-testid="price-list-status">
-            {summary.totalDirtyCount > 0 && summary.hiddenEditedCount > 0
-              ? t('priceList.modifiedWithHidden', { count: summary.totalDirtyCount, hidden: summary.hiddenEditedCount })
-              : t(count ? 'priceList.modifiedCount' : 'priceList.noChanges', { count })}
-          </p>
-          <button type="button" className={`btn btn-p lg w ${styles.submit}`} data-testid="price-list-submit"
-            onClick={() => void submit()} disabled={!count || invalid || busy || conflicted} aria-busy={busy || undefined}>
-            {busy ? t('priceList.submitting') : t('priceList.review', { count })}
-          </button>
+          <div className={styles.footBar}>
+            {error && (
+              <div className={styles.submitError}>
+                <p className="t" role="alert">{t(error)}</p>
+                {conflicted && <button type="button" className={styles.action} onClick={reload}>{t('priceList.refresh')}</button>}
+              </div>
+            )}
+            {hiddenInvalid && (
+              <div className={styles.submitError}>
+                <p className="t" role="alert">{t('priceList.invalidPrice')}</p>
+                <button type="button" className={styles.action} onClick={resetFilters}>{t('priceList.resetFilters')}</button>
+              </div>
+            )}
+            <p className="c c2 num" role="status" data-testid="price-list-status">
+              {summary.totalDirtyCount > 0 && summary.hiddenEditedCount > 0
+                ? t('priceList.modifiedWithHidden', { count: summary.totalDirtyCount, hidden: summary.hiddenEditedCount })
+                : t(count ? 'priceList.modifiedCount' : 'priceList.noChanges', { count })}
+            </p>
+            <button type="button" className={`btn btn-p lg w ${styles.submit}`} data-testid="price-list-submit"
+              onClick={() => void submit()} disabled={!count || invalid || busy || conflicted} aria-busy={busy || undefined}>
+              {busy ? t('priceList.submitting') : t('priceList.review', { count })}
+            </button>
+          </div>
         </div>
       )}
       {confirmDiscard && (
@@ -362,7 +395,7 @@ export function SellerPriceList() {
   );
 }
 
-function PriceListItem({ row, draft, multiPoint, changed, invalid, busy, onChange }: {
+function PriceListItem({ row, draft, multiPoint, changed, invalid, busy, onChange, onReset, onEnterNext }: {
   row: PriceListRow;
   draft: PriceListDraft;
   multiPoint: boolean;
@@ -370,11 +403,14 @@ function PriceListItem({ row, draft, multiPoint, changed, invalid, busy, onChang
   invalid: boolean;
   busy: boolean;
   onChange: (draft: PriceListDraft) => void;
+  onReset: () => void;
+  onEnterNext: (input: HTMLInputElement) => void;
 }) {
   const { locale, t } = useSellerI18n();
   const info = [multiPoint ? row.locationName : null, row.packLabel].filter(Boolean).join(' · ');
   const errorId = `price-list-error-${row.offerId}`;
   const unit = row.priceUnitLabel ?? (locale === 'ru' ? 'ед.' : PRICE_UNIT_LABELS.kk.piece);
+  const changedText = t('priceList.modifiedCount', { count: 1 }).split(':')[0]!;
   return (
     <article className={styles.row} data-changed={changed || undefined} data-testid={`price-list-row-${row.offerId}`}>
       <div className={styles.rowHeader}>
@@ -383,13 +419,20 @@ function PriceListItem({ row, draft, multiPoint, changed, invalid, busy, onChang
           {info && <p className="c c2">{info}</p>}
         </div>
       </div>
-      {row.isWholesaleOnly && <p className="c c2">{t('priceList.wholesaleNote')}</p>}
+      {row.isWholesaleOnly && <p className={`c c2 ${styles.wholesaleNote}`}>{t('priceList.wholesaleNote')}</p>}
       <div className={styles.controls}>
         {!row.isWholesaleOnly && (
           <div className={styles.price} data-inactive={!draft.active || undefined} data-invalid={invalid || undefined}>
             <input type="text" inputMode="decimal" value={draft.price} disabled={!draft.active || busy}
+              data-price-input="true"
               data-testid={`price-list-price-${row.offerId}`} aria-label={t('priceList.priceLabel', { title: row.title })}
               aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  onEnterNext(event.currentTarget);
+                }
+              }}
               onChange={(event) => onChange({ ...draft, price: event.target.value })} />
             <span className="c c2">₸ / {unit}</span>
           </div>
@@ -401,8 +444,21 @@ function PriceListItem({ row, draft, multiPoint, changed, invalid, busy, onChang
           {t(draft.active ? 'priceList.statusOn' : 'priceList.statusOff')}
         </button>
       </div>
-      {invalid && <p className="c dn" role="alert" id={errorId}>{t('priceList.invalidPrice')}</p>}
-      {row.initialActive && !draft.active && <p className="c c2">{t('priceList.mutedWhenOff')}</p>}
+      <div className={styles.rowStatus}>
+        {changed ? (
+          <>
+            <span className={styles.changedBadge} data-testid={`price-list-changed-${row.offerId}`}>{changedText}</span>
+            <button type="button" className={styles.rowReset} disabled={busy} onClick={onReset}
+              aria-label={`${t('search.reset')}: ${row.title}`}>
+              {t('search.reset')}
+            </button>
+          </>
+        ) : (
+          <span className={styles.unchangedText}>{t('duplicates.same')}</span>
+        )}
+      </div>
+      {invalid && <p className={`c dn ${styles.rowFeedback}`} role="alert" id={errorId}>{t('priceList.invalidPrice')}</p>}
+      {row.initialActive && !draft.active && <p className={`c c2 ${styles.rowFeedback}`}>{t('priceList.mutedWhenOff')}</p>}
     </article>
   );
 }

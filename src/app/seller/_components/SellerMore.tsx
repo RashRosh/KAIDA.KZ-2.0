@@ -95,8 +95,8 @@ export function SellerMore({
     <Phone>
       <Bar title={t('cabinet.more')} />
       {phone === null ? <LoginRequired /> : (
-        <main className={`body ${frame.list}`}>
-          <div className={`card ${frame.moreProfileCard}`}>
+        <main className={`body ${frame.list} ${styles.moreMain}`}>
+          <div className={`card ${frame.moreProfileCard} ${styles.accountCard}`}>
             <div className={styles.accountAvatar} aria-hidden="true">
               <KaidaIcon name="user" size={20} />
             </div>
@@ -161,7 +161,7 @@ export function SellerMore({
             </div>
           </div>
 
-          <div className={`card ${frame.detailActions} ${styles.groupedCard}`} data-testid="seller-more-management-card">
+          <div className={`card ${frame.detailActions} ${styles.groupedCard} ${styles.managementCard}`} data-testid="seller-more-management-card">
             {complaintsEnabled && (
               <Link className={`li ${frame.detailActionRow}`} href="/seller/complaints?from=more" data-testid="more-complaints">
                 <KaidaIcon name="flag" size={20} className="c2" />
@@ -191,7 +191,7 @@ export function SellerMore({
             <PwaInstallRow variant="seller" grouped />
           </div>
 
-          <div className={`card ${frame.detailActions} ${styles.groupedCard}`} data-testid="seller-more-support-card">
+          <div className={`card ${frame.detailActions} ${styles.groupedCard} ${styles.supportCard}`} data-testid="seller-more-support-card">
             {supportTelegram && (
               <a
                 className={`li ${frame.detailActionRow}`}
@@ -234,7 +234,7 @@ export function SellerMore({
             </Link>
           </div>
 
-          <div className={`card ${frame.detailActions}`} data-testid="seller-more-logout-section">
+          <div className={`card ${frame.detailActions} ${styles.logoutCard}`} data-testid="seller-more-logout-section">
             <button
               type="button"
               className={`li ${frame.detailActionRow}`}

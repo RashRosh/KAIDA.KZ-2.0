@@ -606,6 +606,7 @@ export function SellerBatchChangeSetCreate({
                 key={item.key}
                 className={`card ${styles.rowCard}${hasRowError ? ` ${styles.rowCardError}` : ''}`}
                 data-testid={`batch-item-${index}`}
+                data-mode={mode}
               >
                 <div className={styles.rowHeader}>
                   <h3 className={`ts ${styles.rowTitle}`}>{t('batch.changeNumber', { number: index + 1 })}</h3>
@@ -682,7 +683,7 @@ export function SellerBatchChangeSetCreate({
                     </div>
 
                     {item.priceUnit.code === 'other' && (
-                      <div className="fld">
+                      <div className={`fld ${styles.extraField}`}>
                         <label htmlFor={unitCustomId}>{t('unit.customLabel')}</label>
                         <input
                           id={unitCustomId}
@@ -706,7 +707,7 @@ export function SellerBatchChangeSetCreate({
                     )}
 
                     {seller.locations.length > 1 && (
-                      <div className="fld">
+                      <div className={`fld ${styles.locationField}`}>
                         <label htmlFor={`batch-location-${item.key}`}>{t('review.point')}</label>
                         <select
                           id={`batch-location-${item.key}`}
@@ -732,7 +733,7 @@ export function SellerBatchChangeSetCreate({
                     )}
 
                     {item.commentOpen ? (
-                      <div className="fld">
+                      <div className={`fld ${styles.commentField}`}>
                         <label htmlFor={`batch-comment-${item.key}`}>{t('offerCreate.comment')}</label>
                         <textarea
                           id={`batch-comment-${item.key}`}
@@ -858,7 +859,7 @@ export function SellerBatchChangeSetCreate({
                         </div>
 
                         {item.priceUnit.code === 'other' && (
-                          <div className="fld">
+                          <div className={`fld ${styles.extraField}`}>
                             <label htmlFor={unitCustomId}>{t('unit.customLabel')}</label>
                             <input
                               id={unitCustomId}
@@ -881,7 +882,7 @@ export function SellerBatchChangeSetCreate({
                           </div>
                         )}
 
-                        <div className="fld">
+                        <div className={`fld ${styles.commentField}`}>
                           <label htmlFor={`batch-comment-${item.key}`}>{t('offerCreate.comment')}</label>
                           <textarea
                             id={`batch-comment-${item.key}`}

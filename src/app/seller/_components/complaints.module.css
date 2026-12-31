@@ -44,3 +44,22 @@
 .openCard > span { min-width: 0; }
 .openCard > svg { flex: none; }
 .openCard:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* D-Desk-3 (>=1024px): Crisp #FEFEFE desktop surfaces for complaints cards. */
+@media (min-width: 1024px) {
+  .rating,
+  .item {
+    max-width: 960px;
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 16px 20px;
+  }
+
+  .confirm textarea {
+    background: var(--astap-surface, #FEFEFE);
+    border-color: var(--astap-line-control, #938BAE);
+  }
+}

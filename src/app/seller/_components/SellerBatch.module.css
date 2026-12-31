@@ -271,3 +271,153 @@
     transition: none;
   }
 }
+
+/* D-Desk-3 (>=1024px): Horizontal batch item rows on crisp #FEFEFE surfaces. */
+@media (min-width: 1024px) {
+  .form {
+    max-width: 1160px;
+    width: 100%;
+    gap: 16px;
+  }
+
+  .sharedPointCard,
+  .emptyManage,
+  .shortcut {
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .sharedPointCard {
+    max-width: 480px;
+  }
+
+  .sharedPointRow {
+    align-self: flex-start;
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+  }
+
+  .rowCard {
+    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-card, 12px);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 16px 18px;
+  }
+
+  .rowCardError {
+    border-color: var(--danger, #c62828);
+  }
+
+  .rowCard :global(.inp) {
+    background: var(--astap-surface, #FEFEFE);
+    border-color: var(--astap-line-control, #938BAE);
+  }
+
+  .rowCard[data-mode='add'] {
+    display: grid;
+    grid-template-columns: minmax(240px, 1.8fr) 156px 156px auto;
+    align-items: start;
+    gap: 8px 12px;
+  }
+
+  .rowCard[data-mode='add'] > .rowHeader {
+    display: contents;
+  }
+
+  .rowCard[data-mode='add'] .rowTitle {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    font: 600 0.75rem/calc(1.2em + 1.6px) var(--sans);
+    letter-spacing: var(--track-small);
+    color: var(--ink3);
+  }
+
+  .rowCard[data-mode='add'] > .fieldWrap {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .rowCard[data-mode='add'] > .priceUnitGrid {
+    display: contents;
+  }
+
+  .rowCard[data-mode='add'] > .priceUnitGrid > :first-child {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .rowCard[data-mode='add'] > .priceUnitGrid > :last-child {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .rowCard[data-mode='add'] .removeBtn {
+    grid-column: 4;
+    grid-row: 2;
+    align-self: start;
+    margin-top: 26px;
+    white-space: nowrap;
+  }
+
+  .rowCard[data-mode='add'] > .extraField,
+  .rowCard[data-mode='add'] > .locationField,
+  .rowCard[data-mode='add'] > .commentField,
+  .rowCard[data-mode='add'] > .commentToggle {
+    grid-column: 1 / -1;
+  }
+
+  .rowCard[data-mode='add'] > .locationField {
+    max-width: 440px;
+  }
+
+  .rowCard[data-mode='manage'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px 16px;
+  }
+
+  .rowCard[data-mode='manage'] > .rowHeader,
+  .rowCard[data-mode='manage'] > .priceUnitGrid,
+  .rowCard[data-mode='manage'] > .extraField,
+  .rowCard[data-mode='manage'] > .commentField {
+    grid-column: 1 / -1;
+  }
+
+  .rowCard[data-mode='manage'] > .priceUnitGrid {
+    grid-template-columns: 180px 180px;
+    justify-content: start;
+    gap: 14px;
+  }
+
+  .submitBtn {
+    width: auto;
+    min-width: 260px;
+    align-self: flex-start;
+    padding-inline: 24px;
+  }
+
+  .secondaryLinks {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding-top: 12px;
+    border-top-color: var(--astap-line, #E4E0EE);
+  }
+
+  .modeSwitchBtn {
+    width: auto;
+    padding-inline: 16px;
+  }
+
+  .shortcut {
+    flex: 0 1 380px;
+  }
+}

@@ -20,6 +20,7 @@ import { Nav } from '../_kaida/SellerNav';
 import { InputMethodCards } from '../_kaida/SellerNavContext';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
+import desktop from './seller-desktop.module.css';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import type { MessageKey } from '@/i18n/keys';
 import { AddressSuggestionInput } from './AddressSuggestionInput';
@@ -519,7 +520,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
     const hoursGroups = hasKnownHours ? groupSchedule(hours) : [];
     const dayLabel = (index: number) => t(`hours.day.${WEEKDAYS[index]!}` as MessageKey);
     const livePointSummary = (
-      <section className={frame.livePreviewCard} aria-label={t('preview.action')} data-testid="point-live-summary">
+      <section className={`${frame.livePreviewCard} ${desktop.surfaceCard}`} aria-label={t('preview.action')} data-testid="point-live-summary">
         <div className={frame.livePreviewHead}>
           <span className={frame.livePreviewHeadLabel}>
             <SellerIcon name="eye" size={18} />
@@ -611,6 +612,8 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
         <form id={`${ids}-form`} className={`body ${frame.formBody}`} onSubmit={submit} noValidate aria-label={mode === 'edit' ? t('points.edit') : t('points.new')}>
           <DesktopSplit
             sideLabel={t('preview.action')}
+            className={desktop.cardEditorSplit}
+            mainClassName={desktop.formCardMain}
             sideClassName={frame.desktopOnlySide}
             desktopOnlySide
             side={formReady ? livePointSummary : undefined}
@@ -641,22 +644,24 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                   </div>
                 );
               })()}
-              <div className="fld">
-                <label htmlFor="trading-location-type">{t('points.type')}</label>
-                <select id="trading-location-type" className="inp" value={type} onChange={(event) => setType(event.target.value as LocationType)} disabled={submitting} required>
-                  <option value="market">{t('points.type.market')}</option>
-                  <option value="shop">{t('points.type.shop')}</option>
-                  <option value="pavilion">{t('points.type.pavilion')}</option>
-                  <option value="home">{t('points.type.home')}</option>
-                  <option value="other">{t('points.type.other')}</option>
-                </select>
-              </div>
-              <div className="fld">
-                <label htmlFor="trading-location-name">{t('points.name')}</label>
-                <input id="trading-location-name" className="inp" placeholder={t(`points.example.${type}`)}
-                  aria-invalid={nameInvalid} aria-describedby={`${ids}-name-hint${nameInvalid ? ` ${ids}-error` : ''}`}
-                  value={name} onChange={(event) => setName(event.target.value)} maxLength={120} disabled={submitting} required />
-                <span className="hint" id={`${ids}-name-hint`}>{t('points.nameHint')}</span>
+              <div className={desktop.fieldGrid2}>
+                <div className="fld">
+                  <label htmlFor="trading-location-type">{t('points.type')}</label>
+                  <select id="trading-location-type" className="inp" value={type} onChange={(event) => setType(event.target.value as LocationType)} disabled={submitting} required>
+                    <option value="market">{t('points.type.market')}</option>
+                    <option value="shop">{t('points.type.shop')}</option>
+                    <option value="pavilion">{t('points.type.pavilion')}</option>
+                    <option value="home">{t('points.type.home')}</option>
+                    <option value="other">{t('points.type.other')}</option>
+                  </select>
+                </div>
+                <div className="fld">
+                  <label htmlFor="trading-location-name">{t('points.name')}</label>
+                  <input id="trading-location-name" className="inp" placeholder={t(`points.example.${type}`)}
+                    aria-invalid={nameInvalid} aria-describedby={`${ids}-name-hint${nameInvalid ? ` ${ids}-error` : ''}`}
+                    value={name} onChange={(event) => setName(event.target.value)} maxLength={120} disabled={submitting} required />
+                  <span className="hint" id={`${ids}-name-hint`}>{t('points.nameHint')}</span>
+                </div>
               </div>
               <div className="fld">
                 <AddressSuggestionInput
@@ -677,7 +682,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
                   required
                   autoComplete="street-address"
                 />
-                <div className={`card ${frame.detailActions}`} style={{ marginTop: 6 }}>
+                <div className={`card ${frame.detailActions} ${desktop.geoActionsCard}`} style={{ marginTop: 6 }}>
                   <button type="button" className={`li ${frame.detailActionRow}`} disabled={geoBusy || submitting} onClick={requestGeo}>
                     <div className={frame.pointPin} aria-hidden="true">{geoBusy ? <span className="spin" /> : <SellerIcon name="aim" size={20} />}</div>
                     <div className={frame.sourceBody}>
@@ -748,7 +753,7 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
             )}
           />
         </form>
-        <div className="foot">
+        <div className={`foot ${desktop.pointFormFoot}`}>
           <button type="submit" form={`${ids}-form`} className="btn btn-p lg w" disabled={submitting || !formReady || geoBusy} aria-busy={submitting}>
             {submitting && <span className="spin" />}{submitting ? t('points.saving') : t('points.save')}
           </button>
@@ -775,25 +780,27 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
       <Bar title={t('points.title')} />
       {locations.length === 0 ? (
         <main className={`body ${frame.list}`} style={{ gap: 24 }}>
-          <div className={frame.empty}>
-            <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false">
-              <path d="M120 148s-42-36-42-70a42 42 0 0 1 84 0c0 34-42 70-42 70z" fill="#c3bbe0" />
-              <circle cx="120" cy="78" r="18" fill="#fdfbff" />
-              <rect x="64" y="150" width="112" height="10" rx="5" fill="#cbc4de" />
-            </svg>
-            <h2>{t('points.emptyTitle')}</h2>
-            <p>{t('points.empty')}</p>
+          <div className={desktop.pointsEmpty}>
+            <div className={frame.empty}>
+              <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false">
+                <path d="M120 148s-42-36-42-70a42 42 0 0 1 84 0c0 34-42 70-42 70z" fill="#c3bbe0" />
+                <circle cx="120" cy="78" r="18" fill="#fdfbff" />
+                <rect x="64" y="150" width="112" height="10" rx="5" fill="#cbc4de" />
+              </svg>
+              <h2>{t('points.emptyTitle')}</h2>
+              <p>{t('points.empty')}</p>
+            </div>
+            {errorBanner}
+            <button type="button" className="btn btn-p lg w" onClick={beginAdd}>
+              <SellerIcon name="plus" size={20} />{t('points.add')}
+            </button>
           </div>
-          {errorBanner}
-          <button type="button" className="btn btn-p lg w" onClick={beginAdd}>
-            <SellerIcon name="plus" size={20} />{t('points.add')}
-          </button>
         </main>
       ) : (
         <main className={`body ${frame.list}`}>
           {errorBanner}
           {createdPoint && locations.some((location) => location.id === createdPoint.id) && (
-            <div className={frame.pointCreated} role="status" data-testid="point-created-panel">
+            <div className={`${frame.pointCreated} ${desktop.pointsCreatedDesktop}`} role="status" data-testid="point-created-panel">
               <div className={frame.pointCreatedTitle}>{t('points.createdTitle', { name: createdPoint.name })}</div>
               <p className={frame.pointCreatedText}>{t('points.addProductsHint', { name: createdPoint.name })}</p>
               <button type="button" className="btn btn-p lg w" onClick={() => addProducts(createdPoint)}
@@ -803,67 +810,69 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
               <button type="button" className="btn btn-g w" onClick={() => setCreatedPoint(null)}>{t('points.addLater')}</button>
             </div>
           )}
-          {locations.map((location) => {
-            const point = details.get(location.id);
-            const channels = (['phone', 'whatsapp'] as const).filter((channel) => point?.contacts[channel]);
-            const waiting = channels.some((channel) => point?.contacts[channel]?.verified === false);
-            return (
-              <article key={location.id} className={frame.pointCard}>
-                <button type="button" className={frame.pointRow} onClick={() => beginEdit(location)}
-                  aria-label={t('points.editNamed', { name: location.name })} data-testid={`trading-point-${location.id}`}>
-                  <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="storefront" size={20} /></div>
-                  <div className={frame.pointInfo}>
-                    <div className={frame.pointName}>{location.name}</div>
-                    <p className={frame.cap}>{t(typeLabelKeys[location.type])} · {location.addressText}</p>
-                    {(() => {
-                      const place = formatMarketLocation(marketPartsOf(location.market, marketDirectory.markets), locale);
-                      return place && (
-                        <>
-                          {place.summaryLine && <p className={frame.cap} data-testid={`point-market-line-${location.id}`}>{place.summaryLine}</p>}
-                          {place.landmarkLine && <p className={frame.cap} data-testid={`point-landmark-line-${location.id}`}>{place.landmarkLine}</p>}
-                        </>
-                      );
-                    })()}
-                    {channels.length > 0 ? (
-                      <div className={frame.pointMeta}>
-                        {channels.includes('phone') && <Ic name="phone" className="xs c2" />}
-                        {/* eslint-disable-next-line @next/next/no-img-element -- mockup brand mark */}
-                        {channels.includes('whatsapp') && <img src="/kaida/icons/127a626f246aa48c4b8bc196e32e93a2.svg" alt="" style={{ width: 16, height: 16 }} />}
-                        <span className={frame.cap}>{channels.map((channel) => channel === 'phone' ? t('pointDetails.phone') : 'WhatsApp').join(', ')}</span>
-                        {waiting && (
-                          <span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}>
-                            <SellerIcon name="clock" size={14} />{t('pointDetails.waiting').toLowerCase()}
-                          </span>
-                        )}
-                      </div>
-                    ) : detailsLoaded && point && !point.contacts.telegramLinked ? (
-                      <p className={frame.cap}>{t('pointDetails.none')}</p>
-                    ) : null}
-                    {!location.geo && <p className={frame.cap}>{t('points.geoNotSet')}</p>}
-                    {point?.openingHoursNeedsReview && (
-                      <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`}>
-                        <SellerIcon name="clock" size={14} />{t('pointDetails.hoursReviewBadge')}
-                      </span>
-                    )}
-                  </div>
-                  <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
-                </button>
-                <div className={frame.pointActs}>
-                  <Link className={frame.pointProductsLink} href={`/seller/points/${location.id}/products?from=points`} data-testid={`point-products-${location.id}`}>
-                    <SellerIcon name="grid" size={18} />
-                    <span aria-busy={!countsLoaded && !countsError}>{countsLoaded && cardCounts.has(location.id)
-                      ? t('points.products', { count: cardCounts.get(location.id)! }) : t('points.productsLabel')}</span>
-                    <SellerIcon name="right" size={18} />
-                  </Link>
-                  <button type="button" className={`btn btn-g ${frame.pointActBtn}`} onClick={() => addProducts(location)}
-                    aria-haspopup={canChooseMethod ? 'dialog' : undefined} data-testid={`add-products-${location.id}`}>
-                    <SellerIcon name="plus" size={18} />{t('points.addProducts')}
+          <div className={desktop.pointsGrid}>
+            {locations.map((location) => {
+              const point = details.get(location.id);
+              const channels = (['phone', 'whatsapp'] as const).filter((channel) => point?.contacts[channel]);
+              const waiting = channels.some((channel) => point?.contacts[channel]?.verified === false);
+              return (
+                <article key={location.id} className={`${frame.pointCard} ${desktop.pointCardDesktop}`}>
+                  <button type="button" className={frame.pointRow} onClick={() => beginEdit(location)}
+                    aria-label={t('points.editNamed', { name: location.name })} data-testid={`trading-point-${location.id}`}>
+                    <div className={frame.pointPin} aria-hidden="true"><SellerIcon name="storefront" size={20} /></div>
+                    <div className={frame.pointInfo}>
+                      <div className={frame.pointName}>{location.name}</div>
+                      <p className={frame.cap}>{t(typeLabelKeys[location.type])} · {location.addressText}</p>
+                      {(() => {
+                        const place = formatMarketLocation(marketPartsOf(location.market, marketDirectory.markets), locale);
+                        return place && (
+                          <>
+                            {place.summaryLine && <p className={frame.cap} data-testid={`point-market-line-${location.id}`}>{place.summaryLine}</p>}
+                            {place.landmarkLine && <p className={frame.cap} data-testid={`point-landmark-line-${location.id}`}>{place.landmarkLine}</p>}
+                          </>
+                        );
+                      })()}
+                      {channels.length > 0 ? (
+                        <div className={frame.pointMeta}>
+                          {channels.includes('phone') && <Ic name="phone" className="xs c2" />}
+                          {/* eslint-disable-next-line @next/next/no-img-element -- mockup brand mark */}
+                          {channels.includes('whatsapp') && <img src="/kaida/icons/127a626f246aa48c4b8bc196e32e93a2.svg" alt="" style={{ width: 16, height: 16 }} />}
+                          <span className={frame.cap}>{channels.map((channel) => channel === 'phone' ? t('pointDetails.phone') : 'WhatsApp').join(', ')}</span>
+                          {waiting && (
+                            <span className={`${frame.pointBadge} ${frame.pointBadgeInfo}`}>
+                              <SellerIcon name="clock" size={14} />{t('pointDetails.waiting').toLowerCase()}
+                            </span>
+                          )}
+                        </div>
+                      ) : detailsLoaded && point && !point.contacts.telegramLinked ? (
+                        <p className={frame.cap}>{t('pointDetails.none')}</p>
+                      ) : null}
+                      {!location.geo && <p className={frame.cap}>{t('points.geoNotSet')}</p>}
+                      {point?.openingHoursNeedsReview && (
+                        <span className={`${frame.pointBadge} ${frame.pointBadgeWarn}`}>
+                          <SellerIcon name="clock" size={14} />{t('pointDetails.hoursReviewBadge')}
+                        </span>
+                      )}
+                    </div>
+                    <span className={frame.chev} aria-hidden="true"><SellerIcon name="right" /></span>
                   </button>
-                </div>
-              </article>
-            );
-          })}
-          <button type="button" className={`btn btn-o w ${frame.pointAddBtn}`} onClick={beginAdd}>
+                  <div className={`${frame.pointActs} ${desktop.pointActsDesktop}`}>
+                    <Link className={`${frame.pointProductsLink} ${desktop.pointProductsLinkDesktop}`} href={`/seller/points/${location.id}/products?from=points`} data-testid={`point-products-${location.id}`}>
+                      <SellerIcon name="grid" size={18} />
+                      <span aria-busy={!countsLoaded && !countsError}>{countsLoaded && cardCounts.has(location.id)
+                        ? t('points.products', { count: cardCounts.get(location.id)! }) : t('points.productsLabel')}</span>
+                      <SellerIcon name="right" size={18} />
+                    </Link>
+                    <button type="button" className={`btn btn-g ${frame.pointActBtn} ${desktop.pointActBtnDesktop}`} onClick={() => addProducts(location)}
+                      aria-haspopup={canChooseMethod ? 'dialog' : undefined} data-testid={`add-products-${location.id}`}>
+                      <SellerIcon name="plus" size={18} />{t('points.addProducts')}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <button type="button" className={`btn btn-o w ${frame.pointAddBtn} ${desktop.pointsAddBtn}`} onClick={beginAdd}>
             <SellerIcon name="plus" size={20} />{t('points.add')}
           </button>
         </main>
