@@ -400,6 +400,11 @@ export const buyerRu = {
   'more.forYouHint': 'По вашим интересам',
   'more.forSellersHint': 'Открыть витрину',
   'more.myShowcaseHint': 'Перейти в кабинет',
+  // D-Desk-1 desktop shell & role navigation
+  'nav.sellerCabinet': 'Кабинет продавца',
+  'cabinet.label': 'Кабинет',
+  'cabinet.addProduct': 'Добавить товар',
+  'cabinet.buyerMode': 'Режим покупателя',
 } as const;
 
 export type BuyerKey = keyof typeof buyerRu;

@@ -10,8 +10,10 @@ import {
   resolveKaidaIconName,
   type KaidaIconName,
 } from '../../src/app/_components/KaidaIcon';
+import { BuyerScreen } from '../../src/app/(buyer)/_ui/buyer-ui';
 import { SEARCH_ICON_NAMES, SearchIcon, type SearchIconName } from '../../src/app/(buyer)/_ui/SearchIcon';
 import { SELLER_ICON_NAMES, SellerIcon, type SellerIconName } from '../../src/app/seller/_kaida/SellerIcon';
+import { Nav as SellerNav } from '../../src/app/seller/_kaida/SellerNav';
 import { Bar, DesktopSplit, Phone } from '../../src/app/seller/_kaida/ui';
 import { I18nProvider } from '../../src/i18n/I18nProvider';
 import type { Locale } from '../../src/i18n/config';
@@ -198,7 +200,7 @@ describe('Track C Bar localization (UI-37-01) and desktop shell primitives (§38
 });
 
 describe('Track C shared tokens, borders, touch targets, layering & desktop shell CSS (§03, §11, §36, §38)', () => {
-  it('defines control border, opaque popover, form spacing rhythm, and mobile-safe scrollbar-gutter in globals.css', () => {
+  it('defines control border, opaque popover, form spacing rhythm, ASTAP desktop tokens, and mobile-safe scrollbar-gutter in globals.css', () => {
     const globals = readCss('src', 'app', 'globals.css');
     expect(globals).toContain('--line-control: #857b9e;');
     expect(globals).toContain('--surface-popover: #ffffff;');
@@ -206,11 +208,21 @@ describe('Track C shared tokens, borders, touch targets, layering & desktop shel
     expect(globals).toContain('--form-hint-gap: 4px;');
     expect(globals).toContain('--form-field-gap: 20px;');
     expect(globals).toContain('--form-section-gap: 28px;');
+    expect(globals).toContain('--astap-brand: #7E71B1;');
+    expect(globals).toContain('--astap-action: #635599;');
+    expect(globals).toContain('--astap-canvas: #F6F5FA;');
+    expect(globals).toContain('--astap-surface: #FEFEFE;');
+    expect(globals).toContain('--desktop-buyer-max: 1360px;');
+    expect(globals).toContain('--desktop-buyer-wide: 1440px;');
+    expect(globals).toContain('--desktop-seller-max: 1240px;');
+    expect(globals).toContain('--desktop-sidebar-w: 232px;');
+    expect(globals).toContain('--desktop-topbar-h: 56px;');
+    expect(globals).toContain('background: var(--astap-canvas);');
     expect(globals).toContain('html { scrollbar-gutter: auto; }');
-    expect(globals).toMatch(/@media\s*\(min-width:\s*1024px\)\s*\{\s*html\s*\{\s*scrollbar-gutter:\s*stable both-edges;\s*\}/);
+    expect(globals).toMatch(/@media\s*\(min-width:\s*1024px\)\s*\{\s*html\s*\{\s*scrollbar-gutter:\s*stable;\s*\}/);
   });
 
-  it('uses --line-control for inputs, opaque popover surface, 44px language buttons, and 2-column split in seller CSS', () => {
+  it('uses --line-control for inputs, opaque popover surface, 44px language buttons, 2-column split, desktop dialogs & sidebar in seller CSS', () => {
     const appCss = readCss('src', 'app', 'seller', 'kaida-app.css');
     const sellerScreen = readCss('src', 'app', 'seller', '_kaida', 'seller-screen.module.css');
 
@@ -221,21 +233,67 @@ describe('Track C shared tokens, borders, touch targets, layering & desktop shel
     expect(appCss).toContain('0.875rem');
     expect(appCss).toContain('.kaida .kaida-desktop-split');
     expect(appCss).toContain('.kaida .kaida-desktop-side-sticky');
+    expect(appCss).toContain('max-width:520px;');
+    expect(appCss).toContain('overflow:visible;');
 
     expect(sellerScreen).toContain('border:1px solid var(--line-control)');
     expect(sellerScreen).toContain('background:var(--surface-popover, #ffffff)');
     expect(sellerScreen).toContain('.desktopSplit');
     expect(sellerScreen).toContain('.desktopSideSticky');
+    expect(sellerScreen).toContain('grid-template-columns: 204px minmax(0, 1fr);');
+    expect(sellerScreen).toContain('grid-template-columns: var(--desktop-sidebar-w, 232px) minmax(0, 1fr);');
+    expect(sellerScreen).toContain('max-width: 1600px;');
   });
 
-  it('preserves mobile bottom nav with safe-area-inset-bottom and adds desktop top nav + results shell in buyer-nav.module.css', () => {
+  it('preserves mobile bottom nav with safe-area-inset-bottom and adds D-Desk-1 desktop Top Bar in buyer-nav.module.css', () => {
     const buyerNav = readCss('src', 'app', '(buyer)', '_ui', 'buyer-nav.module.css');
     expect(buyerNav).toContain('env(safe-area-inset-bottom)');
+    expect(buyerNav).toContain('order: 99;');
     expect(buyerNav).toContain('@media (min-width: 1024px)');
-    expect(buyerNav).toContain('order: -1;');
-    expect(buyerNav).toContain('--buyer-results-max, 880px');
+    expect(buyerNav).toContain('order: 0;');
+    expect(buyerNav).toContain('--desktop-buyer-wide, 1440px');
+    expect(buyerNav).toContain('--desktop-buyer-max, 1360px');
     expect(buyerNav).toContain('--buyer-single-field-max, 640px');
     expect(buyerNav).toContain('prefers-reduced-motion: reduce');
+  });
+
+  it('renders BuyerScreen navigation before main content in DOM (WCAG 2.4.3) with ASTAP wordmark and RU/KK seller role link', async () => {
+    const ruHtml = await renderWithLocale(
+      'ru',
+      createElement(BuyerScreen, {
+        section: 'search',
+        children: createElement('main', { className: 'body' }, 'PageBody'),
+      }),
+    );
+    const kkHtml = await renderWithLocale(
+      'kk',
+      createElement(BuyerScreen, {
+        section: 'nearby',
+        children: createElement('main', { className: 'body' }, 'PageBody'),
+      }),
+    );
+
+    const navIndex = ruHtml.indexOf('<nav ');
+    const mainIndex = ruHtml.indexOf('<main ');
+    expect(navIndex).toBeGreaterThan(-1);
+    expect(mainIndex).toBeGreaterThan(navIndex);
+    expect(ruHtml).toContain('data-brand-wordmark="astap"');
+    expect(ruHtml).toContain('data-testid="buyer-topbar-seller"');
+    expect(ruHtml).toContain('Кабинет продавца');
+    expect(kkHtml).toContain('Сатушы кабинеті');
+  });
+
+  it('renders SellerNav desktop sidebar brand mark and RU/KK buyer mode link while preserving mobile 5-item nav', async () => {
+    const ruHtml = await renderWithLocale('ru', createElement(SellerNav, { active: 'showcase' }));
+    const kkHtml = await renderWithLocale('kk', createElement(SellerNav, { active: 'points' }));
+
+    expect(ruHtml).toContain('data-part="sidebar-brand"');
+    expect(ruHtml).toContain('data-brand-variant="tile"');
+    expect(ruHtml).toContain('Кабинет');
+    expect(ruHtml).toContain('data-testid="seller-sidebar-buyer-mode"');
+    expect(ruHtml).toContain('href="/"');
+    expect(ruHtml).toContain('Режим покупателя');
+    expect(kkHtml).toContain('Сатып алушы режимі');
   });
 });
 

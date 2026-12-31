@@ -600,95 +600,179 @@
   min-width: 0;
 }
 
+/* Desktop-only Workspace Sidebar slots: hidden below 1024px so mobile 5-item bottom nav stays 100% unchanged. */
+.sidebarBrand,
+.sidebarFoot {
+  display: none;
+}
+
 @media (min-width: 600px) {
   .screen :global(.bar) { padding-left: 24px; padding-right: 24px; }
   .screen :global(.foot) { padding-left: 24px; padding-right: 24px; }
 }
 
+/* D-Desk-1 (>=1024px): Seller Workspace Grid (204px / 232px sticky sidebar + 1fr workspace, max-width 1600px centered). */
 @media (min-width: 1024px) {
-  .screen :global(.kaida.kaida-app:not(.kaida-layout-split):not(.kaida-layout-wide):has(> .ph > .nav)) > :global(.ph) {
-    max-width: 620px;
+  .screen :global(.kaida) {
+    background: var(--astap-canvas, #F6F5FA);
   }
+
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) {
+    display: grid;
+    grid-template-columns: 204px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-items: start;
+    width: 100%;
+    max-width: 1600px;
+    min-height: 100dvh;
+    margin-inline: auto;
+  }
+
+  .screen :global(.kaida.kaida-app:not(:has(> .ph > .nav))) > :global(.ph) {
+    max-width: var(--desktop-seller-max, 1240px);
+    margin-inline: auto;
+  }
+
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :not(.nav):not(.scrim):not(.sheet):not(.toast) {
+    grid-column: 2;
+    width: 100%;
+    max-width: var(--desktop-seller-max, 1240px);
+    min-width: 0;
+  }
+
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(.bar) {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: 1px solid var(--astap-line, #E4E0EE);
+    padding: 18px 24px 12px;
+  }
+
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(main.body),
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(form.body) {
+    padding: 20px 24px 48px;
+  }
+
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(.foot) {
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+    background: var(--astap-surface, #FEFEFE);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-top: 1px solid var(--astap-line, #E4E0EE);
+    padding: 14px 24px;
+  }
+
+  /* Desktop centered modal dialog overrides for seller sheets (matches kaida-app.css >=1024px). */
+  .screen :global(.sheet) {
+    background: var(--astap-surface, #FEFEFE);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--astap-line, #E4E0EE);
+    border-radius: var(--radius-sheet, 16px);
+    box-shadow: 0 18px 48px rgba(25, 22, 36, 0.2);
+    padding: 20px 24px 24px;
+  }
+
   .desktopSplit {
     display: grid;
-    grid-template-columns: minmax(min(100%, var(--desktop-split-main-min, 480px)), var(--desktop-split-main-max, 560px)) minmax(min(100%, var(--desktop-split-side-min, 320px)), var(--desktop-split-side-max, 380px));
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
     justify-content: center;
     align-items: start;
-    gap: 28px 32px;
-    max-width: var(--desktop-split-max, 1040px);
+    gap: 24px;
+    max-width: var(--desktop-seller-max, 1240px);
     margin-inline: auto;
   }
   .desktopSideSticky {
     position: sticky;
-    top: 16px;
+    top: 20px;
     align-self: start;
-    max-height: calc(100dvh - 140px);
+    max-height: calc(100dvh - 40px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .screen :global(.kaida .nav) {
-    order: -1;
+
+  /* Left sticky Workspace Sidebar */
+  .screen :global(.kaida.kaida-app) > :global(.ph) > :global(.nav) {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100dvh;
+    overflow-y: auto;
+    z-index: 20;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 4px 6px;
-    height: auto;
-    min-height: 56px;
-    padding: 6px 16px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 16px 14px;
+    background: var(--astap-surface, #FEFEFE);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border-top: 0;
-    border-bottom: 1px solid var(--glass-card-border, var(--line));
+    border-right: 1px solid var(--astap-line, #E4E0EE);
   }
-  .screen :global(.kaida .nav > a) {
-    flex-direction: row;
+
+  .sidebarBrand {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 8px 12px;
-    border-radius: var(--radius-control, 8px);
-    font: 500 0.875rem/calc(1.2em + 3.2px) var(--sans);
-    letter-spacing: var(--track-body);
-    color: var(--ink2);
-    transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 100ms var(--ease-out);
-  }
-  .screen :global(.kaida .nav > a.on) {
-    background: var(--primary-soft);
-    color: var(--primary-text);
-    font-weight: 600;
-  }
-  .screen :global(.kaida .nav) [data-part='nav-pill'] {
-    width: 20px;
-    height: 20px;
-    border-radius: 0;
-    background: transparent;
-  }
-  .screen :global(.kaida .nav > a.on) [data-part='nav-pill'] {
-    background: transparent;
-    color: var(--primary-text);
-  }
-  .screen :global(.kaida .nav) [data-part='nav-pill'] svg {
-    width: 20px;
-    height: 20px;
+    gap: 10px;
+    padding: 4px 6px 12px;
+    order: 0;
     flex: none;
   }
+
+  .sidebarMark {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    overflow: hidden;
+    flex: none;
+    display: block;
+  }
+
+  .sidebarBrandText {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .sidebarBrandName {
+    font: 700 0.9375rem/calc(1.1em + 2px) var(--display);
+    letter-spacing: var(--track-body);
+    color: var(--ink);
+  }
+
+  .sidebarBrandSub {
+    font: 500 0.75rem/calc(1.2em + 1.6px) var(--sans);
+    letter-spacing: var(--track-small);
+    color: var(--ink2);
+  }
+
   .screen :global(.kaida .nav > button)[data-part='nav-add'] {
+    order: 1;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
+    width: 100%;
     min-height: 44px;
     min-width: 44px;
-    padding: 8px 14px;
+    margin-bottom: 10px;
+    padding: 10px 14px;
     border-radius: var(--radius-control, 8px);
-    background: var(--primary);
+    background: var(--astap-action, #635599);
     color: var(--on-primary, #ffffff);
     font: 600 0.875rem/calc(1.2em + 3.2px) var(--sans);
     letter-spacing: var(--track-body);
-    box-shadow: 0 2px 8px rgba(126, 113, 177, 0.28);
+    box-shadow: none;
     transition: background-color 140ms var(--ease-out), transform 100ms var(--ease-out);
   }
+
   .screen :global(.kaida .nav) [data-part='nav-add-pill'] {
     width: 20px;
     height: 20px;
@@ -697,28 +781,142 @@
     box-shadow: none;
     color: inherit;
   }
+
   .screen :global(.kaida .nav) [data-part='nav-add-pill'] svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     flex: none;
   }
+
   .screen :global(.kaida .nav > button)[data-part='nav-add']:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: 2px solid var(--astap-action, #635599);
     outline-offset: 2px;
+  }
+
+  .screen :global(.kaida .nav > a) {
+    order: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
+    border-radius: var(--radius-control, 8px);
+    font: 500 0.9375rem/calc(1.2em + 3px) var(--sans);
+    letter-spacing: var(--track-body);
+    color: var(--ink2);
+    transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 100ms var(--ease-out);
+  }
+
+  .screen :global(.kaida .nav > a.on) {
+    background: var(--astap-action-soft, #F3F1FA);
+    color: var(--astap-action, #635599);
+    font-weight: 600;
+  }
+
+  .screen :global(.kaida .nav) [data-part='nav-pill'] {
+    width: 20px;
+    height: 20px;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  .screen :global(.kaida .nav > a.on) [data-part='nav-pill'] {
+    background: transparent;
+    color: var(--astap-action, #635599);
+  }
+
+  .screen :global(.kaida .nav) [data-part='nav-pill'] svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+
+  .sidebarFoot {
+    order: 3;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--astap-line, #E4E0EE);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: none;
+  }
+
+  .sidebarRoleLink {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--astap-line-strong, #CDC7DC);
+    border-radius: var(--radius-control, 8px);
+    background: var(--astap-surface, #FEFEFE);
+    color: var(--ink);
+    font: 500 0.875rem/calc(1.2em + 3.2px) var(--sans);
+    letter-spacing: var(--track-body);
+    text-decoration: none;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  }
+
+  .sidebarRoleLink > svg {
+    flex: none;
+    color: var(--ink2);
+  }
+
+  .sidebarRoleLink:focus-visible {
+    outline: 2px solid var(--astap-action, #635599);
+    outline-offset: 2px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) {
+    grid-template-columns: var(--desktop-sidebar-w, 232px) minmax(0, 1fr);
+  }
+
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(.bar) {
+    padding: 20px 32px 14px;
+  }
+
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(main.body),
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(form.body) {
+    padding: 20px 32px 48px;
+  }
+
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(.foot) {
+    padding: 14px 32px;
+  }
+
+  .desktopSplit {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    gap: 28px 32px;
   }
 }
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .screen :global(.kaida .nav > a:not(.on):hover) {
-    background: var(--sunken);
+    background: var(--astap-sunken, #EFEDF6);
     color: var(--ink);
   }
   .screen :global(.kaida .nav > button)[data-part='nav-add']:hover {
-    background: var(--primary-hover);
+    background: var(--astap-action-hover, #524585);
     color: var(--on-primary, #ffffff);
   }
   .screen :global(.kaida .nav > button)[data-part='nav-add']:hover [data-part='nav-add-pill'] {
     background: transparent;
+  }
+  .sidebarRoleLink:hover {
+    border-color: var(--astap-action, #635599);
+    background: var(--astap-action-soft, #F3F1FA);
+    color: var(--astap-action, #635599);
+  }
+  .sidebarRoleLink:hover > svg {
+    color: var(--astap-action, #635599);
   }
 }
 
@@ -733,7 +931,8 @@
   .screen :global(.kaida .nav > a),
   .screen :global(.kaida .nav > button)[data-part='nav-add'],
   .screen :global(.kaida .nav) [data-part='nav-pill'],
-  .screen :global(.kaida .nav) [data-part='nav-add-pill'] {
+  .screen :global(.kaida .nav) [data-part='nav-add-pill'],
+  .sidebarRoleLink {
     transition: none;
     transform: none;
   }

@@ -107,6 +107,24 @@
   --desktop-split-side-min: 320px;
   --desktop-split-side-max: 380px;
 
+  /* ASTAP Desktop Design System tokens (>=1024px; docs/product/DESKTOP_DESIGN_STANDARD.md). */
+  --astap-brand: #7E71B1;
+  --astap-action: #635599;
+  --astap-action-hover: #524585;
+  --astap-action-soft: #F3F1FA;
+  --astap-action-border: #CFC8E6;
+  --astap-canvas: #F6F5FA;
+  --astap-surface: #FEFEFE;
+  --astap-sunken: #EFEDF6;
+  --astap-line: #E4E0EE;
+  --astap-line-strong: #CDC7DC;
+  --astap-line-control: #938BAE;
+  --desktop-buyer-max: 1360px;
+  --desktop-buyer-wide: 1440px;
+  --desktop-seller-max: 1240px;
+  --desktop-sidebar-w: 232px;
+  --desktop-topbar-h: 56px;
+
   /* Собранная шкала радиусов (ревизия PO 2026-12-11, AG-1; проверяется tests/unit/shape-radii.test.ts). */
   --radius-tag: 4px;
   --radius-control: 8px;
@@ -155,15 +173,15 @@
 
 * { box-sizing: border-box; }
 
-/* Scrollbar-gutter hygiene (§36): avoid reserving 30px dual gutters on narrow mobile viewports (360/390px). */
+/* Scrollbar-gutter hygiene (§36 + D-Desk-1): mobile stays auto; desktop uses stable on clean --astap-canvas body. */
 html { scrollbar-gutter: auto; }
 @media (min-width: 1024px) {
-  html { scrollbar-gutter: stable both-edges; }
+  html { scrollbar-gutter: stable; }
 }
 
 body {
   margin: 0;
-  background: var(--background);
+  background: var(--astap-canvas);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 1rem;

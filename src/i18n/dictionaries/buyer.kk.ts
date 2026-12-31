@@ -400,4 +400,9 @@ export const buyerKk = {
   'more.forYouHint': 'Топтамаңыз бойынша',
   'more.forSellersHint': 'Витрина ашу',
   'more.myShowcaseHint': 'Кабинетке өту',
+  // D-Desk-1 desktop shell & role navigation (provisional KK)
+  'nav.sellerCabinet': 'Сатушы кабинеті',
+  'cabinet.label': 'Кабинет',
+  'cabinet.addProduct': 'Тауар қосу',
+  'cabinet.buyerMode': 'Сатып алушы режимі',
 } satisfies Record<BuyerKey, string>;
