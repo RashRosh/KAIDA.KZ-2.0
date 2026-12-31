@@ -4,7 +4,8 @@ import Link from 'next/link';
 import type { SupportTelegram } from '@/modules/legal/support-telegram';
 import type { SupportWhatsapp } from '@/modules/legal/support-whatsapp';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
-import { Bar, Nav, type NavSection, Phone } from '../_kaida/ui';
+import { Bar, type NavSection, Phone } from '../_kaida/ui';
+import { Nav } from '../_kaida/SellerNav';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 

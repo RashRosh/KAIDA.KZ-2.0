@@ -15,7 +15,8 @@ import { hasAnyKnownDay, openingHoursSchema, unsetOpeningHours, WEEKDAYS, type O
 import { formatInterval, groupSchedule } from '@/modules/locations/hours/opening-hours-view';
 import { OpeningHoursFields, PointContactStatus, PointContactsFields } from './PointDetailsFields';
 import { canonicalPhone, formatPhone, holdsLoginNumber, type ContactsDraft } from './contact-chips';
-import { Bar, DesktopSplit, Ic, Nav, Phone, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
+import { Bar, DesktopSplit, Ic, Phone, shakeErrors, Sheet, Toast, TOAST_MS } from '../_kaida/ui';
+import { Nav } from '../_kaida/SellerNav';
 import { InputMethodCards } from '../_kaida/SellerNavContext';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';

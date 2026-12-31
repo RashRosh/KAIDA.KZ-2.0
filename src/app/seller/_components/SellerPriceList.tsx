@@ -10,7 +10,8 @@ import type { SellerChangeSetView } from '@/modules/seller-input/contracts/selle
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import { useSellerNav, type NavTarget } from '../_kaida/SellerNavContext';
-import { Bar, LoadError, LoginRequired, Nav, Phone, Sheet, SkeletonRows } from '../_kaida/ui';
+import { Bar, LoadError, LoginRequired, Phone, Sheet, SkeletonRows } from '../_kaida/ui';
+import { Nav } from '../_kaida/SellerNav';
 import frame from '../_kaida/seller-screen.module.css';
 import {
   buildPriceListRows,

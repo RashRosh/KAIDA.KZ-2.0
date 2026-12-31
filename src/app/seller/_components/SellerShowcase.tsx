@@ -15,7 +15,8 @@ import type { SellerTextSubmissionSummary } from '../../../modules/seller-text-i
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import type { MessageKey } from '../../../i18n/keys';
 import { formatAmount } from '../../_components/format-amount';
-import { Bar, DesktopSplit, focusPointEditLabel, Ic, LoadError, LoginRequired, Nav, Phone, type PhoneLayout, PointEditLabel, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS, UNDO_TOAST_MS } from '../_kaida/ui';
+import { Bar, DesktopSplit, focusPointEditLabel, Ic, LoadError, LoginRequired, Phone, type PhoneLayout, PointEditLabel, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS, UNDO_TOAST_MS } from '../_kaida/ui';
+import { Nav } from '../_kaida/SellerNav';
 import { applyQuickDeactivate, canQuickDeactivate, canQuickEditPrice, undoQuickDeactivate } from '../_kaida/quick-price-toggle';
 import { ActualityScreen, ActualityTask, daysLabel, FreshPlaque, useReconfirm } from './ActualityScreens';
 import { CardEditor, type CardEditorInitial, type CardEditorMode } from './CardEditor';

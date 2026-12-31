@@ -8,7 +8,8 @@ import { RATING_RULES } from '../../../modules/seller-rating/domain/seller-ratin
 import { pluralForm } from '../../../i18n/format';
 import type { MessageKey } from '../../../i18n/keys';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
-import { Bar, LoadError, LoginRequired, Nav, Phone, SkeletonRows, Toast, TOAST_MS } from '../_kaida/ui';
+import { Bar, LoadError, LoginRequired, Phone, SkeletonRows, Toast, TOAST_MS } from '../_kaida/ui';
+import { Nav } from '../_kaida/SellerNav';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import css from './complaints.module.css';

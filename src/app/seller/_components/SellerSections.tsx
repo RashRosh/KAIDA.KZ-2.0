@@ -7,7 +7,8 @@ import type { SupportTelegram } from '@/modules/legal/support-telegram';
 import type { SupportWhatsapp } from '@/modules/legal/support-whatsapp';
 import { SellerTradingPoints } from './SellerTradingPoints';
 import { PilotSellerInviteOnly } from './PilotSellerInviteOnly';
-import { Bar, LoadError, LoginRequired, Nav, Phone } from '../_kaida/ui';
+import { Bar, LoadError, LoginRequired, Phone } from '../_kaida/ui';
+import { Nav } from '../_kaida/SellerNav';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 
 type SellerState =
