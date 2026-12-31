@@ -190,11 +190,11 @@ describe('S-TG-CONTACT link through the KAIDA bot', () => {
     // A repeat press retires the earlier unused link.
     const second = await createTelegramContactLink(OWNERS.a.id, { locale: 'kk', database: db, clock, bot });
     await start(TG.one, token1, 'Shop_One');
-    expect(stub.messages.at(-1)!.text).toBe('Сілтеменің мерзімі өтті. KAIDA.KZ сатушы кабинетінен жаңа сілтеме алыңыз.');
+    expect(stub.messages.at(-1)!.text).toBe('Сілтеменің мерзімі өтті. ASTAP сатушы кабинетінен жаңа сілтеме алыңыз.');
     expect((await pool.query('SELECT count(*)::int AS n FROM seller_telegram_contacts')).rows[0].n).toBe(0);
 
     await start(TG.one, tokenOf(second.botUrl), 'Shop_One');
-    expect(stub.messages.at(-1)!.text).toBe('Telegram @shop_one KAIDA.KZ-ке қосылды. Кабинетке оралып, Telegram көрсетілетін нүктелерді таңдаңыз.');
+    expect(stub.messages.at(-1)!.text).toBe('Telegram @shop_one ASTAP-қа қосылды. Кабинетке оралып, Telegram көрсетілетін нүктелерді таңдаңыз.');
     const contact = (await pool.query('SELECT telegram_user_id, telegram_username FROM seller_telegram_contacts WHERE seller_id=$1', [a.sellerId])).rows[0];
     expect(contact).toEqual({ telegram_user_id: String(TG.one), telegram_username: 'shop_one' });
     expect(await readTelegramContact(OWNERS.a.id, { database: db, clock, bot })).toEqual({
@@ -203,7 +203,7 @@ describe('S-TG-CONTACT link through the KAIDA bot', () => {
 
     // Single use: the same Start again changes nothing and gets the neutral reply.
     await start(TG.two, tokenOf(second.botUrl), 'someone_else');
-    expect(stub.messages.at(-1)!.text).toBe('Сілтеменің мерзімі өтті. KAIDA.KZ сатушы кабинетінен жаңа сілтеме алыңыз.');
+    expect(stub.messages.at(-1)!.text).toBe('Сілтеменің мерзімі өтті. ASTAP сатушы кабинетінен жаңа сілтеме алыңыз.');
     expect((await pool.query('SELECT telegram_user_id FROM seller_telegram_contacts WHERE seller_id=$1', [a.sellerId])).rows[0].telegram_user_id).toBe(String(TG.one));
   });
 
@@ -213,10 +213,10 @@ describe('S-TG-CONTACT link through the KAIDA bot', () => {
     await start(TG.one, tokenOf(link.botUrl), 'shop_one', 'group');
     expect(stub.messages).toHaveLength(0);
     await start(TG.one, 'pc_unknownunknownunknownunknownunknownunknown12');
-    expect(stub.messages.at(-1)!.text).toBe('Ссылка устарела. Получите новую в кабинете продавца KAIDA.KZ.');
+    expect(stub.messages.at(-1)!.text).toBe('Ссылка устарела. Получите новую в кабинете продавца ASTAP.');
     advance(15 * 60_000 + 1);
     await start(TG.one, tokenOf(link.botUrl), 'shop_one');
-    expect(stub.messages.at(-1)!.text).toBe('Ссылка устарела. Получите новую в кабинете продавца KAIDA.KZ.');
+    expect(stub.messages.at(-1)!.text).toBe('Ссылка устарела. Получите новую в кабинете продавца ASTAP.');
     expect((await pool.query('SELECT count(*)::int AS n FROM seller_telegram_contacts')).rows[0].n).toBe(0);
 
     const fresh = await createTelegramContactLink(OWNERS.a.id, { locale: 'ru', database: db, clock, bot });
@@ -248,7 +248,7 @@ describe('S-TG-CONTACT link through the KAIDA bot', () => {
     expect(await count()).toBe(before);
     // A non-pc_ token is still the login flow: its own neutral «код» reply, no contact change.
     await start(TG.one, 'abcdefghijklmnop123456', 'shop_one');
-    expect(stub.messages.at(-1)!.text).toBe('Ссылка устарела или код уже использован. Запросите новый код на сайте KAIDA.KZ.');
+    expect(stub.messages.at(-1)!.text).toBe('Ссылка устарела или код уже использован. Запросите новый код на сайте ASTAP.');
     expect(await count()).toBe(before);
   });
 

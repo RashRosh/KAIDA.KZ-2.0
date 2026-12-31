@@ -477,7 +477,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
           main={(
             <>
               <div className={frame.empty}>
-                <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="#e29dff" /><circle cx="120" cy="78" r="22" fill="#fdfbff" /><rect x="60" y="152" width="120" height="10" rx="5" fill="#d8c3e4" /></svg>
+                <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="#c3bbe0" /><circle cx="120" cy="78" r="22" fill="#fdfbff" /><rect x="60" y="152" width="120" height="10" rx="5" fill="#cbc4de" /></svg>
                 <h2>{t('showcase.emptyTitle')}</h2>
                 <p>{t('showcase.emptyText')}</p>
               </div>

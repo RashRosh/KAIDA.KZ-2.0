@@ -18,7 +18,7 @@
   width: 100%;
   min-height: 56px;
   padding: 12px 14px;
-  border: 1px solid rgba(153, 0, 204, 0.22);
+  border: 1px solid rgba(126, 113, 177, 0.28);
   border-radius: var(--radius-card, 12px);
   background: var(--primary-soft);
   color: var(--primary-text);
@@ -28,7 +28,7 @@
 
 .buyerModeCard:hover {
   color: var(--primary-text);
-  border-color: rgba(153, 0, 204, 0.36);
+  border-color: rgba(126, 113, 177, 0.44);
 }
 
 .buyerModeCard:focus-visible {

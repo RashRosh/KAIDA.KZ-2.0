@@ -200,7 +200,7 @@ describe('Track C Bar localization (UI-37-01) and desktop shell primitives (§38
 describe('Track C shared tokens, borders, touch targets, layering & desktop shell CSS (§03, §11, §36, §38)', () => {
   it('defines control border, opaque popover, form spacing rhythm, and mobile-safe scrollbar-gutter in globals.css', () => {
     const globals = readCss('src', 'app', 'globals.css');
-    expect(globals).toContain('--line-control: #9073a0;');
+    expect(globals).toContain('--line-control: #857b9e;');
     expect(globals).toContain('--surface-popover: #ffffff;');
     expect(globals).toContain('--form-label-gap: 6px;');
     expect(globals).toContain('--form-hint-gap: 4px;');

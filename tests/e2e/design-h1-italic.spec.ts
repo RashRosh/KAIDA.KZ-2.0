@@ -21,10 +21,7 @@ test('buyer H1 screen headers use bold/semibold italic while product titles and 
   if (captureDir && testInfo.project.name === 'mobile') await page.setViewportSize({ width: 360, height: 844 });
   const h1 = page.locator('h1').first();
 
-  await page.goto('/welcome');
-  await expectItalicHeading(h1, 26, 750);
-
-  // 1. Search Home `/`
+  // 1. Search Home `/` (also verified via `/welcome` redirect)
   await page.goto('/');
   await expectItalicHeading(h1, 22, 700, 28);
   if (captureDir && testInfo.project.name === 'mobile') {

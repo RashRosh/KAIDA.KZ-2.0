@@ -12,7 +12,7 @@ async function expectBuyerShell(page: Page, navItems: string[] = ['Поиск', 
   const nav = page.getByRole('navigation', { name: NAV_NAME });
   await expect(nav).toBeVisible();
   await expect(nav.getByRole('link')).toHaveText(navItems);
-  await expect(page.getByRole('banner').filter({ has: page.getByRole('link', { name: 'KAIDA.KZ, главная' }) })).toHaveCount(0);
+  await expect(page.getByRole('banner').filter({ has: page.getByRole('link', { name: 'ASTAP, главная' }) })).toHaveCount(0);
   await expect(page.getByRole('search', { name: 'Поиск из шапки' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Открыть меню', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -39,7 +39,7 @@ test('buyer routes share the mockup phone column and bottom navigation without h
     const migrated = path === '/' || path === '/nearby';
     const maxCol = migrated ? (isDesktop ? 880 : 720) : undefined;
     await expectBuyerShell(page, undefined, maxCol);
-    if (path === '/login') await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
+    if (path === '/login') await expect(page.getByRole('dialog', { name: 'Вход в ASTAP' })).toBeVisible();
   }
 
   await page.goto('/');
@@ -78,5 +78,5 @@ test('anonymous seller entry opens auth over the current page', async ({ page })
   await page.goto('/more');
   await page.getByRole('link', { name: 'Продавцам', exact: true }).click();
   await expect(page).toHaveURL('/more');
-  await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Вход в ASTAP' })).toBeVisible();
 });

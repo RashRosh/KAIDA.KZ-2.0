@@ -129,7 +129,7 @@ test('shows 7-day interest summary for a single point and passes 360 px + 320 px
   await expect(block.getByTestId('feedback-metric-contacts')).toContainText('Телефон 3 · WhatsApp 2');
   await expect(block.getByTestId('feedback-metric-matched')).toContainText('4');
   await expect(block.getByTestId('feedback-metric-problems')).toContainText('1');
-  await expect(block.getByText('Нажатия и отметки покупателей в KAIDA, не подтверждённые покупки.')).toBeVisible();
+  await expect(block.getByText('Нажатия и отметки покупателей в ASTAP, не подтверждённые покупки.')).toBeVisible();
 
   await assertNoClipping(page);
   await capture(page, info, 'p2-18-single-point-360');

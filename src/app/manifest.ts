@@ -6,12 +6,12 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     start_url: '/',
     scope: '/',
-    name: 'KAIDA',
-    short_name: 'KAIDA',
+    name: 'ASTAP',
+    short_name: 'ASTAP',
     description: buyerRu['meta.description'],
     display: 'standalone',
     background_color: '#FDFBFF',
-    theme_color: '#9900CC',
+    theme_color: '#7E71B1',
     icons: [
       {
         src: '/icons/icon-192.png',

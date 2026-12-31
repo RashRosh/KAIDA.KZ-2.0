@@ -40,7 +40,7 @@ describe('seller lookup endpoints', () => {
       expect(response.status).toBe(403);
       expect(response.headers.get('cache-control')).toBe('no-store');
       expect(await response.json()).toEqual({ error: {
-        code: 'PILOT_SELLER_INVITE_ONLY', message: 'Кабинет продавца открыт по приглашению в пилот KAIDA.',
+        code: 'PILOT_SELLER_INVITE_ONLY', message: 'Кабинет продавца открыт по приглашению в пилот ASTAP.',
       } });
       expect(allow).toHaveBeenCalledWith(buyer);
       expect(reverse).not.toHaveBeenCalled();

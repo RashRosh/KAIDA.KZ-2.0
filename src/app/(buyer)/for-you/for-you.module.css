@@ -122,7 +122,7 @@
   font-variant-numeric: tabular-nums;
 }
 .chipItem[data-active='true'] .chipCount {
-  background: rgba(153, 0, 204, 0.14);
+  background: rgba(126, 113, 177, 0.16);
   color: var(--primary);
 }
 .chipRemove {
@@ -424,7 +424,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .primary:hover { background: var(--primary-hover, #7a06a3); }
+  .primary:hover { background: var(--primary-hover, #57498c); }
   .chipAll:hover, .geoBtn:hover, .geoResetBtn:hover, .secondary:hover { border-color: var(--primary); background: var(--surface); }
   .chipRemove:not(:disabled):hover { color: var(--danger); background: var(--danger-soft); }
 }

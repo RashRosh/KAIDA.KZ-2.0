@@ -255,8 +255,21 @@ test.describe('a first visit through a deep link (no intro marker)', () => {
     await expect(page.getByRole('article').first()).toBeVisible();
     await expect(page).not.toHaveURL(/\/welcome/);
 
-    // The generic entry without a query keeps the 6B rule: no marker was set by the deep link.
+    // Same-tab / reopens the last search in this tab and never redirects to /welcome.
     await page.goto('/');
-    await expect(page).toHaveURL(/\/welcome$/);
+    await expect(page).toHaveURL(/\/\?q=/);
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await expect(page).not.toHaveURL(/\/welcome/);
+
+    // A fresh tab with empty sessionStorage opening / lands directly on Search Home (never /welcome).
+    const fresh = await page.context().newPage();
+    try {
+      await fresh.goto('/');
+      await expect(fresh).toHaveURL(/\/$/);
+      await expect(fresh.getByRole('heading', { level: 1 })).toHaveText('Что ищете?');
+      await expect(fresh).not.toHaveURL(/\/welcome/);
+    } finally {
+      await fresh.close();
+    }
   });
 });

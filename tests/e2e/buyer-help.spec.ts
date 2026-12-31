@@ -22,10 +22,10 @@ const russianCopy = [
 test('a guest opens help from More and returns through browser history', async ({ page }) => {
   await page.goto('/more?from=help-test');
   await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
-  await expect(page.getByTestId('buyer-more-help')).toHaveAccessibleName('Как работает KAIDA');
+  await expect(page.getByTestId('buyer-more-help')).toHaveAccessibleName('Как работает ASTAP');
   await page.getByTestId('buyer-more-help').click();
   await expect(page).toHaveURL(/\/more\/help$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Как работает KAIDA' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Как работает ASTAP' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(russianHeadings);
   await expect(page.getByRole('main').locator('section > p')).toHaveText(russianCopy);
   await expect(page.getByRole('main')).not.toContainText(/доставк|оплат|гаранти|честно отмечено/i);
@@ -71,10 +71,10 @@ test('a signed-in buyer can read the same help', async ({ page }, testInfo) => {
 
 test('the language switch translates the entry, all help sections and both actions', async ({ page }) => {
   await chooseLanguageInMore(page, 'Қазақша');
-  const entry = page.getByRole('link', { name: 'KAIDA қалай жұмыс істейді', exact: true });
+  const entry = page.getByRole('link', { name: 'ASTAP қалай жұмыс істейді', exact: true });
   await entry.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'kk');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('KAIDA қалай жұмыс істейді');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ASTAP қалай жұмыс істейді');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Бағаларды қалай табуға және салыстыруға болады?',
     '«8 сағ» белгісі мен өзектілік мерзімі нені білдіреді?',

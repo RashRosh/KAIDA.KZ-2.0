@@ -102,10 +102,10 @@ describe('getChat client', () => {
 
 describe('bot replies and seller texts', () => {
   it('replies in the token locale', () => {
-    expect(formatTelegramContactLinkedMessage('ru', 'shop_one')).toBe('Telegram @shop_one подключён к KAIDA.KZ. Вернитесь в кабинет и выберите точки, где показывать Telegram.');
+    expect(formatTelegramContactLinkedMessage('ru', 'shop_one')).toBe('Telegram @shop_one подключён к ASTAP. Вернитесь в кабинет и выберите точки, где показывать Telegram.');
     expect(formatTelegramContactLinkedMessage('kk', null)).toContain('«Қазір жаңарту»');
     expect(formatTelegramContactLinkedMessage('ru', null)).toContain('«Обновить сейчас»');
-    expect(formatTelegramContactLinkExpiredMessage('ru')).toBe('Ссылка устарела. Получите новую в кабинете продавца KAIDA.KZ.');
+    expect(formatTelegramContactLinkExpiredMessage('ru')).toBe('Ссылка устарела. Получите новую в кабинете продавца ASTAP.');
   });
 
   const KEYS = [

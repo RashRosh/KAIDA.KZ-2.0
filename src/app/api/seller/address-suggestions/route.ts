@@ -19,7 +19,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   try {
     if (!(await isPilotSellerAllowed(user))) {
       return NextResponse.json(
-        { error: { code: 'PILOT_SELLER_INVITE_ONLY', message: 'Кабинет продавца открыт по приглашению в пилот KAIDA.' } },
+        { error: { code: 'PILOT_SELLER_INVITE_ONLY', message: 'Кабинет продавца открыт по приглашению в пилот ASTAP.' } },
         { status: 403, headers: noStore },
       );
     }

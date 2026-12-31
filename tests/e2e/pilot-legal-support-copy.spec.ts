@@ -65,7 +65,7 @@ test('buyer /more removes demo disclaimer, links /privacy and /terms, and hides 
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Политика конфиденциальности' })).toBeVisible();
   await expect(page.getByTestId('legal-effective-date')).toContainText('19.12.2026');
-  await expect(page.getByRole('main')).toContainText('Оператор сервиса KAIDA.KZ (частный пилотный проект, г. Алматы, Республика Казахстан)');
+  await expect(page.getByRole('main')).toContainText('Оператор сервиса ASTAP (частный пилотный проект, г. Алматы, Республика Казахстан)');
   await expect(page.getByTestId('legal-contact-email')).toHaveAttribute('href', 'mailto:propenza@gmail.com');
   await expect(page.getByTestId('legal-contact-telegram')).toHaveCount(0);
   await expect(page.getByTestId('legal-contact-whatsapp')).toHaveCount(0);
@@ -211,7 +211,7 @@ test('language switch translates /more links, /privacy, and /terms to Kazakh', a
   await page.getByTestId('buyer-more-privacy').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'kk');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Құпиялылық саясаты');
-  await expect(page.getByRole('main')).toContainText('KAIDA.KZ сервисінің операторы (жеке пилоттық жоба, Алматы қ., Қазақстан Республикасы)');
+  await expect(page.getByRole('main')).toContainText('ASTAP сервисінің операторы (жеке пилоттық жоба, Алматы қ., Қазақстан Республикасы)');
   await expect(page.getByTestId('legal-contact-email')).toHaveAttribute('href', 'mailto:propenza@gmail.com');
 
   await page.getByTestId('legal-cross-link').click();

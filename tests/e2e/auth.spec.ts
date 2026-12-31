@@ -30,7 +30,7 @@ test('auth modal opens in place and dismisses without changing auth state', asyn
 
   await trigger.click();
   await expect(page).toHaveURL('/more');
-  let dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+  let dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
   await expect(dialog).toBeVisible();
   const box = await dialog.boundingBox();
   expect(box).toBeTruthy();
@@ -43,13 +43,13 @@ test('auth modal opens in place and dismisses without changing auth state', asyn
   await expect(trigger).toBeFocused();
 
   await trigger.click();
-  dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+  dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
   await dialog.getByRole('button', { name: 'Закрыть' }).click();
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
 
   await trigger.click();
-  dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+  dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
   await page.getByTestId('auth-backdrop').click({ position: { x: 4, y: 4 } });
   await expect(dialog).toBeHidden();
 
@@ -72,7 +72,7 @@ test('anonymous search, modal login, persistence, search after login and logout'
 
     await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Ещё', exact: true }).click();
     await page.getByRole('button', { name: /^Войти/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(formattedPhone(phone));
     const requestResponse = page.waitForResponse((response) => response.url().endsWith('/api/auth/otp/request') && response.request().method() === 'POST');
@@ -138,7 +138,7 @@ test('direct /login uses the same modal flow and expired challenge is rejected',
   const pool = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
   try {
     await page.goto('/login');
-    const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(formattedPhone(phone));
     const requestResponse = page.waitForResponse((response) => response.url().endsWith('/api/auth/otp/request') && response.request().method() === 'POST');
@@ -158,8 +158,8 @@ test('direct /login uses the same modal flow and expired challenge is rejected',
 });
 
 for (const { locale, title, getCode, close } of [
-  { locale: 'ru' as const, title: 'Вход в KAIDA.KZ', getCode: 'Получить код', close: 'Закрыть' },
-  { locale: 'kk' as const, title: 'KAIDA.KZ жүйесіне кіру', getCode: 'Код алу', close: 'Жабу' },
+  { locale: 'ru' as const, title: 'Вход в ASTAP', getCode: 'Получить код', close: 'Закрыть' },
+  { locale: 'kk' as const, title: 'ASTAP жүйесіне кіру', getCode: 'Код алу', close: 'Жабу' },
 ]) {
   test(`direct /login on «${locale}» hydrates cleanly, traps focus, accepts input and dismisses to /`, async ({ page, context }) => {
     const consoleErrors: string[] = [];

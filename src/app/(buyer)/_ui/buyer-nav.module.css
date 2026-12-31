@@ -8,12 +8,12 @@
 
 :global(.kaida) nav.nav {
   --surface: #fdfbff;
-  --sunken: #f4e9fb;
-  --line: #e9d9f2;
-  --ink: #1b0d22;
-  --ink2: #523a61;
-  --primary: #9900cc;
-  --primary-soft: #f8e5ff;
+  --sunken: #efecf7;
+  --line: #e3dff0;
+  --ink: #1b1829;
+  --ink2: #4e4865;
+  --primary: #685b9e;
+  --primary-soft: #f2eff9;
   --ease-out: cubic-bezier(.33, 1, .68, 1);
   grid-template-columns: repeat(4, minmax(0, 1fr));
   height: calc(64px + env(safe-area-inset-bottom));

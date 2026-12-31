@@ -8,7 +8,7 @@ import { OperatorApp } from './_components/OperatorApp';
 import { reportsEnabled } from '@/modules/moderation/contracts/report.contract';
 import { z } from 'zod';
 
-export const metadata: Metadata = { title: 'KAIDA · Пост-проверка', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'ASTAP · Пост-проверка', robots: { index: false, follow: false } };
 
 // Anyone who is not an operator sees the ordinary missing page (operator-post-check §2 «Operator access»).
 export default async function Page({searchParams}:{searchParams:Promise<{card?:string}>}) {

@@ -55,11 +55,11 @@ test('manifest, icons, and single /sw.js are served with valid headers and zero 
     id: '/',
     start_url: '/',
     scope: '/',
-    name: 'KAIDA',
-    short_name: 'KAIDA',
+    name: 'ASTAP',
+    short_name: 'ASTAP',
     display: 'standalone',
     background_color: '#FDFBFF',
-    theme_color: '#9900CC',
+    theme_color: '#7E71B1',
   });
   expect(manifest.description).toBeTruthy();
   expect(manifest.icons).toEqual([
@@ -121,7 +121,7 @@ test('head metadata and Chromium CDP installability pass with zero errors', asyn
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icons/apple-touch-icon.png');
     await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#9900CC');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#7E71B1');
   }
 
   // Real Chromium CDP check on `/`
@@ -151,7 +151,7 @@ test('beforeinstallprompt shows install row in /more and /seller/more (RU & KK),
 
   const buyerRow = page.getByTestId('pwa-install-row');
   await expect(buyerRow).toBeVisible();
-  await expect(buyerRow).toContainText('Установить KAIDA');
+  await expect(buyerRow).toContainText('Установить ASTAP');
 
   if (captureDir && testInfo.project.name === 'mobile') {
     await mkdir(captureDir, { recursive: true });
@@ -174,7 +174,7 @@ test('beforeinstallprompt shows install row in /more and /seller/more (RU & KK),
 
   const sellerRow = page.getByTestId('pwa-install-row');
   await expect(sellerRow).toBeVisible();
-  await expect(sellerRow).toContainText('KAIDA орнату');
+  await expect(sellerRow).toContainText('ASTAP қолданбасын орнату');
   await sellerRow.click();
   const sellerPromptCalls = await page.evaluate(() => (window as unknown as { __pwaPromptCalls: number }).__pwaPromptCalls);
   expect(sellerPromptCalls).toBe(1);
@@ -230,13 +230,13 @@ test('iOS Safari shows install row and accessible Share -> Add to Home Screen in
   const locales = [
     {
       locale: 'ru' as const,
-      label: 'Установить KAIDA',
+      label: 'Установить ASTAP',
       instructions: 'Нажмите «Поделиться» внизу экрана → «На экран „Домой“»',
       closeLabel: 'Закрыть',
     },
     {
       locale: 'kk' as const,
-      label: 'KAIDA орнату',
+      label: 'ASTAP қолданбасын орнату',
       instructions: 'Төмендегі «Бөлісу» белгішесін басыңыз → «Басты экранға қосу»',
       closeLabel: 'Жабу',
     },

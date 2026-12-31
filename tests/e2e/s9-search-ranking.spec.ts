@@ -153,8 +153,8 @@ test('Buyer location is explicit, transient and reached only through the «Ра�
   });
   const geoCalls = () => page.evaluate(() => (window as unknown as { __s9GeoCalls: number }).__s9GeoCalls);
 
-  await page.goto('/welcome');
-  // First Entry: the start page has neither the removed pin control nor the sort control.
+  await page.goto('/');
+  // Search Home: the start page has neither the removed pin control nor the sort control.
   await expect(page.getByRole('button', { name: 'Учитывать моё местоположение', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveCount(0);
   expect(await geoCalls()).toBe(0);

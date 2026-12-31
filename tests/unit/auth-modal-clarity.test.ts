@@ -104,8 +104,8 @@ describe('AuthModal delivery channel notice (UI-34-03)', () => {
     expect(resolveAuthDeliveryChannel('telegram')).toBe('telegram');
     expect(resolveAuthDeliveryChannel('sms')).toBe('sms');
 
-    expect(getAuthDeliveryChannelNotice('telegram', tRu)).toContain('Telegram-бот KAIDA');
-    expect(getAuthDeliveryChannelNotice('telegram', tKk)).toContain('KAIDA Telegram-ботына');
+    expect(getAuthDeliveryChannelNotice('telegram', tRu)).toContain('Telegram-бот ASTAP');
+    expect(getAuthDeliveryChannelNotice('telegram', tKk)).toContain('ASTAP Telegram-ботына');
     expect(getAuthDeliveryChannelNotice('sms', tRu)).toContain('SMS');
     expect(getAuthDeliveryChannelNotice('sms', tKk)).toContain('SMS');
     expect(getAuthDeliveryChannelNotice('test', tRu)).not.toMatch(/Тестовый режим|Тестовый код/);

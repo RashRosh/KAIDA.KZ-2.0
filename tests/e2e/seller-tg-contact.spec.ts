@@ -137,13 +137,13 @@ test('RU: link through the bot, show on a point, buyer t.me link, refresh by sta
     await block.getByRole('button', { name: 'Подключить Telegram' }).click();
     const { link } = await (await linkResponse).json() as { link: { botUrl: string } };
     expect(link.botUrl).toMatch(new RegExp(`^https://t\\.me/${E2E_TELEGRAM_BOT_USERNAME}\\?start=pc_[A-Za-z0-9_-]{43}$`));
-    const botLink = block.getByRole('link', { name: 'Открыть бота KAIDA' });
+    const botLink = block.getByRole('link', { name: 'Открыть бота ASTAP' });
     await expect(botLink).toHaveAttribute('href', link.botUrl);
     await expect(botLink).toHaveAttribute('target', '_blank');
 
     await pressStart(page.request, who, link.botUrl, 'Shop_One');
     const botReply = await (await page.request.get(`${TELEGRAM_STUB_BASE_URL}/__messages?chat_id=${who.tgId}`)).json() as { messages: Array<{ text: string }> };
-    expect(botReply.messages.at(-1)!.text).toBe('Telegram @shop_one подключён к KAIDA.KZ. Вернитесь в кабинет и выберите точки, где показывать Telegram.');
+    expect(botReply.messages.at(-1)!.text).toBe('Telegram @shop_one подключён к ASTAP. Вернитесь в кабинет и выберите точки, где показывать Telegram.');
     // The cabinet notices the Start by itself (polling every 3 s).
     await expect(block.getByTestId('telegram-status')).toHaveText('Подключён @shop_one', { timeout: 15_000 });
     const showSwitch = block.getByRole('switch', { name: /Показывать в\s+этой точке/ });
@@ -218,10 +218,10 @@ test('KK at 360 px and 320 px + 200 %: the Telegram block fits, linked state and
     const linkResponse = page.waitForResponse((response) => response.url().endsWith('/api/seller/telegram-contact/link'));
     await connect.click();
     const { link } = await (await linkResponse).json() as { link: { botUrl: string } };
-    await expect(block.getByRole('link', { name: 'KAIDA ботын ашу' })).toBeVisible();
+    await expect(block.getByRole('link', { name: 'ASTAP ботын ашу' })).toBeVisible();
     await pressStart(page.request, who, link.botUrl, 'kk_shop_one');
     const botReply = await (await page.request.get(`${TELEGRAM_STUB_BASE_URL}/__messages?chat_id=${who.tgId}`)).json() as { messages: Array<{ text: string }> };
-    expect(botReply.messages.at(-1)!.text).toBe('Telegram @kk_shop_one KAIDA.KZ-ке қосылды. Кабинетке оралып, Telegram көрсетілетін нүктелерді таңдаңыз.');
+    expect(botReply.messages.at(-1)!.text).toBe('Telegram @kk_shop_one ASTAP-қа қосылды. Кабинетке оралып, Telegram көрсетілетін нүктелерді таңдаңыз.');
     await expect(block.getByTestId('telegram-status')).toHaveText('@kk_shop_one қосылды', { timeout: 15_000 });
     const showSwitch = block.getByRole('switch', { name: /Осы нүктеде көрсету/ });
     await expect(showSwitch).toBeVisible();

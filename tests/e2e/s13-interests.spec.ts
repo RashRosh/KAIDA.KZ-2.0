@@ -74,7 +74,7 @@ test('a guest can track a product after signing in from Favourites and opening a
     });
 
     await page.getByRole('button', { name: 'Войти', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(formattedPhone(phone));
     const requestResponse = page.waitForResponse((response) =>
@@ -118,7 +118,7 @@ test('signing in through an Offer favourite also authorizes tracking without ano
 
     const favourite = page.getByTestId('favourite-heart');
     await favourite.click();
-    const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(formattedPhone(phone));
     const requestResponse = page.waitForResponse((response) => response.url().endsWith('/api/auth/otp/request') && response.request().method() === 'POST');
@@ -156,7 +156,7 @@ test('interest-first login stays shared with favourites and logout clears an ope
       if (request.url().endsWith('/api/auth/otp/request') && request.method() === 'POST') otpRequests++;
     });
 
-    const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
     const tracking = page.getByTestId('offer-track-button');
     await tracking.click();
     await expect(dialog).toBeVisible();
@@ -278,7 +278,7 @@ test('anonymous buyer sees the interest control, cancelling auth makes no API ca
       if (request.url().includes('/api/interests/') && request.method() === 'PUT') interestPutRequests.push(request.url());
     });
 
-    const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
 
     await productSelection.click();
     await expect(dialog).toBeVisible();

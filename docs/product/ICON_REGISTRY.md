@@ -12,7 +12,7 @@
 - **Дисциплина без визуального шума:** не добавлять декоративные иконки ради украшения; каждая иконка несёт проверяемую семантическую роль.
 - **Атрибуция и сохранённые брендовые ассеты:**
   - `aim` и `refresh` следуют QingIcon (Apache-2.0); `whatsapp` и `telegram` — Tabler Icons (MIT).
-  - Фирменные знаки (`KaidaWordmark`, `KaidaMark`, `--kaida-mark-mask` / `i-logo`), официальные цветные знаки WhatsApp/Telegram в `ContactIcons` и PWA-иконки (`public/icons/*`) не заменяются линейными UI-иконками.
+  - Фирменные знаки ASTAP (`BrandWordmark` / `BrandMark` в `src/app/_components/BrandMark.tsx`, совместимые обёртки `KaidaWordmark`, `KaidaMark`, `--kaida-mark-mask` / `i-logo`), официальные цветные знаки WhatsApp/Telegram в `ContactIcons` и PWA-иконки (`public/icons/*`) не заменяются линейными UI-иконками.
   - Все 53 legacy CSS-маски в `src/app/seller/kaida.css` и 2 дополнительные маски в `src/app/seller/kaida-app.css` сохраняются без изменений, чтобы динамические и немигрированные `.i-*` вызовы не ломались.
 
 ## 2. Устранённые расхождения между `SearchIcon` и `SellerIcon` (6 из 19 общих)
@@ -90,7 +90,7 @@
 | 35 | `list` | `SellerIcon` | `list` | `migrated` | Текстовый список | Строго отделена от `document` и `price-list` |
 | 36 | `locate` | `kaida.css` | `aim` | `alias` | Геолокация (legacy CSS mask) | 0 вызовов в runtime; alias → `aim`; маска сохранена |
 | 37 | `lock` | `kaida.css` | `lock` | `migrated` | Блокировка / приватность | Добавлена в `KaidaIcon`; маска сохранена |
-| 38 | `logo` | `kaida.css`, `kaida-app.css` | — | `brand-preserved` | Фирменный знак KAIDA | Не UI-иконка: сохранён `--kaida-mark-mask` / `i-logo`, `KaidaMark`, `KaidaWordmark` |
+| 38 | `logo` | `kaida.css`, `kaida-app.css` | — | `brand-preserved` | Фирменный знак ASTAP | Не UI-иконка: `BrandMark` / `BrandWordmark` (`src/app/_components/BrandMark.tsx`) + `--kaida-mark-mask` / `i-logo` (обёртки `KaidaMark`, `KaidaWordmark`) |
 | 39 | `logout` | `SearchIcon`, `SellerIcon` | `logout` | `migrated` | Выход из аккаунта | Общая иконка для Buyer и Seller |
 | 40 | `menu` | `kaida.css` | — | `retained-legacy` | Меню (legacy CSS mask) | 0 вызовов в runtime; маска сохранена в `kaida.css` |
 | 41 | `mic` | `SellerIcon`, `kaida.css` | `mic` | `migrated` | Голосовой ввод | `SellerVoiceInput.tsx`, `VoiceReviewSource.tsx` |

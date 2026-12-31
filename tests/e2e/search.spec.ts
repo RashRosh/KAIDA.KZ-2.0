@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('lamb: search by the arrow, full offer, responsive layout and refresh', async ({ page }, testInfo) => {
-  await page.goto('/welcome');
+  await page.goto('/');
   await expect(page.getByText(/Не нашли такой товар/)).toHaveCount(0);
   const searchRegion = page.getByRole('search', { name: 'Поиск предложений' });
   // The arrow appears only while there is text in the field (First Entry).

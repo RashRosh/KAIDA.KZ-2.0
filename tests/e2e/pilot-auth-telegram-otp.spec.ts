@@ -152,7 +152,7 @@ test('buyer Telegram OTP login (deep-link + repeat instant), zero testCode, open
     // First-time buyer login via AuthModal in Telegram mode.
     await page.goto(`${PILOT_AUTH_BASE_URL}/more`);
     await page.getByRole('button', { name: /^Войти/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(buyerPhone);
 
@@ -221,7 +221,7 @@ test('buyer Telegram OTP login (deep-link + repeat instant), zero testCode, open
       await pool.end();
     }
     await page.getByRole('button', { name: /^Войти/ }).click();
-    const repeatDialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const repeatDialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
     await repeatDialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(buyerPhone);
     const repeatReqWait = page.waitForResponse((res) => res.url().endsWith('/api/auth/otp/request') && res.request().method() === 'POST');
     await repeatDialog.getByRole('button', { name: 'Получить код' }).click();
@@ -279,7 +279,7 @@ test('operator /operator/pilot-access allowlist + manual OTP fallback (2A + 3A) 
     // 3. Seller (without Telegram) opens AuthModal and requests OTP -> gets link_required, no testCode.
     await sellerPage.goto(`${PILOT_AUTH_BASE_URL}/more`);
     await sellerPage.getByRole('button', { name: /^Войти/ }).click();
-    const dialog = sellerPage.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const dialog = sellerPage.getByRole('dialog', { name: 'Вход в ASTAP' });
     await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(sellerPhone);
     await dialog.getByRole('button', { name: 'Получить код' }).click();
     await expect(dialog.getByTestId('auth-telegram-link')).toBeVisible();

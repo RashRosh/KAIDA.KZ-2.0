@@ -23,16 +23,16 @@ const ANDROID_CHROME_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 
 describe('PWA web manifest', () => {
-  it('declares required KAIDA installability fields and brand tokens', () => {
+  it('declares required ASTAP installability fields and brand tokens', () => {
     const data = manifest();
     expect(data.id).toBe('/');
     expect(data.start_url).toBe('/');
     expect(data.scope).toBe('/');
-    expect(data.name).toBe('KAIDA');
-    expect(data.short_name).toBe('KAIDA');
+    expect(data.name).toBe('ASTAP');
+    expect(data.short_name).toBe('ASTAP');
     expect(data.description).toBe(buyerRu['meta.description']);
     expect(data.display).toBe('standalone');
-    expect(data.theme_color).toBe('#9900CC');
+    expect(data.theme_color).toBe('#7E71B1');
     expect(data.background_color).toBe('#FDFBFF');
     expect(data.icons).toEqual([
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -85,8 +85,11 @@ describe('PWA brand icons', () => {
     for (let y = 0; y < info.height; y += 1) {
       for (let x = 0; x < info.width; x += 1) {
         const idx = (y * info.width + x) * info.channels;
-        // Background is #9900CC (g=0); mark pixels have g > 8.
-        if ((data[idx + 1] ?? 0) > 8) {
+        // Background is #7E71B1 (126, 113, 177); white mark pixels are brighter across channels.
+        const r = data[idx] ?? 0;
+        const g = data[idx + 1] ?? 0;
+        const b = data[idx + 2] ?? 0;
+        if ((r - 126) + (g - 113) + (b - 177) > 36) {
           markPixels += 1;
           const dist = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
           if (dist > maxDist) maxDist = dist;
@@ -97,18 +100,18 @@ describe('PWA brand icons', () => {
     expect((maxDist * 2) / info.width).toBeLessThanOrEqual(0.62);
   });
 
-  it('icon.svg preserves the exact approved KaidaMark path geometry', () => {
-    const kaidaMarkSrc = readFileSync(join(ROOT, 'src', 'app', '(buyer)', '_ui', 'KaidaMark.tsx'), 'utf8');
-    const paths = [...kaidaMarkSrc.matchAll(/<path[^>]*\bd="([^"]+)"/g)].map((m) => m[1]);
-    expect(paths).toHaveLength(2);
+  it('icon.svg preserves the exact approved ASTAP BrandMark path geometry', () => {
+    const brandMarkSrc = readFileSync(join(ROOT, 'src', 'app', '_components', 'BrandMark.tsx'), 'utf8');
+    const markMatch = brandMarkSrc.match(/export const ASTAP_MARK_PATH =\s*'([^']+)'/);
+    expect(markMatch).not.toBeNull();
+    const markPath = markMatch![1]!;
 
     const iconSvgPath = join(ICONS_DIR, 'icon.svg');
     expect(existsSync(iconSvgPath)).toBe(true);
     const svg = readFileSync(iconSvgPath, 'utf8');
-    expect(svg).toContain('#9900CC');
-    for (const d of paths) {
-      expect(svg).toContain(d);
-    }
+    expect(svg).toContain('#7E71B1');
+    expect(svg).toContain('#FEFEFE');
+    expect(svg).toContain(markPath);
   });
 });
 

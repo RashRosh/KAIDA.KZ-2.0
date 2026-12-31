@@ -237,12 +237,12 @@ export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOffer
 function UnavailableArt() {
   return (
     <svg viewBox="0 0 160 120" aria-hidden="true">
-      <rect x="28" y="22" width="104" height="80" rx="14" fill="#f4e9fb" stroke="#e9d9f2" strokeWidth="2" />
-      <rect x="44" y="40" width="44" height="8" rx="4" fill="#e9d9f2" />
-      <rect x="44" y="56" width="72" height="6" rx="3" fill="#e9d9f2" />
-      <rect x="44" y="70" width="56" height="6" rx="3" fill="#e9d9f2" />
-      <circle cx="118" cy="88" r="16" fill="#fdfbff" stroke="#9073a0" strokeWidth="2" />
-      <path d="M111 88h14" stroke="#9073a0" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="28" y="22" width="104" height="80" rx="14" fill="#efecf7" stroke="#e3dff0" strokeWidth="2" />
+      <rect x="44" y="40" width="44" height="8" rx="4" fill="#e3dff0" />
+      <rect x="44" y="56" width="72" height="6" rx="3" fill="#e3dff0" />
+      <rect x="44" y="70" width="56" height="6" rx="3" fill="#e3dff0" />
+      <circle cx="118" cy="88" r="16" fill="#fdfbff" stroke="#857b9e" strokeWidth="2" />
+      <path d="M111 88h14" stroke="#857b9e" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }

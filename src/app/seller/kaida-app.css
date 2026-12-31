@@ -3,11 +3,36 @@
    live here. Legacy kaida.css remains runtime support; new visual authority is docs/product/DESIGN_BASELINE.md. */
 .kaida.kaida-app{min-height:100dvh;background:var(--glass-canvas, var(--bg))}
 .kaida {
+  --brand-astap: #7E71B1;
+  --bg: #f7f6fb;
+  --surface: #fdfbff;
+  --raised: #fdfbff;
+  --sunken: #efecf7;
+  --line: #e3dff0;
+  --line-control: #857b9e;
+  --ink: #1b1829;
+  --ink2: #4e4865;
+  --ink3: #68627f;
+  --primary: #685b9e;
+  --primary-hover: #57498c;
+  --primary-pressed: #473b75;
+  --on-primary: #ffffff;
+  --primary-text: #594b8e;
+  --primary-soft: #f2eff9;
+  --focus: #685b9e;
+  --shadow-md: 0 4px 12px rgba(71, 59, 117, 0.12), 0 2px 4px rgba(27, 24, 41, 0.06);
+  --shadow-lg: 0 12px 32px rgba(71, 59, 117, 0.18), 0 4px 8px rgba(27, 24, 41, 0.08);
+  --glass-canvas:
+    radial-gradient(circle at 12% 8%, rgba(126, 113, 177, 0.16) 0%, transparent 46%),
+    radial-gradient(circle at 88% 12%, rgba(169, 159, 214, 0.14) 0%, transparent 44%),
+    radial-gradient(circle at 50% 94%, rgba(186, 204, 245, 0.14) 0%, transparent 50%),
+    #f7f6fb;
+  --glass-card-border: rgba(126, 113, 177, 0.18);
   --surface-popover: #ffffff;
-  --kaida-mark-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30.87 45.64'%3E%3Cpath d='M9.27 18.63c0.93,2.07 -0.12,4.73 -2.35,5.93 -2.23,1.2 -4.79,0.49 -5.72,-1.59 -1.06,-2.36 -1.41,-5.01 -1.07,-7.66 0.5,-3.92 2.5,-7.84 5.87,-10.82 3.37,-2.99 7.48,-4.48 11.4,-4.48 3.92,0 7.64,1.49 10.25,4.48 2.61,2.99 3.6,6.91 3.09,10.83 -0.5,3.92 -2.5,7.84 -5.87,10.82 -4.07,3.61 -8.14,7.22 -12.22,10.83l-2.67 -3.07c-1.48,-1.69 -1.12,-4.44 0.79,-6.14l8.75 -7.76c1.46,-1.29 2.33,-2.99 2.54,-4.69 0.22,-1.7 -0.21,-3.39 -1.34,-4.69 -1.13,-1.3 -2.74,-1.94 -4.44,-1.94 -1.7,0 -3.48,0.65 -4.94,1.94 -1.46,1.3 -2.33,2.99 -2.54,4.69 -0.15,1.15 0,2.29 0.46,3.32z'/%3E%3Cpath d='M11.54 45.64c2.4,0 4.59,-1.94 4.9,-4.34 0.31,-2.4 -1.38,-4.34 -3.78,-4.34 -2.4,0 -4.59,1.94 -4.9,4.34 -0.31,2.4 1.38,4.34 3.78,4.34z'/%3E%3C/svg%3E");
+  --kaida-mark-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5.37 5.37'%3E%3Cpath fill-rule='nonzero' d='M2.61 3.55c0.07,0 0.15,-0.01 0.24,-0.02 0.09,-0.01 0.15,-0.03 0.2,-0.06l0.07 -0.5 0.09 -0.7 0.01 -0.04c0.02,-0.12 -0.03,-0.21 -0.12,-0.26 -0.1,-0.05 -0.25,-0.08 -0.45,-0.08 -0.16,0 -0.32,0.02 -0.47,0.05 -0.16,0.03 -0.3,0.08 -0.43,0.13 -0.05,-0.04 -0.09,-0.1 -0.11,-0.17 -0.03,-0.08 -0.04,-0.16 -0.02,-0.24 0.01,-0.11 0.05,-0.2 0.11,-0.26 0.06,-0.06 0.15,-0.12 0.26,-0.17 0.13,-0.05 0.28,-0.08 0.44,-0.1 0.17,-0.02 0.33,-0.03 0.47,-0.03 0.23,0 0.43,0.02 0.61,0.07 0.18,0.05 0.33,0.12 0.45,0.21 0.12,0.09 0.2,0.21 0.26,0.36 0.05,0.14 0.06,0.32 0.04,0.51l-0.19 1.41c-0.01,0.11 -0.06,0.2 -0.13,0.27 -0.07,0.07 -0.15,0.13 -0.24,0.18 -0.29,0.16 -0.69,0.25 -1.18,0.25 -0.22,0 -0.42,-0.02 -0.59,-0.06 -0.17,-0.04 -0.32,-0.1 -0.43,-0.19 -0.12,-0.08 -0.2,-0.19 -0.25,-0.32 -0.05,-0.13 -0.07,-0.28 -0.04,-0.45 0.04,-0.29 0.16,-0.51 0.35,-0.67 0.13,-0.1 0.3,-0.18 0.51,-0.23l0 0c0.11,-0.02 0.45,-0.05 0.53,0.21 0.08,0.28 -0.12,0.41 -0.22,0.47l-0 0c-0.01,0.01 -0.02,0.01 -0.03,0.02l-0 0 -0 0c-0,0 -0.01,0.01 -0.01,0.01l-0 0 -0 0c-0.05,0.04 -0.07,0.09 -0.08,0.15 -0.01,0.08 0.01,0.15 0.07,0.2 0.06,0.05 0.16,0.08 0.32,0.08z'/%3E%3C/svg%3E");
 }
 .kaida .ic.i-logo { --m: var(--kaida-mark-mask); }
-.kaida .fb .ic.i-logo { aspect-ratio: 30.87 / 45.64; }
+.kaida .fb .ic.i-logo { aspect-ratio: 1 / 1; }
 .kaida.kaida-app>.ph{width:100%;max-width:480px;height:100dvh;overflow:clip;margin:0 auto;border:0;border-radius:0;box-shadow:none;background:transparent}
 .kaida.kaida-app>.ph>main.body{overflow-y:auto}
 .kaida.kaida-app > .ph > form.body {
@@ -17,9 +42,9 @@
 }
 .kaida button.card,.kaida button.li,.kaida button.inp{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .kaida button.card{background:var(--glass-card-bg)}
-.kaida button.card.hl{background:rgba(253, 248, 255, 0.86)}
-/* seller-ai-text-real-parser §19: every card on the showcase — subtle violet, thin border; status also in words. */
-.kaida .card.pub{background:rgba(252, 246, 255, 0.82);border:1px solid rgba(153, 0, 204, 0.22)}
+.kaida button.card.hl{background:rgba(246, 244, 252, 0.88)}
+/* seller-ai-text-real-parser §19: every card on the showcase — subtle lavender, thin border; status also in words. */
+.kaida .card.pub{background:rgba(246, 244, 252, 0.84);border:1px solid rgba(126, 113, 177, 0.28)}
 /* Distinct input border (§36): inputs use --line-control rather than faint card border. */
 .kaida .inp{border-color:var(--line-control)}
 .kaida .inp.dis,.kaida .inp:disabled{border-color:var(--line)}
@@ -35,7 +60,7 @@
 .kaida .kaida-form-section{display:flex;flex-direction:column;gap:var(--form-section-intro-gap, 12px);min-width:0}
 .kaida .kaida-form-section+.kaida-form-section{margin-top:calc(var(--form-section-gap, 28px) - var(--form-field-gap, 20px))}
 .kaida .kaida-form-section-head{display:flex;flex-direction:column;gap:var(--form-hint-gap, 4px);min-width:0}
-.kaida .inp:focus-visible,.kaida .inp:focus-within,.kaida input.inp:focus,.kaida textarea.inp:focus{border-color:var(--primary);background-color:var(--surface);box-shadow:inset 0 0 0 0.5px var(--primary),0 0 0 3px rgba(153, 0, 204, 0.16);outline:none}
+.kaida .inp:focus-visible,.kaida .inp:focus-within,.kaida input.inp:focus,.kaida textarea.inp:focus{border-color:var(--primary);background-color:var(--surface);box-shadow:inset 0 0 0 0.5px var(--primary),0 0 0 3px rgba(126, 113, 177, 0.22);outline:none}
 .kaida .inp.er,.kaida .inp.er:focus,.kaida .inp.er:focus-within{border-color:var(--danger);box-shadow:inset 0 0 0 0.5px var(--danger),0 0 0 3px rgba(178, 31, 65, 0.14)}
 @media (forced-colors:active){
   .kaida .inp:focus-visible,.kaida .inp:focus-within,.kaida input.inp:focus,.kaida textarea.inp:focus{outline:2px solid Highlight;outline-offset:-2px}
@@ -104,6 +129,7 @@
 @keyframes m-sheet-out{from{transform:none}to{transform:translateY(100%)}}
 @keyframes m-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes m-toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(16px)}}
+@keyframes m-glow{0%{box-shadow:0 0 0 0 rgba(126, 113, 177, 0.34)}40%{box-shadow:0 0 0 6px rgba(126, 113, 177, 0.14)}100%{box-shadow:0 0 0 0 rgba(126, 113, 177, 0)}}
 .kaida .leaving{pointer-events:none}
 .kaida.motion .ph>.sheet.leaving{animation:m-sheet-out var(--dur-base) var(--ease-in) both}
 .kaida.motion .ph>.sheet.leaving>*, .kaida.motion .toast.leaving>*{animation:none}

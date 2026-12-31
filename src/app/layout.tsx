@@ -7,7 +7,7 @@ import { PwaInstallCapture } from './_components/PwaInstallCapture';
 import './globals.css';
 
 export const viewport: Viewport = {
-  themeColor: '#9900CC',
+  themeColor: '#7E71B1',
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,12 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: messages[locale]['meta.title'],
     description: messages[locale]['meta.description'],
-    applicationName: 'KAIDA',
+    applicationName: 'ASTAP',
     manifest: '/manifest.webmanifest',
     appleWebApp: {
       capable: true,
       statusBarStyle: 'default',
-      title: 'KAIDA',
+      title: 'ASTAP',
     },
     other: {
       'apple-mobile-web-app-capable': 'yes',

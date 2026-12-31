@@ -73,30 +73,16 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
 }
 
 test.describe('UI Sprint — Buyer (UI-24..UI-33, §35..§38)', () => {
-  test('UI-24-01/03: welcome demo badge is honest, early tap searches cleanly, reduced-motion + locale switch leave no stuck overlay', async ({ page }, info) => {
+  test('UI-24-01/03: direct Search Home opens on first visit and /welcome redirects cleanly without animation', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile', 'Explicit viewport test.');
     await page.setViewportSize({ width: 390, height: 844 });
 
-    // Reduced-motion + RU demo honesty (clear kaida_intro_seen cookie so /welcome renders first-entry screen)
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.context().clearCookies({ name: 'kaida_intro_seen' });
     await page.goto('/welcome');
-    const demo = page.getByTestId('welcome-demo-card');
-    await expect(demo).toBeVisible();
-    await expect(demo.getByTestId('welcome-demo-badge')).toHaveText('Пример предложения');
-    await expect(demo).not.toContainText('15 мин');
-    await expect(demo.locator('a[href^="tel:"], a[href*="wa.me"]')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('img', { name: 'ASTAP' })).toBeVisible();
+    await expect(page.getByTestId('welcome-demo-card')).toHaveCount(0);
 
-    // Locale switch to KK keeps welcome clean with KK demo badge and no stuck overlay
-    await page.getByRole('button', { name: 'Қазақша', exact: true }).click();
-    await expect(page.locator('html')).toHaveAttribute('lang', 'kk');
-    await expect(demo.getByTestId('welcome-demo-badge')).toHaveText('Ұсыныс үлгісі');
-    await page.getByRole('button', { name: 'Русский', exact: true }).click();
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-
-    // Early tap into search before animation completes works cleanly
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/welcome');
     const searchInput = page.getByRole('searchbox').first();
     await searchInput.click();
     await searchInput.fill('Баранина');

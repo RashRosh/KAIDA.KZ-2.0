@@ -260,24 +260,13 @@ test('AbortController cancels stale in-flight suggestions and 429/503 degrades s
   await expect(page).toHaveURL(/q=%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B0/);
 });
 
-test.describe('/welcome (D-2 = A): zero suggestions during D1.1 flight; active after phase === off', () => {
+test.describe('/welcome redirect -> direct Search Home fuzzy suggestions', () => {
   test.use({ storageState: firstVisitState });
 
-  test('does not fetch during D1.1 demo flight and submits selected fuzzy product after focus', async ({ page }) => {
-    const suggestionRequests: string[] = [];
-    page.on('request', (req) => {
-      if (req.url().includes('/api/catalog/suggestions')) suggestionRequests.push(req.url());
-    });
-
+  test('redirects /welcome to / and submits selected fuzzy product cleanly', async ({ page }) => {
     await page.goto('/welcome');
-    await expect(page.locator('main')).toHaveAttribute('data-demo-phase', 'playing');
-    await page.waitForTimeout(350);
-    expect(suggestionRequests).toEqual([]);
-    await expect(page.getByRole('listbox')).toHaveCount(0);
-
-    // Focus stops D1.1 (`phase === 'off'`); typing typo opens suggestions
+    await expect(page).toHaveURL(/\/$/);
     await field(page).click();
-    await expect(page.locator('main')).toHaveAttribute('data-demo-phase', 'off');
     await field(page).fill('помидры');
     const tomato = page.getByRole('option', { name: 'Помидор', exact: true });
     await expect(tomato).toBeVisible();

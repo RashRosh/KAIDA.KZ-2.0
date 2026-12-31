@@ -157,12 +157,12 @@ test('two quick Enters give one event', async ({ page }) => {
   await expect.poll(() => count(text)).toBe(1);
 });
 
-test('First Entry: the first search is recorded once; reload, Back and restoration replay nothing; the URL and the results are unchanged', async ({ browser }) => {
+test('First visit: the first search is recorded once; reload, Back and restoration replay nothing; the URL and the results are unchanged', async ({ browser }) => {
   const context = await browser.newContext({ storageState: firstVisitState });
   const page = await context.newPage();
   const text = textOf('first entry');
   await page.goto('/');
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/$/);
   await page.getByRole('searchbox').first().fill(text);
   await page.getByRole('searchbox').first().press('Enter');
   await expect(page).toHaveURL(/\/\?q=/);

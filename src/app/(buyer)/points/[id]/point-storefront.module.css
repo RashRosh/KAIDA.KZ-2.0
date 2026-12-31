@@ -86,10 +86,11 @@
 }
 
 .photoLogo {
-  width: 28px;
-  height: auto;
-  fill: var(--primary);
-  opacity: 0.14;
+  width: 34px;
+  height: 34px;
+  fill: var(--brand-astap, #7E71B1);
+  color: var(--brand-astap, #7E71B1);
+  opacity: 0.18;
   flex: none;
 }
 
@@ -117,7 +118,7 @@
 .confirmation[data-tier='2'] { background: #a6d04a; color: var(--ink); }
 .confirmation[data-tier='3'] { background: #f2b13a; color: var(--ink); }
 .confirmation[data-tier='4'] { background: var(--primary); }
-.confirmation[data-tier='5'] { background: #2a0640; }
+.confirmation[data-tier='5'] { background: #2b234a; }
 
 .cardHeader {
   display: flex;

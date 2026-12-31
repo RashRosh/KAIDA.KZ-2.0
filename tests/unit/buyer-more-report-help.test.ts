@@ -144,7 +144,7 @@ describe('BuyerMore redesigned layout, quick cards, unified KaidaIcon, and RU/KK
     // Help row uses help-circle icon (NOT info) and right chevron
     const tgIndex = htmlRu.indexOf('data-testid="buyer-more-support"');
     const helpSlice = htmlRu.slice(helpIndex, tgIndex);
-    expect(helpSlice).toContain('Как работает KAIDA');
+    expect(helpSlice).toContain('Как работает ASTAP');
     expect(helpSlice).toContain('M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.4');
     expect(helpSlice).toContain('M9 5l7 7-7 7');
 

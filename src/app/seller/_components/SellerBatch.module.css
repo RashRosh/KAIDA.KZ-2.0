@@ -28,8 +28,8 @@
   gap: 6px;
   padding: 4px;
   border-radius: var(--radius-card, 12px);
-  background: var(--sunken, #f4e9fb);
-  border: 1px solid var(--glass-card-border, rgba(124, 77, 152, 0.14));
+  background: var(--sunken, #efecf7);
+  border: 1px solid var(--glass-card-border, rgba(126, 113, 177, 0.18));
 }
 
 .modeBtn {
@@ -49,12 +49,12 @@
 
 .modeBtn[aria-pressed='true'] {
   background: #ffffff;
-  color: var(--primary, #9900cc);
-  box-shadow: 0 1px 3px rgba(27, 13, 34, 0.08);
+  color: var(--primary, #685b9e);
+  box-shadow: 0 1px 3px rgba(27, 24, 41, 0.08);
 }
 
 .modeBtn:focus-visible {
-  outline: 2px solid var(--primary, #9900cc);
+  outline: 2px solid var(--primary, #685b9e);
   outline-offset: 2px;
 }
 
@@ -65,7 +65,7 @@
   min-height: 52px;
   padding: 10px 12px;
   border-radius: var(--radius-card, 12px);
-  border: 1px solid var(--glass-card-border, rgba(124, 77, 152, 0.14));
+  border: 1px solid var(--glass-card-border, rgba(126, 113, 177, 0.18));
   background: var(--glass-card-bg, rgba(255, 255, 255, 0.78));
   color: inherit;
   text-decoration: none;
@@ -73,7 +73,7 @@
 }
 
 .shortcut:focus-visible {
-  outline: 2px solid var(--primary, #9900cc);
+  outline: 2px solid var(--primary, #685b9e);
   outline-offset: 2px;
 }
 
@@ -144,7 +144,7 @@
 }
 
 .removeBtn:focus-visible {
-  outline: 2px solid var(--primary, #9900cc);
+  outline: 2px solid var(--primary, #685b9e);
   outline-offset: 2px;
 }
 
@@ -186,8 +186,8 @@
   gap: 10px;
   min-height: 48px;
   padding: 10px 12px;
-  border-top: 1px solid var(--glass-card-border, rgba(124, 77, 152, 0.14));
-  color: var(--ink, #1b0d22);
+  border-top: 1px solid var(--glass-card-border, rgba(126, 113, 177, 0.18));
+  color: var(--ink, #1b1829);
   font: 500 15px/1.35 var(--sans);
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -198,7 +198,7 @@
 }
 
 .suggestItem[aria-selected='true'] {
-  background: var(--primary-soft, #f4e9fb);
+  background: var(--primary-soft, #f2eff9);
 }
 
 .commentToggle {
@@ -208,7 +208,7 @@
   border-radius: var(--radius-control, 8px);
   border: 0;
   background: transparent;
-  color: var(--primary, #9900cc);
+  color: var(--primary, #685b9e);
   font: 600 14px/1.3 var(--sans);
   display: inline-flex;
   align-items: center;
@@ -217,7 +217,7 @@
 }
 
 .commentToggle:focus-visible {
-  outline: 2px solid var(--primary, #9900cc);
+  outline: 2px solid var(--primary, #685b9e);
   outline-offset: 2px;
 }
 
@@ -238,8 +238,8 @@
   gap: 8px;
   padding: 8px 12px;
   border-radius: var(--radius-control, 8px);
-  background: var(--sunken, #f4e9fb);
-  color: var(--ink, #1b0d22);
+  background: var(--sunken, #efecf7);
+  color: var(--ink, #1b1829);
   min-width: 0;
 }
 
@@ -253,7 +253,7 @@
   flex-direction: column;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1px solid var(--glass-card-border, rgba(124, 77, 152, 0.14));
+  border-top: 1px solid var(--glass-card-border, rgba(126, 113, 177, 0.18));
 }
 
 .modeSwitchBtn {
@@ -262,7 +262,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .suggestItem:hover {
-    background: rgba(244, 233, 251, 0.72);
+    background: rgba(239, 236, 247, 0.72);
   }
 }
 

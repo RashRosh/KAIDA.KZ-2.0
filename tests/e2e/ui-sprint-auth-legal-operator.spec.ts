@@ -47,7 +47,7 @@ test.describe('UI Sprint — Auth (UI-34-01..03)', () => {
     const errors = watchPageErrors(page);
     await page.goto('/login');
 
-    const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+    const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
     await expect(dialog).toBeVisible();
 
     const phoneInput = dialog.locator('#auth-phone');

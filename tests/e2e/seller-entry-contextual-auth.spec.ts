@@ -39,12 +39,8 @@ function moreSellerEntry(page: Page) {
   return page.getByRole('link', { name: /^(Продавцам|Моя витрина)$/ });
 }
 
-function startSellerLine(page: Page) {
-  return page.getByRole('link', { name: 'Разместить товар', exact: true });
-}
-
 async function authenticateInOpenModal(page: Page, phone: string) {
-  const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+  const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
   await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(formattedPhone(phone));
   const requestedResponse = page.waitForResponse((response) => response.url().endsWith('/api/auth/otp/request') && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Получить код' }).click();
@@ -68,22 +64,13 @@ test('seller-intent cancel keeps buyer context and cannot leak into ordinary log
   const phone = phoneFor(testInfo.project.name, 'cancel');
   await cleanup(phone);
   try {
-    await page.goto('/welcome');
-    const sellerLine = startSellerLine(page);
-    await sellerLine.click();
-    await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
-    await expect(page).toHaveURL('/welcome');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(sellerLine).toBeFocused();
-
     await page.goto('/more');
     const buyerUrl = page.url();
 
     for (const closeWith of ['button', 'escape', 'backdrop'] as const) {
       const sellerTrigger = moreSellerEntry(page);
       await sellerTrigger.click();
-      const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+      const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
       await expect(dialog).toBeVisible();
       await expect(page).toHaveURL(buyerUrl);
 
@@ -109,9 +96,9 @@ test('seller-intent OTP success routes to the first-run workspace', async ({ pag
   const phone = phoneFor(testInfo.project.name, 'seller');
   await cleanup(phone);
   try {
-    await page.goto('/welcome');
-    await startSellerLine(page).click();
-    await expect(page).toHaveURL('/welcome');
+    await page.goto('/more');
+    await moreSellerEntry(page).click();
+    await expect(page).toHaveURL(/\/more$/);
     await authenticateInOpenModal(page, phone);
 
     await expect(page).toHaveURL('/seller');
@@ -137,7 +124,7 @@ test('authenticated product-first flow preserves input through required setup be
 
     await moreSellerEntry(page).click();
     await expect(page).toHaveURL('/seller');
-    await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Вход в ASTAP' })).toHaveCount(0);
 
     for (const width of [320, 360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });

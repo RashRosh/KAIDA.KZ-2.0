@@ -102,7 +102,7 @@ test('3100 offers two equal input methods in fixed stable order with visible she
     await expect(sheet.locator('button:disabled, [aria-disabled="true"]')).toHaveCount(0);
     await expect(sheet.getByRole('status')).toHaveCount(0);
     await expect(sheet.getByRole('separator')).toHaveCount(0);
-    await expect(sheet.getByText('С помощью KAIDA AI', { exact: true })).toHaveCount(0);
+    await expect(sheet.getByText('С помощью ASTAP AI', { exact: true })).toHaveCount(0);
     await expect(sheet.getByTestId('source-manual-input')).toBeEnabled();
     await expect(sheet.getByTestId('source-text-input')).toBeEnabled();
     await sheet.getByTestId('source-text-input').click();
