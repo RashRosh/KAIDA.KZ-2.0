@@ -64,26 +64,26 @@ test('a mistyped query shows the corrected results with two text lines; «search
     // «search as typed»: the ordinary zero state, no correction lines, no new event
     await instead.click();
     await expect(page).toHaveURL(/typed=1/);
-    await expect(page.getByRole('status').filter({ hasText: `Ничего не найдено по запросу «${typo}»` })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Не нашли такой товар' })).toBeVisible();
     await expect(page.getByText('Показаны результаты для')).toHaveCount(0);
     await expect(page.getByRole('article')).toHaveCount(0);
     expect((await events()).length).toBe(before + 1);
     // reload keeps the choice
     await page.reload();
-    await expect(page.getByRole('status').filter({ hasText: `Ничего не найдено по запросу «${typo}»` })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Не нашли такой товар' })).toBeVisible();
     await expect(page.getByText('Показаны результаты для')).toHaveCount(0);
     // the «Поиск» tab after another tab keeps it too (the last Search of this tab, version 4)
     await page.goto('/more');
     await page.getByRole('navigation').getByRole('link', { name: 'Поиск' }).click();
     await expect(page).toHaveURL(/typed=1/);
-    await expect(page.getByRole('status').filter({ hasText: `Ничего не найдено по запросу «${typo}»` })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Не нашли такой товар' })).toBeVisible();
     // Back from the typed state returns to the corrected results
     await page.goBack();
     await expect(page).toHaveURL(/\/more/);
     await page.goBack();
     await expect(page).toHaveURL(/typed=1/);
     // let the restored search finish before the next Back (an earlier request in flight is ignored by design)
-    await expect(page.getByRole('status').filter({ hasText: `Ничего не найдено по запросу «${typo}»` })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Не нашли такой товар' })).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/\?q=[^&]*$/);
     await expect(page.getByText('Показаны результаты для')).toBeVisible();
@@ -113,7 +113,7 @@ test('«машина» is left alone; a query that returns Offers is not correct
     }
     await page.goto('/');
     await search(page, 'машина');
-    await expect(page.getByRole('status').filter({ hasText: 'Ничего не найдено по запросу «машина»' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Не нашли такой товар' })).toBeVisible();
     await expect(page.getByText('Показаны результаты для')).toHaveCount(0);
     await expect(page.getByRole('article')).toHaveCount(0);
 

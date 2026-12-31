@@ -53,7 +53,7 @@ async function setupPoint(page: Page, name: string) {
 }
 
 async function fillPointForm(page: Page, name: string) {
-  await page.getByLabel('Название для покупателей').fill(name);
+  await page.getByLabel('Название точки').fill(name);
   await page.getByLabel('Тип торговой точки').selectOption('shop');
   await page.getByLabel('Адрес').fill('Алматы');
   await page.getByRole('button', { name: 'Сохранить точку' }).click();
@@ -107,13 +107,13 @@ test.describe('connected seller journey', () => {
 
     await page.getByTestId('text-input-create-point').click();
     await expect(page).toHaveURL(/\/seller\/points\?return=text-input/);
-    await expect(page.getByLabel('Название для покупателей')).toBeVisible();
-    await page.getByRole('button', { name: 'Отмена' }).click();
+    await expect(page.getByLabel('Название точки')).toBeVisible();
+    await page.getByRole('button', { name: 'Назад' }).click();
     await expect(page).toHaveURL(/\/seller\/text-input$/);
     await expect(page.getByLabel('Список товаров')).toHaveValue(text);
 
     await page.getByTestId('text-input-create-point').click();
-    await page.getByLabel('Имя', { exact: true }).fill('Продавец пути');
+    await page.getByLabel(/Имя продавца/).fill('Продавец пути');
     await fillPointForm(page, 'Новая точка');
     await expect(page).toHaveURL(/\/seller\/text-input\?point=[0-9a-f-]+/);
     await expect(page.getByLabel('Список товаров')).toHaveValue(text);
@@ -126,20 +126,20 @@ test.describe('connected seller journey', () => {
     const phone = phoneFor(testInfo.project.name, 3);
     await login(page, phone);
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill('Продавец точек');
+    await page.getByLabel(/Имя продавца/).fill('Продавец точек');
     await fillPointForm(page, 'Точка А');
     const panel = page.getByTestId('point-created-panel');
     await expect(panel).toContainText('Точка «Точка А» создана');
     await panel.getByTestId('point-created-add').click();
     const sheet = page.getByTestId('add-products-sheet');
-    await expect(page.getByRole('dialog', { name: 'Товары для точки «Точка А»' })).toContainText('Товары будут добавлены в точку «Точка А».');
+    await expect(page.getByRole('dialog', { name: 'Добавить товар' })).toContainText('Товары будут добавлены в точку «Точка А».');
     await sheet.getByTestId('add-products-text').click();
     await expect(page).toHaveURL(/\/seller\/text-input\?point=[0-9a-f-]+/);
     await expect(page.getByTestId('text-input-target-name')).toContainText('Точка А');
 
     await page.goto('/seller/points');
     await page.locator('[data-testid^="add-products-"]').first().click();
-    await expect(page.getByRole('dialog', { name: 'Товары для точки «Точка А»' })).toContainText('Товары будут добавлены в точку «Точка А».');
+    await expect(page.getByRole('dialog', { name: 'Добавить товар' })).toContainText('Товары будут добавлены в точку «Точка А».');
     await page.getByRole('button', { name: 'Готово, добавлю позже' }).click();
     await expect(sheet).toHaveCount(0);
 
@@ -182,7 +182,7 @@ test.describe('connected seller journey', () => {
     await page.getByRole('button', { name: /Баранина/ }).click();
     const editor = offerEditor(page);
     await expect(editor).toBeVisible();
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await page.getByRole('button', { name: publishButton }).click();
     await expect(page).toHaveURL(/\/seller(\?.*)?$/);

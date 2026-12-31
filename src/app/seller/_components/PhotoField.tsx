@@ -359,7 +359,7 @@ export function PhotoField({ tiles, setTiles, disabled, blockedMessage, addInput
     <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-labelledby={`${ids}-title`}>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <span className="lbl" id={`${ids}-title`}>{t('photos.title')}</span>
-        <span className="c num">{full ? `${tiles.length} из ${PHOTO_LIMIT} — максимум` : t('photos.counter', { count: tiles.length, limit: PHOTO_LIMIT })}</span>
+        <span className="c num">{full ? t('photos.counterFull', { count: tiles.length, limit: PHOTO_LIMIT }) : t('photos.counter', { count: tiles.length, limit: PHOTO_LIMIT })}</span>
       </div>
 
       <ul ref={gridRef} className="mrow" style={{ margin: 0, padding: 0, listStyle: 'none', position: 'relative' }} onPointerMove={onPointerMove} onPointerUp={endPress} onPointerCancel={endPress}
@@ -422,7 +422,7 @@ export function PhotoField({ tiles, setTiles, disabled, blockedMessage, addInput
         })}
         <li data-photo-add>
           {full ? (
-            <div className="mt add" style={{ color: 'var(--ink3)', borderColor: 'var(--line)' }} aria-disabled="true"><span className="ic i-plus" />Лимит</div>
+            <div className="mt add" style={{ color: 'var(--ink3)', borderColor: 'var(--line)' }} aria-disabled="true"><span className="ic i-plus" />{t('photos.limit')}</div>
           ) : (
             <label className="mt add" style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}>
               <input
@@ -431,11 +431,11 @@ export function PhotoField({ tiles, setTiles, disabled, blockedMessage, addInput
                 accept="image/*"
                 multiple
                 className="vh"
-                aria-label={t('photos.add')}
+                aria-label={t('photos.addAction')}
                 disabled={disabled}
                 onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }}
               />
-              <span className="ic i-camera" />Фото
+              <span className="ic i-camera" />{t('photos.title')}
             </label>
           )}
         </li>
@@ -453,7 +453,7 @@ export function PhotoField({ tiles, setTiles, disabled, blockedMessage, addInput
         </div>
       ))}
 
-      <p className="c">{tiles.length === 0 ? t('photos.emptyHint') : 'Удерживайте фото, чтобы изменить порядок.'}</p>
+      {tiles.length > 0 && <p className="c">{t('photos.orderShortHint')}</p>}
       {blockedMessage && <div className="fld" role="alert"><div className="emsg"><span className="ic i-alert" />{t(blockedMessage)}</div></div>}
       <p className="vh" aria-live="polite">{announcement}</p>
     </section>

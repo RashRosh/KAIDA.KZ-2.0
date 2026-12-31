@@ -64,7 +64,7 @@ test('authenticated seller shell exposes logout and logout clears private seller
     const logout = async () => {
       await page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Ещё' }).click();
       await expect(page).toHaveURL('/seller/more');
-      return page.getByRole('button', { name: 'Выйти' });
+      return page.getByRole('button', { name: 'Выйти из аккаунта', exact: true });
     };
 
     await page.goto('/seller/points');
@@ -74,7 +74,9 @@ test('authenticated seller shell exposes logout and logout clears private seller
     await expect(await logout()).toBeVisible();
     await expect(page.getByText('Вход по этому номеру')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.getByRole('link', { name: 'Я покупатель — поиск товаров' }).click();
+    const buyerMode = page.getByTestId('seller-more-buyer-mode');
+    await expect(buyerMode).toContainText('Режим покупателя');
+    await buyerMode.click();
     await expect(page).toHaveURL(PLAIN_SEARCH_URL);
     await expect(page.getByLabel('Какой товар ищете?')).toBeVisible();
 
@@ -101,7 +103,7 @@ test('authenticated seller shell exposes logout and logout clears private seller
 
     await page.goto('/seller/batch');
     await expect(page.getByRole('heading', { name: 'Нужно войти' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Выйти', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Выйти/ })).toHaveCount(0);
     await expect(page.getByText(displayName, { exact: true })).toHaveCount(0);
     await expect(page.getByText(locationName, { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

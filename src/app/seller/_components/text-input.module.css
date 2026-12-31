@@ -45,7 +45,7 @@
 }
 
 .progress {
-  --parse-gradient: linear-gradient(105deg, #a195f8, #9900cc 48%, #eb79c7);
+  --parse-gradient: linear-gradient(105deg, #9b90c9, #7e71b1 48%, #594b8e);
   position: relative;
   display: flex;
   align-items: center;
@@ -56,7 +56,7 @@
   overflow: hidden;
   border: 1px solid transparent;
   border-radius: var(--radius-card, 12px);
-  background: linear-gradient(105deg, #f2eeff, #faf3fe 52%, #fcebf7) padding-box, var(--parse-gradient) border-box;
+  background: linear-gradient(105deg, #f2eff9, #f7f6fb 52%, #eae6f6) padding-box, var(--parse-gradient) border-box;
   color: var(--ink);
   font: 500 .875rem/calc(1.2em + 3.2px) var(--sans);
   font-variant-numeric: tabular-nums;

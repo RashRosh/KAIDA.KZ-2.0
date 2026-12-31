@@ -65,7 +65,7 @@ test('buyer /more removes demo disclaimer, links /privacy and /terms, and hides 
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Политика конфиденциальности' })).toBeVisible();
   await expect(page.getByTestId('legal-effective-date')).toContainText('19.12.2026');
-  await expect(page.getByRole('main')).toContainText('Оператор сервиса KAIDA.KZ (частный пилотный проект, г. Алматы, Республика Казахстан)');
+  await expect(page.getByRole('main')).toContainText('Оператор сервиса ASTAP (частный пилотный проект, г. Алматы, Республика Казахстан)');
   await expect(page.getByTestId('legal-contact-email')).toHaveAttribute('href', 'mailto:propenza@gmail.com');
   await expect(page.getByTestId('legal-contact-telegram')).toHaveCount(0);
   await expect(page.getByTestId('legal-contact-whatsapp')).toHaveCount(0);
@@ -152,14 +152,14 @@ test('NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME set on 3101 renders Telegram support
   await expect(sellerWhatsapp).toHaveAttribute('href', 'https://wa.me/70000000000');
   await expect(sellerWhatsapp).toHaveAttribute('target', '_blank');
   await expect(sellerWhatsapp).toHaveAttribute('rel', 'noopener noreferrer');
-  await expectTouchTarget(page.getByTestId('seller-more-privacy'), 52);
-  await expectTouchTarget(page.getByTestId('seller-more-terms'), 52);
+  await expectTouchTarget(page.getByTestId('seller-more-privacy'), 44);
+  await expectTouchTarget(page.getByTestId('seller-more-terms'), 44);
 
   await page.goto('/seller/more');
   await expect(page.getByTestId('seller-more-support')).toHaveCount(0);
   await expect(page.getByTestId('seller-more-support-whatsapp')).toHaveCount(0);
-  await expectTouchTarget(page.getByTestId('seller-more-privacy'), 52);
-  await expectTouchTarget(page.getByTestId('seller-more-terms'), 52);
+  await expectTouchTarget(page.getByTestId('seller-more-privacy'), 44);
+  await expectTouchTarget(page.getByTestId('seller-more-terms'), 44);
 
   expect(errors).toEqual([]);
 });
@@ -211,7 +211,7 @@ test('language switch translates /more links, /privacy, and /terms to Kazakh', a
   await page.getByTestId('buyer-more-privacy').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'kk');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Құпиялылық саясаты');
-  await expect(page.getByRole('main')).toContainText('KAIDA.KZ сервисінің операторы (жеке пилоттық жоба, Алматы қ., Қазақстан Республикасы)');
+  await expect(page.getByRole('main')).toContainText('ASTAP сервисінің операторы (жеке пилоттық жоба, Алматы қ., Қазақстан Республикасы)');
   await expect(page.getByTestId('legal-contact-email')).toHaveAttribute('href', 'mailto:propenza@gmail.com');
 
   await page.getByTestId('legal-cross-link').click();

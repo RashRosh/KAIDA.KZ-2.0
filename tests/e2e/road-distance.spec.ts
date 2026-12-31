@@ -50,7 +50,8 @@ test('Nearby distance opens the map and the offer keeps the distance from its ti
 
   await context.setGeolocation(moved);
   await page.goto('/nearby');
-  await page.getByRole('button', { name: 'Определить местоположение', exact: true }).click();
+  // UI-29-01: returning to /nearby in the same session restores the previous list; explicit Refresh re-reads geolocation.
+  await page.getByRole('button', { name: 'Обновить товары рядом', exact: true }).click();
   await expect(note).toBeVisible();
   await expect(lamb.getByText('1,8 км', { exact: true })).toBeVisible();
   await expect(lamb.getByRole('link', { name: /1,8 км/ })).toHaveAttribute('href', routePath);

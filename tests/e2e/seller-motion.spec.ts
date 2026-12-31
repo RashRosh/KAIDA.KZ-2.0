@@ -78,7 +78,7 @@ test('a seller screen enters once, a sheet leaves animated, an error shakes on e
     expect((await takeAnimations(page)).filter((line) => line.startsWith('m-enter main.body'))).toHaveLength(1);
 
     // Submitting with empty fields twice: the messages shake both times.
-    const publish = page.getByRole('button', { name: 'Проверить и опубликовать' });
+    const publish = page.getByRole('button', { name: 'Проверить карточку' });
     await publish.click();
     await expect(page.getByText('Напишите, что это за товар')).toBeVisible();
     await page.waitForTimeout(400);
@@ -90,8 +90,8 @@ test('a seller screen enters once, a sheet leaves animated, an error shakes on e
 
     // A closed sheet leaves: an inert copy slides out, then disappears.
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).first().click();
-    const sheet = page.getByRole('dialog', { name: 'Как добавить или обновить товары?' });
+    await page.getByRole('button', { name: 'Добавить товар' }).first().click();
+    const sheet = page.getByRole('dialog', { name: 'Добавить товар' });
     await expect(sheet).toBeVisible();
     await takeAnimations(page);
     await sheet.getByRole('button', { name: 'Закрыть' }).click();

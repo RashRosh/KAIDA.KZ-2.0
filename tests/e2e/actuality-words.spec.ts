@@ -103,13 +103,13 @@ test('one tap confirms the due cards buyers see; a card that cannot be confirmed
     await page.goto('/seller');
     const task = page.getByTestId('actuality-task');
     await expect(task).toContainText('3 карточки · 1 уже скрыта с витрины');
-    await expect(task.getByRole('button', { name: 'Всё актуально · 2' })).toBeVisible();
-    // «Проверить» stays, as a secondary button.
-    await expect(task.getByRole('button', { name: 'Проверить' })).toHaveClass(/btn-o/);
+    await expect(task.getByRole('button', { name: 'Подтвердить цену и\u00a0наличие · 2' })).toBeVisible();
+    // «Проверить по одному» stays, as a secondary button.
+    await expect(task.getByRole('button', { name: 'Проверить по\u00a0одному' })).toHaveClass(/btn-o/);
 
     // One card stops being confirmable after the page loaded (switched off in another tab).
     await withPool((pool) => pool.query("UPDATE offers SET status='inactive' WHERE id=$1", [ids['Слова изюм']]));
-    await task.getByRole('button', { name: 'Всё актуально · 2' }).click();
+    await task.getByRole('button', { name: 'Подтвердить цену и\u00a0наличие · 2' }).click();
     const partial = page.getByRole('status').filter({ hasText: 'Подтверждено 1, не удалось 1' });
     await expect(partial).toBeVisible();
     const view = partial.getByRole('button', { name: 'Посмотреть' });
@@ -146,11 +146,11 @@ test('texts fit at 320 and 390 px without short words at line ends or horizontal
       await page.setViewportSize({ width, height: 760 });
       await page.goto('/seller');
       const task = page.getByTestId('actuality-task');
-      await expect(task.getByRole('button', { name: 'Всё актуально · 2' })).toBeVisible();
+      await expect(task.getByRole('button', { name: 'Подтвердить цену и\u00a0наличие · 2' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       expect((await lineEnds(page, '[data-testid="actuality-task"] .ts, [data-testid="actuality-count"]')).filter((word) => SHORT.has(word))).toEqual([]);
 
-      await task.getByRole('button', { name: 'Проверить' }).click();
+      await task.getByRole('button', { name: 'Проверить по\u00a0одному' }).click();
       await expect(page.getByRole('heading', { name: 'Актуальность · 3', level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       expect((await lineEnds(page, '.li .c, main > p.c')).filter((word) => SHORT.has(word))).toEqual([]);

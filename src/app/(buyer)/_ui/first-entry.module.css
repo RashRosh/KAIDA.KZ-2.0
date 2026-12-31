@@ -240,15 +240,19 @@ button.arrow:focus-visible { outline: 2px solid var(--focus); outline-offset: 1p
   border-radius: var(--radius-control, 8px);
 }
 
+.demoHead {
+  display: flex;
+  align-items: center;
+}
+
 .fresh {
-  position: absolute;
-  bottom: 4px;
-  left: 4px;
-  padding: 2px 4px;
-  background: #e7f7ed;
-  color: #17603b;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: var(--sunken);
+  color: var(--ink2);
   border-radius: var(--radius-tag, 4px);
-  font: 700 .75rem/calc(1.2em + 1.6px) var(--sans);
+  font: 600 .75rem/calc(1.2em + 1.6px) var(--sans);
   letter-spacing: var(--track-small);
   white-space: nowrap;
 }
@@ -293,16 +297,6 @@ button.arrow:focus-visible { outline: 2px solid var(--focus); outline-offset: 1p
 .distance { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .distance span { overflow-wrap: anywhere; }
 .distance svg { color: var(--primary); flex: none; }
-.contacts { display: flex; align-items: center; gap: 8px; color: var(--primary-text); }
-
-.contacts svg {
-  box-sizing: content-box;
-  width: 16px;
-  height: 16px;
-  padding: 6px;
-  border: 1px solid var(--glass-card-border);
-  border-radius: var(--radius-control, 8px);
-}
 
 .seller {
   display: flex;

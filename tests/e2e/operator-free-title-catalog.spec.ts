@@ -186,7 +186,7 @@ test('operator links, adds to the catalog and dismisses free-title cards from «
     await page.getByRole('article').filter({ hasText: titles[0] }).getByRole('button', { name: titles[0] }).click();
     const catalog = page.getByTestId('operator-catalog');
     await expect(catalog).toContainText('Товар вне каталога · свободное название');
-    await catalog.getByRole('button', { name: 'Привязать к каталогу' }).click();
+    await catalog.getByRole('button', { name: 'Привязать к существующему' }).click();
     await catalog.getByRole('searchbox', { name: 'Найти товар в каталоге' }).fill(names.existing.toLowerCase());
     const pick = catalog.getByRole('button', { name: `Привязать к «${names.existing}»` });
     await expect(pick).toBeVisible();
@@ -202,20 +202,20 @@ test('operator links, adds to the catalog and dismisses free-title cards from «
 
     // 2 · a new Product, Russian only; the duplicate Russian name first offers the existing Product.
     await page.getByRole('article').filter({ hasText: titles[1] }).getByRole('button', { name: titles[1] }).click();
-    await catalog.getByRole('button', { name: 'Добавить новый товар в каталог' }).click();
+    await catalog.getByRole('button', { name: 'Создать новый товар' }).click();
     const form = catalog.getByRole('form', { name: 'Новый товар в каталоге' });
     await expect(form.getByRole('textbox', { name: /Название на русском/ })).toHaveValue(titles[1]);
     await form.getByRole('textbox', { name: /Название на русском/ }).fill(names.existing.toUpperCase());
     await form.getByRole('combobox', { name: /Категория/ }).selectOption(names.category);
-    await form.getByRole('button', { name: 'Добавить в каталог и привязать' }).click();
     await expect(form.getByText(`Такой товар уже есть в каталоге: «${names.existing}».`)).toBeVisible();
     await expect(form.getByRole('button', { name: `Привязать к «${names.existing}»` })).toBeVisible();
+    await expect(form.getByTestId('catalog-create-submit')).toBeDisabled();
     await form.getByRole('textbox', { name: /Название на русском/ }).fill(names.created);
     await expect(form.getByRole('textbox', { name: /Название на казахском/ })).toHaveValue('');
-    await form.getByRole('textbox', { name: /Алиасы через запятую/ }).fill(`${names.alias}, ${names.alias.toUpperCase()}`);
+    await form.getByRole('textbox', { name: /Варианты названия · через запятую/ }).fill(`${names.alias}, ${names.alias.toUpperCase()}`);
     await assertFits(page);
     await capture(page, testInfo, 'operator-card-create-product-360', mobile);
-    await form.getByRole('button', { name: 'Добавить в каталог и привязать' }).click();
+    await form.getByTestId('catalog-create-submit').click();
     await expect(page.getByRole('status').filter({ hasText: 'Товар добавлен в каталог, карточка привязана' })).toBeVisible();
     await expect(catalog).toContainText(`Привязана к каталогу: ${names.created}`);
     await page.getByRole('button', { name: 'Назад' }).click();

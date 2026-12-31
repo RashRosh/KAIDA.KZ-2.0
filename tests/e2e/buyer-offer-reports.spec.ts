@@ -30,10 +30,10 @@ test('verified buyer draft survives Back; operator disposition keeps buyer text 
     expect((await page.request.post('/api/auth/otp/verify',{data:{challengeId:issuedBuyer.challenge.id,code:issuedBuyer.delivery.code}})).ok()).toBe(true);
     await page.goto(`/offers/${offerId}`);await page.getByRole('button',{name:'Есть проблема',exact:true}).click();
     await page.getByRole('button',{name:'Цена другая',exact:true}).click();
-    await expect(page.getByLabel('Комментарий · необязательно')).toBeVisible();await expect(page.getByRole('button',{name:'Далее',exact:true})).toHaveCount(0);
-    const privateText='PRIVATE покупатель: персональные сведения';await page.getByLabel('Комментарий · необязательно').fill(privateText);
+    await expect(page.getByLabel('Что отличалось? · по желанию')).toBeVisible();await expect(page.getByRole('button',{name:'Далее',exact:true})).toHaveCount(0);
+    const privateText='PRIVATE покупатель: персональные сведения';await page.getByLabel('Что отличалось? · по желанию').fill(privateText);
     await page.getByRole('button',{name:'Назад',exact:true}).click();await page.getByRole('button',{name:'Товара не было',exact:true}).click();
-    await expect(page.getByLabel('Комментарий · необязательно')).toHaveValue(privateText);
+    await expect(page.getByLabel('Комментарий · по желанию')).toHaveValue(privateText);
     expect((await pool.query('SELECT count(*)::int n FROM offer_reports WHERE card_id=$1',[cardId])).rows[0].n).toBe(0);
     await page.getByRole('button',{name:'Отправить',exact:true}).click();await expect(page.getByText('Сообщение отправлено',{exact:true})).toBeVisible();await expect(page.getByText('Спасибо, мы проверим предложение.',{exact:true})).toBeVisible();
     await expect(page.getByTestId('outcome-guest-note')).toHaveCount(0);
@@ -42,10 +42,10 @@ test('verified buyer draft survives Back; operator disposition keeps buyer text 
     await op.goto('/operator/reports');await op.getByRole('article').filter({hasText:'Абрикосы отчётэ2е'}).getByRole('button',{name:'Рассмотреть'}).click();
     await expect(op.getByTestId('report-unverified-badge')).toHaveCount(0);
     await expect(op.getByRole('region',{name:'Сообщение покупателя'})).toContainText(privateText);
-    // Unchanged card: one «Карточка» block instead of «При отправке» / «Сейчас».
-    await expect(op.getByRole('region',{name:'Карточка'})).toContainText('1 200');await expect(op.getByRole('region',{name:'Карточка'})).toContainText('не менялась после жалобы');
+    // Stable «При жалобе» / «Сейчас» regions (§42).
+    await expect(op.getByRole('region',{name:'При жалобе'})).toContainText('1 200');await expect(op.getByRole('region',{name:'Сейчас'})).toContainText('не менялась после жалобы');
     await op.getByRole('radio',{name:/^Снять карточку/}).check();await op.getByRole('radio',{name:'Другое',exact:true}).check();
-    await op.getByLabel('Отдельный комментарий продавцу · необязательно').fill('Исправьте описание товара.');
+    await op.getByLabel('Пояснение для продавца · необязательно').fill('Исправьте описание товара.');
     await op.getByRole('button',{name:'Снять карточку и закрыть жалобу'}).click();await expect(op.getByRole('region',{name:'Исторический итог'})).toContainText('Карточка снята');
     await page.goto(`/offers/${offerId}`);await expect(page.getByText('Предложение недоступно',{exact:true})).toBeVisible();
     const sellerBrowser=await browser.newContext({baseURL:'http://127.0.0.1:3100',storageState:returningVisitorState});
@@ -58,7 +58,7 @@ test('verified buyer draft survives Back; operator disposition keeps buyer text 
     await op.goto('/operator/reports');await op.getByRole('button',{name:'Закрытые',exact:true}).click();await op.getByRole('article').filter({hasText:'Абрикосы отчётэ2е'}).getByRole('button',{name:'Рассмотреть'}).click();
     await expect(op.getByRole('region',{name:'Исторический итог'})).toContainText('Карточка снята');const nowBlock=op.getByRole('region',{name:/^(Сейчас|Карточка)$/});await expect(nowBlock).toContainText('На витрине');await expect(nowBlock).toContainText('Позднее возвращена оператором');
     await info.attach('operator-returned-card-closed-report',{body:await op.screenshot(),contentType:'image/png'});
-    await page.goto(`/offers/${offerId}`);await page.getByRole('button',{name:'Есть проблема',exact:true}).click();await page.getByRole('button',{name:'Другое',exact:true}).click();await page.getByLabel('Комментарий · необязательно').fill('Повторное сообщение');await page.getByRole('button',{name:'Отправить',exact:true}).click();
+    await page.goto(`/offers/${offerId}`);await page.getByRole('button',{name:'Есть проблема',exact:true}).click();await page.getByRole('button',{name:'Другое',exact:true}).click();await page.getByLabel('Комментарий · по желанию').fill('Повторное сообщение');await page.getByRole('button',{name:'Отправить',exact:true}).click();
     await expect(page.getByText('Вы уже сообщили об этом предложении. Первое сообщение сохранено.',{exact:true})).toBeVisible();
     const saved=await pool.query('SELECT buyer_text FROM offer_reports WHERE card_id=$1',[cardId]);expect(saved.rows).toHaveLength(1);expect(saved.rows[0].buyer_text).toBe(privateText);
   }finally{

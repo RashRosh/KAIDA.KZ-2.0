@@ -2,12 +2,17 @@ import { PACK_AMOUNT_PATTERN, type PackUnit } from '../../../modules/offers/pack
 import type { CanonicalPriceUnitCode, PriceUnit } from '../../../modules/offers/price-unit/price-unit';
 import type { OfferDraftPayload } from '../../../modules/offers/drafts/offer-draft.contract';
 import {
+  batchTotal,
+  canonicalDecimal,
+  isListedContainer,
   WHOLESALE_BATCH_MAX,
+  WHOLESALE_CONTAINER_LABELS,
   WHOLESALE_CONTAINER_TEXT_MAX_LENGTH,
   WHOLESALE_PER_CONTAINER_PATTERN,
   type Wholesale,
   type WholesaleContainer,
 } from '../../../modules/offers/wholesale/wholesale';
+import type { Locale } from '../../../i18n/config';
 import { normalizeOfferTitle, OFFER_TITLE_MAX_LENGTH, OFFER_TITLE_MIN_LENGTH } from '../../../modules/offers/title/offer-title';
 import { SELLER_INPUT_PRICE_AMOUNT_PATTERN } from '../../../modules/seller-input/contracts/seller-change-set.contract';
 import type { MessageKey } from '../../../i18n/keys';
@@ -190,6 +195,61 @@ function unitValue(unit: UnitDraft): PriceUnit | null {
   if (unit.code !== 'other') return { code: unit.code };
   const value = unit.custom.trim();
   return /^\p{L}{1,20}$/u.test(value) ? { code: 'other', value } : null;
+}
+
+// UI-17-01: live calculation summary in the wholesale sheet, e.g. «2 ящика × 10 кг = 20 кг».
+const RU_CONTAINER_NOMINATIVE: Record<keyof typeof WHOLESALE_CONTAINER_LABELS.ru, { one: string; few: string; many: string }> = {
+  box: { one: 'ящик', few: 'ящика', many: 'ящиков' },
+  bag: { one: 'мешок', few: 'мешка', many: 'мешков' },
+  carton: { one: 'коробка', few: 'коробки', many: 'коробок' },
+  net: { one: 'сетка', few: 'сетки', many: 'сеток' },
+  package: { one: 'упаковка', few: 'упаковки', many: 'упаковок' },
+};
+
+function ruNominativeCount(count: number, forms: { one: string; few: string; many: string }): string {
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  if (mod10 === 1 && mod100 !== 11) return forms.one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms.few;
+  return forms.many;
+}
+
+export function formatWholesaleCalculation(
+  draft: WholesaleDraft,
+  unitLabel: string,
+  locale: Locale = 'ru',
+): string | null {
+  if (draft.container === '' || draft.container === 'unit' || !unitLabel.trim()) return null;
+  const batchText = draft.batchCount.replace(/[\s\u00a0\u202f]/g, '');
+  const batchCount = /^\d{1,4}$/.test(batchText) ? Number(batchText) : NaN;
+  if (!(batchCount >= 1 && batchCount <= WHOLESALE_BATCH_MAX)) return null;
+  const per = normalizeAmount(draft.perContainer);
+  if (!(WHOLESALE_PER_CONTAINER_PATTERN.test(per) && Number(per) > 0)) return null;
+  const canonicalPer = canonicalDecimal(per);
+  const total = batchTotal({
+    amount: '1',
+    batchCount,
+    container: draft.container,
+    containerText: draft.container === 'other' ? draft.containerText.trim() || null : null,
+    perContainer: canonicalPer,
+  });
+  if (!total) return null;
+  const perText = canonicalPer.replace('.', ',');
+  const totalText = total.replace('.', ',');
+  let batchPart: string;
+  if (draft.container === 'other') {
+    const custom = draft.containerText.trim();
+    if (!custom) return null;
+    batchPart = `${batchCount} ${custom}`;
+  } else if (isListedContainer(draft.container)) {
+    const containerWord = locale === 'ru'
+      ? ruNominativeCount(batchCount, RU_CONTAINER_NOMINATIVE[draft.container])
+      : WHOLESALE_CONTAINER_LABELS.kk[draft.container].name;
+    batchPart = `${batchCount} ${containerWord}`;
+  } else {
+    return null;
+  }
+  return `${batchPart} × ${perText} ${unitLabel} = ${totalText} ${unitLabel}`;
 }
 
 export type CardMode = 'create' | 'edit' | 'point';

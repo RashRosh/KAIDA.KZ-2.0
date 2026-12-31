@@ -7,7 +7,8 @@ import { photoUrl } from '../../../modules/media/contracts/photo.contract';
 import type { SellerOfferView } from '../../../modules/offers/contracts/seller-offer.contract';
 import { archiveDaysLeft } from '../../../modules/offers/archive/archive';
 import { formatAmount } from '../../_components/format-amount';
-import { Bar, Ic, LoadError, LoginRequired, Nav, Phone, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS } from '../_kaida/ui';
+import { Bar, Ic, LoadError, LoginRequired, Phone, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS } from '../_kaida/ui';
+import { Nav } from '../_kaida/SellerNav';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { useReconfirm } from './ActualityScreens';
@@ -63,11 +64,13 @@ function ExpiryLine({ card }: { card: ArchivedCard }) {
   const { t } = useSellerI18n();
   const format = useDateFormat();
   const left = archiveDaysLeft(card.archive.expiresAt, new Date());
+  const expiresDate = format.format(new Date(card.archive.expiresAt));
   return (
     <>
       <p className={frame.cap} data-testid="archive-moved-on">{t('archive.movedOn', { date: format.format(new Date(card.archive.archivedAt)) })}</p>
       <span className={`${frame.state} ${frame.stateWarn}`} data-testid="archive-expires">
-        <SellerIcon name="clock" />{left.today ? t('archive.expiresToday') : t('archive.expiresIn', { count: left.days })}
+        <SellerIcon name="clock" />
+        {left.today ? t('archive.expiresToday') : t('archive.expiresIn', { count: left.days })} · {t('archive.deleteDate', { date: expiresDate })}
       </span>
     </>
   );
@@ -96,16 +99,22 @@ export function SellerArchive() {
   }, [toast]);
 
   const openId = params.get('card');
-  const back = () => router.push('/seller', { scroll: false });
+  const fromShowcase = params.get('from') === 'showcase';
+  const archiveNavActive = fromShowcase ? 'showcase' : 'more';
+  const archivePath = fromShowcase ? '/seller/archive?from=showcase' : '/seller/archive';
+  const back = () => router.push(fromShowcase ? '/seller' : '/seller/more', { scroll: false });
   const screen = (title: string, content: React.ReactNode) => (
     <Phone>
-      <Bar title={title} onBack={back} />
+      <Bar title={title} onBack={back} backLabel={t('editor.back')} />
       {content}
       {toast === 'deleted' && <Toast>{t('archive.deleted')}</Toast>}
-      <Nav active="showcase" />
+      <Nav active={archiveNavActive} />
     </Phone>
   );
-  const listTitle = t('archive.title', { count: data.kind === 'ready' ? data.cards.length : 0 });
+  // UI-23-03: avoid «Архив · 0» + duplicate «В архиве пусто»; show clean «Архив» when empty.
+  const listTitle = data.kind === 'ready' && data.cards.length > 0
+    ? t('archive.title', { count: data.cards.length })
+    : t('archive.titleClean');
 
   if (data.kind === 'anonymous') return screen(listTitle, <LoginRequired />);
   if (data.kind === 'loading') return screen(listTitle, <main className={`body ${frame.list}`} aria-busy="true"><SkeletonRows /></main>);
@@ -119,13 +128,13 @@ export function SellerArchive() {
       <ArchiveReview
         key={open.cardId}
         card={open}
-        onClose={() => router.push('/seller/archive', { scroll: false })}
-        onEdit={() => router.push(`/seller?edit=${open.cardId}&back=${encodeURIComponent(`/seller/archive?card=${open.cardId}`)}`, { scroll: false })}
+        onClose={() => router.push(archivePath, { scroll: false })}
+        onEdit={() => router.push(`/seller?edit=${open.cardId}&back=${encodeURIComponent(`/seller/archive?card=${open.cardId}${fromShowcase ? '&from=showcase' : ''}`)}`, { scroll: false })}
         onRestored={() => router.push('/seller?notice=restored', { scroll: false })}
         onDeleted={async () => {
           await reload();
           setToast('deleted');
-          router.replace('/seller/archive', { scroll: false });
+          router.replace(archivePath, { scroll: false });
         }}
         onStale={() => void reload()}
       />
@@ -135,18 +144,21 @@ export function SellerArchive() {
   return screen(listTitle, (
     <main className={`body ${frame.list}`}>
       {data.cards.length === 0 ? (
-        <div className={frame.empty} data-testid="archive-empty"><h2>{t('archive.empty')}</h2></div>
+        <div className={frame.empty} data-testid="archive-empty">
+          <p>{t('archive.emptyExplain')}</p>
+        </div>
       ) : (
         <div className={frame.notice} role="status"><SellerIcon name="clock" /><p>{t('archive.hint')}</p></div>
       )}
       {data.cards.map((card) => (
         <button key={card.cardId} type="button" className={frame.archiveRow} data-testid={`archive-row-${card.cardId}`}
-          onClick={() => router.push(`/seller/archive?card=${card.cardId}`, { scroll: false })}>
+          onClick={() => router.push(`/seller/archive?card=${card.cardId}${fromShowcase ? '&from=showcase' : ''}`, { scroll: false })}>
           <Thumb photoUrl={card.lead.photos?.[0] ? photoUrl(card.lead.photos[0].id, 'thumb') : null} size={56} radius={6} />
           <div className={frame.info}>
             <div className={frame.label}>{cardName(card)}</div>
             <ExpiryLine card={card} />
             <p className={frame.cap}>{t('archive.since', { date: new Intl.DateTimeFormat(locale === 'kk' ? 'kk-KZ' : 'ru-KZ', { day: 'numeric', month: 'long' }).format(new Date(card.actuality!.lastConfirmedAt)) })}</p>
+            <span className="c" style={{ color: 'var(--primary-text)', fontWeight: 500 }}>{t('archive.restoreShort')}</span>
           </div>
           <SellerIcon name="right" />
         </button>
@@ -202,7 +214,7 @@ function ArchiveReview({ card, onClose, onEdit, onRestored, onDeleted, onStale }
 
   return (
     <Phone>
-      <Bar title={name} onBack={onClose} />
+      <Bar title={name} onBack={onClose} backLabel={t('editor.back')} />
       <main className={`body ${frame.list}`} data-testid="archive-review">
         <div className={`img${cover ? '' : ' fb'}`} style={{ height: 150, borderRadius: 10, opacity: 0.7, flex: 'none' }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- owner-only photo route */}

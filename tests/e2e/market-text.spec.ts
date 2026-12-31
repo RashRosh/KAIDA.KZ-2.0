@@ -98,8 +98,8 @@ test('a market point with a directory market reaches every buyer surface: market
     // Seller (ru): the first point is a market point at «Зелёный базар».
     await page.goto('/seller/points');
     await expect(page.getByRole('heading', { name: 'Новая торговая точка', level: 1 })).toBeVisible();
-    await page.getByLabel('Имя', { exact: true }).fill(`Айгуль ${project}`);
-    await page.getByRole('textbox', { name: 'Название для покупателей', exact: true }).fill(pointName);
+    await page.getByLabel(/Имя продавца/).fill(`Айгуль ${project}`);
+    await page.getByRole('textbox', { name: 'Название точки', exact: true }).fill(pointName);
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await expect(page.getByTestId('market-location-fields')).toHaveCount(0);
     await page.getByLabel('Тип торговой точки').selectOption('market');
@@ -126,7 +126,7 @@ test('a market point with a directory market reaches every buyer surface: market
 
     // A second point: a pavilion at «Другой рынок» (D-1 = A, D-2 = A).
     await page.getByRole('button', { name: 'Добавить торговую точку' }).click();
-    await page.getByRole('textbox', { name: 'Название для покупателей', exact: true }).fill(`Сухофрукты ${project}`);
+    await page.getByRole('textbox', { name: 'Название точки', exact: true }).fill(`Сухофрукты ${project}`);
     await page.getByLabel('Тип торговой точки').selectOption('pavilion');
     await page.getByRole('combobox', { name: 'Рынок', exact: true }).selectOption({ label: 'Другой рынок' });
     await page.getByRole('textbox', { name: 'Название рынка', exact: true }).fill('Рынок Шыгыс');
@@ -226,19 +226,19 @@ test('the card editor\'s quick point uses the same optional market fields', asyn
   try {
     await authenticate(page, phone);
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
-    await page.getByRole('button', { name: /^Заполнить вручную/ }).click();
+    await page.getByRole('button', { name: 'Добавить товар' }).click();
+    await page.getByRole('button', { name: /^Один товар/ }).click();
     const editor = offerEditor(page);
     await fillOfferFields(page, { product: 'Курага', price: '2500', unit: 'kg' });
     await editor.getByRole('button', { name: /^Добавить торговую точку/ }).click();
-    await page.getByRole('textbox', { name: 'Название для покупателей', exact: true }).fill(`Курага ${testInfo.project.name}`);
-    await page.getByRole('combobox', { name: 'Тип', exact: true }).selectOption('pavilion');
+    await page.getByRole('textbox', { name: 'Название точки', exact: true }).fill(`Курага ${testInfo.project.name}`);
+    await page.getByRole('combobox', { name: 'Тип торговой точки', exact: true }).selectOption('pavilion');
     await page.getByRole('combobox', { name: 'Рынок', exact: true }).selectOption({ label: 'Зелёный базар' });
-    await expect(page.getByRole('textbox', { name: 'Где находится точка', exact: true })).toHaveValue('Алматы, ул. Жибек Жолы, 53');
+    await expect(page.getByRole('textbox', { name: 'Адрес', exact: true })).toHaveValue('Алматы, ул. Жибек Жолы, 53');
     await page.getByRole('textbox', { name: 'Павильон / сектор', exact: true }).fill('Павильон 3');
     await page.getByRole('textbox', { name: 'Место / бутик', exact: true }).fill('Бутик 12');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
-    await expect(editor.getByRole('textbox', { name: 'Цена', exact: true })).toHaveValue('2500');
+    await expect(editor.getByRole('textbox', { name: /^Цена/ })).toHaveValue('2500');
 
     const me = await page.request.get('/api/seller/me');
     expect((await me.json()).seller.locations[0]).toMatchObject({

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
-import { SellerIcon, type SellerIconName } from './SellerIcon';
+import { KaidaIcon } from '../../_components/KaidaIcon';
 
 // Legacy shared runtime building blocks. Visual authority: docs/product/DESIGN_BASELINE.md.
 // Individual surfaces migrate through scoped slices; existing defaults preserve unmigrated screens.
@@ -45,24 +45,115 @@ export function Ic({ name, className = '', style }: { name: string; className?: 
   return <span className={`ic i-${name}${className ? ` ${className}` : ''}`} style={style} aria-hidden="true" />;
 }
 
-// The phone: the whole screen of a seller page.
-export function Phone({ children }: { children: React.ReactNode }) {
-  return <div className="kaida kaida-app motion"><div className="ph">{children}</div></div>;
+export type PhoneLayout = 'narrow' | 'wide' | 'split';
+
+// The phone: the whole screen of a seller or buyer page.
+// Single-task screens (such as login) keep the default 'narrow' (480px) column; wide/split expand on desktop (>=1024px).
+export function Phone({
+  children,
+  layout = 'narrow',
+  className,
+  ...rest
+}: {
+  children?: React.ReactNode;
+  layout?: PhoneLayout;
+  className?: string;
+} & Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'>) {
+  const classes = [
+    'kaida',
+    'kaida-app',
+    'motion',
+    layout !== 'narrow' ? `kaida-layout-${layout}` : '',
+    className ?? '',
+  ].filter(Boolean).join(' ');
+  return (
+    <div className={classes} data-layout={layout} {...rest}>
+      <div className="ph">{children}</div>
+    </div>
+  );
+}
+
+function useIsDesktopSplit(): boolean {
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  return desktop;
+}
+
+// Desktop (>=1024px) 2-column split primitive (§38): 480-560px main column + 320-380px sticky side column,
+// centered within 960-1080px, collapsing cleanly to 1 column below 1024px.
+export function DesktopSplit({
+  main,
+  side,
+  sideLabel,
+  sticky = true,
+  desktopOnlySide = false,
+  className,
+  mainClassName,
+  sideClassName,
+}: {
+  main: React.ReactNode;
+  side?: React.ReactNode;
+  sideLabel?: string;
+  sticky?: boolean;
+  desktopOnlySide?: boolean;
+  className?: string;
+  mainClassName?: string;
+  sideClassName?: string;
+}) {
+  const isDesktop = useIsDesktopSplit();
+  if (!side) {
+    return (
+      <div className={mainClassName ? `kaida-desktop-main ${mainClassName}` : 'kaida-desktop-main'}>
+        {main}
+      </div>
+    );
+  }
+  const showSide = !desktopOnlySide || isDesktop;
+  return (
+    <div className={showSide ? (className ? `kaida-desktop-split ${className}` : 'kaida-desktop-split') : undefined}>
+      <div className={mainClassName ? `kaida-desktop-main ${mainClassName}` : 'kaida-desktop-main'}>
+        {main}
+      </div>
+      {showSide && (
+        <aside
+          aria-label={sideLabel}
+          className={[
+            'kaida-desktop-side',
+            sticky ? 'kaida-desktop-side-sticky' : '',
+            sideClassName ?? '',
+          ].filter(Boolean).join(' ')}
+        >
+          {side}
+        </aside>
+      )}
+    </div>
+  );
 }
 
 // PROJECT_RULES.md §18.4 «Язык» (PO, 2026-09-29): no language switch in the top bar; it lives in «Ещё».
-export function Bar({ title, onBack, backLabel = 'Назад', backDisabled = false, children }: {
+// UI-37-01: default back aria-label follows active UI locale via useI18n instead of hardcoded Russian.
+export function Bar({ title, onBack, backLabel, backDisabled = false, className, children }: {
   title: string;
   onBack?: () => void;
   backLabel?: string;
   backDisabled?: boolean;
+  className?: string;
   children?: React.ReactNode;
 }) {
+  const { t } = useI18n();
+  const resolvedBackLabel = backLabel ?? t('outcome.back');
   return (
-    <header className="bar">
+    <header className={className ? `bar ${className}` : 'bar'}>
       {onBack && (
-        <button type="button" className={`ib${backDisabled ? ' dis' : ''}`} aria-label={backLabel} onClick={onBack} disabled={backDisabled} style={backDisabled ? { color: 'var(--ink3)' } : undefined}>
-          <Ic name="left" />
+        <button type="button" className={`ib${backDisabled ? ' dis' : ''}`} aria-label={resolvedBackLabel} onClick={onBack} disabled={backDisabled} style={backDisabled ? { color: 'var(--ink3)' } : undefined}>
+          <KaidaIcon name="arrow-left" size={24} />
         </button>
       )}
       <h1 className="bar-t" style={{ margin: 0 }}>{title}</h1>
@@ -71,25 +162,7 @@ export function Bar({ title, onBack, backLabel = 'Назад', backDisabled = fa
   );
 }
 
-export type NavSection = 'showcase' | 'points' | 'more';
-
-export function Nav({ active }: { active: NavSection }) {
-  const { t } = useI18n();
-  const items: { key: NavSection; href: string; icon: SellerIconName; label: string }[] = [
-    { key: 'showcase', href: '/seller', icon: 'grid', label: t('cabinet.showcase') },
-    { key: 'points', href: '/seller/points', icon: 'pin', label: t('cabinet.points') },
-    { key: 'more', href: '/seller/more', icon: 'more', label: t('cabinet.more') },
-  ];
-  return (
-    <nav className="nav" aria-label={t('cabinet.nav')}>
-      {items.map((item) => (
-        <Link key={item.key} href={item.href} className={active === item.key ? 'on' : undefined} aria-current={active === item.key ? 'page' : undefined}>
-          <span data-part="nav-pill"><SellerIcon name={item.icon} /></span>{item.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
+export type NavSection = 'showcase' | 'prices' | 'points' | 'more';
 
 // Motion page · «авто через 4 с»: callers hide a toast after TOAST_MS.
 export const TOAST_MS = 4000;
@@ -133,17 +206,18 @@ export function focusPointEditLabel(focusKey: string) {
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary';
 
 // Scrim + bottom sheet (kaida .scrim/.sheet); focus moves in, stays in, and returns to the opener on close.
-export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', closeButton = true, closeLabel = 'Закрыть', children, describedBy }: {
+export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', closeButton = true, closeLabel, children, describedBy }: {
   title: string;
   hideTitle?: boolean;
   onClose: () => void;
   role?: 'dialog' | 'alertdialog';
   closeButton?: boolean;
-  // Buyer surfaces pass the interface-locale label (stage #5); the seller shell keeps its Russian default.
   closeLabel?: string;
   children: React.ReactNode;
   describedBy?: string;
 }) {
+  const { t } = useI18n();
+  const resolvedCloseLabel = closeLabel ?? t('auth.close');
   const ids = useId();
   const ref = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
@@ -195,7 +269,7 @@ export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', clos
         {hideTitle ? (
           <div className="sheet-h" style={{ display: 'grid', gridTemplateColumns: '48px 1fr 48px', alignItems: 'center', marginTop: -8, marginBottom: -4 }}>
             <div className="grab" style={{ gridColumn: 2, justifySelf: 'center', margin: 0 }} />
-            {closeButton && <button type="button" className="ib" style={{ gridColumn: 3, justifySelf: 'end', marginRight: -8 }} aria-label={closeLabel} onClick={onClose}><Ic name="close" /></button>}
+            {closeButton && <button type="button" className="ib" style={{ gridColumn: 3, justifySelf: 'end', marginRight: -8 }} aria-label={resolvedCloseLabel} onClick={onClose}><Ic name="close" /></button>}
           </div>
         ) : (
           <>
@@ -203,7 +277,7 @@ export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', clos
             {closeButton ? (
               <div className="sheet-h" style={{ display: 'flex', alignItems: 'center' }}>
                 <h2 className="h3" id={`${ids}-t`} style={{ flex: 1 }}>{title}</h2>
-                <button type="button" className="ib" aria-label={closeLabel} onClick={onClose}><Ic name="close" /></button>
+                <button type="button" className="ib" aria-label={resolvedCloseLabel} onClick={onClose}><Ic name="close" /></button>
               </div>
             ) : (
               <h2 className="h3" id={`${ids}-t`}>{title}</h2>

@@ -72,7 +72,7 @@ test('private favourites: guest intent, two points, current price, unavailable/r
     await pool.query('INSERT INTO offer_photos(offer_id,photo_id,position) VALUES($1,$3,0),($2,$3,0)',[ids.offer,ids.offer2,ids.photo]);
     await page.goto('/favourites');await expect(page.getByText('Войдите, чтобы открыть сохранённое')).toBeVisible();
     await page.goto(`/offers/${ids.offer}`);const heart=page.getByTestId('favourite-heart');await expect(heart).toBeEnabled();await expect(heart).toHaveAccessibleName('Сохранить предложение');
-    await expect(page.getByRole('button',{name:'Отслеживать товар',exact:true})).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'В подборку',exact:true})).toHaveCount(0);
     await heart.click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'Закрыть',exact:true}).click();
     expect((await pool.query('SELECT * FROM buyer_offer_favourites WHERE user_id=$1',[ids.user])).rows).toHaveLength(0);
     await heart.click();await page.getByLabel('Телефон', {exact:true}).fill(buyerPhone);
@@ -95,7 +95,7 @@ test('private favourites: guest intent, two points, current price, unavailable/r
     const unavailable=await(await page.request.get('/api/favourites')).json();for(const row of unavailable.favourites){expect(row).not.toHaveProperty('price');expect(row).not.toHaveProperty('offer');}
     expect(unavailable.favourites.find((r:{offerId:string})=>r.offerId===ids.offer2)).not.toHaveProperty('coverPhotoId');
     await info.attach('favourites-unavailable',{body:await page.screenshot(),contentType:'image/png'});
-    await page.route(`**/media/photos/${ids.photo}/thumb`,route=>route.abort());await page.reload();await expect(first.locator('img')).toHaveCount(0);await expect(first.locator('svg[viewBox="0 0 30.87 45.64"]')).toHaveCount(1);await page.unroute(`**/media/photos/${ids.photo}/thumb`);
+    await page.route(`**/media/photos/${ids.photo}/thumb`,route=>route.abort());await page.reload();await expect(first.locator('img')).toHaveCount(0);await expect(first.locator('svg[viewBox="0 0 5.37 5.37"]')).toHaveCount(1);await page.unroute(`**/media/photos/${ids.photo}/thumb`);
     await page.goto(`/offers/${ids.offer}?return=%2Ffavourites`);await page.getByRole('link',{name:'Назад в сохранённое'}).click();await expect(page).toHaveURL(/\/favourites$/);
     // Existing public media authorization passes for expired-active, never through a favourite grant.
     expect((await page.request.get(`/media/photos/${ids.photo}/thumb`)).status()).toBe(200);
@@ -106,8 +106,8 @@ test('private favourites: guest intent, two points, current price, unavailable/r
     const hidden=await(await page.request.get('/api/favourites')).json();expect(hidden.count).toBe(0);expect(JSON.stringify(hidden)).not.toContain(ids.photo);
     await pool.query('DELETE FROM offer_card_removals WHERE card_id=$1',[ids.card]);await page.reload();
     await page.route('**/api/favourites',async route=>{if(route.request().method()==='DELETE')await route.fulfill({status:503,json:{error:{code:'FAVOURITES_UNAVAILABLE'}}});else await route.continue();});
-    await second.getByRole('button',{name:'Убрать из сохранённого'}).click();await expect(second.getByText('Не удалось убрать из сохранённого. Запись осталась в списке.')).toBeVisible();await expect(rows).toHaveCount(2);await page.unroute('**/api/favourites');
-    await second.getByRole('button',{name:'Убрать ещё раз'}).click();await expect(rows).toHaveCount(1);
+    await second.getByTestId('favourite-heart').click();await expect(second.getByText('Не удалось убрать из сохранённого. Запись осталась в списке.')).toBeVisible();await expect(rows).toHaveCount(2);await page.unroute('**/api/favourites');
+    await second.getByTestId('favourite-heart').click();await expect(rows).toHaveCount(1);
     expect(await(await page.request.get('/api/interests')).json()).toEqual(beforeInterest);
     // A deliberately delayed old-account GET must never restore data after the application's session-change signal.
     let release!:()=>void;const wait=new Promise<void>(r=>release=r);let seen!:()=>void;const intercepted=new Promise<void>(r=>seen=r);
@@ -154,7 +154,7 @@ test('detail actions retain touch targets and wrap at narrow widths and enlarged
   const heart = page.getByTestId('favourite-heart');
   const matched = page.getByRole('button', { name: 'Всё совпало', exact: true });
   const problem = page.getByRole('button', { name: 'Есть проблема', exact: true });
-  const tracking = page.getByRole('button', { name: 'Отслеживать товар', exact: true });
+  const tracking = page.getByRole('button', { name: 'В подборку', exact: true });
   await expect(heart).toHaveAccessibleName('Сохранить предложение');
   await expect(tracking).toBeEnabled();
   for (const width of [390, 320]) {

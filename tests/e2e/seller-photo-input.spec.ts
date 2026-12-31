@@ -159,8 +159,8 @@ test.describe('seller photo input', () => {
     if (mobile) await page.setViewportSize({ width: 360, height: 800 });
     await withSeller(page, photoPhone(info.project.name, 1), async (_pointId, pool, sellerId) => {
       await page.goto('/seller');
-      await page.getByRole('button', { name: 'Добавить или обновить товары', exact: true }).click();
-      const sheet = page.getByRole('dialog', { name: 'Как добавить или обновить товары?', exact: true });
+      await page.getByRole('button', { name: 'Добавить товар', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Добавить товар', exact: true });
       await expect(sheet.getByTestId('source-text-input')).toBeVisible();
       const photo = sheet.getByTestId('source-photo-input');
       await expect(photo).toContainText('Сфотографировать прайс');
@@ -168,7 +168,7 @@ test.describe('seller photo input', () => {
       await photo.click();
       await expect(page).toHaveURL(/\/seller\/photo-input$/);
 
-      const heading = page.getByRole('heading', { level: 1, name: 'Сфотографировать прайс' });
+      const heading = page.getByRole('heading', { level: 1, name: 'Фото прайса · до 3' });
       await expect(heading).toBeVisible();
       expect(await heading.evaluate((element) => {
         const style = getComputedStyle(element);
@@ -250,7 +250,7 @@ test.describe('seller photo input', () => {
       await expect(action).toBeEnabled();
       await action.click();
       await expect(page.getByRole('heading', { level: 1, name: 'Проверьте изменения' })).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByText('Изменений: 4')).toBeVisible();
+      await expect(page.getByTestId('confirm-group-new')).toContainText('4');
       await page.getByRole('button', { name: 'Подтвердить и опубликовать', exact: true }).click();
       await expect.poll(async () => (await pool.query('SELECT count(*)::int AS n FROM offers WHERE seller_id=$1', [sellerId])).rows[0].n, { timeout: 15_000 })
         .toBe(4);
@@ -264,13 +264,12 @@ test.describe('seller photo input', () => {
       await page.goto(`/seller/photo-input?point=${pointId}`);
       await expect(page.getByTestId('photo-target-name')).toContainText(pointName);
       await fileInput(page).setInputFiles({ name: 'prais.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') });
-      await expect(page.getByTestId('photo-file-note')).toHaveText('Этот файл не подходит. Выберите фото в формате JPEG, PNG или WebP.');
+      await expect(page.getByTestId('photo-failed-files')).toContainText('Этот файл не подходит. Выберите фото в формате JPEG, PNG или WebP.');
       await expect(page.getByTestId('photo-previews')).toHaveCount(0);
       await expect(page.getByTestId('photo-submit')).toBeDisabled();
 
       const [first, second] = await twoPhotos(page);
       await fileInput(page).setInputFiles([first!, second!, first!, second!]);
-      await expect(page.getByTestId('photo-file-note')).toHaveAttribute('data-note', 'tooMany');
       await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(3);
       await expect(page.getByTestId('photo-count')).toHaveText('3 из 3');
       await expect(page.getByTestId('photo-pick')).toHaveCount(0);
@@ -334,7 +333,7 @@ test.describe('seller photo input', () => {
 
       // A file that cannot be used does not change the selection: the recognised text and the failure stay as they were.
       await fileInput(page).setInputFiles({ name: 'prais.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') });
-      await expect(page.getByTestId('photo-file-note')).toHaveText('Этот файл не подходит. Выберите фото в формате JPEG, PNG или WebP.');
+      await expect(page.getByTestId('photo-failed-files')).toContainText('Этот файл не подходит. Выберите фото в формате JPEG, PNG или WebP.');
       await expect(page.getByTestId('photo-previews').getByRole('img')).toHaveCount(1);
       await expect(page.getByTestId('photo-error')).toHaveAttribute('data-failure', 'parseFailed');
       await expect(page.getByTestId('photo-retry-parse')).toBeEnabled();
@@ -513,7 +512,7 @@ test.describe('seller photo input', () => {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.context().addCookies([{ name: 'kaida_locale', value: 'kk', domain: '127.0.0.1', path: '/' }]);
       await page.goto(`/seller/photo-input?point=${pointId}`);
-      await expect(page.getByRole('heading', { level: 1, name: 'Прайсты суретке түсіру' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Прайс фотосы · 3-ке дейін' })).toBeVisible();
       await expect(page.getByTestId('photo-pick')).toHaveText('Суретке түсіру немесе таңдау');
       await expectFits(page, screen);
       await fileInput(page).setInputFiles(await twoPhotos(page));
@@ -527,8 +526,8 @@ test.describe('seller photo input', () => {
     // A seller outside SELLER_PHOTO_INPUT_ALLOWLIST: the server keeps photo input off for them.
     await withSeller(page, '+77000593001', async () => {
       await page.goto('/seller');
-      await page.getByRole('button', { name: 'Добавить или обновить товары', exact: true }).click();
-      const sheet = page.getByRole('dialog', { name: 'Как добавить или обновить товары?', exact: true });
+      await page.getByRole('button', { name: 'Добавить товар', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Добавить товар', exact: true });
       await expect(sheet.getByTestId('source-text-input')).toBeVisible();
       await expect(sheet.getByTestId('source-photo-input')).toHaveCount(0);
       expect((await page.goto('/seller/photo-input'))?.status()).toBe(404);

@@ -78,7 +78,7 @@ test('a directory result saves canonical address and geo from the Trading Points
   try {
     await authenticate(page, phone);
     await page.goto('/seller/points');
-    await page.getByLabel('Название для покупателей').fill(`Directory point ${testInfo.project.name}`);
+    await page.getByLabel('Название точки').fill(`Directory point ${testInfo.project.name}`);
     await page.getByLabel('Тип торговой точки').selectOption('market');
     const address = page.getByRole('textbox', { name: 'Адрес', exact: true });
     await chooseGreenMarket(address);
@@ -104,17 +104,17 @@ test('the embedded card flow uses the same directory selection and keeps the typ
   try {
     await authenticate(page, phone);
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
-    await page.getByRole('button', { name: /^Заполнить вручную/ }).click();
+    await page.getByRole('button', { name: 'Добавить товар' }).click();
+    await page.getByRole('button', { name: /^Один товар/ }).click();
     const editor = offerEditor(page);
     await fillOfferFields(page, { product: 'Баранина', price: '5000', unit: 'kg', comment: 'Directory card' });
     await editor.getByRole('button', { name: /^Добавить торговую точку/ }).click();
-    await page.getByRole('textbox', { name: 'Название для покупателей', exact: true }).fill(`Embedded point ${testInfo.project.name}`);
-    const address = page.getByRole('textbox', { name: 'Где находится точка', exact: true });
+    await page.getByRole('textbox', { name: 'Название точки', exact: true }).fill(`Embedded point ${testInfo.project.name}`);
+    const address = page.getByRole('textbox', { name: 'Адрес', exact: true });
     await chooseGreenMarket(address);
-    await page.getByRole('combobox', { name: 'Тип', exact: true }).selectOption('shop');
+    await page.getByRole('combobox', { name: 'Тип торговой точки', exact: true }).selectOption('shop');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
-    await expect(editor.getByRole('textbox', { name: 'Цена', exact: true })).toHaveValue('5000');
+    await expect(editor.getByRole('textbox', { name: /^Цена/ })).toHaveValue('5000');
 
     const me = await page.request.get('/api/seller/me');
     expect((await me.json()).seller.locations[0]).toMatchObject({

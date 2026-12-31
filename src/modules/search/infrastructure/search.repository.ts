@@ -1,7 +1,9 @@
-import { and, asc, count, eq, inArray, max, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, inArray, max, or, sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { sellers } from '../../sellers/db/sellers.table';
 import { findCatalogProductNamesByIds } from '../../catalog/infrastructure/products.repository';
+import { resolveBuyerOfferTitle } from '../../catalog/projection/localized-product-name';
+import type { SearchExample } from '../contracts/search.contract';
 import { findVerifiedPhonesBySellers } from '../../locations/details/point-details.repository';
 import { locations } from '../../locations/db/locations.table';
 import { marketJoinCondition, marketLocationSelection, marketPartsFromColumns, markets } from '../../locations/market/markets.repository';
@@ -115,6 +117,82 @@ export function findBuyerVisibleSellerPoints(db: Database, sellerId: string, cut
       buyerVisibleOffersPredicate(cutoff),
     ))
     .groupBy(locations.id, sellers.id, markets.id);
+}
+
+// UI-30-02: lightweight read-only count of distinct public points for a seller with active visible offers.
+export async function countBuyerVisibleSellerPoints(
+  db: Database,
+  sellerId: string,
+  cutoff: Date,
+): Promise<number> {
+  const [row] = await db.select({
+    pointsCount: countDistinct(offers.locationId),
+  }).from(offers)
+    .innerJoin(sellers, eq(sellers.id, offers.sellerId))
+    .innerJoin(locations, eq(locations.id, offers.locationId))
+    .where(and(
+      eq(offers.sellerId, sellerId),
+      eq(locations.sellerId, sellerId),
+      buyerVisibleOffersPredicate(cutoff),
+    ));
+  return Number(row?.pointsCount ?? 0);
+}
+
+// UI-25-01/02/03: read-only live search examples backed strictly by currently buyer-visible offers (zero invented stock/counts).
+export async function findLiveSearchExamples(
+  db: Database,
+  cutoff: Date,
+  locale: 'ru' | 'kk' = 'ru',
+  limit = 5,
+): Promise<SearchExample[]> {
+  const capped = Math.max(0, Math.min(limit, 5));
+  if (capped === 0) return [];
+  const rows = await db.select({
+    productId: offers.productId,
+    title: offers.title,
+    latestConfirmedAt: max(offers.lastConfirmedAt).mapWith(offers.lastConfirmedAt),
+  }).from(offers)
+    .innerJoin(sellers, eq(sellers.id, offers.sellerId))
+    .innerJoin(locations, eq(locations.id, offers.locationId))
+    .where(buyerVisibleOffersPredicate(cutoff))
+    .groupBy(offers.productId, offers.title)
+    .orderBy(desc(max(offers.lastConfirmedAt)), asc(offers.title))
+    .limit(25);
+
+  if (rows.length === 0) return [];
+
+  const catalogNamesByProduct = await findCatalogProductNamesByIds(
+    db,
+    rows.map((row) => row.productId).filter((id): id is string => id !== null),
+  );
+
+  const examples: SearchExample[] = [];
+  const seenKeys = new Set<string>();
+  for (const row of rows) {
+    if (examples.length >= capped) break;
+    const resolved = resolveBuyerOfferTitle(
+      {
+        title: row.title,
+        productId: row.productId,
+        catalogNames: row.productId ? catalogNamesByProduct.get(row.productId) ?? null : null,
+      },
+      locale,
+    );
+    const label = resolved.name.trim();
+    if (!label) continue;
+    const dedupeKey = row.productId ? `p:${row.productId}` : `t:${label.toLocaleLowerCase()}`;
+    const labelKey = `l:${label.toLocaleLowerCase()}`;
+    if (seenKeys.has(dedupeKey) || seenKeys.has(labelKey)) continue;
+    seenKeys.add(dedupeKey);
+    seenKeys.add(labelKey);
+    examples.push({
+      label,
+      query: label,
+      ...(row.productId ? { productId: row.productId } : {}),
+      ...(resolved.nameLocale ? { nameLocale: resolved.nameLocale } : {}),
+    });
+  }
+  return examples;
 }
 
 async function findBuyerVisibleOffers(

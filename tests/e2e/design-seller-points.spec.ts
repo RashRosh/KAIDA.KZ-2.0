@@ -173,7 +173,7 @@ test('S17 «Мои точки»: renders styled cards, badges, actions, and pass
   await expect(page.getByTestId(`trading-point-${point2.id}`)).toBeVisible();
 
   await expect(page.getByTestId(`point-products-${point1.id}`)).toContainText('Товары точки · 3');
-  await expect(page.getByTestId(`point-products-${point1.id}`)).toHaveAttribute('href', `/seller/points/${point1.id}/products`);
+  await expect(page.getByTestId(`point-products-${point1.id}`)).toHaveAttribute('href', `/seller/points/${point1.id}/products?from=points`);
   await expect(page.getByTestId(`point-products-${point2.id}`)).toContainText('Товары точки · 0');
   await expect(page.getByText('ждёт подтверждения')).toBeVisible();
   await expect(page.getByText('Проверьте режим работы')).toBeVisible();

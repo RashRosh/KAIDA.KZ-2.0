@@ -15,8 +15,8 @@ test('«Ещё» changes the language in one sheet, keeps the route and the choi
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'kk');
   await expect(page.getByRole('group', { name: 'Тіл' }).getByRole('button', { name: 'Қазақша' })).toHaveAttribute('aria-pressed', 'true');
-  await page.goto('/welcome');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Керек тауарды');
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Не іздейсіз?');
 
   await chooseLanguageInMore(page, 'Русский');
   await page.goto('/');
@@ -28,9 +28,9 @@ test.describe('first visit', () => {
 
   test('the browser Kazakh decides the first render without a language screen, and a saved cookie wins afterwards', async ({ page, context }) => {
     await page.goto('/');
-    await expect(page).toHaveURL(/\/welcome$/);
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'kk');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Керек тауарды');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Не іздейсіз?');
     await expect(page.getByText('Тілді таңдаңыз')).toHaveCount(0);
 
     await setLocaleCookie(context, 'ru');

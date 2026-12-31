@@ -49,8 +49,8 @@ test('UX2 first setup remains resumable inside the permanent Trading Points work
     await page.goto('/seller/points');
     await expect(page.getByRole('heading', { name: 'Новая торговая точка', level: 1 })).toBeVisible();
 
-    const name = page.getByLabel('Имя', { exact: true });
-    const locationName = page.getByLabel('Название для покупателей');
+    const name = page.getByLabel(/Имя продавца/);
+    const locationName = page.getByLabel('Название точки');
     const locationType = page.getByLabel('Тип торговой точки');
     const address = page.getByLabel('Адрес');
     await expect(name).toBeVisible();
@@ -87,9 +87,10 @@ test('UX2 first setup remains resumable inside the permanent Trading Points work
     await page.getByRole('button', { name: `Изменить торговую точку ${pointName}` }).click();
     // seller-ai-text-real-parser §18: one display format for every number.
     const shown = (e164: string) => `+7\u00a0${e164.slice(2, 5)}\u00a0${e164.slice(5, 8)}\u00a0${e164.slice(8, 10)}\u00a0${e164.slice(10, 12)}`;
-    await expect(page.getByText(`Телефон: ${shown(auth.publicPhone)}`)).toBeVisible();
-    await expect(page.getByText('Не подтверждён — покупатели его не видят')).toBeVisible();
-    await page.getByRole('button', { name: 'Отмена' }).click();
+    const formMain = page.locator('.kaida-desktop-main');
+    await expect(formMain.getByText(`Телефон: ${shown(auth.publicPhone)}`)).toBeVisible();
+    await expect(formMain.getByText('Не подтверждён — покупатели его не видят')).toBeVisible();
+    await page.getByRole('button', { name: 'Назад', exact: true }).click();
 
     await page.reload();
     await page.goto('/seller/points');
@@ -101,7 +102,7 @@ test('UX2 first setup remains resumable inside the permanent Trading Points work
     const saveMutation = page.waitForResponse((response) => /\/api\/seller\/locations\/[0-9a-f-]+$/.test(response.url()) && response.request().method() === 'PUT');
     await page.getByRole('button', { name: `Изменить торговую точку ${pointName}` }).click();
     await page.getByRole('button', { name: /^Я сейчас здесь/ }).click();
-    await expect(page.getByText('Точка отмечена в черновике')).toBeVisible();
+    await expect(page.locator('.kaida-desktop-main').getByText('Точка отмечена в черновике')).toBeVisible();
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     expect((await saveMutation).status()).toBe(200);
     await expect(page.getByText('Торговая точка сохранена.', { exact: true }).first()).toBeVisible();
@@ -113,7 +114,7 @@ test('UX2 first setup remains resumable inside the permanent Trading Points work
     // With a point but no cards yet, «Моя витрина» is the empty state with one action (seller-showcase-editor).
     await page.goto('/seller');
     await expect(page.getByRole('heading', { name: 'Покажите товары покупателям рядом' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Добавить или обновить товары' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Добавить товар' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
     await cleanup(auth.pool, auth.userId, auth.phone);

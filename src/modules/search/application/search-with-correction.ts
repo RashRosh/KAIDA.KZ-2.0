@@ -3,7 +3,7 @@ import { getDatabase, type Database } from '../../../db/client';
 import { resolveSearchOrder, type SearchResponse } from '../contracts/search.contract';
 import { readTypoCorrectionConfig, TYPO_WORK_STATEMENT_TIMEOUT_MS, type TypoCorrectionConfig } from '../typo/typo-config';
 import { runCorrectionPass } from '../typo/typo-limiter';
-import { proposeCorrection } from '../typo/typo-rules';
+import { proposeCorrection, proposeSuggestion } from '../typo/typo-rules';
 import { typoVocabularyFor } from '../typo/typo-vocabulary';
 import { searchOffersDetailed, type SearchOutcome } from './search-offers';
 import { roadDistancesForOffers } from '../../geo/road-distances';
@@ -67,7 +67,8 @@ async function searchWithCorrection(
   const pass = await runCorrectionPass(async () => {
     const vocabulary = await typoVocabularyFor(db).get();
     if (vocabulary === null) return null;
-    const proposal = proposeCorrection(original.response.query, vocabulary);
+    const strictProposal = proposeCorrection(original.response.query, vocabulary);
+    const proposal = strictProposal ?? proposeSuggestion(original.response.query, vocabulary);
     if (proposal === null) return null;
     // One verification search by the same rules (visibility, window, sort, direction, location); never with a product id.
     // A short transaction with its own statement timeout: the work ends by itself even if the response was sent long ago.
@@ -75,13 +76,25 @@ async function searchWithCorrection(
       await tx.execute(sql`select set_config('statement_timeout', ${String(TYPO_WORK_STATEMENT_TIMEOUT_MS)}, true)`);
       return searchOffersDetailed(proposal.to, tx as unknown as Database, { ...options, productId: undefined });
     });
-    return { proposal, verified };
+    return { proposal, verified, autoCorrect: strictProposal !== null };
   }, config.budgetMs, config.maxPasses);
 
   if (pass.status !== 'done' || pass.value === null) return original;
-  const { proposal, verified } = pass.value;
+  const { proposal, verified, autoCorrect } = pass.value;
   // A corrected text without Offers, or one that only lands on a known product, is never substituted.
   if (verified.response.offers.length === 0) return original;
+  if (!autoCorrect) {
+    // UI-26-03: keep 0 results and original query untouched; return an explicit clickable suggestion instead.
+    const displayQuery = verified.response.resolvedProduct?.name ?? proposal.to;
+    const response: SearchResponse = {
+      ...original.response,
+      suggestion: {
+        query: displayQuery,
+        ...(verified.response.resolvedProduct ? { productId: verified.response.resolvedProduct.id } : {}),
+      },
+    };
+    return { ...original, response };
+  }
   const response: SearchResponse = {
     query: original.response.query,
     resolvedProduct: verified.response.resolvedProduct ?? null,

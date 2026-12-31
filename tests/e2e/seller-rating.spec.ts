@@ -75,7 +75,7 @@ test('seller sees complaints without buyer identity, replies «Не соглас
   await expect(screen.getByTestId('seller-rating-value')).toHaveText('Всё совпало у 89% покупателей · оценок: 7');
   await expect(screen.getByText('Покупатели видят рейтинг на странице товара и витрине точки. Учитываются ответы с подтверждённого номера за 180 дней.')).toBeVisible();
   await expect(screen.getByText('Ждут ответа · 2')).toBeVisible();
-  await expect(screen.getByText('Покупатель вам не виден. Его комментарий читает только оператор KAIDA.')).toBeVisible();
+  await expect(screen.getByText('Покупатель вам не виден. Его комментарий читает только оператор ASTAP.')).toBeVisible();
   await expect(page.getByTestId(`complaint-${id(3)}`)).toContainText('Вы ответили: исправил карточку · учтена в рейтинге');
   await expect(page.getByTestId(`complaint-${id(4)}`)).toContainText('Срок ответа истёк · учтена в рейтинге');
   await expect(page.getByTestId(`complaint-${id(5)}`)).toContainText('Вы ответили: не согласен · не учтена в рейтинге');
@@ -168,14 +168,14 @@ test('operator sees disputes first with the seller reply, can exclude an answer,
   await expect(page.getByTestId('report-seller-reply')).toContainText('Не согласен');
   await expect(page.getByTestId('report-seller-reply')).toContainText('Товар был на прилавке весь день');
   await expect(page.getByTestId('report-rating')).toContainText('не учитывается, пока вы не примете решение');
-  await expect(page.getByRole('region', { name: 'Карточка' })).toContainText('не менялась после жалобы');
+  await expect(page.getByRole('region', { name: 'Сейчас' })).toContainText('не менялась после жалобы');
   await capture(page, info, 'operator-report-360');
   await page.getByRole('radio', { name: /^Без снятия/ }).check();
   await expect(page.getByRole('region', { name: 'Решение' })).toContainText('Жалоба не учтётся в рейтинге.');
   await expect(page.getByRole('button', { name: 'Подтвердить и закрыть жалобу' })).toBeEnabled();
   await capture(page, info, 'operator-report-decision-360');
   await page.getByTestId('report-exclude').click();
-  await page.getByLabel('Причина · только для оператора').fill('Покупатель ошибся точкой');
+  await page.getByLabel('Внутренняя заметка (только для оператора)').fill('Покупатель ошибся точкой');
   await capture(page, info, 'operator-report-exclude-360');
   await page.getByTestId('report-exclude-confirm').click();
   await expect(page.getByTestId('report-rating')).toContainText('не учитывается — исключена оператором');

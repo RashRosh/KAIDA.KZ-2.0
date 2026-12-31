@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import type { MessageKey } from '@/i18n/keys';
 import type { SellerOfferView } from '@/modules/offers/contracts/seller-offer.contract';
@@ -9,7 +9,9 @@ import { PRICE_UNIT_LABELS } from '@/modules/offers/price-unit/price-unit';
 import type { SellerChangeSetView } from '@/modules/seller-input/contracts/seller-change-set.contract';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { SellerIcon } from '../_kaida/SellerIcon';
-import { Bar, LoadError, LoginRequired, Phone, SkeletonRows } from '../_kaida/ui';
+import { useSellerNav, type NavTarget } from '../_kaida/SellerNavContext';
+import { Bar, LoadError, LoginRequired, Phone, Sheet, SkeletonRows } from '../_kaida/ui';
+import { Nav } from '../_kaida/SellerNav';
 import frame from '../_kaida/seller-screen.module.css';
 import {
   buildPriceListRows,
@@ -26,9 +28,33 @@ type LoadState =
 type SubmitError = Extract<MessageKey, 'priceList.submitError' | 'priceList.conflictError'>;
 const empty: Extract<LoadState, { kind: 'ready' }> = { kind: 'ready', rows: [], locations: [] };
 
+export function summarizePriceListEdits(
+  edits: ReadonlyArray<{ row: PriceListRow; change: ReturnType<typeof computeRowChange> }>,
+  visibleIds: ReadonlySet<string>,
+) {
+  const dirtyRows = edits.filter(({ change }) => change.kind !== 'unchanged');
+  const validChanges = dirtyRows
+    .map(({ change }) => change)
+    .filter((change) => change.kind !== 'unchanged' && change.kind !== 'invalid');
+  const hiddenEditedCount = dirtyRows.filter(({ row }) => !visibleIds.has(row.offerId)).length;
+  const hiddenValidCount = dirtyRows.filter(
+    ({ row, change }) => change.kind !== 'invalid' && !visibleIds.has(row.offerId),
+  ).length;
+  return {
+    dirty: dirtyRows.length > 0,
+    totalDirtyCount: dirtyRows.length,
+    validChanges,
+    validCount: validChanges.length,
+    hiddenEditedCount,
+    hiddenValidCount,
+    hasInvalid: dirtyRows.some(({ change }) => change.kind === 'invalid'),
+  };
+}
+
 export function SellerPriceList() {
   const { locale, t } = useSellerI18n();
   const router = useRouter();
+  const ids = useId();
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, PriceListDraft>>({});
@@ -36,7 +62,11 @@ export function SellerPriceList() {
   const [point, setPoint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SubmitError | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [pendingTarget, setPendingTarget] = useState<NavTarget | null>(null);
+  const { registerNavGuard, requestAddProduct } = useSellerNav();
   const submitting = useRef(false);
+  const skipHistoryPopRef = useRef(false);
   const searchInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -86,11 +116,99 @@ export function SellerPriceList() {
   });
   const visible = edits.filter(({ row }) => (!selectedPoint || row.locationId === selectedPoint)
     && (!query || row.title.toLocaleLowerCase(locale).includes(query) || row.locationName.toLocaleLowerCase(locale).includes(query)));
-  const changes = edits.map(({ change }) => change).filter((change) => change.kind !== 'unchanged' && change.kind !== 'invalid');
-  const count = changes.length;
-  const invalid = edits.some(({ change }) => change.kind === 'invalid');
+  const visibleIds = new Set(visible.map(({ row }) => row.offerId));
+  const summary = summarizePriceListEdits(edits, visibleIds);
+  const changes = summary.validChanges;
+  const count = summary.validCount;
+  const dirty = load.kind === 'ready' && summary.dirty;
+  const invalid = summary.hasInvalid;
   const hiddenInvalid = invalid && !visible.some(({ change }) => change.kind === 'invalid');
   const conflicted = error === 'priceList.conflictError';
+
+  function cancelDiscard() {
+    setPendingTarget(null);
+    setConfirmDiscard(false);
+  }
+
+  function leaveConfirmed() {
+    skipHistoryPopRef.current = true;
+    if (typeof window !== 'undefined' && window.history.state?.priceListDraft === ids) {
+      window.history.replaceState({ ...window.history.state, priceListDraft: undefined }, '');
+    }
+    const target = pendingTarget;
+    setPendingTarget(null);
+    setConfirmDiscard(false);
+    if (target?.kind === 'add') {
+      setDrafts({});
+      requestAddProduct({ skipGuard: true });
+      return;
+    }
+    router.push(target?.kind === 'href' ? target.href : '/seller');
+  }
+
+  function requestLeave() {
+    if (busy || submitting.current) return;
+    if (confirmDiscard) {
+      cancelDiscard();
+      return;
+    }
+    if (dirty) {
+      setPendingTarget({ kind: 'href', href: '/seller' });
+      setConfirmDiscard(true);
+    } else {
+      router.push('/seller');
+    }
+  }
+
+  useEffect(() => {
+    if (!dirty) {
+      registerNavGuard(null);
+      return;
+    }
+    registerNavGuard((target) => {
+      if (busy || submitting.current) return true;
+      setPendingTarget(target);
+      setConfirmDiscard(true);
+      return true;
+    });
+    return () => registerNavGuard(null);
+  }, [dirty, busy, registerNavGuard]);
+
+  const requestLeaveRef = useRef(requestLeave);
+  useEffect(() => { requestLeaveRef.current = requestLeave; });
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.key !== 'Escape') return;
+      event.preventDefault();
+      requestLeaveRef.current();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!dirty) return;
+    skipHistoryPopRef.current = false;
+    function warn(event: BeforeUnloadEvent) {
+      if (submitting.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    const armBack = () => window.history.pushState({ ...window.history.state, priceListDraft: ids }, '');
+    function onBack() {
+      armBack();
+      requestLeaveRef.current();
+    }
+    armBack();
+    window.addEventListener('popstate', onBack);
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+      window.removeEventListener('beforeunload', warn);
+      if (!skipHistoryPopRef.current && window.history.state?.priceListDraft === ids) window.history.back();
+    };
+  }, [dirty, ids]);
 
   function resetFilters() {
     setSearch('');
@@ -131,6 +249,10 @@ export function SellerPriceList() {
       const { changeSet } = await response.json() as { changeSet: SellerChangeSetView };
       if (!changeSet?.id) throw new Error('Price list proposal missing');
       const params = new URLSearchParams({ review: '/seller/price-list', back: '/seller' });
+      skipHistoryPopRef.current = true;
+      if (typeof window !== 'undefined' && window.history.state?.priceListDraft === ids) {
+        window.history.replaceState({ ...window.history.state, priceListDraft: undefined }, '');
+      }
       router.push(`/seller/change-sets/${changeSet.id}?${params}`);
       navigating = true;
     } catch {
@@ -145,7 +267,7 @@ export function SellerPriceList() {
 
   return (
     <Phone>
-      <Bar title={t('priceList.title')} onBack={() => router.push('/seller')} backDisabled={busy} />
+      <Bar title={t('priceList.title')} onBack={requestLeave} backDisabled={busy} backLabel={t('editor.back')} />
       {load.kind === 'anonymous' ? <LoginRequired /> : (
         <main className={`body ${frame.list} ${styles.screen}`} aria-busy={busy || load.kind === 'loading' || undefined}>
           {load.kind === 'loading' && <SkeletonRows />}
@@ -217,13 +339,25 @@ export function SellerPriceList() {
               <button type="button" className={styles.action} onClick={resetFilters}>{t('priceList.resetFilters')}</button>
             </div>
           )}
-          <p className="c c2 num" role="status">{t(count ? 'priceList.modifiedCount' : 'priceList.noChanges', { count })}</p>
+          <p className="c c2 num" role="status" data-testid="price-list-status">
+            {summary.totalDirtyCount > 0 && summary.hiddenEditedCount > 0
+              ? t('priceList.modifiedWithHidden', { count: summary.totalDirtyCount, hidden: summary.hiddenEditedCount })
+              : t(count ? 'priceList.modifiedCount' : 'priceList.noChanges', { count })}
+          </p>
           <button type="button" className={`btn btn-p lg w ${styles.submit}`} data-testid="price-list-submit"
             onClick={() => void submit()} disabled={!count || invalid || busy || conflicted} aria-busy={busy || undefined}>
             {busy ? t('priceList.submitting') : t('priceList.review', { count })}
           </button>
         </div>
       )}
+      {confirmDiscard && (
+        <Sheet title={t('priceList.discardTitle')} onClose={cancelDiscard} role="alertdialog" closeButton={false} describedBy={`${ids}-discard`}>
+          <p className="t c2" id={`${ids}-discard`}>{t('priceList.discardText')}</p>
+          <button type="button" className="btn btn-p lg w" onClick={cancelDiscard} data-autofocus>{t('card.keep')}</button>
+          <button type="button" className="btn btn-g w" style={{ color: 'var(--danger)' }} onClick={leaveConfirmed}>{t('card.leaveWithoutSaving')}</button>
+        </Sheet>
+      )}
+      <Nav active="prices" />
     </Phone>
   );
 }

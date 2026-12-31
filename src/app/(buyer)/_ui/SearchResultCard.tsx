@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
+import type { Locale } from '../../../i18n/config';
 import type { SearchOffer } from '../../../modules/search/contracts/search.contract';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
 import { buildContactActions } from '../../../modules/sellers/contact/build-contact-actions';
@@ -19,10 +20,77 @@ import { SearchIcon } from './SearchIcon';
 import { WholesaleLine } from './WholesaleLine';
 import styles from './search-results.module.css';
 
-// Shared with the Offer page (D3), which draws the same scale as a pill under the price.
-export function ConfirmationBadge({ offer, className = styles.confirmation }: {
+type Translator = ReturnType<typeof useI18n>['t'];
+
+export function resolveConfirmationDisplay(
+  offer: Pick<SearchOffer, 'actuality' | 'lastConfirmedAt'>,
+  now: number | null,
+  locale: Locale,
+  t: Translator,
+  detailed: boolean,
+  compact = false,
+): { text: string; ariaLabel?: string; tier: number } | null {
+  const parsedMs = offer.lastConfirmedAt ? Date.parse(offer.lastConfirmedAt) : Number.NaN;
+  const hasValidTimestamp = Number.isFinite(parsedMs) && now !== null;
+
+  if (!hasValidTimestamp && !offer.actuality) {
+    return null;
+  }
+
+  let shortWhen: string;
+  let relativeWhen: string;
+  let ariaWhen: string;
+  let tier: number;
+
+  if (hasValidTimestamp) {
+    const minutes = Math.max(1, Math.floor((now - parsedMs) / 60_000));
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    if (minutes < 60) {
+      shortWhen = `${minutes} мин`;
+      relativeWhen = t('actuality.agoMinutes', { count: minutes });
+    } else if (hours < 24) {
+      shortWhen = `${hours} ${locale === 'ru' ? 'ч' : 'сағ'}`;
+      relativeWhen = t('actuality.agoHours', { count: hours });
+    } else {
+      const daysLabel = t(`actuality.days.${pluralForm(days)}` as BuyerKey, { count: days });
+      shortWhen = daysLabel;
+      relativeWhen = t('actuality.agoDays', { days: daysLabel });
+    }
+    ariaWhen = relativeWhen;
+    tier = hours < 3 ? 1 : days === 0 ? 2 : days < 3 ? 3 : days < 7 ? 4 : 5;
+  } else {
+    const days = offer.actuality!.days;
+    const rawDay = actualityText(days, t);
+    shortWhen = rawDay;
+    ariaWhen = rawDay;
+    relativeWhen = days <= 1
+      ? rawDay.toLocaleLowerCase(locale)
+      : t('actuality.agoDays', { days: rawDay });
+    tier = days === 0 ? 2 : days < 3 ? 3 : days < 7 ? 4 : 5;
+  }
+
+  const text = detailed
+    ? t('actuality.confirmedDetail', { when: relativeWhen })
+    : compact
+      ? shortWhen
+      : t('actuality.confirmedShort', { when: relativeWhen });
+
+  return {
+    text,
+    ariaLabel: detailed ? undefined : t('actuality.label', { when: ariaWhen }),
+    tier,
+  };
+}
+
+// UI-30-01: clock icon + honest factual freshness (compact photo-corner pill on SearchResultCard with full aria-label/title,
+// «Подтверждено X ч назад» on other cards, or detailed price+availability text on OfferDetails).
+// Never turns an unknown date into «0 ч» and never fabricates «В наличии».
+export function ConfirmationBadge({ offer, className = styles.confirmation, detailed = false, compact = false }: {
   offer: SearchOffer & { previewPendingConfirmation?: boolean };
   className?: string;
+  detailed?: boolean;
+  compact?: boolean;
 }) {
   const { locale, t } = useI18n();
   const pending = offer.previewPendingConfirmation === true;
@@ -43,16 +111,28 @@ export function ConfirmationBadge({ offer, className = styles.confirmation }: {
       </span>
     );
   }
-  if (!offer.actuality) return null;
-  const minutes = offer.lastConfirmedAt && now !== null ? Math.max(1, Math.floor((now - Date.parse(offer.lastConfirmedAt)) / 60_000)) : null;
-  const hours = minutes === null ? null : Math.floor(minutes / 60);
-  const days = hours === null ? offer.actuality.days : Math.floor(hours / 24);
-  const label = minutes === null ? actualityText(days, t) : minutes < 60 ? `${minutes} мин` : hours! < 24 ? `${hours} ${locale === 'ru' ? 'ч' : 'сағ'}` : t(`actuality.days.${pluralForm(days)}` as BuyerKey, { count: days });
-  const tier = hours !== null && hours < 3 ? 1 : days === 0 ? 2 : days < 3 ? 3 : days < 7 ? 4 : 5;
-  return <span className={className} data-tier={tier} role="img" aria-label={t('actuality.label', { when: label })}><SearchIcon name="leaf" />{label}</span>;
+  const resolved = resolveConfirmationDisplay(offer, now, locale, t, detailed, compact);
+  if (!resolved) return null;
+  return (
+    <span
+      className={className}
+      data-tier={resolved.tier}
+      aria-label={resolved.ariaLabel}
+      title={compact ? resolved.ariaLabel : undefined}
+    >
+      <SearchIcon name="clock" />
+      <span>{resolved.text}</span>
+    </span>
+  );
 }
 
-export function SearchResultCard({ offer, heart, distanceBasis, detailHref }: { offer: SearchOffer; heart: React.ReactNode; distanceBasis?: DistanceBasis; detailHref?: string }) {
+export function SearchResultCard({ offer, heart, distanceBasis, detailHref, onOpen }: {
+  offer: SearchOffer;
+  heart: React.ReactNode;
+  distanceBasis?: DistanceBasis;
+  detailHref?: string;
+  onOpen?: () => void;
+}) {
   const { t } = useI18n();
   const distance = displayedDistance(offer, distanceBasis);
   const contacts = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
@@ -62,16 +142,16 @@ export function SearchResultCard({ offer, heart, distanceBasis, detailHref }: { 
   const marketName = offer.location.market?.marketName ?? null;
   const showMarket = marketName !== null && !offer.location.name.toLocaleLowerCase().includes(marketName.toLocaleLowerCase());
   return <article className={`linkcard ${styles.resultCard}`} aria-labelledby={`offer-${offer.id}`}>
+    {heart}
     <div className={styles.cardMain}>
       <div className={styles.photo}>
         <span className="ic i-logo" aria-hidden="true" />
         {/* eslint-disable-next-line @next/next/no-img-element -- existing immutable public photo route */}
         {offer.coverPhotoId && <img src={photoUrl(offer.coverPhotoId, 'thumb')} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
-        <ConfirmationBadge offer={offer} />
-        {heart}
+        <ConfirmationBadge offer={offer} compact />
       </div>
       <div className={styles.cardText}>
-        <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}><Link href={detailHref ?? `/offers/${offer.id}`} className="stretch" onNavigate={() => { markBuyerOfferOpened(); rememberOfferDistance(offer, distanceBasis); }}>{offer.product.name}</Link></h3>
+        <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}><Link href={detailHref ?? `/offers/${offer.id}`} className="stretch" onNavigate={() => { markBuyerOfferOpened(); rememberOfferDistance(offer, distanceBasis); onOpen?.(); }}>{offer.product.name}</Link></h3>
         {offer.price && <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>}
         <WholesaleLine offer={offer} />
         <p className={styles.point} data-testid="card-point">{offer.location.name}{showMarket && <span className={styles.pointMarket} data-testid="card-market"> · {marketName}</span>}</p>

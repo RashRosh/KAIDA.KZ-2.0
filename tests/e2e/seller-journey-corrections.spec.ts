@@ -96,7 +96,7 @@ test.describe('seller journey corrections', () => {
       await expect(page).toHaveURL(/text-input\/review/);
       await page.locator('[data-testid^="text-draft-"]').first().getByRole('button').first().click();
       const editor = offerEditor(page);
-      await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+      await editor.getByRole('button', { name: 'Проверить карточку' }).click();
       await expect(page).toHaveURL(/\/seller\/change-sets\//);
       await page.getByRole('button', { name: publishButton }).click();
       await expect(page).toHaveURL(/\/seller(\?.*)?$/);
@@ -105,7 +105,7 @@ test.describe('seller journey corrections', () => {
       await expect(published).toHaveCount(1);
       await expect(published).toHaveClass(/\bpub\b/);
       await expect(published).not.toHaveClass(/\bhl\b/);
-      await expect(published.getByTestId('status-published')).toHaveText('Опубликовано · На витрине');
+      await expect(published.getByTestId('status-published')).toHaveText('На\u00a0витрине');
       const draft = page.locator('[data-testid^="seller-draft-"]');
       await expect(draft).toHaveCount(1);
       await expect(draft).not.toHaveClass(/\bpub\b/);

@@ -15,7 +15,8 @@ import type { SellerTextSubmissionSummary } from '../../../modules/seller-text-i
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import type { MessageKey } from '../../../i18n/keys';
 import { formatAmount } from '../../_components/format-amount';
-import { Bar, focusPointEditLabel, Ic, LoadError, LoginRequired, Nav, Phone, PointEditLabel, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS, UNDO_TOAST_MS } from '../_kaida/ui';
+import { Bar, DesktopSplit, focusPointEditLabel, Ic, LoadError, LoginRequired, Phone, type PhoneLayout, PointEditLabel, Sheet, SkeletonRows, Thumb, Toast, TOAST_MS, UNDO_TOAST_MS } from '../_kaida/ui';
+import { Nav } from '../_kaida/SellerNav';
 import { applyQuickDeactivate, canQuickDeactivate, canQuickEditPrice, undoQuickDeactivate } from '../_kaida/quick-price-toggle';
 import { ActualityScreen, ActualityTask, daysLabel, FreshPlaque, useReconfirm } from './ActualityScreens';
 import { CardEditor, type CardEditorInitial, type CardEditorMode } from './CardEditor';
@@ -169,8 +170,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const tab = params.get('tab') === 'drafts' ? 'drafts' : 'all';
-  const hasEditableOffers = data.kind === 'ready' && data.offers.some((offer) => !offer.removal);
-  const methods = availableSellerInputMethods(textInputEnabled, { allowBatchCreate: true, hasEditableOffers, voiceInputEnabled, photoInputEnabled });
+  // UI-14-02 & UI-15-03: creation sheet offers only available creation methods; «Цены» lives permanently in Nav.
+  const methods = availableSellerInputMethods(textInputEnabled, { allowBatchCreate: true, hasEditableOffers: false, voiceInputEnabled, photoInputEnabled });
   const canChooseMethod = methods.length > 1;
 
   // Messages from the review page (`notice=`, `offer=`) are read once, then removed from the address.
@@ -217,14 +218,17 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     else router.replace(destination, { scroll: false });
   }, [router, tab, back]);
 
-  const cta = (
-    <button type="button" className="btn btn-p lg w" onClick={() => canChooseMethod ? setSourceOpen(true) : go('new=1')}
-      aria-haspopup={canChooseMethod ? 'dialog' : undefined}>
-      <SellerIcon name="plus" size={20} />{t('showcase.cta')}
-    </button>
+  const onboardingCta = (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <button type="button" className="btn btn-p lg" style={{ flex: '1 1 11rem' }} data-testid="showcase-add-cta"
+        onClick={() => canChooseMethod ? setSourceOpen(true) : go('new=1')}
+        aria-haspopup={canChooseMethod ? 'dialog' : undefined}>
+        <SellerIcon name="plus" size={20} />{t('showcase.addCta')}
+      </button>
+    </div>
   );
-  const screen = (content: React.ReactNode, extra?: React.ReactNode) => (
-    <Phone>
+  const screen = (content: React.ReactNode, extra?: React.ReactNode, layout: PhoneLayout = 'narrow') => (
+    <Phone layout={layout}>
       <Bar title={t('showcase.title')} />
       {content}
       {extra}
@@ -250,8 +254,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   );
 
   if (data.kind === 'anonymous') return screen(<LoginRequired />);
-  if (data.kind === 'loading') return screen(<main className={`body ${frame.list}`} aria-busy="true">{cta}<SkeletonRows /></main>);
-  if (data.kind === 'error') return screen(<main className={`body ${frame.list}`}>{cta}<LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
+  if (data.kind === 'loading') return screen(<main className={`body ${frame.list}`} aria-busy="true"><SkeletonRows /></main>);
+  if (data.kind === 'error') return screen(<main className={`body ${frame.list}`}><LoadError title={t('offers.loadError')} onRetry={reload} /></main>);
   if (!data.seller && !data.pilotSellerAllowed) {
     return <PilotSellerInviteOnly activeTab="showcase" title={t('showcase.title')} supportTelegram={supportTelegram} supportWhatsapp={supportWhatsapp} />;
   }
@@ -416,51 +420,116 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   );
 
   const hasLocations = Boolean(data.seller && data.seller.locations.length > 0);
+  const pointsOverview = hasLocations && (
+    <section
+      className={`${frame.livePreviewCard} ${frame.desktopOnlyPanel}`}
+      aria-label={t('points.title')}
+      data-testid="showcase-points-overview"
+    >
+      <div className={frame.livePreviewHead}>
+        <span className={frame.livePreviewHeadLabel}>
+          <SellerIcon name="storefront" size={18} />
+          <span>{t('points.title')}</span>
+        </span>
+        <Link href="/seller/points" className={frame.feedbackLink} style={{ minHeight: 44 }}>
+          {t('cabinet.points')}
+          <SellerIcon name="right" size={16} />
+        </Link>
+      </div>
+      <ul className={frame.showcaseOverviewList}>
+        {locations.map((location) => {
+          const count = pointCounts.byLocation[location.id] ?? 0;
+          return (
+            <li key={location.id}>
+              <Link
+                href={`/seller/points/${location.id}/products?from=showcase`}
+                className={frame.showcaseOverviewRow}
+              >
+                <div className={frame.showcaseOverviewMeta}>
+                  <span className={frame.showcaseOverviewName}>{location.name}</span>
+                  <span className={frame.cap}>
+                    {t(pluralKey('points.cards', count), { count })}
+                    {location.addressText ? ` · ${location.addressText}` : ''}
+                  </span>
+                </div>
+                <SellerIcon name="right" size={16} />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+  const showcaseSidebar = hasLocations ? (
+    <>
+      <SellerFeedbackSummaryBlock enabled={hasLocations} />
+      {pointsOverview}
+    </>
+  ) : undefined;
 
   if (empty) {
     return screen(
       <main className={`body ${frame.list}`} style={{ gap: 24 }}>
-        <div className={frame.empty}>
-          <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="#e29dff" /><circle cx="120" cy="78" r="22" fill="#fdfbff" /><rect x="60" y="152" width="120" height="10" rx="5" fill="#d8c3e4" /></svg>
-          <h2>{t('showcase.emptyTitle')}</h2>
-          <p>{t('showcase.emptyText')}</p>
-        </div>
-        {cta}
-        {published}
-        <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
-        {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
-        <TextReviews reviews={textReviews} />
+        <DesktopSplit
+          sideLabel={t('overview.summary')}
+          mainClassName={frame.desktopListCol}
+          sideClassName={frame.desktopListCol}
+          main={(
+            <>
+              <div className={frame.empty}>
+                <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="#c3bbe0" /><circle cx="120" cy="78" r="22" fill="#fdfbff" /><rect x="60" y="152" width="120" height="10" rx="5" fill="#cbc4de" /></svg>
+                <h2>{t('showcase.emptyTitle')}</h2>
+                <p>{t('showcase.emptyText')}</p>
+              </div>
+              {onboardingCta}
+              {published}
+              <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
+              <TextReviews reviews={textReviews} />
+            </>
+          )}
+          side={showcaseSidebar}
+        />
       </main>,
       toast,
+      hasLocations ? 'split' : 'narrow',
     );
   }
 
   return screen(
     <main className={`body ${frame.list}`}>
-      {cta}
-      {published}
-      <RemovalTask removed={removedCards} onOpenCard={(cardId) => go(`card=${cardId}`)} onShowRemoved={() => navigate('/seller?tab=removed')} />
-      <ActualityTask due={dueCards} oneTap={oneTapCards} busy={bulk.busy} error={bulk.error} onCheck={() => go('actuality=1')} onConfirmAll={() => void bulk.confirmAll(oneTapCards.map((card) => card.cardId))} />
-      <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
-      {hasLocations && <SellerFeedbackSummaryBlock enabled={hasLocations} />}
-      <TextReviews reviews={textReviews} />
-      {data.drafts.length > 0 || archivedCards.length > 0 || removedCards.length > 0 ? (
-        <nav className={frame.seg} aria-label={t('showcase.tabs')}>
-          <Link href="/seller" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
-          {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
-          {removedCards.length > 0 && <Link href="/seller?tab=removed" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'removed' ? 'page' : undefined} data-testid="showcase-tab-removed">{t('showcase.tabRemoved', { count: removedCards.length })}</Link>}
-          {archivedCards.length > 0 && <Link href="/seller/archive" scroll={false} onNavigate={() => setNotice(null)} data-testid="showcase-archive-chip">{t('archive.chip', { count: archivedCards.length })}</Link>}
-        </nav>
-      ) : (
-        <h2 className="h3">{t('showcase.cardsCount', { count: liveCards.length })}</h2>
-      )}
-      {filters}
-      {tabEntries.length === 0 && <p className="t c2">{t('showcase.draftsEmpty')}</p>}
-      {filteredEntries.map((entry) => entry.kind === 'card'
-        ? <CardRow key={entry.card.cardId} card={entry.card} quickActions={quickActions} onOpen={() => go(`card=${entry.card.cardId}`)} onAddPhoto={() => go(`edit=${entry.card.cardId}&focus=photos`)} />
-        : <DraftRow key={entry.draft.id} draft={entry.draft} onOpen={() => go(`draft=${entry.draft.id}`)} />)}
+      <DesktopSplit
+        sideLabel={t('overview.summary')}
+        mainClassName={frame.desktopListCol}
+        sideClassName={frame.desktopListCol}
+        main={(
+          <>
+            {published}
+            <RemovalTask removed={removedCards} onOpenCard={(cardId) => go(`card=${cardId}`)} onShowRemoved={() => navigate('/seller?tab=removed')} />
+            <ActualityTask due={dueCards} oneTap={oneTapCards} busy={bulk.busy} error={bulk.error} onCheck={() => go('actuality=1')} onConfirmAll={() => void bulk.confirmAll(oneTapCards.map((card) => card.cardId))} />
+            <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
+            <TextReviews reviews={textReviews} />
+            {data.drafts.length > 0 || archivedCards.length > 0 || removedCards.length > 0 ? (
+              <nav className={frame.seg} aria-label={t('showcase.tabs')}>
+                <Link href="/seller" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
+                {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
+                {removedCards.length > 0 && <Link href="/seller?tab=removed" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'removed' ? 'page' : undefined} data-testid="showcase-tab-removed">{t('showcase.tabRemoved', { count: removedCards.length })}</Link>}
+                {archivedCards.length > 0 && <Link href="/seller/archive?from=showcase" scroll={false} onNavigate={() => setNotice(null)} data-testid="showcase-archive-chip">{t('archive.chip', { count: archivedCards.length })}</Link>}
+              </nav>
+            ) : (
+              <h2 className="h3">{t('showcase.cardsCount', { count: liveCards.length })}</h2>
+            )}
+            {filters}
+            {tabEntries.length === 0 && <p className="t c2">{t('showcase.draftsEmpty')}</p>}
+            {filteredEntries.map((entry) => entry.kind === 'card'
+              ? <CardRow key={entry.card.cardId} card={entry.card} quickActions={quickActions} onOpen={() => go(`card=${entry.card.cardId}`)} onAddPhoto={() => go(`edit=${entry.card.cardId}&focus=photos`)} />
+              : <DraftRow key={entry.draft.id} draft={entry.draft} onOpen={() => go(`draft=${entry.draft.id}`)} />)}
+          </>
+        )}
+        side={showcaseSidebar}
+      />
     </main>,
     toast,
+    hasLocations ? 'split' : 'narrow',
   );
 }
 
@@ -547,7 +616,12 @@ export function CardRow({ card, onOpen, onAddPhoto, quickActions }: { card: Sell
           {card.actuality && <ConfirmationBadge offer={badgeOffer(card.actuality)} className={frame.badge} />}
         </div>
       )}
-      {hidden && !card.removal && <p className={frame.cap}>{t('actuality.hiddenFor', { days: daysLabel(card.actuality!.days, t) })}</p>}
+      {hidden && !card.removal && (
+        <p className={frame.cap}>{t('actuality.hiddenFor', { days: daysLabel(card.actuality!.days, t) })} · {t('showcase.statusHiddenAction')}</p>
+      )}
+      {!card.live && !hidden && !card.removal && (
+        <p className={frame.cap}>{t('showcase.statusOffAction')}</p>
+      )}
       {missing.length > 0 && (
         <p className={frame.cap}>{missing.map((key) => t(key)).join(' · ')}. {t('showcase.incomplete')}</p>
       )}
@@ -555,11 +629,11 @@ export function CardRow({ card, onOpen, onAddPhoto, quickActions }: { card: Sell
         <div className={frame.quickActions}>
           {canQuickEditPrice(lead, card.removal) && (
             <button type="button" className="act" data-testid="quick-price-open" aria-haspopup="dialog" disabled={quickActions.busy} onClick={() => quickActions.openPrice(lead)}>
-              <SellerIcon name="tag" size={16} />{t('quickPrice.action')}
+              <SellerIcon name="price-list" size={16} />{t('quickPrice.action')}
             </button>
           )}
           <button type="button" className="act" data-testid="quick-deactivate" disabled={quickActions.busy} onClick={() => void quickActions.deactivate(lead)}>
-            <SellerIcon name="power" size={16} />{t('offerManage.disable')}
+            <SellerIcon name="pause" size={16} />{t('offerManage.disable')}
           </button>
         </div>
       )}
@@ -598,7 +672,7 @@ function SourceSheet({ methods, onClose, onSelect }: {
 }) {
   const { t } = useSellerI18n();
   return (
-    <Sheet title={t('source.title')} hideTitle onClose={onClose} closeLabel={t('showcase.closeNotice')}>
+    <Sheet title={t('source.addTitle')} onClose={onClose} closeLabel={t('showcase.closeNotice')}>
       <div className={frame.sourceList}>
         <InputMethodCards methods={methods} onSelect={onSelect} testIds={{
           manual: 'source-manual-input',
@@ -893,7 +967,7 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh, quickActions, 
               </button>
               {canQuickEditPrice(offer, card.removal) && (
                 <button type="button" className={`li ${frame.detailActionRow}`} data-testid="quick-price-open" aria-haspopup="dialog" disabled={quickActions.busy} onClick={() => quickActions.openPrice(offer)}>
-                  <SellerIcon name="tag" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('quickPrice.action')}</div></div>
+                  <SellerIcon name="price-list" size={20} /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('quickPrice.action')}</div></div>
                 </button>
               )}
               <button type="button" className={`li ${frame.detailActionRow}`} onClick={() => go(`edit=${card.cardId}${backQuery}`)}>
@@ -906,7 +980,7 @@ function CardScreen({ card, seller, back, onClose, go, onRefresh, quickActions, 
                 </Link>
               )}
               <button type="button" className={`li ${frame.detailActionRow}`} data-testid="quick-deactivate" onClick={() => void quickActions.deactivate(offer)} disabled={quickActions.busy}>
-                <SellerIcon name="power" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('offerManage.disable')}</div><p className={frame.sourceHint}>{t('cardScreen.disableHint')}</p></div>
+                <SellerIcon name="pause" size={20} className="c2" /><div className={frame.sourceBody}><div className={`ts ${frame.sourceTitle}`}>{t('offerManage.disable')}</div><p className={frame.sourceHint}>{t('cardScreen.disableHint')}</p></div>
               </button>
             </div>
           )}

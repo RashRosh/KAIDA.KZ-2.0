@@ -51,11 +51,11 @@ function PointTop({ children }: { children?: ReactNode }) {
 function UnavailablePointArt() {
   return (
     <svg viewBox="0 0 160 120" aria-hidden="true">
-      <rect x="28" y="22" width="104" height="80" rx="14" fill="#f4e9fb" stroke="#e9d9f2" strokeWidth="2" />
-      <path d="M80 42c-9 0-16 7-16 16 0 11 16 26 16 26s16-15 16-26c0-9-7-16-16-16z" fill="#fdfbff" stroke="#9073a0" strokeWidth="2" />
-      <circle cx="80" cy="58" r="5" fill="#e9d9f2" />
-      <circle cx="118" cy="88" r="16" fill="#fdfbff" stroke="#9073a0" strokeWidth="2" />
-      <path d="M111 88h14" stroke="#9073a0" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="28" y="22" width="104" height="80" rx="14" fill="#efecf7" stroke="#e3dff0" strokeWidth="2" />
+      <path d="M80 42c-9 0-16 7-16 16 0 11 16 26 16 26s16-15 16-26c0-9-7-16-16-16z" fill="#fdfbff" stroke="#857b9e" strokeWidth="2" />
+      <circle cx="80" cy="58" r="5" fill="#e3dff0" />
+      <circle cx="118" cy="88" r="16" fill="#fdfbff" stroke="#857b9e" strokeWidth="2" />
+      <path d="M111 88h14" stroke="#857b9e" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -103,16 +103,22 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
             <div className={offerStyles.kv}>
               <SearchIcon name="user" />
               <div>
-                <Link
-                  href={`/sellers/${storefront.seller.id}`}
-                  className={offerStyles.pointLink}
-                  data-testid="point-storefront-seller"
-                  aria-label={t('sellerPoints.openAria', { name: storefront.seller.displayName })}
-                  onNavigate={() => markBuyerOfferOpened()}
-                >
-                  <span>{storefront.seller.displayName}</span>
-                  <SearchIcon name="right" />
-                </Link>
+                {storefront.sellerPublicPointsCount !== 1 ? (
+                  <Link
+                    href={`/sellers/${storefront.seller.id}`}
+                    className={offerStyles.pointLink}
+                    data-testid="point-storefront-seller"
+                    aria-label={t('sellerPoints.openAria', { name: storefront.seller.displayName })}
+                    onNavigate={() => markBuyerOfferOpened()}
+                  >
+                    <span>{storefront.seller.displayName}</span>
+                    <SearchIcon name="right" />
+                  </Link>
+                ) : (
+                  <p className={offerStyles.label} data-testid="point-storefront-seller">
+                    {storefront.seller.displayName}
+                  </p>
+                )}
                 <BuyerSellerRating rating={storefront.sellerRating} />
               </div>
             </div>
@@ -132,7 +138,7 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                 </div>
               )}
             </div>
-            {contacts.length > 0 && (
+            {contacts.length > 0 ? (
               <div className={offerStyles.section} data-testid="point-storefront-contacts">
                 <span className={offerStyles.overline}>{t('offer.contactTitle')}</span>
                 <div className={offerStyles.contacts}>
@@ -162,6 +168,11 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                     </a>
                   ))}
                 </div>
+              </div>
+            ) : (
+              <div className={offerStyles.section} data-testid="point-storefront-no-contacts">
+                <span className={offerStyles.overline}>{t('offer.contactTitle')}</span>
+                <p className={offerStyles.caption}>{t('offer.contactsNotProvided')}</p>
               </div>
             )}
           </section>
@@ -193,7 +204,6 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                             onError={(event) => { event.currentTarget.hidden = true; }}
                           />
                         )}
-                        <ConfirmationBadge offer={offer} className={styles.confirmation} />
                       </div>
                       <div className={styles.cardText}>
                         <div className={styles.cardHeader}>
@@ -231,6 +241,7 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                           </div>
                         )}
                         <WholesaleLine offer={offer} />
+                        <ConfirmationBadge offer={offer} className={styles.confirmation} />
                       </div>
                     </article>
                   </li>

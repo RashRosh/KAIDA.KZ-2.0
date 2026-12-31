@@ -10,7 +10,7 @@ import { reportsEnabled } from '../../moderation/contracts/report.contract';
 import { sellerRatingOf } from '../../seller-rating/application/rating-store';
 import { toBuyerSellerRating, type BuyerSellerRating } from '../../seller-rating/contracts/seller-rating.contract';
 import type { SearchOffer } from '../contracts/search.contract';
-import { findBuyerVisibleOffersByLocationId } from '../infrastructure/search.repository';
+import { countBuyerVisibleSellerPoints, findBuyerVisibleOffersByLocationId } from '../infrastructure/search.repository';
 
 const MAX_STOREFRONT_OFFERS = 200;
 
@@ -21,6 +21,7 @@ export type BuyerPointStorefront = {
   routeOfferId: string | null;
   offers: SearchOffer[];
   sellerRating?: BuyerSellerRating;
+  sellerPublicPointsCount?: number;
 };
 
 // B-POINT-STOREFRONT: public read model of one trading point's storefront.
@@ -56,12 +57,17 @@ export async function getBuyerPointStorefront(
 
   const first = projected[0]!;
   const includeRating = options.includeRating ?? reportsEnabled();
+  const [sellerPublicPointsCount, sellerRating] = await Promise.all([
+    countBuyerVisibleSellerPoints(database, first.seller.id, cutoff),
+    includeRating ? sellerRatingOf(database, first.seller.id, now).then(toBuyerSellerRating) : Promise.resolve(undefined),
+  ]);
   return {
     location: first.location,
     seller: first.seller,
     routeAvailable: first.routeAvailable,
     routeOfferId: first.routeAvailable ? first.id : null,
     offers: projected,
-    ...(includeRating && { sellerRating: toBuyerSellerRating(await sellerRatingOf(database, first.seller.id, now)) }),
+    sellerPublicPointsCount,
+    ...(sellerRating !== undefined && { sellerRating }),
   };
 }

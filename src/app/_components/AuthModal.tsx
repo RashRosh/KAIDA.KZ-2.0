@@ -1,9 +1,20 @@
 'use client';
 
-import { FormEvent, MouseEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  FormEvent,
+  MouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ClipboardEvent as ReactClipboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { normalizeKzPhone } from '@/modules/identity/phone/normalize-phone';
 import type { OtpDeliveryReceipt } from '@/modules/identity/delivery/otp-delivery';
+import type { BuyerKey } from '@/i18n/keys';
 import { announceSessionChange } from './session-change';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -18,12 +29,19 @@ type RequestSuccess = {
 };
 type VerifySuccess = { user: User };
 
+export type AuthDeliveryChannel = 'telegram' | 'sms' | 'test';
+
 type AuthModalProps = {
   open: boolean;
   onClose: () => void;
   onAuthenticated: (user: User) => void;
   description?: string;
+  deliveryChannel?: AuthDeliveryChannel;
 };
+
+export const AUTH_PHONE_DRAFT_STORAGE_KEY = 'kaida:auth-phone-draft';
+
+type AuthTranslator = (key: BuyerKey) => string;
 
 function getTabStops(dialog: HTMLElement) {
   return Array.from(dialog.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]'))
@@ -33,31 +51,140 @@ function getTabStops(dialog: HTMLElement) {
 }
 
 // Live display grouping only; normalizeKzPhone already strips spaces/()/- server-side.
-function formatKzPhoneInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
+// Never duplicates +7 when pasting a full +7 or 8 number into a field that already starts with +7.
+export function formatKzPhoneInput(raw: string): string {
+  const trimmed = raw.trim();
+  const plusIndex = trimmed.lastIndexOf('+');
+  const candidate = plusIndex > 0 ? trimmed.slice(plusIndex) : trimmed;
+  const digits = candidate.replace(/\D/g, '');
   if (!digits) return '';
-  const national = (digits.startsWith('8') || digits.startsWith('7') ? `7${digits.slice(1)}` : `7${digits}`).slice(0, 11);
-  const rest = national.slice(1);
+
+  let rest: string;
+  const isAlreadyFormattedPlusExtraDigit = /^\+7 \d{3} \d{3} \d{2} \d{3}$/.test(candidate);
+  if (
+    digits.length >= 12
+    && !isAlreadyFormattedPlusExtraDigit
+    && /^\+7\s*[78]/.test(candidate)
+  ) {
+    const tail = digits.slice(1);
+    rest = (tail.startsWith('7') || tail.startsWith('8') ? tail.slice(1) : tail).slice(0, 10);
+  } else if (digits.length === 10 && !candidate.startsWith('+') && !digits.startsWith('8')) {
+    rest = digits;
+  } else if (digits.startsWith('8') || digits.startsWith('7')) {
+    rest = digits.slice(1, 11);
+  } else {
+    rest = digits.slice(0, 10);
+  }
+
   const groups = [rest.slice(0, 3), rest.slice(3, 6), rest.slice(6, 8), rest.slice(8, 10)].filter(Boolean);
   return groups.length ? `+7 ${groups.join(' ')}` : '+7';
+}
+
+export type PhoneValidationResult =
+  | { ok: true; normalized: string }
+  | { ok: false; kind: 'empty' | 'incomplete' | 'invalid'; message: string };
+
+export function validateAuthPhone(raw: string, t: AuthTranslator): PhoneValidationResult {
+  const trimmed = raw.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (!trimmed || !digits || (trimmed === '+7' && digits === '7')) {
+    return { ok: false, kind: 'empty', message: t('auth.phoneEmpty') };
+  }
+  try {
+    return { ok: true, normalized: normalizeKzPhone(trimmed) };
+  } catch {
+    if (/^[0-9+()\-\s]+$/.test(trimmed)) {
+      const nationalDigits = digits.startsWith('7') || digits.startsWith('8') ? digits.slice(1) : digits;
+      if (nationalDigits.length < 10) {
+        return { ok: false, kind: 'incomplete', message: t('auth.phoneIncomplete') };
+      }
+    }
+    return { ok: false, kind: 'invalid', message: t('error.INVALID_PHONE') };
+  }
+}
+
+export type OtpValidationResult =
+  | { ok: true; code: string }
+  | { ok: false; kind: 'empty' | 'incomplete'; message: string };
+
+export function validateAuthOtp(raw: string, t: AuthTranslator): OtpValidationResult {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) {
+    return { ok: false, kind: 'empty', message: t('auth.otpEmpty') };
+  }
+  if (digits.length < 6) {
+    return { ok: false, kind: 'incomplete', message: t('auth.otpIncomplete') };
+  }
+  return { ok: true, code: digits.slice(0, 6) };
+}
+
+export function resolveAuthDeliveryChannel(explicit?: AuthDeliveryChannel): AuthDeliveryChannel | null {
+  if (explicit) return explicit;
+  const configured = (
+    process.env.NEXT_PUBLIC_OTP_DELIVERY_CHANNEL
+    ?? process.env.NEXT_PUBLIC_OTP_DELIVERY_MODE
+    ?? ''
+  ).trim().toLowerCase();
+  if (configured === 'telegram' || configured === 'sms' || configured === 'test') {
+    return configured;
+  }
+  return null;
+}
+
+export function getAuthDeliveryChannelNotice(channel: AuthDeliveryChannel | null, t: AuthTranslator): string {
+  if (channel === 'telegram') return t('auth.channelTelegram');
+  if (channel === 'sms') return t('auth.channelSms');
+  if (channel === 'test') return t('auth.channelTest');
+  return t('auth.channelDefault');
+}
+
+function readPhoneDraft(): string {
+  try {
+    const saved = window.sessionStorage.getItem(AUTH_PHONE_DRAFT_STORAGE_KEY);
+    return saved ? formatKzPhoneInput(saved) : '';
+  } catch {
+    return '';
+  }
+}
+
+function writePhoneDraft(value: string) {
+  try {
+    if (value.trim()) window.sessionStorage.setItem(AUTH_PHONE_DRAFT_STORAGE_KEY, value);
+    else window.sessionStorage.removeItem(AUTH_PHONE_DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage unavailability (private mode / restricted environments).
+  }
+}
+
+function clearPhoneDraft() {
+  try {
+    window.sessionStorage.removeItem(AUTH_PHONE_DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage unavailability.
+  }
 }
 
 const subscribeToNothing = () => () => {};
 const getClientHydrated = () => true;
 const getServerHydrated = () => false;
 
-export function AuthModal({ open, onClose, onAuthenticated, description }: AuthModalProps) {
+export function AuthModal({ open, onClose, onAuthenticated, description, deliveryChannel }: AuthModalProps) {
   const { t } = useI18n();
   const hydrated = useSyncExternalStore(subscribeToNothing, getClientHydrated, getServerHydrated);
   const active = open && hydrated;
+  const activeChannel = resolveAuthDeliveryChannel(deliveryChannel);
+  const channelNotice = getAuthDeliveryChannelNotice(activeChannel, t);
+
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(() => (typeof window === 'undefined' ? '' : readPhoneDraft()));
   const [canonicalPhone, setCanonicalPhone] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [delivery, setDelivery] = useState<OtpDeliveryReceipt | null>(null);
   const [support, setSupport] = useState<SupportHint | null>(null);
   const [code, setCode] = useState('');
-  const [error, setError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [deliveryError, setDeliveryError] = useState('');
   const [loading, setLoading] = useState(false);
   const [unusableCode, setUnusableCode] = useState(false);
   const [retryPhone, setRetryPhone] = useState('');
@@ -67,14 +194,21 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
   const [sourceRemaining, setSourceRemaining] = useState(0);
   const [sourceGuidance, setSourceGuidance] = useState(false);
   const [announcedSourceWait, setAnnouncedSourceWait] = useState(0);
+
   const operation = useRef(0);
   const pending = useRef(false);
   const dialogRef = useRef<HTMLElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+  const otpInputRef = useRef<HTMLInputElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
   const invalidateOperation = useCallback(() => { operation.current++; pending.current = false; }, []);
   let phoneKey = '';
   try { phoneKey = normalizeKzPhone(step === 'otp' ? canonicalPhone : phone); } catch { /* Existing input validation handles this. */ }
   const wait = Math.max(phoneKey === retryPhone ? remaining : 0, sourceRemaining);
-  const waitMessage = sourceRemaining > 0 ? t('auth.sourceRetryWait', { time: `${Math.floor(wait / 60).toString().padStart(2, '0')}:${(wait % 60).toString().padStart(2, '0')}` }) : t('auth.resendWait', { seconds: wait });
+  const waitMessage = sourceRemaining > 0
+    ? t('auth.sourceRetryWait', { time: `${Math.floor(wait / 60).toString().padStart(2, '0')}:${(wait % 60).toString().padStart(2, '0')}` })
+    : t('auth.resendWait', { seconds: wait });
 
   function recordWait(seconds: number | undefined, requestedPhone: string) {
     if (!Number.isSafeInteger(seconds) || !seconds || seconds < 0) return;
@@ -100,6 +234,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
   const resetAndClose = useCallback(() => {
     operation.current++;
     pending.current = false;
+    clearPhoneDraft();
     setUnusableCode(false);
     setStep('phone');
     setPhone('');
@@ -108,7 +243,9 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
     setDelivery(null);
     setSupport(null);
     setCode('');
-    setError('');
+    setPhoneError('');
+    setOtpError('');
+    setDeliveryError('');
     setSourceGuidance(false); setSourceRetryAt(0); setSourceRemaining(0);
     setAnnouncedSourceWait(0);
     setLoading(false);
@@ -133,25 +270,36 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
 
   useEffect(() => {
     if (!active) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const containFocus = () => {
       const dialog = dialogRef.current;
       if (dialog && !dialog.contains(document.activeElement)) {
-        (getTabStops(dialog)[0] ?? dialog).focus();
+        (phoneInputRef.current ?? otpInputRef.current ?? getTabStops(dialog)[0] ?? dialog).focus();
       }
     };
     containFocus();
     document.addEventListener('focusin', containFocus);
-    return () => document.removeEventListener('focusin', containFocus);
+    return () => {
+      document.removeEventListener('focusin', containFocus);
+      const opener = previousFocusRef.current;
+      if (opener && opener.isConnected) opener.focus();
+    };
   }, [active]);
+
+  useEffect(() => {
+    if (!active) return;
+    if (step === 'otp') otpInputRef.current?.focus();
+    else phoneInputRef.current?.focus();
+  }, [active, step]);
 
   function handleDialogKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key !== 'Tab' || event.defaultPrevented) return;
     const dialog = event.currentTarget;
     const tabStops = getTabStops(dialog);
-    const active = document.activeElement;
+    const activeEl = document.activeElement;
     const first = tabStops[0];
     const last = tabStops.at(-1);
-    if ((event.shiftKey ? active === first : active === last) || !tabStops.some((element) => element === active)) {
+    if ((event.shiftKey ? activeEl === first : activeEl === last) || !tabStops.some((element) => element === activeEl)) {
       event.preventDefault();
       ((event.shiftKey ? last : first) ?? dialog).focus();
     }
@@ -161,15 +309,40 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
     if (event.target === event.currentTarget) resetAndClose();
   }
 
+  function handlePhoneChange(nextRaw: string) {
+    const formatted = formatKzPhoneInput(nextRaw);
+    setPhone(formatted);
+    writePhoneDraft(formatted);
+    if (phoneError) setPhoneError('');
+    if (deliveryError) setDeliveryError('');
+  }
+
+  function handlePhonePaste(event: ReactClipboardEvent<HTMLInputElement>) {
+    const pasted = event.clipboardData.getData('text');
+    const digits = pasted.replace(/\D/g, '');
+    if (digits.length >= 10) {
+      event.preventDefault();
+      handlePhoneChange(pasted);
+    }
+  }
+
   async function requestCode(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     if (pending.current || wait > 0) return;
     const requestedPhone = step === 'otp' ? canonicalPhone : phone;
-    let normalizedPhone: string;
-    try { normalizedPhone = normalizeKzPhone(requestedPhone); } catch { setError(t('error.INVALID_PHONE')); return; }
+    const validation = validateAuthPhone(requestedPhone, t);
+    if (!validation.ok) {
+      setDeliveryError('');
+      setPhoneError(validation.message);
+      phoneInputRef.current?.focus();
+      return;
+    }
+    const normalizedPhone = validation.normalized;
     const current = ++operation.current;
     pending.current = true;
-    setError('');
+    setPhoneError('');
+    setOtpError('');
+    setDeliveryError('');
     setLoading(true);
     try {
       const response = await fetch('/api/auth/otp/request', {
@@ -186,22 +359,27 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
             setSourceRetryAt(Date.now() + seconds! * 1000); setSourceRemaining(seconds!);
             setAnnouncedSourceWait(seconds!);
           }
-          setSourceGuidance(true); setError(t('error.OTP_SOURCE_THROTTLED')); return;
+          setSourceGuidance(true); setDeliveryError(t('error.OTP_SOURCE_THROTTLED')); return;
         }
         if (data.error?.code === 'AUTH_UNAVAILABLE' && data.error.preservesCurrentCode) {
           setAnnouncedSourceWait(0);
-          setSourceGuidance(true); setError(t('error.sourceUnavailable')); return;
+          setSourceGuidance(true); setDeliveryError(t('error.sourceUnavailable')); return;
         }
         if (data.error?.code === 'OTP_REQUEST_THROTTLED') {
           recordWait(data.error.retryAfterSeconds, normalizedPhone);
-          setError(t('error.OTP_REQUEST_THROTTLED'));
+          setDeliveryError(t('error.OTP_REQUEST_THROTTLED'));
           return;
         }
         if (response.status >= 500 && step === 'otp') {
-          setUnusableCode(true); setDelivery(null); setSupport(null); setError(t('error.requestCodeUncertain')); return;
+          setUnusableCode(true); setDelivery(null); setSupport(null); setDeliveryError(t('error.requestCodeUncertain')); return;
         }
-        const key = data.error?.code === 'INVALID_PHONE' ? 'error.INVALID_PHONE' : data.error?.code === 'AUTH_UNAVAILABLE' ? 'error.AUTH_UNAVAILABLE' : 'error.requestCode';
-        setError(t(key));
+        if (data.error?.code === 'INVALID_PHONE') {
+          setPhoneError(t('error.INVALID_PHONE'));
+          phoneInputRef.current?.focus();
+          return;
+        }
+        const key = data.error?.code === 'AUTH_UNAVAILABLE' ? 'error.AUTH_UNAVAILABLE' : 'error.requestCode';
+        setDeliveryError(t(key));
         return;
       }
       setCanonicalPhone(normalizedPhone);
@@ -217,7 +395,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
     } catch {
       if (current !== operation.current) return;
       if (step === 'otp') { setUnusableCode(true); setDelivery(null); setSupport(null); }
-      setError(t('error.requestCodeUncertain'));
+      setDeliveryError(t('error.requestCodeUncertain'));
     } finally {
       if (current === operation.current) { pending.current = false; setLoading(false); }
     }
@@ -226,15 +404,23 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
   async function verifyCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending.current || unusableCode) return;
+    const validation = validateAuthOtp(code, t);
+    if (!validation.ok) {
+      setDeliveryError('');
+      setOtpError(validation.message);
+      otpInputRef.current?.focus();
+      return;
+    }
     const current = ++operation.current;
     pending.current = true;
-    setError('');
+    setOtpError('');
+    setDeliveryError('');
     setLoading(true);
     try {
       const response = await fetch('/api/auth/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ challengeId, code }),
+        body: JSON.stringify({ challengeId, code: validation.code }),
       });
       const data = await response.json() as VerifySuccess & ErrorPayload;
       if (current !== operation.current) return;
@@ -245,17 +431,23 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
         } as const;
         if (data.error?.code && Object.hasOwn(terminal, data.error.code)) {
           setUnusableCode(true);
-          setError(t(terminal[data.error.code as keyof typeof terminal]));
+          setDeliveryError(t(terminal[data.error.code as keyof typeof terminal]));
           return;
         }
-        const key = data.error?.code === 'INVALID_AUTH_REQUEST' ? 'error.INVALID_AUTH_REQUEST' : data.error?.code === 'INVALID_OTP' ? 'error.INVALID_OTP' : data.error?.code === 'OTP_EXPIRED' ? 'error.OTP_EXPIRED' : data.error?.code === 'AUTH_UNAVAILABLE' ? 'error.AUTH_UNAVAILABLE' : 'error.signIn';
-        setError(t(key));
+        if (data.error?.code === 'INVALID_OTP' || data.error?.code === 'INVALID_AUTH_REQUEST') {
+          setOtpError(t(data.error.code === 'INVALID_OTP' ? 'error.INVALID_OTP' : 'error.INVALID_AUTH_REQUEST'));
+          otpInputRef.current?.focus();
+          return;
+        }
+        const key = data.error?.code === 'AUTH_UNAVAILABLE' ? 'error.AUTH_UNAVAILABLE' : 'error.signIn';
+        setDeliveryError(t(key));
         return;
       }
+      clearPhoneDraft();
       announceSessionChange();
       onAuthenticated(data.user);
     } catch {
-      if (current === operation.current) setError(t('error.signIn'));
+      if (current === operation.current) setDeliveryError(t('error.signIn'));
     } finally {
       if (current === operation.current) { pending.current = false; setLoading(false); }
     }
@@ -266,14 +458,25 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
     pending.current = false;
     setUnusableCode(false);
     setStep('phone');
+    if (canonicalPhone) {
+      const formatted = formatKzPhoneInput(canonicalPhone);
+      setPhone(formatted);
+      writePhoneDraft(formatted);
+    }
     setChallengeId('');
     setDelivery(null);
     setSupport(null);
     setCode('');
-    setError('');
+    setPhoneError('');
+    setOtpError('');
+    setDeliveryError('');
   }
 
   if (!active) return null;
+
+  const formattedCanonicalPhone = formatKzPhoneInput(canonicalPhone) || canonicalPhone;
+  const phoneDescribedBy = [phoneError ? 'auth-phone-error' : null, 'auth-channel-hint'].filter(Boolean).join(' ');
+  const otpDescribedBy = otpError ? 'auth-otp-error' : undefined;
 
   // buyer-screens-mockup: the sign-in sheet in the mockup's classes (AI-B04 · Auth); flows, texts and ids unchanged.
   // It is portalled to the page body, so it carries its own .kaida frame (kaida-app.css .kaida-portal).
@@ -297,18 +500,36 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
                 <div className="fld">
                   <label htmlFor="auth-phone">{t('auth.phone')}</label>
                   <input
+                    ref={phoneInputRef}
                     id="auth-phone"
-                    className="inp"
+                    className={`inp${phoneError ? ' er' : ''}`}
                     type="tel"
+                    inputMode="tel"
                     autoComplete="tel"
                     value={phone}
-                    onChange={(event) => setPhone(formatKzPhoneInput(event.target.value))}
+                    onChange={(event) => handlePhoneChange(event.target.value)}
+                    onPaste={handlePhonePaste}
                     placeholder="+7 700 123 45 67"
                     disabled={loading}
+                    aria-invalid={phoneError ? true : undefined}
+                    aria-describedby={phoneDescribedBy}
                     autoFocus
                   />
+                  {phoneError && (
+                    <p id="auth-phone-error" className="emsg" role="alert" data-testid="auth-phone-error">
+                      <span className="ic i-alert" aria-hidden="true" />
+                      {phoneError}
+                    </p>
+                  )}
+                  <p id="auth-channel-hint" className="hint" data-testid="auth-channel-hint">
+                    {channelNotice}
+                  </p>
                 </div>
-                {error && <div className="fld"><p className="emsg" role="alert"><span className="ic i-alert" aria-hidden="true" />{error}</p></div>}
+                {deliveryError && (
+                  <div className="banner err" role="alert" data-testid="auth-delivery-error" style={{ padding: '10px 12px', borderRadius: 10 }}>
+                    <p className="c" style={{ color: 'var(--ink)', margin: 0 }}>{deliveryError}</p>
+                  </div>
+                )}
                 {wait > 0 && <p className="c c2" style={{ fontVariantNumeric: 'tabular-nums' }} {...(sourceRemaining > 0 ? { 'aria-live': 'off' as const } : { role: 'status' })}>{waitMessage}</p>}
                 <button type="submit" className="btn btn-p lg w" disabled={loading || wait > 0}>{loading ? t('auth.gettingCode') : t('auth.getCode')}</button>
                 <p className="c c2" data-testid="auth-consent" style={{ lineHeight: 1.45, overflowWrap: 'anywhere' }}>
@@ -338,7 +559,20 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
             </>
           ) : (
             <>
-              <p id="auth-description" className="c c2">{t('auth.codeFor', { phone: canonicalPhone })}</p>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <p id="auth-description" className="c c2 num" style={{ margin: 0 }}>{t('auth.codeFor', { phone: formattedCanonicalPhone })}</p>
+                <button
+                  type="button"
+                  className="btn btn-g"
+                  onClick={changePhone}
+                  disabled={loading}
+                  data-testid="auth-change-phone-inline"
+                  aria-label={t('auth.changePhone')}
+                  style={{ minHeight: 44, paddingInline: 8 }}
+                >
+                  {t('auth.changeShort')}
+                </button>
+              </div>
               {delivery?.mode === 'test' && (
                 <div className="banner info" role="status" style={{ padding: '10px 12px', borderRadius: 12, gap: 2 }}>
                   <span className="c">{t('auth.testMode')}</span>
@@ -391,22 +625,42 @@ export function AuthModal({ open, onClose, onAuthenticated, description }: AuthM
                 <div className="fld">
                   <label htmlFor="auth-otp">{t('auth.otp')}</label>
                   <input
+                    ref={otpInputRef}
                     id="auth-otp"
-                    className="inp otp"
+                    className={`inp otp${otpError ? ' er' : ''}`}
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={6}
                     pattern="[0-9]{6}"
                     value={code}
-                    onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onChange={(event) => {
+                      setCode(event.target.value.replace(/\D/g, '').slice(0, 6));
+                      if (otpError) setOtpError('');
+                    }}
                     placeholder="000000"
                     disabled={loading || unusableCode}
+                    aria-invalid={otpError ? true : undefined}
+                    aria-describedby={otpDescribedBy}
                     autoFocus
                   />
+                  {otpError && (
+                    <p id="auth-otp-error" className="emsg" role="alert" data-testid="auth-otp-error">
+                      <span className="ic i-alert" aria-hidden="true" />
+                      {otpError}
+                    </p>
+                  )}
                 </div>
-                {error && <div className="fld"><p className="emsg" role="alert"><span className="ic i-alert" aria-hidden="true" />{error}</p></div>}
+                {deliveryError && (
+                  <div className="banner err" role="alert" data-testid="auth-delivery-error" style={{ padding: '10px 12px', borderRadius: 10, gap: 6 }}>
+                    <p className="c" style={{ color: 'var(--ink)', margin: 0 }}>{deliveryError}</p>
+                    {!delivery && <p className="c c2" style={{ margin: 0 }}>{t('auth.deliveryUnavailableHint')}</p>}
+                  </div>
+                )}
                 {sourceGuidance && !unusableCode && <p className="c c2">{t('auth.existingCodeUsable')}</p>}
-                <button type="submit" className="btn btn-p lg w" disabled={loading || unusableCode || code.length !== 6}>{loading ? t('auth.signingIn') : t('auth.signIn')}</button>
+                <button type="submit" className="btn btn-p lg w" disabled={loading || unusableCode}>{loading ? t('auth.signingIn') : t('auth.signIn')}</button>
+                <p className="c c2" data-testid="auth-delivery-fallback" style={{ margin: 0 }}>
+                  {wait > 0 ? t('auth.deliveryFallbackWait') : t('auth.deliveryFallbackReady')}
+                </p>
                 {wait > 0 && <p className="c c2" style={{ fontVariantNumeric: 'tabular-nums' }} {...(sourceRemaining > 0 ? { 'aria-live': 'off' as const } : { role: 'status' })}>{waitMessage}</p>}
                 <button type="button" className="btn btn-g w" data-source-resend="true" onClick={() => void requestCode()} disabled={loading || wait > 0} aria-disabled={loading || wait > 0}>{loading ? t('auth.gettingCode') : t('auth.resendCode')}</button>
                 <button type="button" className="btn btn-g w" onClick={changePhone} disabled={loading}>{t('auth.changePhone')}</button>

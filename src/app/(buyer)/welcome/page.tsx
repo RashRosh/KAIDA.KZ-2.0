@@ -1,6 +1,6 @@
-import { FirstEntryScreen } from '../_ui/FirstEntryScreen';
+import { redirect } from 'next/navigation';
 
-// First Entry / onboarding (stage 6B): reachable directly at any time; it never redirects away by itself.
+// Legacy `/welcome` route redirects directly to Search Home (`/`) with zero animation.
 export default function Welcome() {
-  return <FirstEntryScreen />;
+  redirect('/');
 }

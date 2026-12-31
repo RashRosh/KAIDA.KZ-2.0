@@ -76,8 +76,9 @@ test('K-16: plain seller batch UX supports catalog autocomplete, 1-row single su
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/seller/batch');
 
-  // Plain seller copy (no technical jargon).
-  await expect(page.getByRole('heading', { name: 'Добавить товары списком' })).toBeVisible();
+  // Plain seller copy (no technical jargon; add mode opens directly on rows with shared point).
+  await expect(page.getByRole('heading', { name: 'Добавить списком', exact: true })).toBeVisible();
+  await expect(page.getByTestId('batch-shared-point')).toContainText(point1.name);
   await expect(page.getByText('Изменить несколько товаров')).toHaveCount(0);
   await expect(page.getByText('Существующий товар каталога')).toHaveCount(0);
   await expect(page.getByTestId('batch-price-list-link')).toHaveAttribute('href', '/seller/price-list');
@@ -103,6 +104,15 @@ test('K-16: plain seller batch UX supports catalog autocomplete, 1-row single su
   expect(optionBox?.height).toBeGreaterThanOrEqual(44);
   await firstOption.click();
   await expect(row0.getByLabel('Товар', { exact: true })).toHaveValue('Баранина');
+
+  // UI-19-02 & UI-19-03: dirty-exit guard protects Back and /seller/price-list navigation
+  await page.getByTestId('batch-price-list-link').click();
+  const discard = page.getByRole('alertdialog');
+  await expect(discard).toBeVisible();
+  await discard.getByRole('button', { name: 'Продолжить правку', exact: true }).click();
+  await expect(discard).toHaveCount(0);
+  await expect(row0.getByLabel('Товар', { exact: true })).toHaveValue('Баранина');
+  await expect(page).toHaveURL(/\/seller\/batch$/);
 
   // Two-row server PRODUCT_NOT_FOUND highlights the exact offending row (index 1).
   await row0.getByLabel('Цена, ₸').fill('4500');

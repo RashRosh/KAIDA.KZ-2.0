@@ -11,12 +11,13 @@ import { reportsEnabled } from '../../moderation/contracts/report.contract';
 import { sellerRatingOf } from '../../seller-rating/application/rating-store';
 import { toBuyerSellerRating, type BuyerSellerRating } from '../../seller-rating/contracts/seller-rating.contract';
 import type { SearchOffer } from '../contracts/search.contract';
-import { findBuyerVisibleOfferById } from '../infrastructure/search.repository';
+import { countBuyerVisibleSellerPoints, findBuyerVisibleOfferById } from '../infrastructure/search.repository';
 
 export type BuyerOfferPage = SearchOffer & {
   photos: { id: string }[];
   lastConfirmedAt: string;
   sellerRating?: BuyerSellerRating;
+  sellerPublicPointsCount?: number;
 };
 
 // Read model of the buyer Offer page. Returns null for anything Search would not show right now.
@@ -32,13 +33,18 @@ export async function getBuyerOffer(
   const cutoff = calculateOfferCutoff(now, validityPeriodHours);
   const candidate = await findBuyerVisibleOfferById(database, offerId, cutoff, options.locale ?? 'ru');
   if (!candidate) return null;
-  const photoIds = await findOfferPhotoIds(database, offerId);
   const includeRating = options.includeRating ?? reportsEnabled();
+  const [photoIds, sellerPublicPointsCount, sellerRating] = await Promise.all([
+    findOfferPhotoIds(database, offerId),
+    countBuyerVisibleSellerPoints(database, candidate.offer.seller.id, cutoff),
+    includeRating ? sellerRatingOf(database, candidate.offer.seller.id, now).then(toBuyerSellerRating) : Promise.resolve(undefined),
+  ]);
   return {
     ...candidate.offer,
     actuality: buyerActuality(candidate.lastConfirmedAt, now, readActualityPolicy()),
     photos: photoIds.map((id) => ({ id })),
     lastConfirmedAt: candidate.lastConfirmedAt.toISOString(),
-    ...(includeRating && { sellerRating: toBuyerSellerRating(await sellerRatingOf(database, candidate.offer.seller.id, now)) }),
+    sellerPublicPointsCount,
+    ...(sellerRating !== undefined && { sellerRating }),
   };
 }

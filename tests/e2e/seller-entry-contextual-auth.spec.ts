@@ -34,17 +34,13 @@ async function cleanup(phone: string) {
   }
 }
 
-// buyer-screens-mockup: the seller entry is «Я продавец — моя витрина» on buyer «Ещё» and the line on First Entry (`/welcome`).
+// buyer-screens-mockup (UI-33-01): on buyer «Ещё», the seller entry is «Продавцам» (or «Моя витрина» once a seller).
 function moreSellerEntry(page: Page) {
-  return page.getByRole('link', { name: 'Я продавец — моя витрина', exact: true });
-}
-
-function startSellerLine(page: Page) {
-  return page.getByRole('link', { name: 'Разместить товар', exact: true });
+  return page.getByRole('link', { name: /^(Продавцам|Моя витрина)$/ });
 }
 
 async function authenticateInOpenModal(page: Page, phone: string) {
-  const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+  const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
   await dialog.getByRole('textbox', { name: 'Телефон', exact: true }).fill(formattedPhone(phone));
   const requestedResponse = page.waitForResponse((response) => response.url().endsWith('/api/auth/otp/request') && response.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'Получить код' }).click();
@@ -68,22 +64,13 @@ test('seller-intent cancel keeps buyer context and cannot leak into ordinary log
   const phone = phoneFor(testInfo.project.name, 'cancel');
   await cleanup(phone);
   try {
-    await page.goto('/welcome');
-    const sellerLine = startSellerLine(page);
-    await sellerLine.click();
-    await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toBeVisible();
-    await expect(page).toHaveURL('/welcome');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(sellerLine).toBeFocused();
-
     await page.goto('/more');
     const buyerUrl = page.url();
 
     for (const closeWith of ['button', 'escape', 'backdrop'] as const) {
       const sellerTrigger = moreSellerEntry(page);
       await sellerTrigger.click();
-      const dialog = page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' });
+      const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
       await expect(dialog).toBeVisible();
       await expect(page).toHaveURL(buyerUrl);
 
@@ -109,15 +96,15 @@ test('seller-intent OTP success routes to the first-run workspace', async ({ pag
   const phone = phoneFor(testInfo.project.name, 'seller');
   await cleanup(phone);
   try {
-    await page.goto('/welcome');
-    await startSellerLine(page).click();
-    await expect(page).toHaveURL('/welcome');
+    await page.goto('/more');
+    await moreSellerEntry(page).click();
+    await expect(page).toHaveURL(/\/more$/);
     await authenticateInOpenModal(page, phone);
 
     await expect(page).toHaveURL('/seller');
     // «Моя витрина» first run: one primary action; trading points are a cabinet destination.
     await expect(page.getByRole('heading', { name: 'Покажите товары покупателям рядом' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Добавить или обновить товары' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Добавить товар' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Точки' }).filter({ visible: true })).toHaveCount(1);
   } finally {
     await cleanup(phone);
@@ -137,13 +124,13 @@ test('authenticated product-first flow preserves input through required setup be
 
     await moreSellerEntry(page).click();
     await expect(page).toHaveURL('/seller');
-    await expect(page.getByRole('dialog', { name: 'Вход в KAIDA.KZ' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Вход в ASTAP' })).toHaveCount(0);
 
     for (const width of [320, 360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
-    const action = page.getByRole('button', { name: 'Добавить или обновить товары' });
+    const action = page.getByRole('button', { name: 'Добавить товар' });
     // Loading and ready render the same action; measure it once the showcase has settled.
     await expect(page.getByRole('heading', { name: 'Покажите товары покупателям рядом' })).toBeVisible();
     const actionBox = await action.boundingBox();
@@ -152,11 +139,11 @@ test('authenticated product-first flow preserves input through required setup be
 
     // Product first; the first point (and the Seller) are created from the editor's points section.
     await action.click();
-    await page.getByRole('button', { name: /^Заполнить вручную/ }).click();
+    await page.getByRole('button', { name: /^Один товар/ }).click();
     await expect(page).toHaveURL('/seller?new=1');
     const editor = offerEditor(page);
     await fillOfferFields(page, { product: 'Баранина', price, unit: 'kg', comment });
-    await expect(editor.getByText('Нужна, чтобы покупатель нашёл вас')).toBeVisible();
+    await expect(editor.locator('.kaida-desktop-main').getByText('Нужна, чтобы покупатель нашёл вас')).toBeVisible();
 
     let changeSetMutations = 0;
     page.on('request', (request) => {
@@ -167,20 +154,20 @@ test('authenticated product-first flow preserves input through required setup be
     await editor.getByRole('button', { name: /^Добавить торговую точку/ }).click();
     await expect(page.getByRole('heading', { name: 'Новая торговая точка', level: 1 })).toBeVisible();
     const pointSheet = page.locator('.kaida-app');
-    await pointSheet.getByRole('textbox', { name: 'Название для покупателей', exact: true }).fill(`Issue 35 ${testInfo.project.name}`);
-    await pointSheet.getByRole('textbox', { name: 'Где находится точка', exact: true }).fill(`Алматы, Issue 35 ${testInfo.project.name}`);
-    await pointSheet.getByRole('combobox', { name: 'Тип', exact: true }).selectOption('shop');
+    await pointSheet.getByRole('textbox', { name: 'Название точки', exact: true }).fill(`Issue 35 ${testInfo.project.name}`);
+    await pointSheet.getByRole('textbox', { name: 'Адрес', exact: true }).fill(`Алматы, Issue 35 ${testInfo.project.name}`);
+    await pointSheet.getByRole('combobox', { name: 'Тип торговой точки', exact: true }).selectOption('shop');
     // Optional Seller name left blank: the first point name is disclosed as the fallback before submit.
     await expect(pointSheet.getByText('Если оставить пустым, покупатели увидят название первой точки.')).toBeVisible();
     await expect(pointSheet.getByText(`Покупатели увидят: «Issue 35 ${testInfo.project.name}»`)).toBeVisible();
     await pointSheet.getByRole('button', { name: 'Сохранить точку' }).click();
     await expect(editor.getByText('Точка добавлена и выбрана. Всё введённое на месте')).toBeVisible();
-    await expect(editor.getByRole('textbox', { name: 'Цена', exact: true })).toHaveValue(price);
+    await expect(editor.getByRole('textbox', { name: /^Цена/ })).toHaveValue(price);
     expect(changeSetMutations).toBe(0);
     expect(Number((await pool.query('SELECT count(*) FROM seller_change_sets cs JOIN sellers s ON s.id=cs.seller_id JOIN users u ON u.id=s.owner_user_id WHERE u.phone_e164=$1', [phone])).rows[0].count)).toBe(0);
 
     const proposalCreated = page.waitForResponse((response) => response.url().endsWith('/api/seller/cards/change-sets') && response.request().method() === 'POST');
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     expect((await proposalCreated).status()).toBe(201);
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+(\?.*)?$/);
     await expect(page.getByRole('heading', { name: 'Проверьте карточку', level: 1 })).toBeVisible();

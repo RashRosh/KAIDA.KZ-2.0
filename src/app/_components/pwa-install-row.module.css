@@ -1,0 +1,108 @@
+/* Subtle PWA install row + accessible inline iOS instructions for BuyerMore and SellerMore. */
+:global(.kaida) button.buyerRow:global(.li),
+:global(.kaida) button.buyerRowGrouped:global(.li) {
+  appearance: none;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--glass-card-border, var(--line));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:global(.kaida) button.buyerRowGrouped:global(.li) {
+  min-height: 52px;
+  padding: 12px 14px;
+}
+
+:global(.kaida) button.buyerRow:global(.li):first-child,
+:global(.kaida) button.buyerRowGrouped:global(.li):first-child {
+  border-top: 0;
+}
+
+:global(.kaida) button.buyerRow:global(.li):focus-visible,
+:global(.kaida) button.buyerRowGrouped:global(.li):focus-visible {
+  outline: 2px solid var(--focus, var(--primary));
+  outline-offset: -2px;
+  border-radius: var(--radius-control, 8px);
+}
+
+.rowIcon,
+.sellerIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--ink2);
+}
+
+.label {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--ink2);
+}
+
+.iosPanel {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 8px 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--glass-card-border, var(--line));
+  border-radius: var(--radius-control, 8px);
+  background: var(--sunken);
+  color: var(--ink);
+}
+
+.iosPanelGrouped {
+  margin: 0 14px 12px;
+}
+
+.iosText {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding-top: 8px;
+  padding-bottom: 6px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  letter-spacing: var(--track-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.iosClose {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.iosClose:focus-visible {
+  outline: 2px solid var(--focus, var(--primary));
+  outline-offset: 2px;
+}

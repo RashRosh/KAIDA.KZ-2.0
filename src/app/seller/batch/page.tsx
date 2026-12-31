@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { SellerBatchChangeSetCreate } from '../_components/SellerBatchChangeSetCreate';
 import { safeSellerBack } from '../_components/input-hub';
@@ -17,9 +17,14 @@ function SellerBatchPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const backHref = safeSellerBack(searchParams.get('back'), '/seller');
+  const initialMode = searchParams.get('mode') === 'manage' ? 'manage' : 'add';
   const [state, setState] = useState<'loading' | 'anonymous' | 'ready'>('loading');
   const [seller, setSeller] = useState<SellerView | null>(null);
   const [error, setError] = useState('');
+  const leaveHandlerRef = useRef<((href: string) => void) | null>(null);
+  const registerLeaveHandler = useCallback((handler: ((href: string) => void) | null) => {
+    leaveHandlerRef.current = handler;
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -52,7 +57,11 @@ function SellerBatchPageContent() {
   // «Добавить списком» (no frame in the mockup): the mockup shell around the batch form.
   return (
     <Phone>
-      <Bar title={t('cabinet.batch')} onBack={() => router.push(backHref)} />
+      <Bar
+        title={t('cabinet.batch')}
+        backLabel={t('editor.back')}
+        onBack={() => (leaveHandlerRef.current ? leaveHandlerRef.current(backHref) : router.push(backHref))}
+      />
       {state === 'anonymous' ? <LoginRequired /> : (
         <main className="body" style={{ gap: 14 }}>
           {state === 'loading' && <div className="sk" style={{ height: 160, borderRadius: 10 }} aria-label={t('seller.loading')} />}
@@ -67,7 +76,14 @@ function SellerBatchPageContent() {
               <Link className="btn btn-o" style={{ alignSelf: 'flex-start' }} href="/seller/points">{t('batch.setupSeller')}</Link>
             </div>
           )}
-          {state === 'ready' && seller && <SellerBatchChangeSetCreate seller={seller} />}
+          {state === 'ready' && seller && (
+            <SellerBatchChangeSetCreate
+              seller={seller}
+              initialMode={initialMode}
+              backHref={backHref}
+              registerLeaveHandler={registerLeaveHandler}
+            />
+          )}
         </main>
       )}
     </Phone>

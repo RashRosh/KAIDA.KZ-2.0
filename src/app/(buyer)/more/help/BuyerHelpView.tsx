@@ -28,6 +28,8 @@ function hasSameOriginBackEntry() {
     && new URL(document.referrer).origin === window.location.origin;
 }
 
+// §35 · «Как работает KAIDA»: question headings + concise direct answers + optional details disclosure;
+// Back arrow returns to /more (or previous screen) while primary CTA opens Search `/`.
 export function BuyerHelpView() {
   const { t } = useI18n();
   const router = useRouter();
@@ -58,9 +60,16 @@ export function BuyerHelpView() {
         <div className={styles.content}>
           <div className={styles.sheet}>
             {sections.map((section) => (
-              <section key={section}>
+              <section key={section} data-testid={`buyer-help-section-${section}`}>
                 <h2>{t(`help.section${section}Title`)}</h2>
                 <p>{t(`help.section${section}Body`)}</p>
+                <details className={styles.details}>
+                  <summary className={styles.summary}>
+                    <span>{t('help.moreDetails')}</span>
+                    <SearchIcon name="down" size={18} />
+                  </summary>
+                  <p className={styles.detailText}>{t(`help.section${section}Detail`)}</p>
+                </details>
               </section>
             ))}
           </div>

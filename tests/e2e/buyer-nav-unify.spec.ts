@@ -80,7 +80,7 @@ test('«Сохранённое» is a navigation tab, not a row of «Ещё»', 
   // The rest of «Ещё» stays: sign-in, language, the seller entry.
   await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Язык' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Я продавец/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^(Продавцам|Моя витрина)$/ })).toBeVisible();
 
   await page.getByRole('navigation', { name: NAV_NAME }).getByRole('link', { name: 'Сохранённое', exact: true }).click();
   await expect(page).toHaveURL(/\/favourites$/);

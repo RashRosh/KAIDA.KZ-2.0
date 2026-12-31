@@ -65,7 +65,8 @@ test('B09.ST04/ST07: top bar with count, 4-item nav, available and unavailable c
   await expect(page.getByRole('link', { name: 'Назад' })).toHaveCount(0);
   const first = page.getByTestId('favourite-entry').first();
   await expect(first.getByRole('link', { name: 'Помидоры розовые тепличные' })).toHaveAttribute('href', `/offers/${id(1)}?return=%2Ffavourites`);
-  await expect(first.getByRole('img', { name: /Продавец подтвердил: 2 ч/ })).toBeVisible();
+  await expect(first.locator('[aria-label*="Продавец подтвердил: 2 ч"]')).toBeVisible();
+  await expect(first).toContainText('Подтверждено 2 ч назад');
   const unavailable = page.getByTestId('favourite-entry').nth(2);
   await expect(unavailable.getByText('Сейчас недоступно')).toBeVisible();
   await expect(unavailable.getByRole('link')).toHaveCount(0);
@@ -74,16 +75,16 @@ test('B09.ST04/ST07: top bar with count, 4-item nav, available and unavailable c
     const card = el.querySelector('article')!;
     const style = (s: string) => getComputedStyle(card.querySelector(s)!);
     const thumb = card.querySelector('img')!.parentElement!.getBoundingClientRect();
-    const remove = [...card.querySelectorAll('button')].find((b) => b.textContent === 'Убрать из сохранённого')!.getBoundingClientRect();
+    const remove = card.querySelector('[data-testid="favourite-heart"]')!.getBoundingClientRect();
     return { thumb: [Math.round(thumb.width), Math.round(thumb.height)], title: style('h3').fontSize, price: style('b').fontSize, radius: getComputedStyle(card).borderRadius, remove: Math.round(remove.height) >= 44 };
   });
   expect(m).toEqual({ thumb: [88, 88], title: '17px', price: '18px', radius: '12px', remove: true });
-  expect(await first.getByRole('button', { name: 'Убрать из сохранённого' }).evaluate((b) => getComputedStyle(b).color)).toBe('rgb(153, 0, 204)');
+  expect(await first.getByTestId('favourite-heart').evaluate((b) => getComputedStyle(b).color)).toBe('rgb(104, 91, 158)');
   await shot(page, info, 'B09-ST04-list-360');
   await noOverflow(page);
-  await unavailable.getByRole('button', { name: 'Убрать из сохранённого' }).click();
+  await unavailable.getByTestId('favourite-heart').click();
   await expect(unavailable.getByText('Не удалось убрать из сохранённого. Запись осталась в списке.')).toBeVisible();
-  await expect(unavailable.getByRole('button', { name: 'Убрать ещё раз' })).toBeVisible();
+  await expect(unavailable.getByTestId('favourite-heart')).toHaveAttribute('data-error', 'true');
   await shot(page, info, 'B09-ST05-remove-error-360');
 });
 

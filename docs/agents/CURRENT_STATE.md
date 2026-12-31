@@ -1,33 +1,32 @@
-# Current state · QA audit 2026-12-30 fixes (K-01..K-18) ready for final QA & DB verification
+# Current state · PR #371 (KAIDA UI/UX Sprint + compact badge + installable PWA) ready for final QA & CI
 
 This is a concise operational snapshot, not the canonical queue. Queue: `docs/product/EXECUTION_PLAN.md`; approved visual authority: `docs/product/DESIGN_BASELINE.md`. Verify GitHub SHA, tags and CI directly before acting.
 
 ## Verified main checkpoint
 
-- **Current `main` HEAD (`origin/main`):** `19def35054ee6cf4b4873cee4809f8522ec577e8` (PR #369 `PH6` merge, tag `v0.0.161-pilot-linux-docker-verification`).
-- **Working tree:** all 18 QA audit fixes (`K-01..K-18`: Wave 1 `W1-A` + `W1-B`, Wave 2 `W2-A` + `W2-B`) implemented locally without creating branches, commits, push, or PR.
+- **Current `main` HEAD (`origin/main`):** `7a4865371e1c2c5e9ded45c33bbbbb286cd726b9` (PR #370 `K-01..K-18` merge, deployed live on VPS `kaida.kz`, healthy, backup verified).
+- **Active PR branch:** `slice/ui-ux-audit-sprint-2026-12-30` (PR #371, prior CI green on `6e0f05213e87f68333b8871affa91066856eff38`), with PO-requested delta staged locally:
+  1. Compact photo-corner freshness pill on `SearchResultCard` (clock icon + short RU/KK age in bottom-left of photo/placeholder, full `aria-label` + `title`, no wide bar under price; `/offers/[id]` detailed caption and seller showcase unchanged).
+  2. Installable PWA (approved `KaidaMark` PNG/SVG icons in `public/icons/`, `src/app/manifest.ts`, Next.js 16 `viewport` & `metadata`, `Cache-Control` headers for `/sw.js` & `/manifest.webmanifest`, subtle «Установить KAIDA» / «KAIDA орнату» row + iOS Share → Add to Home Screen guide in `BuyerMore` & `SellerMore`, single push-only `public/sw.js` untouched with zero offline caching).
 
 ## Last completed
 
-- **PH1–PH6 (`v0.0.155`–`v0.0.161`) — CLOSED on `origin/main` (`19def35`).**
-- **Wave 1 (`W1-A` + `W1-B`) — Independent QA `PASS`:** atomic trading-point save (base + geo + details in 1 DB transaction + idempotent `clientRequestId`), local OSM `GET /api/seller/locations/reverse-geocode` & SSRF-safe `POST /api/seller/locations/resolve-map-link` (both gated by `isPilotSellerAllowed`), opaque bounded product autocomplete (`K-10`), hidden dead preview button with non-selectable missing-fields hint (`K-14`), honest «После публикации» unsaved preview badge (`K-15`).
-- **Wave 2A (`W2-A`) — Independent QA `PASS WITH NOTES` (notes closed):** `form.body` scroll on 360×640 (`K-01`), `visualViewport`-aware `Sheet` (`K-02`), unified geo+address draft for new & edit points (`K-03`–`K-06`), fail-closed details load with Retry (`K-07`), single atomic submit (`K-08`), unified dirty guard (`K-09`), opaque bounded address dropdown (`K-10`), no login-phone auto-prefill (`K-11`), hours inheritance under hours + type-specific name placeholders (`K-12`), honest «Адрес найден» (`K-13`), no false `0` loading counter (`K-17`); updated stale `ux2-seller-onboarding.spec.ts` and `s10-contact-actions.spec.ts`.
-- **Wave 2B (`W2-B`) — Implemented & QA-verified (1-line CSS `letter-spacing: var(--track-small)` fix applied and re-verified):** plain-language seller batch table on `/seller/batch` (`K-16`: 1+ rows, catalog autocomplete, per-row errors, separated existing-offer mode, S12 `min(2)` preserved) and fail-closed `NEXT_PUBLIC_SUPPORT_WHATSAPP_PHONE` across buyer/seller/invite/legal screens (`K-18`, hidden until PO confirms dedicated number).
+- **PR #370 (`7a48653`) — CLOSED on `origin/main` and deployed to VPS.**
+- **Combined PR #371 delta local verification:**
+  - `pnpm lint` (`eslint . --max-warnings=0`) — **PASS (0 errors, 0 warnings)**
+  - `pnpm typecheck` (`next typegen && tsc --noEmit`) — **PASS (0 errors)**
+  - `pnpm test:unit` — **124/124 files, 1,382/1,382 tests PASS** (incl. `pwa-installable.test.ts` 13/13, `buyer-ui-track-a.test.ts`, `perf-i18n-dictionaries.test.ts`, `type-tracking.test.ts`, `shape-radii.test.ts`, `icon-vocabulary.test.ts`, `ui-kk-parity.test.ts`)
+  - `pnpm exec next build --webpack` — **PASS (81/81 routes, `○ /manifest.webmanifest`)**
+  - Isolated PostgreSQL 18 (`kaida_test`, container removed): targeted Playwright E2E (`pwa-installable`, `design-search-results`, `ui-sprint-buyer`, `buyer-help`, `actuality-reminders`, `design-favourites`, `design-nearby`, `design-offer`, `buyer-interest-feed`) — **100% PASS**, incl. real Chromium CDP `Page.getAppManifest` & `Page.getInstallabilityErrors === []`.
+  - Real screenshots captured for compact badge (`320 / 360 / 390 / 1366` RU + `360` KK) and PWA icons + More install UI.
 
 ## Current task & next action
 
-- **Current task:** All 18 QA fixes (`K-01..K-18`) implemented, independently QA-audited, and verified on isolated PostgreSQL 18 (`kaida_test` on `127.0.0.1:55438`, container removed after run):
-  - `pnpm lint` (`eslint . --max-warnings=0`) — **PASS**
-  - `pnpm typecheck` (`next typegen && tsc --noEmit`) — **PASS**
-  - `pnpm test:unit` — **114/114 files, 1,284/1,284 tests PASS** (buyer dict `10.34%` RU / `10.50%` KK)
-  - `pnpm exec next build --webpack` — **PASS** (`79/79` static pages)
-  - `pnpm db:test:prepare` — **PASS** (`PostgreSQL 18.0006`, `kaida_test` only)
-  - Integration (`12/12` suites for K-01..K-18) — **71/71 tests PASS**
-  - Playwright E2E (`18/18` suites, `mobile` + `desktop` for K-01..K-18, incl. `CardEditor.tsx` embedded-Escape fix) — **86/86 active tests PASS** (`0` failures).
-- **Next action:** Awaiting PO authorization for the agreed commit/PR/CI package (no branch, commit, push, PR, or GitHub CI created yet).
+- **Current task:** Independent read-only KAIDA Controller review of the combined delta (compact badge + installable PWA) on top of `6e0f0521`.
+- **Next action:** Push one coherent commit to PR #371, run one full GitHub CI check, and present both acceptance galleries + exact SHA + CI status to PO. **HOLD merge and VPS deploy until explicit PO approval.**
 
 ## Unclosed risks and constraints
 
-- **K-18 privacy:** WhatsApp support stays hidden by default until PO confirms and configures a dedicated support number (`NEXT_PUBLIC_SUPPORT_WHATSAPP_PHONE`); never use a personal number.
-- **Untouched boundaries:** SMS/Mobizon and Telegram OTP auth unchanged; `src/app/seller/kaida.css` and `.env` untouched; existing Docker containers/DBs untouched; R2 `PHOTO_STORAGE_DIR` immutability preserved; production `kaida.kz` untouched.
-- Never commit `tmp/`, `scripts/`, `.vscode/`, personal PO review file, personal data from local QA reports, or model identifiers.
+- **Manual physical-device verification:** Real physical iOS Safari (Share → Add to Home Screen, opaque icon, standalone) and Android Chrome install prompt over HTTPS remain manual checks after deploy.
+- **No merge / no deploy before PO acceptance:** `main` (`7a48653`) and live VPS (`kaida.kz`) remain untouched; restricted SSH key `~/.ssh/kaida_orca_release_v2` is never read, copied, or transmitted.
+- **Untouched boundaries:** `public/sw.js`, `src/app/seller/kaida.css`, DB migrations/schema/roles, SMS/Mobizon & Telegram OTP auth protocol, `.env`, fail-closed empty `NEXT_PUBLIC_SUPPORT_WHATSAPP_PHONE`, and production data untouched.

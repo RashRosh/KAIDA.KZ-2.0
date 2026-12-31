@@ -71,7 +71,7 @@ test('wholesale-only full lifecycle: create, buyer search & price sort, actualit
     // First publish a retail offer of the same token so we can verify price sorting (step 3).
     const retailEditor = await openNewCard(page);
     await fillOfferFields(page, { product: retailTitle, price: '900', unit: 'kg' });
-    await retailEditor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await retailEditor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\//);
     await page.getByRole('button', { name: publishButton }).click();
     await expect(page).toHaveURL(/\/seller(\?|$)/);
@@ -84,12 +84,12 @@ test('wholesale-only full lifecycle: create, buyer search & price sort, actualit
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     // Retail price field is hidden.
-    await expect(editor.getByRole('textbox', { name: 'Цена', exact: true })).toHaveCount(0);
+    await expect(editor.getByRole('textbox', { name: /^Цена/ })).toHaveCount(0);
 
     await chooseUnit(page, 'kg');
     await editor.getByRole('button', { name: 'Указать оптовую цену' }).click();
     const sheet = page.getByRole('dialog', { name: 'Оптовая цена' });
-    await sheet.getByRole('textbox', { name: 'Цена', exact: true }).fill('450');
+    await sheet.getByRole('textbox', { name: /^Цена за кг/ }).fill('450');
     await sheet.getByRole('combobox', { name: 'Тара' }).selectOption('bag');
     // Conversion is optional and remove button is hidden in wholesale-only mode.
     await expect(sheet.getByText(/необязательно/i)).toBeVisible();
@@ -98,7 +98,7 @@ test('wholesale-only full lifecycle: create, buyer search & price sort, actualit
     await sheet.getByRole('button', { name: 'Сохранить' }).click();
     await expect(sheet).toHaveCount(0);
 
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\//);
     await expect(page.locator('.kv').filter({ hasText: 'Оптовая цена' })).toContainText(/450\s₸\s\/\sкг\s·\sот\s1\sмешка/u);
     await page.getByRole('button', { name: publishButton }).click();
@@ -119,15 +119,15 @@ test('wholesale-only full lifecycle: create, buyer search & price sort, actualit
     // Step 3: Sort by price (asc & desc) -> retail offer always appears before wholesale-only!
     const sortTrigger = page.locator('button[aria-haspopup="true"]');
     await sortTrigger.click();
-    await page.getByRole('group', { name: 'Порядок результатов' }).getByRole('button', { name: /По цене/i }).click();
-    await expect(sortTrigger).toContainText(/По цене/i);
+    await page.getByRole('group', { name: 'Порядок результатов' }).getByRole('button', { name: /Сначала дешевле|По сумме · меньше/i }).click();
+    await expect(sortTrigger).toContainText(/Сначала дешевле|По сумме · меньше/i);
     await expect(page.locator('article h3').first()).toHaveText(retailTitle);
     const titlesAsc = await page.locator('article h3').allTextContents();
     expect(titlesAsc.indexOf(retailTitle)).toBeLessThan(titlesAsc.indexOf(wholesaleTitle));
 
     await sortTrigger.click();
-    await page.getByRole('group', { name: 'Порядок результатов' }).getByRole('button', { name: /дороже/i }).click();
-    await expect(sortTrigger).toContainText(/↓/);
+    await page.getByRole('group', { name: 'Порядок результатов' }).getByRole('button', { name: /Сначала дороже|По сумме · больше/i }).click();
+    await expect(sortTrigger).toContainText(/Сначала дороже|По сумме · больше/i);
     await expect(page.locator('article h3').first()).toHaveText(retailTitle);
     const titlesDesc = await page.locator('article h3').allTextContents();
     expect(titlesDesc.indexOf(retailTitle)).toBeLessThan(titlesDesc.indexOf(wholesaleTitle));
@@ -150,14 +150,14 @@ test('wholesale-only full lifecycle: create, buyer search & price sort, actualit
     const editForm = page.locator('main');
     await editForm.getByTestId('wholesale-only-switch').click();
     await expect(editForm.getByTestId('wholesale-only-switch')).toHaveAttribute('aria-checked', 'false');
-    await editForm.getByRole('textbox', { name: 'Цена', exact: true }).fill('600');
+    await editForm.getByRole('textbox', { name: /^Цена/ }).fill('600');
     await expect(editForm.getByText(/Для розницы укажите, сколько кг в одном мешке/u)).toBeVisible();
     await page.getByRole('button', { name: 'Проверить и сохранить' }).click();
     await expect(page).not.toHaveURL(/\/seller\/change-sets\//);
 
     await editForm.getByTestId('wholesale-row').getByRole('button', { name: 'Проверить' }).click();
     const reviewSheet = page.getByRole('dialog', { name: 'Оптовая цена' });
-    await reviewSheet.getByRole('textbox', { name: 'Сколько кг в одном мешке' }).fill('20');
+    await reviewSheet.getByRole('textbox', { name: 'Вес мешка, кг' }).fill('20');
     await expect(reviewSheet.getByTestId('wholesale-buyer-sees')).toHaveText('Покупатель увидит: от 1 мешка (≈ 20 кг)');
     await reviewSheet.getByRole('button', { name: 'Сохранить' }).click();
     await expect(reviewSheet).toHaveCount(0);

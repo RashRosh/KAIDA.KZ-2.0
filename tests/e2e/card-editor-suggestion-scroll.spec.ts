@@ -67,6 +67,9 @@ test('a touch session scrolls the field near the top once per suggestion session
     // A short window stands in for the area left above an on-screen keyboard, so the form is scrollable.
     await page.setViewportSize({ width: 390, height: 460 });
     const editor = await openNewCard(page);
+    // UI-16-01 moved required «Название товара» to the top of the form; trigger the validation summary above it
+    // so the field starts below the fold of the scroll container before touch suggestions open.
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     const name = editor.getByRole('combobox', { name: 'Название товара' });
     await name.tap();
     await page.keyboard.type('б');
@@ -123,6 +126,9 @@ test('mouse or keyboard focus never scrolls the form when suggestions open', asy
     await prepareSeller(page, phone);
     await page.setViewportSize({ width: 390, height: 460 });
     const editor = await openNewCard(page);
+    // UI-16-01 moved required «Название товара» to the top of the form; trigger the validation summary above it
+    // so the field starts below the fold of the scroll container before touch suggestions open.
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     const name = editor.getByRole('combobox', { name: 'Название товара' });
     // Clicking may move the page natively; what matters is that opening suggestions adds no scroll of its own.
     await name.click();

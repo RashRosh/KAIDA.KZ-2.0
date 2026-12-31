@@ -2,38 +2,74 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
-import { NATURAL_SORT_DIRECTION, type SearchSortDirection, type SearchSortMode } from '../../../modules/search/contracts/search.contract';
+import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
+import {
+  NATURAL_SORT_DIRECTION,
+  type SearchOffer,
+  type SearchSortDirection,
+  type SearchSortMode,
+} from '../../../modules/search/contracts/search.contract';
+import { SearchIcon } from './SearchIcon';
 import styles from './sort-popover.module.css';
 
-// D2 visual baseline: B04.ST01–ST04 and the new KAIDA motion specification.
-// Search semantics remain owned by search-sort-control-refresh: trigger = current direction;
-// active explicit item = opposite direction; default has no direction; one choice closes the list.
+// UI-28-01/02/03: honest sort popover with two-arrow sort icon, checkmark on active option, explicit direction words,
+// preserved reverse directions, opaque menu surface, and «По сумме» when results contain mixed units.
 type ExplicitSort = Exclude<SearchSortMode, 'relevance'>;
-const CRITERIA: ExplicitSort[] = ['price', 'distance', 'actuality'];
-const arrowOf = (direction: SearchSortDirection) => (direction === 'asc' ? '↑' : '↓');
-const opposite = (direction: SearchSortDirection): SearchSortDirection => (direction === 'asc' ? 'desc' : 'asc');
 
-// Exact paths from the new B04 canvas; no shared legacy icon changes.
-function SortIcon({ chevron = false }: { chevron?: boolean }) {
-  return (
-    <svg className={chevron ? styles.chevron : styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={chevron ? 'M6 9l6 6 6-6' : 'M4 5h16l-6 8v5l-4 2v-7z'} />
-    </svg>
-  );
+type SortOption = {
+  sort: SearchSortMode;
+  direction: SearchSortDirection;
+};
+
+const SORT_OPTIONS: readonly SortOption[] = [
+  { sort: 'relevance', direction: NATURAL_SORT_DIRECTION.relevance },
+  { sort: 'price', direction: 'asc' },
+  { sort: 'price', direction: 'desc' },
+  { sort: 'distance', direction: 'asc' },
+  { sort: 'distance', direction: 'desc' },
+  { sort: 'actuality', direction: 'desc' },
+  { sort: 'actuality', direction: 'asc' },
+];
+
+export function hasMixedPriceUnits(offers: readonly SearchOffer[]): boolean {
+  const units = new Set<string>();
+  for (const offer of offers) {
+    const basis = offer.price
+      ? priceBasisText(offer.price.unit, offer.pack)
+      : offer.wholesale?.unit ?? null;
+    const normalized = basis?.trim().toLocaleLowerCase();
+    if (normalized) {
+      units.add(normalized);
+      if (units.size >= 2) return true;
+    }
+  }
+  return false;
 }
 
-export function SortControl({ sort, direction, busy, disabled, onChoose, onReset, align = 'start' }: {
+// §05 unified buyer icon vocabulary via Track C SearchIcon (`sort`, `down`, `check`).
+
+export function SortControl({
+  sort,
+  direction,
+  busy,
+  disabled,
+  mixedUnits = false,
+  onChoose,
+  onReset,
+  align = 'start',
+}: {
   align?: 'start' | 'end';
   sort: SearchSortMode;
   direction: SearchSortDirection;
-  // True while the browser geolocation requested by an explicit «По расстоянию» is pending.
+  // True while the browser geolocation requested by an explicit distance sort is pending.
   busy: boolean;
-  // True while a search is in flight: a choice made then would be lost, so the controls wait (as the field does) — they stay
-  // focusable (aria-disabled) so a keyboard user keeps their place.
+  // True while a search is in flight: controls stay focusable (aria-disabled) so keyboard users keep their place.
   disabled: boolean;
-  // A criterion chosen in the list: a different one starts in its natural direction, the active one reverses its direction.
-  onChoose: (criterion: SearchSortMode) => void;
-  // «По умолчанию» chosen in the list while an explicit sort is active: back to relevance without a direction.
+  // UI-28-03: when results mix units (e.g. кг + шт/упак), price sort is labeled «По сумме» / «Сомасы бойынша».
+  mixedUnits?: boolean;
+  // Explicit option selected in the list (criterion + target direction).
+  onChoose: (criterion: SearchSortMode, direction?: SearchSortDirection) => void;
+  // «По совпадению» chosen while an explicit sort is active: back to relevance without a direction.
   onReset: () => void;
 }) {
   const { t } = useI18n();
@@ -78,17 +114,25 @@ export function SortControl({ sort, direction, busy, disabled, onChoose, onReset
     };
   }, [open, close]);
 
-  const phrase = (criterion: ExplicitSort, order: SearchSortDirection) => t(`search.order.${criterion}.${order}` as 'search.order.price.asc');
-  const criterionName = (criterion: ExplicitSort) => t(`search.criterion.${criterion}` as 'search.criterion.price');
-  // The row shows the state; its accessible name says the current state, not an action.
-  const current = explicit ? `${criterionName(sort)}, ${phrase(sort, direction)}` : t('search.criterion.default');
+  const optionLabel = (optionSort: SearchSortMode, optionDirection: SearchSortDirection): string => {
+    if (optionSort === 'relevance') return t('search.criterion.default');
+    if (optionSort === 'price' && mixedUnits) {
+      return t(`search.order.amount.${optionDirection}` as 'search.order.amount.asc');
+    }
+    return t(`search.order.${optionSort as ExplicitSort}.${optionDirection}` as 'search.order.price.asc');
+  };
 
-  function select(criterion: ExplicitSort | null, animate: boolean) {
+  const currentLabel = optionLabel(sort, direction);
+
+  function select(option: SortOption, animate: boolean) {
     if (disabled) return;
     close(animate);
-    // The default value is a regular item: it does nothing while it is the active one.
-    if (criterion === null) { if (explicit) onReset(); return; }
-    onChoose(criterion);
+    if (option.sort === 'relevance') {
+      if (explicit) onReset();
+      return;
+    }
+    if (option.sort === sort && option.direction === direction) return;
+    onChoose(option.sort, option.direction);
   }
 
   return (
@@ -97,7 +141,7 @@ export function SortControl({ sort, direction, busy, disabled, onChoose, onReset
         ref={trigger}
         type="button"
         className={styles.trigger}
-        aria-label={t('search.sortCurrent', { value: current })}
+        aria-label={t('search.sortCurrent', { value: currentLabel })}
         aria-haspopup="true"
         aria-expanded={open}
         aria-busy={sort === 'distance' && busy ? true : undefined}
@@ -109,12 +153,9 @@ export function SortControl({ sort, direction, busy, disabled, onChoose, onReset
           setOpen(true);
         }}
       >
-        <SortIcon />
-        <span className={styles.label}>
-          {explicit ? criterionName(sort) : t('search.criterion.default')}
-        </span>
-        {explicit && <b aria-hidden="true" className={styles.arrow}>{arrowOf(direction)}</b>}
-        <SortIcon chevron />
+        <SearchIcon name="sort" className={styles.icon} />
+        <span className={styles.label}>{currentLabel}</span>
+        <SearchIcon name="down" className={styles.chevron} size={18} />
       </button>
       {mounted && (
         <div
@@ -126,24 +167,24 @@ export function SortControl({ sort, direction, busy, disabled, onChoose, onReset
           data-state={open ? 'open' : 'closed'}
           className={styles.menu}
         >
-          {([null, ...CRITERIA] as Array<ExplicitSort | null>).map((criterion) => {
-            const active = criterion === null ? !explicit : criterion === sort;
-            // What a click applies: the active explicit item reverses its direction, an inactive one starts in its natural direction.
-            const applies = criterion === null ? null : active ? opposite(direction) : NATURAL_SORT_DIRECTION[criterion];
-            const name = criterion === null ? t('search.criterion.default') : criterionName(criterion);
+          {SORT_OPTIONS.map((option) => {
+            const active = option.sort === 'relevance'
+              ? !explicit
+              : option.sort === sort && option.direction === direction;
+            const label = optionLabel(option.sort, option.direction);
             return (
               <button
-                key={criterion ?? 'default'}
+                key={`${option.sort}-${option.direction}`}
                 type="button"
                 aria-pressed={active}
-                aria-label={criterion === null || applies === null ? name : `${name}, ${t('search.sortApply', { order: phrase(criterion, applies) })}`}
-                aria-busy={criterion === 'distance' && busy ? true : undefined}
+                aria-label={active ? label : t('search.sortApply', { order: label })}
+                aria-busy={option.sort === 'distance' && busy ? true : undefined}
                 aria-disabled={disabled || undefined}
-                onClick={(event) => select(criterion, event.detail > 0)}
+                onClick={(event) => select(option, event.detail > 0)}
                 className={styles.item}
               >
-                <span>{name}</span>
-                {applies !== null && <span aria-hidden="true" style={{ fontWeight: 700 }}>{arrowOf(applies)}</span>}
+                <span>{label}</span>
+                {active && <SearchIcon name="check" className={styles.check} size={18} />}
               </button>
             );
           })}

@@ -72,15 +72,15 @@ test.describe('seller text input', () => {
     await cleanup(phone);
     await loginAsSeller(page, phone);
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill('Продавец текста');
-    await page.getByLabel('Название для покупателей').fill('Точка текста');
+    await page.getByLabel(/Имя продавца/).fill('Продавец текста');
+    await page.getByLabel('Название точки').fill('Точка текста');
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill('Алматы');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     await expect(page.getByTestId('point-created-panel')).toBeVisible();
 
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
+    await page.getByRole('button', { name: 'Добавить товар' }).click();
     await page.getByTestId('source-text-input').click();
     await page.getByLabel('Список товаров').fill('[fixture:e2e-catalog]');
     await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
@@ -99,15 +99,15 @@ test.describe('seller text input', () => {
     await cleanup(phone);
     await loginAsSeller(page, phone);
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill('Продавец');
-    await page.getByLabel('Название для покупателей').fill('Точка');
+    await page.getByLabel(/Имя продавца/).fill('Продавец');
+    await page.getByLabel('Название точки').fill('Точка');
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill('Алматы');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     await expect(page.getByTestId('point-created-panel')).toBeVisible();
 
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
+    await page.getByRole('button', { name: 'Добавить товар' }).click();
     await page.getByTestId('source-text-input').click();
     await page.getByLabel('Список товаров').fill('[fixture:e2e-skipped]');
     await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
@@ -124,15 +124,15 @@ test.describe('seller text input', () => {
     await cleanup(phone);
     await loginAsSeller(page, phone);
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill('Продавец публикации');
-    await page.getByLabel('Название для покупателей').fill('Точка публикации');
+    await page.getByLabel(/Имя продавца/).fill('Продавец публикации');
+    await page.getByLabel('Название точки').fill('Точка публикации');
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill('Алматы');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
     await expect(page.getByTestId('point-created-panel')).toBeVisible();
 
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
+    await page.getByRole('button', { name: 'Добавить товар' }).click();
     await page.getByTestId('source-text-input').click();
     await page.getByLabel('Список товаров').fill('[fixture:e2e-catalog]');
     await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
@@ -141,7 +141,7 @@ test.describe('seller text input', () => {
     const editor = offerEditor(page);
     await expect(editor).toBeVisible();
     expect(await offerCount(phone)).toBe(0);
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await page.getByRole('button', { name: publishButton }).click();
     await expect(page).toHaveURL(/\/seller(\?.*)?$/);
@@ -153,8 +153,8 @@ test.describe('seller text input', () => {
     await cleanup(phone);
     await loginAsSeller(page, phone);
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill('Продавец retry');
-    await page.getByLabel('Название для покупателей').fill('Точка retry');
+    await page.getByLabel(/Имя продавца/).fill('Продавец retry');
+    await page.getByLabel('Название точки').fill('Точка retry');
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill('Алматы');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();

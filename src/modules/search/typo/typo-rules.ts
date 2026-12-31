@@ -174,3 +174,66 @@ export function proposeCorrection(
   }).join(' ');
   return { from: words.join(' '), to };
 }
+
+function singleSubstitutionMatch(typed: string, candidate: string): boolean {
+  if (typed.length !== candidate.length || typed.length < 6) return false;
+  let diffIndex = -1;
+  for (let i = 0; i < typed.length; i += 1) {
+    if (typed[i] !== candidate[i]) {
+      if (diffIndex !== -1) return false;
+      diffIndex = i;
+    }
+  }
+  if (diffIndex <= 0) return false;
+  // High-confidence single-character substitution (e.g. «корюшкк» → «корюшка»): require either a 7+ letter word
+  // or a doubled-adjacent slip, keeping short 6-letter non-catalog words conservative.
+  const isDoubledSlip = typed[diffIndex] === typed[diffIndex - 1] || typed[diffIndex] === typed[diffIndex + 1];
+  return typed.length >= 7 || isDoubledSlip;
+}
+
+// UI-26-03: non-silent clickable suggestion («Возможно, [товар]?») on 0 results.
+// Never replaces the query automatically; falls back to single-character substitution only when proposeCorrection returns null.
+export function proposeSuggestion(
+  query: string,
+  vocabulary: TypoVocabulary,
+  options: { now?: () => number; forms?: WordFormDictionary } = {},
+): CorrectionProposal | null {
+  const strict = proposeCorrection(query, vocabulary, options);
+  if (strict !== null) return strict;
+  const now = options.now ?? (() => performance.now());
+  const forms = options.forms ?? getWordFormDictionary();
+  const words = queryWords(query);
+  if (words.length === 0 || words.length > TYPO_LIMITS.maxWords) return null;
+  const started = now();
+  let perQuery = 0;
+  let fixed = 0;
+  const decisions: WordDecision[] = [];
+  for (const word of words) {
+    if (isKnownWord(word, vocabulary, forms)) { decisions.push({ kind: 'keep' }); continue; }
+    if (!isCorrectableWord(word) || word.length < 6 || fixed >= 1) return null;
+    if (now() - started >= TYPO_LIMITS.cpuBudgetMs) return null;
+    const pool = vocabulary.candidates.get(word[0]!) ?? [];
+    const groups = new Map<unknown, string>();
+    let perWord = 0;
+    for (const candidate of pool) {
+      if (candidate.length !== word.length) continue;
+      perWord += 1;
+      perQuery += 1;
+      if (perWord > TYPO_LIMITS.maxComparisonsPerWord || perQuery > TYPO_LIMITS.maxComparisonsPerQuery) return null;
+      if (!singleSubstitutionMatch(word, candidate)) continue;
+      const key = forms.formsOf(candidate) ?? candidate;
+      const existing = groups.get(key);
+      if (existing === undefined || candidate < existing) groups.set(key, candidate);
+    }
+    if (groups.size !== 1) return null;
+    const match = groups.values().next().value as string;
+    decisions.push({ kind: 'fix', replacement: vocabulary.display.get(match) ?? match });
+    fixed += 1;
+  }
+  if (fixed === 0) return null;
+  const to = words.map((word, index) => {
+    const decision = decisions[index]!;
+    return decision.kind === 'fix' ? decision.replacement : word;
+  }).join(' ');
+  return { from: words.join(' '), to };
+}

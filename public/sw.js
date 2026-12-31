@@ -1,4 +1,4 @@
-// KAIDA service worker — browser push only: actuality reminders (docs/slices/actuality-reminders) and the operator's
+// ASTAP service worker — browser push only: actuality reminders (docs/slices/actuality-reminders) and the operator's
 // card removal (docs/slices/seller-removal-notify). No caching, no offline mode.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -10,7 +10,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = {};
   }
-  const title = typeof data.title === 'string' ? data.title : 'KAIDA';
+  const title = typeof data.title === 'string' ? data.title : 'ASTAP';
   event.waitUntil(self.registration.showNotification(title, {
     body: typeof data.body === 'string' ? data.body : '',
     tag: typeof data.tag === 'string' && data.tag !== '' ? data.tag : 'kaida-actuality',
@@ -18,7 +18,7 @@ self.addEventListener('push', (event) => {
   }));
 });
 
-// Opens the notification's seller link («Актуальность», a removed card) in an open KAIDA tab, otherwise in a new one.
+// Opens the notification's seller link («Актуальность», a removed card) in an open ASTAP tab, otherwise in a new one.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = new URL(event.notification.data?.url ?? '/seller', self.location.origin).href;

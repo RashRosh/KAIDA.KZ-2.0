@@ -65,9 +65,10 @@ function Gallery({ offer }: { offer: DisplayOffer }) {
   const count = offer.photos.length;
 
   if (count === 0) {
+    // UI-18-03: compact no-photo treatment so price and point appear immediately (shared with Seller preview).
     return (
-      <div className={styles.frame} role="img" aria-label={t('offer.noPhotoSeller')} data-testid="offer-no-photo">
-        <KaidaMark className={styles.logo} />
+      <div className={styles.noPhotoBar} role="img" aria-label={t('offer.noPhotoSeller')} data-testid="offer-no-photo">
+        <KaidaMark className={styles.noPhotoLogo} />
         <p className={styles.frameLabel} aria-hidden="true">{t('offer.noPhotoSeller')}</p>
       </div>
     );
@@ -161,12 +162,19 @@ export function readVisitSignal(offerId: string): boolean {
   try { return window.sessionStorage.getItem(`kaida:visit-signal:${offerId}`) === '1'; } catch { return false; }
 }
 
-// Only the point's verified contacts; none at all → no section.
+// UI-30-03: honest empty contact state when point has no public verified contacts.
 // `track` (buyer-action-events): only the buyer's own page reports taps; the Seller's previews never do.
 function Contacts({ offer, track = false }: { offer: DisplayOffer; track?: boolean }) {
   const { t } = useI18n();
   const actions = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
-  if (actions.length === 0) return null;
+  if (actions.length === 0) {
+    return (
+      <div className={styles.section} data-testid="offer-no-contacts">
+        <span className={styles.overline}>{t('offer.contactTitle')}</span>
+        <p className={styles.caption}>{t('offer.contactsNotProvided')}</p>
+      </div>
+    );
+  }
   return (
     <div className={styles.section}>
       <span className={styles.overline}>{t('offer.contactTitle')}</span>
@@ -216,6 +224,8 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
   const basis = offer.price ? priceBasisText(offer.price.unit, offer.pack) : null;
   const hasHours = Boolean(offer.location.openingHours?.days && hasAnyKnownDay(offer.location.openingHours));
   const showPointLink = !inert && !disablePointLink;
+  // UI-30-02: if seller has exactly 1 public point, show attribution without looping to a 1-item /sellers/[id] list.
+  const showSellerLink = showPointLink && (!('sellerPublicPointsCount' in offer) || offer.sellerPublicPointsCount !== 1);
   return (
     <article className={`${styles.tokens} ${styles.details}`} aria-labelledby="offer-title">
       <Gallery offer={offer} />
@@ -234,7 +244,7 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
         {titleAction}
       </div>
       {afterTitle}
-      <ConfirmationBadge offer={offer} className={styles.fresh} />
+      <ConfirmationBadge offer={offer} className={styles.fresh} detailed />
       <div className={styles.card}>
         <div className={styles.kv}>
           <SearchIcon name="pin" />
@@ -261,7 +271,7 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
         <div className={styles.kv}>
           <SearchIcon name="user" />
           <div>
-            {showPointLink ? (
+            {showSellerLink ? (
               <Link
                 href={`/sellers/${offer.seller.id}`}
                 className={styles.pointLink}

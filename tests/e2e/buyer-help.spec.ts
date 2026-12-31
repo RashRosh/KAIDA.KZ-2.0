@@ -6,24 +6,29 @@ import { chooseLanguageInMore, morePhone, setLocaleCookie } from './buyer-helper
 const captureDir = process.env.HELP_SCREENSHOT_DIR;
 if (captureDir) test.use({ deviceScaleFactor: 2 });
 
-const russianHeadings = ['Поиск и сравнение', 'Актуальность 7 дней', 'Связь и маршрут', 'Сохранённое'];
+const russianHeadings = [
+  'Как найти и сравнить цены?',
+  'Что значит «8 ч» и срок актуальности?',
+  'Как связаться с продавцом и добраться до точки?',
+  'Где мои сохранённые товары и подборка?',
+];
 const russianCopy = [
-  'KAIDA.KZ помогает найти, где купить нужный товар поблизости. Введите название товара и сравните предложения продавцов: цену за указанную единицу, фасовку, место продажи и время последнего подтверждения. Расстояние показывается, когда вы разрешили доступ к геолокации.',
-  'Цену и наличие подтверждает продавец. Отметка на карточке показывает, когда он обновил данные. Если подтверждение не обновлялось семь дней, предложение исчезает из поиска и раздела «Рядом».',
-  'Перед поездкой можно позвонить продавцу или написать ему в доступный мессенджер, а также открыть все товары выбранной точки. Кнопка «Построить маршрут» помогает добраться до торговой точки.',
-  'Сохраняйте нужные предложения сердечком. Если сохранённое предложение станет недоступным, это будет честно отмечено в разделе «Сохранённое».',
+  'Введите название товара — покажем цену за указанную единицу, фасовку, точку продажи и расстояние.',
+  'Отметка у цены показывает, когда продавец последний раз подтвердил цену и наличие. Без подтверждения 7 дней предложение скрывается.',
+  'В карточке доступны подтверждённые контакты точки и кнопка «Построить маршрут».',
+  'Сердечко сохраняет конкретное предложение у продавца. «В подборку» собирает предложения разных продавцов по выбранному товару.',
 ];
 
 test('a guest opens help from More and returns through browser history', async ({ page }) => {
   await page.goto('/more?from=help-test');
   await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
-  await expect(page.getByTestId('buyer-more-help')).toHaveAccessibleName('Как работает KAIDA');
+  await expect(page.getByTestId('buyer-more-help')).toHaveAccessibleName('Как работает ASTAP');
   await page.getByTestId('buyer-more-help').click();
   await expect(page).toHaveURL(/\/more\/help$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Как работает KAIDA' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Как работает ASTAP' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(russianHeadings);
-  await expect(page.getByRole('main').locator('p')).toHaveText(russianCopy);
-  await expect(page.getByRole('main')).not.toContainText(/доставк|оплат|гаранти|уведомлен/i);
+  await expect(page.getByRole('main').locator('section > p')).toHaveText(russianCopy);
+  await expect(page.getByRole('main')).not.toContainText(/доставк|оплат|гаранти|честно отмечено/i);
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await page.getByRole('link', { name: 'Назад', exact: true }).click();
   await expect(page).toHaveURL(/\/more\?from=help-test$/);
@@ -58,7 +63,7 @@ test('a signed-in buyer can read the same help', async ({ page }, testInfo) => {
     await expect(page.getByText(morePhone(phone), { exact: true })).toBeVisible();
     await page.getByTestId('buyer-more-help').click();
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(russianHeadings);
-    await expect(page.getByRole('main').locator('p')).toHaveText(russianCopy);
+    await expect(page.getByRole('main').locator('section > p')).toHaveText(russianCopy);
   } finally {
     await page.request.post('/api/auth/logout');
   }
@@ -66,18 +71,21 @@ test('a signed-in buyer can read the same help', async ({ page }, testInfo) => {
 
 test('the language switch translates the entry, all help sections and both actions', async ({ page }) => {
   await chooseLanguageInMore(page, 'Қазақша');
-  const entry = page.getByRole('link', { name: 'KAIDA қалай жұмыс істейді', exact: true });
+  const entry = page.getByRole('link', { name: 'ASTAP қалай жұмыс істейді', exact: true });
   await entry.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'kk');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('KAIDA қалай жұмыс істейді');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ASTAP қалай жұмыс істейді');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    'Іздеу және салыстыру', 'Өзектілік мерзімі — 7 күн', 'Байланыс және маршрут', 'Таңдаулы',
+    'Бағаларды қалай табуға және салыстыруға болады?',
+    '«8 сағ» белгісі мен өзектілік мерзімі нені білдіреді?',
+    'Сатушымен қалай байланысып, нүктеге жетуге болады?',
+    'Сақталған тауарларым мен топтамам қайда?',
   ]);
-  await expect(page.getByRole('main').locator('p')).toHaveText([
-    /Орналасқан жеріңізді анықтауға рұқсат берсеңіз/,
-    /Растау жеті күн бойы жаңартылмаса.*«Маңайда»/,
+  await expect(page.getByRole('main').locator('section > p')).toHaveText([
+    /Тауар атауын енгізіңіз/,
+    /7 күн расталмаса/,
     /«Маршрут құру» түймесі/,
-    /Сақталған ұсыныс қолжетімсіз.*«Таңдаулы»/,
+    /«Топтамаға қосу»/,
   ]);
   await expect(page.getByTestId('buyer-help-to-search')).toHaveAccessibleName('Іздеуге');
   await page.getByRole('link', { name: 'Артқа', exact: true }).click();
@@ -127,7 +135,7 @@ for (const locale of ['ru', 'kk'] as const) {
           await expectTouchTarget(page.getByTestId('buyer-help-back'), 48);
           await expectTouchTarget(page.getByTestId('buyer-help-to-search'));
           await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', enlarged ? '34px' : '17px');
-          for (const paragraph of await page.getByRole('main').locator('p').all()) {
+          for (const paragraph of await page.getByRole('main').locator('section > p').all()) {
             await expect(paragraph).toHaveCSS('font-size', enlarged ? '30px' : '15px');
             await expect(paragraph).toHaveCSS('line-height', enlarged ? '45px' : '22.5px');
           }
@@ -136,7 +144,7 @@ for (const locale of ['ru', 'kk'] as const) {
           await expectTouchTarget(entry);
           await expect(entry.locator('.ts')).toHaveCSS('font-size', '15px');
         }
-        await expectNoOverflow(page, width, help ? 'header h1, main h2, main p' : 'header h1, main p, [data-testid="buyer-more-help"] .ts');
+        await expectNoOverflow(page, width, help ? 'header h1, main h2, main section > p' : 'header h1, main p, [data-testid="buyer-more-help"] .ts');
 
         if (captureDir && testInfo.project.name === 'mobile' && (help || locale === 'ru')) {
           await mkdir(captureDir, { recursive: true });

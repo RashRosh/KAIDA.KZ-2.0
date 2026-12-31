@@ -1,10 +1,11 @@
 :root {
   color-scheme: light;
 
-  /* Legacy runtime palette; not the design baseline. Migrate scoped surfaces per docs/product/DESIGN_BASELINE.md. */
-  --kp-purple-100: #f6e6fe;
-  --kp-purple-600: #9900cc;
-  --kp-purple-700: #7900a3;
+  /* ASTAP harmonized palette anchored on exact brand #7E71B1 (WCAG AA compliant interactive & text tokens). */
+  --brand-astap: #7E71B1;
+  --kp-purple-100: #f2eff9;
+  --kp-purple-600: #685b9e;
+  --kp-purple-700: #57498c;
   --kp-gold-50: #fcf6e9;
   --kp-gold-100: #faebce;
   --kp-gold-500: #a87d01;
@@ -25,6 +26,10 @@
   --k-border: var(--kp-neutral-200);
   --k-border-strong: var(--kp-neutral-300);
   --k-field-border: var(--kp-neutral-500);
+  --line-control: #857b9e;
+  --surface-popover: #ffffff;
+  --surface-popover-border: var(--line-control);
+  --surface-popover-shadow: var(--glass-sheet-shadow);
   --k-action: var(--kp-purple-600);
   --k-action-strong: var(--kp-purple-700);
   --k-on-action: #ffffff;
@@ -46,7 +51,10 @@
   --border-strong: var(--k-border-strong);
   --primary: var(--k-action);
   --primary-hover: var(--k-action-strong);
+  --primary-pressed: #473b75;
+  --primary-text: #594b8e;
   --primary-soft: var(--k-action-tint);
+  --focus: var(--k-focus);
   --primary-disabled: var(--kp-neutral-500);
   --error: #9c253d;
   --danger: var(--error);
@@ -82,6 +90,23 @@
   --space-12: 3rem;
   --space-16: 4rem;
 
+  /* Form spacing rhythm (UI audit §11): label→input 6px, input→hint 4–6px, fields 18–20px, sections 24–28px. */
+  --form-label-gap: 6px;
+  --form-hint-gap: 4px;
+  --form-field-gap: 20px;
+  --form-section-gap: 28px;
+  --form-section-intro-gap: 12px;
+
+  /* Responsive desktop shell and 2-column split widths (UI audit §38). */
+  --shell-narrow-max: 480px;
+  --buyer-results-max: 880px;
+  --buyer-single-field-max: 640px;
+  --desktop-split-max: 1040px;
+  --desktop-split-main-min: 480px;
+  --desktop-split-main-max: 560px;
+  --desktop-split-side-min: 320px;
+  --desktop-split-side-max: 380px;
+
   /* Собранная шкала радиусов (ревизия PO 2026-12-11, AG-1; проверяется tests/unit/shape-radii.test.ts). */
   --radius-tag: 4px;
   --radius-control: 8px;
@@ -94,14 +119,14 @@
   --radius-full: 999px;
   --border-width: 1px;
 
-  /* Светлое атмосферное стекло (ревизия PO 2026-12-11, AG-1). */
+  /* Светлое атмосферное стекло, гармонизированное с брендом ASTAP (#7E71B1). */
   --glass-canvas:
-    radial-gradient(circle at 12% 8%, rgba(214, 178, 255, 0.24) 0%, transparent 46%),
-    radial-gradient(circle at 88% 12%, rgba(244, 184, 224, 0.18) 0%, transparent 44%),
-    radial-gradient(circle at 50% 94%, rgba(186, 214, 255, 0.16) 0%, transparent 50%),
-    #f9f4fd;
+    radial-gradient(circle at 12% 8%, rgba(126, 113, 177, 0.16) 0%, transparent 46%),
+    radial-gradient(circle at 88% 12%, rgba(169, 159, 214, 0.14) 0%, transparent 44%),
+    radial-gradient(circle at 50% 94%, rgba(186, 204, 245, 0.14) 0%, transparent 50%),
+    #f7f6fb;
   --glass-card-bg: rgba(255, 255, 255, 0.78);
-  --glass-card-border: rgba(124, 77, 152, 0.14);
+  --glass-card-border: rgba(126, 113, 177, 0.18);
   --glass-card-shine: inset 0 1px 0 rgba(255, 255, 255, 0.92);
   --glass-card-shadow: 0 4px 20px rgba(31, 16, 38, 0.05);
   --glass-card-blur: 16px;
@@ -130,7 +155,11 @@
 
 * { box-sizing: border-box; }
 
-html { scrollbar-gutter: stable both-edges; }
+/* Scrollbar-gutter hygiene (§36): avoid reserving 30px dual gutters on narrow mobile viewports (360/390px). */
+html { scrollbar-gutter: auto; }
+@media (min-width: 1024px) {
+  html { scrollbar-gutter: stable both-edges; }
+}
 
 body {
   margin: 0;
@@ -153,6 +182,7 @@ h1, h2, p, dl, dd { margin: 0; }
     --glass-card-bg: #ffffff;
     --glass-bar-bg: #fdfbff;
     --glass-sheet-bg: #fdfbff;
+    --surface-popover: #ffffff;
     --glass-card-blur: 0px;
     --glass-bar-blur: 0px;
     --glass-sheet-blur: 0px;

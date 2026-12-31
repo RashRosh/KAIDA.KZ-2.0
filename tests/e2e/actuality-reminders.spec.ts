@@ -91,14 +91,14 @@ test('a reminder link survives sign-in; the push switch asks only after a tap an
     // The task block offers push; the browser is asked only now, and a refusal explains how to allow it later.
     await page.goto('/seller');
     const task = page.getByTestId('actuality-task');
-    await expect(task.getByRole('button', { name: 'Включить уведомления' })).toBeVisible();
-    await task.getByRole('button', { name: 'Включить уведомления' }).click();
+    await expect(task.getByRole('button', { name: 'Напоминать об обновлении товаров' })).toBeVisible();
+    await task.getByRole('button', { name: 'Напоминать об обновлении товаров' }).click();
     await expect(task).toContainText('Уведомления запрещены в браузере');
     await expect(task).toContainText('Пора подтвердить актуальность');
 
     // «Ещё» has the same switch.
     await page.goto('/seller/more');
-    await expect(page.getByRole('button', { name: /Включить уведомления/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Напоминать об обновлении товаров/ })).toBeVisible();
   } finally {
     await cleanup(phone);
   }

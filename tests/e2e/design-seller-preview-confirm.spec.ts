@@ -288,7 +288,7 @@ test('E6 CardScreen (single, multi, removed): renders E6 surfaces, actions >= 44
 test('E6 CardPreviewScreen (multi-point picker): renders status, point cards >= 44 px, 52 px CTA, and passes 360 px + 320 px 200%', async ({ page }, info) => {
   await mockSeller(page);
   await page.goto(`/seller?edit=${multiCardId}`);
-  await page.getByRole('button', { name: 'Как увидят покупатели' }).click();
+  await page.getByRole('button', { name: 'Предпросмотр' }).click();
 
   await expect(page.getByTestId('preview-status')).toBeVisible();
   const pointCards = page.getByTestId('preview-point');

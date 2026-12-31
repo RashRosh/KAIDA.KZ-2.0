@@ -63,6 +63,61 @@ function Kv({ label, value, old }: { label: string; value: string; old?: string 
   return <div className={`kv ${frame.confirmKv}`}><span>{label}</span><span className="num">{old && old !== value ? `${old} → ${value}` : value}</span></div>;
 }
 
+function pointsScopeKey(count: number): 'confirm.pointsScope.one' | 'confirm.pointsScope.few' | 'confirm.pointsScope.many' {
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  if (mod100 >= 11 && mod100 <= 14) return 'confirm.pointsScope.many';
+  if (mod10 === 1) return 'confirm.pointsScope.one';
+  if (mod10 >= 2 && mod10 <= 4) return 'confirm.pointsScope.few';
+  return 'confirm.pointsScope.many';
+}
+
+export function groupConfirmOperations(items: readonly SellerChangeSetItemView[]) {
+  const created = items.filter((item) => item.action === 'create_offer');
+  const updated = items.filter((item) => item.action !== 'create_offer' && item.action !== 'deactivate_offer');
+  const hidden = items.filter((item) => item.action === 'deactivate_offer');
+  const uniquePointCount = new Set(items.map((item) => item.location.id)).size;
+  return {
+    created,
+    updated,
+    hidden,
+    uniquePointCount,
+    isMixed: [created.length, updated.length, hidden.length].filter((count) => count > 0).length > 1,
+  };
+}
+
+function ConflictPriceCompare({
+  currentLabel,
+  currentValue,
+  enteredLabel,
+  enteredValue,
+}: {
+  currentLabel: string;
+  currentValue: string;
+  enteredLabel: string;
+  enteredValue: string;
+}) {
+  return (
+    <div
+      data-testid="confirm-conflict-compare"
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+        gap: 10,
+      }}
+    >
+      <div className={frame.confirmCard} style={{ gap: 4 }}>
+        <span className={frame.cap}>{currentLabel}</span>
+        <strong className="ts num" data-testid="confirm-conflict-current">{currentValue}</strong>
+      </div>
+      <div className={frame.confirmCard} style={{ gap: 4 }}>
+        <span className={frame.cap}>{enteredLabel}</span>
+        <strong className="ts num" data-testid="confirm-conflict-entered">{enteredValue}</strong>
+      </div>
+    </div>
+  );
+}
+
 export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
   const { locale, t } = useSellerI18n();
   const router = useRouter();
@@ -252,11 +307,6 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       <SellerIcon name="alert" size={20} /><div className={frame.taskText}><b>{title}</b><p>{text}</p></div>
     </div>
   );
-  const conflictBanner = (title: string, text: string) => (
-    <div className={`${frame.notice} ${frame.noticeWarn}`} role="alert">
-      <SellerIcon name="refresh" size={20} /><div className={frame.taskText}><b>{title}</b><p>{text}</p></div>
-    </div>
-  );
   const responsibility = (
     <div className={frame.pointNotice} role="note" data-testid="confirm-responsibility">
       <SellerIcon name="shield" size={20} /><p className={frame.pointNoticeText}>{t('confirm.responsibility')}</p>
@@ -327,24 +377,28 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
     );
   }
 
+  const groupedOps = groupConfirmOperations(items);
   const groups = [
-    { key: 'textUnified.groupDrafts', summary: 'textUnified.drafts', items: items.filter((item) => item.action === 'create_offer') },
-    { key: 'textUnified.groupHeld', summary: 'textUnified.held', items: items.filter((item) => item.action === 'update_offer' || item.action === 'activate_offer') },
-    { key: 'textUnified.groupOff', summary: 'textUnified.off', items: items.filter((item) => item.action === 'deactivate_offer') },
+    { id: 'new', key: 'confirm.groupNew', summary: 'textUnified.drafts', items: groupedOps.created },
+    { id: 'updated', key: 'confirm.groupUpdated', summary: 'textUnified.held', items: groupedOps.updated },
+    { id: 'hidden', key: 'confirm.groupHidden', summary: 'textUnified.off', items: groupedOps.hidden },
   ] as const;
   const visibleGroups = groups.filter((group) => group.items.length > 0);
-  const groupTextItems = fromTextReview && visibleGroups.length > 1
-    && visibleGroups.reduce((count, group) => count + group.items.length, 0) === items.length;
+  const shouldGroupItems = groupedOps.isMixed || (items.length > 1 && visibleGroups.length >= 1);
+  const pointsScopeText = groupedOps.uniquePointCount > 0
+    ? t(pointsScopeKey(groupedOps.uniquePointCount), { count: groupedOps.uniquePointCount })
+    : null;
 
   function renderItems(withOld: boolean) {
-    if (!groupTextItems) return items.map((item) => describe(item, withOld));
+    if (!shouldGroupItems) return items.map((item) => describe(item, withOld));
     return (
       <>
         <p className={frame.cap} data-testid="text-confirm-summary">
           {visibleGroups.map((group) => t(group.summary, { count: group.items.length })).join(' · ')}
+          {pointsScopeText ? ` · ${pointsScopeText}` : ''}
         </p>
         {visibleGroups.map((group) => (
-          <section key={group.key} className={frame.textConfirmGroup}>
+          <section key={group.key} className={frame.textConfirmGroup} data-testid={`confirm-group-${group.id}`}>
             <h2 className={frame.sourceSectionLabel}>{t(group.key, { count: group.items.length })}</h2>
             <div className={frame.textConfirmSheet}>
               {group.items.map((item) => describe(item, withOld, true))}
@@ -408,18 +462,36 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       const live = owned?.find((offer) => offer.cardId === commonItem.cardId && offer.location.id === commonItem.location.id);
       const now = live?.price
         ? amount(live.price.amount)
-        : live?.wholesale ? `${amount(live.wholesale.amount)} (${t('wholesale.onlyLabel')})` : null;
+        : live?.wholesale ? `${amount(live.wholesale.amount)} (${t('wholesale.onlyLabel')})` : t('review.noPrice');
       return shell(title, (
         <>
-          {conflictBanner(t('card.changedElsewhere'), now ? t('confirm.conflictPrice', { now, mine }) : t('confirm.conflictText'))}
-          <div className={frame.confirmCard}>
-            {now && <Kv label={t('confirm.nowOnShowcase')} value={now} />}
-            <Kv label={t('confirm.yourEdit')} value={mine} />
+          <div className={`${frame.notice} ${frame.noticeWarn}`} role="alert" data-testid="confirm-conflict-heading">
+            <SellerIcon name="refresh" size={20} />
+            <div className={frame.taskText}>
+              <b>{t('confirm.conflictHeading')}</b>
+              <p>{live ? t('confirm.conflictPrice', { now, mine }) : t('confirm.conflictText')}</p>
+            </div>
           </div>
+          <ConflictPriceCompare
+            currentLabel={t('confirm.currentPriceLabel')}
+            currentValue={now}
+            enteredLabel={t('confirm.enteredPriceLabel')}
+            enteredValue={mine}
+          />
+          <p id="confirm-conflict-disabled-note" className={frame.cap}>{t('confirm.conflictRepublishDisabled')}</p>
         </>
       ), (
         <>
           <Link className="btn btn-p lg w" href={editHref} replace><SellerIcon name="refresh" size={20} />{t('card.reload')}</Link>
+          <button
+            type="button"
+            className="btn btn-o lg w"
+            disabled
+            aria-describedby="confirm-conflict-disabled-note"
+            data-testid="confirm-republish-disabled"
+          >
+            {cardWithoutPhotos ? t('confirm.publishWithoutPhoto') : t('confirm.publishCard')}
+          </button>
           {backButton(t('confirm.backToEdit'))}
         </>
       ));
@@ -486,30 +558,50 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
   if (phase === 'conflict') {
     return shell(t('confirm.title'), (
       <>
-        {conflictBanner(t('confirm.conflictTitle'), t(priceListReview ? 'priceList.conflictError' : textDraftBatch ? 'textBatch.conflictError' : 'confirm.conflictText'))}
+        <div className={`${frame.notice} ${frame.noticeWarn}`} role="alert" data-testid="confirm-conflict-heading">
+          <SellerIcon name="refresh" size={20} />
+          <div className={frame.taskText}>
+            <b>{t('confirm.conflictHeading')}</b>
+            <p>{t(priceListReview ? 'priceList.conflictError' : textDraftBatch ? 'textBatch.conflictError' : 'confirm.conflictText')}</p>
+          </div>
+        </div>
         {!textDraftBatch && !priceListReview && items.map((item) => {
-          const now = current;
+          const now = current ?? owned?.find((offer) => offer.cardId === item.cardId && offer.location.id === item.location.id);
           const showsStatus = item.action === 'activate_offer' || item.action === 'deactivate_offer';
           const mine = showsStatus
             ? t(item.action === 'activate_offer' ? 'offers.statusActive' : 'offers.statusInactive')
-            : `${priceText(item.price) ?? t('review.noPrice')} · ${item.sellerComment ?? t('confirm.noComment')}`;
+            : priceText(item.price) ?? t('review.noPrice');
           const theirs = now
             ? showsStatus
               ? t(now.status === 'active' ? 'offers.statusActive' : 'offers.statusInactive')
-              : `${priceText(now.price) ?? t('review.noPrice')} · ${now.sellerComment ?? t('confirm.noComment')}`
-            : null;
+              : priceText(now.price) ?? t('review.noPrice')
+            : t('review.noPrice');
           return (
-            <div key={item.id} className={frame.confirmCard}>
+            <div key={item.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div className={frame.sourceTitle}>{t(kindKey[item.action])} · {item.product.name}</div>
-              {theirs && <Kv label={t('confirm.current')} value={theirs} />}
-              <Kv label={t('confirm.yours')} value={mine} />
+              <ConflictPriceCompare
+                currentLabel={t('confirm.currentPriceLabel')}
+                currentValue={theirs}
+                enteredLabel={t('confirm.enteredPriceLabel')}
+                enteredValue={mine}
+              />
             </div>
           );
         })}
+        <p id="confirm-conflict-disabled-note" className={frame.cap}>{t('confirm.conflictRepublishDisabled')}</p>
       </>
     ), (
       <>
         <button type="button" className="btn btn-p lg w" onClick={() => void refresh()} disabled={busy}><SellerIcon name="refresh" size={20} />{t(priceListReview ? 'priceList.refresh' : textDraftBatch ? 'textBatch.refresh' : 'confirm.refresh')}</button>
+        <button
+          type="button"
+          className="btn btn-o lg w"
+          disabled
+          aria-describedby="confirm-conflict-disabled-note"
+          data-testid="confirm-republish-disabled"
+        >
+          {primaryLabel}
+        </button>
         <button type="button" className="btn btn-g w" onClick={() => router.replace(cancelBack)} disabled={busy}>{t('confirm.cancel')}</button>
       </>
     ));
@@ -520,7 +612,12 @@ export function SellerConfirmChange({ changeSetId }: { changeSetId: string }) {
       {phase === 'failed' && errorBanner(t('confirm.failedTitle'), t(failure))}
       {withoutPhotos && phase === 'pending' && noPhotoBanner}
       {renderItems(true)}
-      {!groupTextItems && <p className="t" style={{ fontWeight: 500 }}><Ic name="layers" className="sm" style={{ verticalAlign: -4 }} /> {t('confirm.count', { count: items.length })}</p>}
+      {!shouldGroupItems && (
+        <p className="t" style={{ fontWeight: 500 }} data-testid="confirm-points-scope">
+          <Ic name="layers" className="sm" style={{ verticalAlign: -4 }} /> {t('confirm.count', { count: items.length })}
+          {pointsScopeText ? ` · ${pointsScopeText}` : ''}
+        </p>
+      )}
       {shouldShowConfirmResponsibility(items) ? (!busy && responsibility) : <p className={frame.cap}>{t('confirm.hint')}</p>}
     </>
   ), (

@@ -7,7 +7,7 @@ import { resolveOperator } from '@/modules/moderation/application/resolve-operat
 import { OperatorPilotAccess } from './OperatorPilotAccess';
 
 export const metadata: Metadata = {
-  title: 'KAIDA · Пилот · Доступ',
+  title: 'ASTAP · Пилот · Доступ',
   robots: { index: false, follow: false },
 };
 

@@ -16,17 +16,17 @@ function overlaps(a: Box, b: Box) {
 async function expectResultsBar(page: Page) {
   const search = page.getByRole('search', { name: 'Поиск предложений' });
   const input = search.getByRole('searchbox', { name: 'Какой товар ищете?' });
-  // Search sorting control UX refresh: one compact sort row (sliders / «По умолчанию» / trigger) below the chips, above the results.
-  const filters = page.getByRole('button', { name: /^Порядок результатов: / });
+  // UI-28-01: with 1 result, sort dropdown is hidden and «Узнать расстояние» sits in the order row; with >1 results, sort trigger sits there.
+  const orderControl = page.getByRole('button', { name: /^(Порядок результатов: |Узнать расстояние$)/ });
 
   await expect(input).toBeVisible();
-  await expect(filters).toBeVisible();
-  // B01 has no search button: the query runs from the keyboard (Enter / the phone's search key).
+  await expect(orderControl).toBeVisible();
+  // UI-26-02: compact search bar hides submit arrow while input matches the submitted query.
   await expect(search.getByRole('button', { name: 'Искать', exact: true })).toHaveCount(0);
-  const filtersBox = (await filters.boundingBox())!;
-  expect(Math.round(filtersBox.height)).toBeGreaterThanOrEqual(44);
-  expect(overlaps((await input.boundingBox())!, filtersBox)).toBe(false);
-  expect(filtersBox.y).toBeGreaterThanOrEqual((await input.boundingBox())!.y + (await input.boundingBox())!.height);
+  const controlBox = (await orderControl.boundingBox())!;
+  expect(Math.round(controlBox.height)).toBeGreaterThanOrEqual(44);
+  expect(overlaps((await input.boundingBox())!, controlBox)).toBe(false);
+  expect(controlBox.y).toBeGreaterThanOrEqual((await input.boundingBox())!.y + (await input.boundingBox())!.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   return { input };
 }

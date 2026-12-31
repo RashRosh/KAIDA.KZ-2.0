@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import type { Locale } from '../../../i18n/config';
 import { useI18n } from '../../../i18n/I18nProvider';
-import { Ic } from './ui';
+import { KaidaIcon } from '../../_components/KaidaIcon';
 
 // Stage 6D (PROJECT_RULES.md §18.4 «Язык» and «Выбор interaction pattern»): the language row of «Ещё» for the buyer and
 // the Seller — «Язык» and, in the same row, the small `РУС | ҚАЗ` pill of the mockup; applied at once, no sheet, radio or
@@ -26,8 +26,8 @@ export function InlineLanguage() {
   }
 
   return (
-    <div className="li">
-      <Ic name="globe" className="c2" />
+    <div className="li lang-item">
+      <KaidaIcon name="globe" size={20} className="c2" />
       <div className="mid"><div className="ts">{t('more.language')}</div></div>
       <div className="lang lang-row" role="group" aria-label={t('more.language')}>
         {LANGUAGES.map((language) => (

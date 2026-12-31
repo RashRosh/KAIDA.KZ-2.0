@@ -153,8 +153,8 @@ test('Buyer location is explicit, transient and reached only through the «Ра�
   });
   const geoCalls = () => page.evaluate(() => (window as unknown as { __s9GeoCalls: number }).__s9GeoCalls);
 
-  await page.goto('/welcome');
-  // First Entry: the start page has neither the removed pin control nor the sort control.
+  await page.goto('/');
+  // Search Home: the start page has neither the removed pin control nor the sort control.
   await expect(page.getByRole('button', { name: 'Учитывать моё местоположение', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveCount(0);
   expect(await geoCalls()).toBe(0);
@@ -179,35 +179,36 @@ test('Buyer location is explicit, transient and reached only through the «Ра�
   const popover = page.getByRole('group', { name: 'Порядок результатов' });
   // The list closes after every choice: a choice opens it first (when it is not open yet).
   const menu = async () => { if (!(await popover.isVisible())) await trigger.click(); return popover; };
-  await expect(popover.getByRole('button')).toHaveCount(4);
-  await expect(popover.getByRole('button', { name: /^По расстоянию/ })).toBeVisible();
-  await expect(popover.getByRole('button', { name: /^По цене/ })).toBeVisible();
-  await expect(popover.getByRole('button', { name: /^По актуальности/ })).toHaveAttribute('aria-pressed', 'false');
-  await (await menu()).getByRole('button', { name: /^По цене/ }).click();
-  await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveAttribute('aria-label', 'Порядок результатов: По цене, дешевле первыми');
+  await expect(popover.getByRole('button')).toHaveCount(7);
+  await expect(popover.getByRole('button', { name: /Сначала ближе/ })).toBeVisible();
+  await expect(popover.getByRole('button', { name: /Сначала дешевле/ })).toBeVisible();
+  await expect(popover.getByRole('button', { name: /Сначала свежие/ })).toHaveAttribute('aria-pressed', 'false');
+  await (await menu()).getByRole('button', { name: /Сначала дешевле/ }).click();
+  await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveAttribute('aria-label', 'Порядок результатов: Сначала дешевле');
   expect(await geoCalls()).toBe(0);
 
-  // Choosing «Расстояние» is itself the explicit geo intent: the prompt fires without any other button, the request is a POST.
+  // Choosing «Сначала ближе» is itself the explicit geo intent: the prompt fires without any other button, the request is a POST.
   const distanceRequest = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/search'
     && (request.postData()?.includes('"sort":"distance"') ?? false));
-  await (await menu()).getByRole('button', { name: /^По расстоянию/ }).click();
+  await (await menu()).getByRole('button', { name: /Сначала ближе/ }).click();
   expect((await distanceRequest).method()).toBe('POST');
   expect(await geoCalls()).toBe(1);
   await expectCardOrder(page, [nearLocationName, farLocationName, geolessLocationName]);
 
-  // Tapping the active criterion reverses it: geo-known Offers farther first, the geo-less one still last.
-  await (await menu()).getByRole('button', { name: /^По расстоянию/ }).click();
+  // Choosing «Сначала дальше» reverses it: geo-known Offers farther first, the geo-less one still last.
+  await (await menu()).getByRole('button', { name: /Сначала дальше/ }).click();
   await expectCardOrder(page, [farLocationName, nearLocationName, geolessLocationName]);
   expect(await geoCalls()).toBe(1);
 
-  // Back to the actuality: the natural direction, fresher first; the location is kept only on this screen.
-  await (await menu()).getByRole('button', { name: /^По актуальности/ }).click();
+  // Back to the actuality: fresher first; the location is kept only on this screen.
+  await (await menu()).getByRole('button', { name: /Сначала свежие/ }).click();
   await expectCardOrder(page, [geolessLocationName, farLocationName, nearLocationName]);
   expect(await geoCalls()).toBe(1);
 
   // Reload: the transient location is gone, geolocation is not re-requested, the default Search is GET.
   await page.reload();
   await expect(page.getByRole('button', { name: 'Учитывать моё местоположение', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('article')).toHaveCount(3);
   expect(await geoCalls()).toBe(0);
   await page.getByLabel('Какой товар ищете?').fill(productName);
   const reloadRequest = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/search');

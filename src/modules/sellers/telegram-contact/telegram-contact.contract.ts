@@ -29,8 +29,8 @@ const messages: Record<TelegramContactErrorCode, string> = {
   TELEGRAM_CONTACT_UNAVAILABLE: 'Подключение Telegram сейчас недоступно.',
   TELEGRAM_CONTACT_RATE_LIMITED: 'Слишком часто. Попробуйте чуть позже.',
   TELEGRAM_CHECK_UNAVAILABLE: 'Не удалось проверить Telegram, попробуйте позже.',
-  TELEGRAM_NOT_LINKED: 'Сначала подключите Telegram через бота KAIDA.',
-  TELEGRAM_BOT_REQUIRED: 'Telegram подключается только через бота KAIDA.',
+  TELEGRAM_NOT_LINKED: 'Сначала подключите Telegram через бота ASTAP.',
+  TELEGRAM_BOT_REQUIRED: 'Telegram подключается только через бота ASTAP.',
 };
 
 const statuses: Record<TelegramContactErrorCode, number> = {

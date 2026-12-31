@@ -97,10 +97,11 @@ test('RU: «Ещё» → archive with dates and days left, restore to buyers, de
   try {
     await seed(page, who, baseURL!);
 
-    // «Ещё» → «Архив · 2» (the operator-removed card is not in the archive).
+    // «Ещё» → «Архив · 2» (the operator-removed card is not in the archive; nested nav highlights «Ещё»).
     await page.goto('/seller/more');
     await page.getByTestId('more-archive').filter({ hasText: 'Архив · 2' }).click();
     await expect(page).toHaveURL(/\/seller\/archive$/);
+    await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { level: 1, name: 'Архив · 2' })).toBeVisible();
     const rows = page.locator('[data-testid^="archive-row-"]');
     await expect(rows).toHaveCount(2);
@@ -151,7 +152,7 @@ test('RU: «Ещё» → archive with dates and days left, restore to buyers, de
     await page.getByTestId('archive-delete').click();
     await page.getByTestId('archive-delete-confirm').click();
     await expect(page.getByRole('status').filter({ hasText: 'Карточка удалена' })).toBeVisible();
-    await expect(page.getByTestId('archive-empty')).toContainText('В архиве пусто.');
+    await expect(page.getByTestId('archive-empty')).toContainText('14 дней');
     await expect(page).toHaveURL(/\/seller\/archive$/);
 
     const rowsAfter = await withPool(async (pool) => (await pool.query('SELECT id, status, deleted_reason FROM offers WHERE card_id=$1 ORDER BY id', [who.fortyTwoA])).rows);

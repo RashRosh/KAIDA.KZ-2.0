@@ -120,19 +120,19 @@ async function menu(page: Page) {
   return group;
 }
 
-test('the sort list holds «По умолчанию» and three criteria; none of the old filter controls exist', async ({ page }) => {
+test('the sort list holds «По совпадению» and explicit direction options; none of the old filter controls exist', async ({ page }) => {
   await page.goto('/');
   // No sort control on the Search Home.
   await expect(trigger(page)).toHaveCount(0);
 
   await searchProduct(page);
   await trigger(page).click();
-  await expect(popover(page).getByRole('button')).toHaveCount(4);
-  await expect(popover(page).getByRole('button', { name: /^По расстоянию/ })).toBeVisible();
-  await expect(popover(page).getByRole('button', { name: /^По цене/ })).toBeVisible();
-  // The default value (relevance) is the active item; there is no «По соответствию» anywhere.
-  await expect(popover(page).getByRole('button', { name: 'По умолчанию', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(popover(page).getByRole('button', { name: /^По актуальности/ })).toHaveAttribute('aria-pressed', 'false');
+  await expect(popover(page).getByRole('button')).toHaveCount(7);
+  await expect(popover(page).getByRole('button', { name: /Сначала ближе/ })).toBeVisible();
+  // Mixed units across fixture offers (package, kg, liter, piece) -> UI-28-03 uses «По сумме».
+  await expect(popover(page).getByRole('button', { name: /По сумме · меньше/ })).toBeVisible();
+  await expect(popover(page).getByRole('button', { name: 'По совпадению', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(popover(page).getByRole('button', { name: /Сначала свежие/ })).toHaveAttribute('aria-pressed', 'false');
   await expect(popover(page).getByRole('button', { name: /соответств/ })).toHaveCount(0);
 
   // Nothing of the removed Stage 5 filters or the rejected Rev 2 price range.
@@ -145,25 +145,25 @@ test('the sort list holds «По умолчанию» and three criteria; none o
   await expect(page.getByLabel('Цена от')).toHaveCount(0);
 });
 
-test('price sorts by the nominal amount across units; a second tap reverses; actuality sorts directly by age', async ({ page }) => {
+test('price sorts by the nominal amount across units; explicit reverse direction works; actuality sorts directly by age', async ({ page }) => {
   await searchProduct(page);
   // Default: the actuality, fresher first.
   await expectOrder(page, [points.geoless, points.far2, points.near, points.far1]);
 
   await trigger(page).click();
-  await (await menu(page)).getByRole('button', { name: /^По цене/ }).click();
+  await (await menu(page)).getByRole('button', { name: /По сумме · меньше/ }).click();
   // 800 ₸ / упак. precedes the 1000 ₸ Offers (per кг and per л — equal prices keep «fresher first»), then 2500 ₸.
   await expectOrder(page, [points.far1, points.geoless, points.near, points.far2]);
-  await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveAttribute('aria-label', 'Порядок результатов: По цене, дешевле первыми');
+  await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveAttribute('aria-label', 'Порядок результатов: По сумме · меньше');
 
-  await (await menu(page)).getByRole('button', { name: /^По цене/ }).click();
+  await (await menu(page)).getByRole('button', { name: /По сумме · больше/ }).click();
   await expectOrder(page, [points.far2, points.geoless, points.near, points.far1]);
-  await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveAttribute('aria-label', 'Порядок результатов: По цене, дороже первыми');
+  await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveAttribute('aria-label', 'Порядок результатов: По сумме · больше');
 
-  // Switching the criterion starts with its natural direction; the ageing Offer is no longer forced last.
-  await (await menu(page)).getByRole('button', { name: /^По актуальности/ }).click();
+  // Switching the criterion applies the chosen direction; the ageing Offer is no longer forced last.
+  await (await menu(page)).getByRole('button', { name: /Сначала свежие/ }).click();
   await expectOrder(page, [points.geoless, points.far2, points.near, points.far1]);
-  await (await menu(page)).getByRole('button', { name: /^По актуальности/ }).click();
+  await (await menu(page)).getByRole('button', { name: /Сначала старые/ }).click();
   await expectOrder(page, [points.far1, points.near, points.far2, points.geoless]);
 
   // The list closed after every choice; Escape closes an open one and returns the focus to the row trigger.
@@ -175,21 +175,21 @@ test('price sorts by the nominal amount across units; a second tap reverses; act
   await expect(trigger(page)).toBeFocused();
 });
 
-test('«Расстояние» is the explicit geo intent: nearer first, farther first, geo-less last for both directions', async ({ page }) => {
+test('«Сначала ближе» is the explicit geo intent: nearer first, farther first, geo-less last for both directions', async ({ page }) => {
   await mockGeolocation(page, 'grant');
   await searchProduct(page);
   expect(await geoCalls(page)).toBe(0);
 
   await trigger(page).click();
-  await (await menu(page)).getByRole('button', { name: /^По цене/ }).click();
+  await (await menu(page)).getByRole('button', { name: /По сумме · меньше/ }).click();
   expect(await geoCalls(page)).toBe(0);
 
-  await (await menu(page)).getByRole('button', { name: /^По расстоянию/ }).click();
+  await (await menu(page)).getByRole('button', { name: /Сначала ближе/ }).click();
   await expectOrder(page, [points.near, points.far1, points.far2, points.geoless]);
   expect(await geoCalls(page)).toBe(1);
-  await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveAttribute('aria-label', 'Порядок результатов: По расстоянию, ближе первыми');
+  await expect(page.getByRole('button', { name: /^Порядок результатов: / })).toHaveAttribute('aria-label', 'Порядок результатов: Сначала ближе');
 
-  await (await menu(page)).getByRole('button', { name: /^По расстоянию/ }).click();
+  await (await menu(page)).getByRole('button', { name: /Сначала дальше/ }).click();
   await expectOrder(page, [points.far2, points.far1, points.near, points.geoless]);
   // The coordinates are already known on this screen: no second prompt.
   expect(await geoCalls(page)).toBe(1);
@@ -210,21 +210,21 @@ test('a denied geolocation falls back to the default relevance with a short noti
   });
   await searchProduct(page);
   await trigger(page).click();
-  await (await menu(page)).getByRole('button', { name: /^По цене/ }).click();
+  await (await menu(page)).getByRole('button', { name: /По сумме · меньше/ }).click();
   await expectOrder(page, [points.far1, points.geoless, points.near, points.far2]);
 
-  await (await menu(page)).getByRole('button', { name: /^По расстоянию/ }).click();
+  await (await menu(page)).getByRole('button', { name: /Сначала ближе/ }).click();
   await expect(page.getByText('Расстояние недоступно.')).toBeVisible();
-  // Back to the default relevance — in the visible state (the row says «По умолчанию»), the order and the tab state alike.
-  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По умолчанию');
+  // Back to the default relevance — in the visible state (the row says «По совпадению»), the order and the tab state alike.
+  await expect(trigger(page)).toHaveAttribute('aria-label', 'Порядок результатов: По совпадению');
   await expectOrder(page, [points.geoless, points.far2, points.near, points.far1]);
   expect(await geoCalls(page)).toBe(1);
   expect(sorts).not.toContain('distance');
   const stored = await page.evaluate((key) => window.sessionStorage.getItem(key), STORAGE_KEY);
   expect(JSON.parse(stored ?? 'null')).toEqual({ v: 2, query: productName, sort: 'relevance' });
 
-  // Choosing another criterion clears the notice; no further prompt without another «Расстояние» tap.
-  await (await menu(page)).getByRole('button', { name: /^По цене/ }).click();
+  // Choosing another criterion clears the notice; no further prompt without another distance tap.
+  await (await menu(page)).getByRole('button', { name: /По сумме · меньше/ }).click();
   await expect(page.getByText('Расстояние недоступно.')).toHaveCount(0);
   expect(await geoCalls(page)).toBe(1);
 });

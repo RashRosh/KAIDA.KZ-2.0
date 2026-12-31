@@ -11,7 +11,7 @@ export async function lookupFailure(request: NextRequest): Promise<Response | nu
   if (user instanceof Response) return user;
   try {
     if (!(await isPilotSellerAllowed(user))) {
-      return fail('PILOT_SELLER_INVITE_ONLY', 'Кабинет продавца открыт по приглашению в пилот KAIDA.', 403);
+      return fail('PILOT_SELLER_INVITE_ONLY', 'Кабинет продавца открыт по приглашению в пилот ASTAP.', 403);
     }
   } catch {
     return fail('AUTH_UNAVAILABLE', 'Не удалось проверить вход.', 503);

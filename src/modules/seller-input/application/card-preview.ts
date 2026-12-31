@@ -8,9 +8,11 @@ import { locations } from '../../locations/db/locations.table';
 import { findVerifiedPhonesBySellers } from '../../locations/details/point-details.repository';
 import { pointTelegramSelection } from '../../locations/details/point-telegram-selection';
 import { buyerActuality, readActualityPolicy } from '../../offers/actuality/actuality';
+import { readOfferValidityPeriodHours } from '../../offers/config/offer-lifecycle.config';
 import { offers } from '../../offers/db/offers.table';
-import { systemClock, type Clock } from '../../offers/lifecycle/offer-lifecycle';
+import { calculateOfferCutoff, systemClock, type Clock } from '../../offers/lifecycle/offer-lifecycle';
 import type { BuyerOfferPage } from '../../search/application/get-buyer-offer';
+import { countBuyerVisibleSellerPoints } from '../../search/infrastructure/search.repository';
 import { projectBuyerOffer } from '../../search/projection/buyer-offer-projection';
 import { findSellerByOwner } from '../../sellers/infrastructure/sellers.repository';
 import { LocationNotFoundError, OfferNotFoundError, SellerRequiredError } from '../contracts/seller-change-set.contract';
@@ -118,6 +120,9 @@ export async function buildCardPreview(
   if (catalogNames === null) linkedProductId = null;
   const policy = readActualityPolicy();
   const unit = input.unit;
+  const cutoff = calculateOfferCutoff(now, readOfferValidityPeriodHours());
+  const existingPublicPoints = await countBuyerVisibleSellerPoints(db, seller.id, cutoff);
+  const sellerPublicPointsCount = Math.max(existingPublicPoints, locationIds.length);
 
   return rows.map((row, index) => {
     const where = place.get(row.locationId)!;
@@ -151,6 +156,7 @@ export async function buildCardPreview(
       offer: {
         ...offer,
         photos: input.photoIds.map((id) => ({ id })),
+        sellerPublicPointsCount,
         ...(row.confirmedAt === null
           ? { previewPendingConfirmation: true as const, lastConfirmedAt: undefined }
           : { actuality: buyerActuality(row.confirmedAt, now, policy), lastConfirmedAt: row.confirmedAt.toISOString() }),

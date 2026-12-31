@@ -13,7 +13,7 @@ import type { SellerChangeSetView } from '@/modules/seller-input/contracts/selle
 import type { SellerView } from '@/modules/sellers/contracts/seller.contract';
 import { useSellerI18n } from '@/i18n/SellerI18nProvider';
 import { revealSuggestion } from '@/app/(buyer)/_ui/product-suggestions';
-import { Ic, shakeErrors } from '../_kaida/ui';
+import { Ic, shakeErrors, Sheet } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { emptyPriceUnitDraft, priceUnitDraftFrom, type PriceUnitDraft } from './PriceUnitField';
@@ -85,6 +85,31 @@ function RowError({ id, children }: { id: string; children: string }) {
   );
 }
 
+export function isBatchDirty(
+  addRows: readonly BatchDraftRow[],
+  manageRows: readonly BatchDraftRow[],
+  defaultLocationId: string,
+): boolean {
+  const addDirty = addRows.some((row) =>
+    row.productName.trim() !== ''
+    || row.priceAmount.trim() !== ''
+    || row.priceUnit.code !== ''
+    || row.priceUnit.custom.trim() !== ''
+    || row.sellerComment.trim() !== ''
+    || (defaultLocationId === '' && row.locationId !== '')
+    || (defaultLocationId !== '' && row.locationId !== defaultLocationId),
+  );
+  if (addDirty) return true;
+  return manageRows.some((row) =>
+    row.offerId !== ''
+    || row.action !== 'update_offer'
+    || row.priceAmount.trim() !== ''
+    || row.priceUnit.code !== ''
+    || row.priceUnit.custom.trim() !== ''
+    || row.sellerComment.trim() !== '',
+  );
+}
+
 function BatchProductInput({
   id,
   value,
@@ -102,6 +127,7 @@ function BatchProductInput({
 }) {
   const { locale, t } = useSellerI18n();
   const listboxId = useId();
+  const hintId = `${id}-hint`;
   const fieldRef = useRef<HTMLDivElement>(null);
   const touchRef = useRef(false);
   const scrolledRef = useRef(false);
@@ -171,6 +197,7 @@ function BatchProductInput({
       choose(suggestions[activeIndex]!);
     } else if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       setDismissed(true);
       setActiveIndex(-1);
     }
@@ -204,10 +231,11 @@ function BatchProductInput({
         aria-controls={open ? listboxId : undefined}
         aria-activedescendant={open && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={error ? `${errorId} ${hintId}` : hintId}
         aria-required="true"
         disabled={disabled}
       />
+      <span id={hintId} className="hint">{t('batch.catalogRequiredHint')}</span>
       {open && (
         <ul
           id={listboxId}
@@ -240,11 +268,24 @@ function BatchProductInput({
   );
 }
 
-export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
+export function SellerBatchChangeSetCreate({
+  seller,
+  initialMode = 'add',
+  backHref = '/seller',
+  registerLeaveHandler,
+}: {
+  seller: SellerView;
+  initialMode?: BatchMode;
+  backHref?: string;
+  registerLeaveHandler?: (handler: ((href: string) => void) | null) => void;
+}) {
   const { locale, t } = useSellerI18n();
   const router = useRouter();
+  const ids = useId();
   const automaticLocationId = seller.locations.length === 1 ? seller.locations[0]!.id : '';
-  const [mode, setMode] = useState<BatchMode>('add');
+  const [mode, setMode] = useState<BatchMode>(initialMode);
+  const [sharedLocationId, setSharedLocationId] = useState<string>(automaticLocationId);
+  const [overriddenLocationKeys, setOverriddenLocationKeys] = useState<Set<number>>(() => new Set());
   const [offers, setOffers] = useState<SellerOfferView[]>([]);
   const [addRows, setAddRows] = useState<BatchDraftRow[]>(() => [
     newAddRow(automaticLocationId),
@@ -258,6 +299,93 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
   const [submitting, setSubmitting] = useState(false);
   const [bannerError, setBannerError] = useState('');
   const [rowErrors, setRowErrors] = useState<Record<number, BatchRowErrors>>({});
+  const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+  const skipHistoryPopRef = useRef(false);
+
+  const dirty = isBatchDirty(addRows, manageRows, automaticLocationId);
+
+  function leaveConfirmed(targetHref: string) {
+    skipHistoryPopRef.current = true;
+    if (typeof window !== 'undefined' && window.history.state?.batchDraft === ids) {
+      window.history.replaceState({ ...window.history.state, batchDraft: undefined }, '');
+    }
+    setPendingLeaveHref(null);
+    router.push(targetHref);
+  }
+
+  function requestLeave(targetHref: string) {
+    if (submittingRef.current) return;
+    if (pendingLeaveHref) {
+      setPendingLeaveHref(null);
+      return;
+    }
+    if (dirty) setPendingLeaveHref(targetHref);
+    else router.push(targetHref);
+  }
+
+  const requestLeaveRef = useRef(requestLeave);
+  useEffect(() => { requestLeaveRef.current = requestLeave; });
+
+  useEffect(() => {
+    registerLeaveHandler?.((href) => requestLeaveRef.current(href));
+    return () => registerLeaveHandler?.(null);
+  }, [registerLeaveHandler]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.key !== 'Escape') return;
+      event.preventDefault();
+      requestLeaveRef.current(backHref);
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [backHref]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    skipHistoryPopRef.current = false;
+    function warn(event: BeforeUnloadEvent) {
+      if (submittingRef.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    const armBack = () => window.history.pushState({ ...window.history.state, batchDraft: ids }, '');
+    function onBack() {
+      armBack();
+      requestLeaveRef.current(backHref);
+    }
+    armBack();
+    window.addEventListener('popstate', onBack);
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+      window.removeEventListener('beforeunload', warn);
+      if (!skipHistoryPopRef.current && window.history.state?.batchDraft === ids) window.history.back();
+    };
+  }, [dirty, ids, backHref]);
+
+  function handleSharedLocationChange(nextLocationId: string) {
+    setSharedLocationId(nextLocationId);
+    setAddRows((current) => current.map((row) =>
+      overriddenLocationKeys.has(row.key) ? row : { ...row, locationId: nextLocationId },
+    ));
+    setBannerError('');
+    setRowErrors((current) => {
+      const next: Record<number, BatchRowErrors> = {};
+      for (const [keyStr, errs] of Object.entries(current)) {
+        const key = Number(keyStr);
+        if (overriddenLocationKeys.has(key)) {
+          next[key] = errs;
+        } else {
+          const rest = { ...errs };
+          delete rest.location;
+          if (Object.keys(rest).length > 0) next[key] = rest;
+        }
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     let active = true;
@@ -356,7 +484,9 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
     }
 
     setRowErrors({});
+    submittingRef.current = true;
     setSubmitting(true);
+    let navigating = false;
     try {
       const request = buildBatchSubmitRequest(rows);
       const response = await fetch(request.endpoint, {
@@ -373,11 +503,19 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
         focusInvalidField(mapped.focusRowKey, mapped.focusField);
         return;
       }
+      skipHistoryPopRef.current = true;
+      if (typeof window !== 'undefined' && window.history.state?.batchDraft === ids) {
+        window.history.replaceState({ ...window.history.state, batchDraft: undefined }, '');
+      }
+      navigating = true;
       router.push(`/seller/change-sets/${data.changeSet.id}`);
     } catch {
       setBannerError(t('batch.createError'));
     } finally {
-      setSubmitting(false);
+      if (!navigating) {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
     }
   }
 
@@ -394,50 +532,47 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
   }
 
   const manageEmpty = mode === 'manage' && !loadingOffers && offers.length === 0;
+  const filledCount = rows.filter((row) =>
+    row.action === 'create_offer' ? row.productName.trim() !== '' || row.priceAmount.trim() !== '' : row.offerId !== '',
+  ).length;
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate aria-labelledby="seller-batch-heading">
-      <div className={styles.headerBlock}>
-        <h2 id="seller-batch-heading" className={`h3 ${styles.heading}`}>
-          {mode === 'add' ? t('batch.changeSeveral') : t('batch.manageHeading')}
-        </h2>
-        <p className={`c c2 ${styles.subtitle}`}>
-          {mode === 'add' ? t('batch.description') : t('batch.manageDescription')}
-        </p>
-      </div>
+    <form className={styles.form} onSubmit={submit} noValidate aria-label={mode === 'add' ? t('batch.changeSeveral') : t('batch.manageHeading')}>
+      {mode === 'manage' && (
+        <div className={styles.headerBlock}>
+          <h2 id="seller-batch-heading" className={`h3 ${styles.heading}`}>
+            {t('batch.manageHeading')}
+          </h2>
+          <p className={`c c2 ${styles.subtitle}`}>{t('batch.manageDescription')}</p>
+        </div>
+      )}
 
-      <div className={styles.modeBar} role="group" aria-label={t('batch.modeAria')}>
-        <button
-          type="button"
-          className={styles.modeBtn}
-          aria-pressed={mode === 'add'}
-          data-testid="batch-mode-add"
-          onClick={() => switchMode('add')}
-          disabled={submitting}
-        >
-          {t('batch.modeAdd')}
-        </button>
-        <button
-          type="button"
-          className={styles.modeBtn}
-          aria-pressed={mode === 'manage'}
-          data-testid="batch-mode-manage"
-          onClick={() => switchMode('manage')}
-          disabled={submitting}
-        >
-          {t('batch.modeManage')}
-        </button>
-      </div>
-
-      {offers.length > 0 && (
-        <Link href="/seller/price-list" className={styles.shortcut} data-testid="batch-price-list-link">
-          <SellerIcon name="list" size={20} className="c2" />
-          <div className={styles.shortcutBody}>
-            <span className={styles.shortcutTitle}>{t('batch.priceListShortcut')}</span>
-            <span className={styles.shortcutHint}>{t('batch.priceListShortcutHint')}</span>
+      {mode === 'add' && (
+        seller.locations.length === 1 ? (
+          <div className={styles.sharedPointRow} data-testid="batch-shared-point">
+            <SellerIcon name="pin" size={18} className="c2" />
+            <span className="ts">{t('batch.sharedPointAuto', { name: seller.locations[0]!.name })}</span>
           </div>
-          <SellerIcon name="right" size={18} className="c2" />
-        </Link>
+        ) : (
+          <div className={`card ${styles.sharedPointCard}`} data-testid="batch-shared-point">
+            <div className="fld">
+              <label htmlFor="batch-shared-location">{t('batch.sharedPointLabel')}</label>
+              <select
+                id="batch-shared-location"
+                className="inp"
+                data-testid="batch-shared-location"
+                value={sharedLocationId}
+                onChange={(event) => handleSharedLocationChange(event.target.value)}
+                disabled={submitting}
+              >
+                <option value="">{t('offerCreate.chooseLocation')}</option>
+                {seller.locations.map((location) => (
+                  <option key={location.id} value={location.id}>{location.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )
       )}
 
       {manageEmpty ? (
@@ -446,6 +581,7 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
           <button
             type="button"
             className="btn btn-o"
+            data-testid="batch-mode-add"
             style={{ alignSelf: 'flex-start', minHeight: 44 }}
             onClick={() => switchMode('add')}
           >
@@ -569,25 +705,31 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
                       </div>
                     )}
 
-                    <div className="fld">
-                      <label htmlFor={`batch-location-${item.key}`}>{t('review.point')}</label>
-                      <select
-                        id={`batch-location-${item.key}`}
-                        className={`inp${errors.location ? ' er' : ''}`}
-                        value={item.locationId}
-                        onChange={(event) => updateRow(item.key, { locationId: event.target.value }, ['location'])}
-                        disabled={submitting}
-                        aria-invalid={errors.location ? true : undefined}
-                        aria-describedby={errors.location ? locationErrorId : undefined}
-                        required
-                      >
-                        {seller.locations.length > 1 && <option value="">{t('offerCreate.chooseLocation')}</option>}
-                        {seller.locations.map((location) => (
-                          <option key={location.id} value={location.id}>{location.name}</option>
-                        ))}
-                      </select>
-                      {errors.location && <RowError id={locationErrorId}>{t(errors.location)}</RowError>}
-                    </div>
+                    {seller.locations.length > 1 && (
+                      <div className="fld">
+                        <label htmlFor={`batch-location-${item.key}`}>{t('review.point')}</label>
+                        <select
+                          id={`batch-location-${item.key}`}
+                          className={`inp${errors.location ? ' er' : ''}`}
+                          value={item.locationId}
+                          onChange={(event) => {
+                            const nextLoc = event.target.value;
+                            setOverriddenLocationKeys((prev) => new Set(prev).add(item.key));
+                            updateRow(item.key, { locationId: nextLoc }, ['location']);
+                          }}
+                          disabled={submitting}
+                          aria-invalid={errors.location ? true : undefined}
+                          aria-describedby={errors.location ? locationErrorId : undefined}
+                          required
+                        >
+                          <option value="">{t('offerCreate.chooseLocation')}</option>
+                          {seller.locations.map((location) => (
+                            <option key={location.id} value={location.id}>{location.name}</option>
+                          ))}
+                        </select>
+                        {errors.location && <RowError id={locationErrorId}>{t(errors.location)}</RowError>}
+                      </div>
+                    )}
 
                     {item.commentOpen ? (
                       <div className="fld">
@@ -766,7 +908,7 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
             data-testid="batch-add-row"
             onClick={() => setRows((current) => [
               ...current,
-              mode === 'add' ? newAddRow(automaticLocationId) : newManageRow(),
+              mode === 'add' ? newAddRow(sharedLocationId || automaticLocationId) : newManageRow(),
             ])}
             disabled={submitting}
           >
@@ -789,9 +931,61 @@ export function SellerBatchChangeSetCreate({ seller }: { seller: SellerView }) {
             aria-busy={submitting}
           >
             {submitting && <span className="spin" />}
-            {submitting ? t('batch.creating') : t('batch.review')}
+            {submitting ? t('batch.creating') : filledCount > 0 ? t('batch.reviewCount', { count: filledCount }) : t('batch.review')}
           </button>
         </>
+      )}
+
+      <div className={styles.secondaryLinks}>
+        {mode === 'add' ? (
+          <button
+            type="button"
+            className={`btn btn-g w ${styles.modeSwitchBtn}`}
+            data-testid="batch-mode-manage"
+            onClick={() => switchMode('manage')}
+            disabled={submitting}
+          >
+            {t('batch.switchToManage')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`btn btn-g w ${styles.modeSwitchBtn}`}
+            data-testid="batch-mode-add"
+            onClick={() => switchMode('add')}
+            disabled={submitting}
+          >
+            {t('batch.switchToAdd')}
+          </button>
+        )}
+        {offers.length > 0 && (
+          <Link
+            href="/seller/price-list"
+            className={styles.shortcut}
+            data-testid="batch-price-list-link"
+            onClick={(event) => {
+              if (dirty) {
+                event.preventDefault();
+                requestLeave('/seller/price-list');
+              }
+            }}
+          >
+            <SellerIcon name="list" size={20} className="c2" />
+            <div className={styles.shortcutBody}>
+              <span className={styles.shortcutTitle}>{t('batch.priceListShortcut')}</span>
+              <span className={styles.shortcutHint}>{t('batch.priceListShortcutHint')}</span>
+            </div>
+            <SellerIcon name="right" size={18} className="c2" />
+          </Link>
+        )}
+      </div>
+
+      {pendingLeaveHref && (
+        <Sheet title={t('batch.discardTitle')} onClose={() => setPendingLeaveHref(null)} role="alertdialog" closeButton={false} describedBy={`${ids}-discard`}>
+          <p className="t c2" id={`${ids}-discard`}>{t('batch.discardText')}</p>
+          <button type="button" className="btn btn-p lg w" onClick={() => setPendingLeaveHref(null)} data-autofocus>{t('card.keep')}</button>
+          <button type="button" className="btn btn-g w" style={{ color: 'var(--danger)' }} onClick={() => leaveConfirmed(pendingLeaveHref)}>{t('card.leaveWithoutSaving')}</button>
+        </Sheet>
       )}
     </form>
   );

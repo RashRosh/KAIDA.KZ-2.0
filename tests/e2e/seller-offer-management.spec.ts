@@ -100,8 +100,8 @@ test('Seller manages an existing Offer only after explicit confirmation and buye
     await login(page, phone);
 
     await page.goto('/seller/points');
-    await page.getByLabel('Имя', { exact: true }).fill(sellerName);
-    await page.getByLabel('Название для покупателей').fill(pointName);
+    await page.getByLabel(/Имя продавца/).fill(sellerName);
+    await page.getByLabel('Название точки').fill(pointName);
     await page.getByLabel('Тип торговой точки').selectOption('shop');
     await page.getByLabel('Адрес').fill('Алматы, S5 E2E адрес');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
@@ -168,7 +168,7 @@ test('Seller manages an existing Offer only after explicit confirmation and buye
     await page.goto('/seller');
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Моя витрина', level: 1 })).toBeVisible();
-    await expect(page.getByText('Опубликовано · На\u00a0витрине', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('На\u00a0витрине', { exact: true }).first()).toBeVisible();
 
     await proposeNewOffer(page, { product: 'Баранина', price: '4700.00', comment: 'S5 второй Offer' });
     await page.getByRole('button', { name: /^(Подтвердить и опубликовать|Опубликовать|Опубликовать без фото)$/ }).click();

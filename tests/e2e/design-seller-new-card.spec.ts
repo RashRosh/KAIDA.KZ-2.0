@@ -137,11 +137,11 @@ test.beforeEach(async ({ page }, info) => {
 test('S02 SourceSheet: renders equal active ways and passes 360 px layout check', async ({ page }, info) => {
   await mockSellerBase(page);
   await page.goto('/seller');
-  await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
+  await page.getByRole('button', { name: 'Добавить товар' }).click();
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  const manualBtn = dialog.getByRole('button', { name: 'Заполнить вручную' });
+  const manualBtn = dialog.getByRole('button', { name: /^Один товар/ });
   await expect(manualBtn).toBeVisible();
   const textBtn = dialog.getByRole('button', { name: 'Написать списком' });
   await expect(textBtn).toBeVisible();
@@ -174,7 +174,7 @@ test('S03 new card (?new=1): renders styled form, 52 px footer CTA, and passes 3
   await page.goto('/seller?new=1');
 
   await expect(page.getByTestId('wholesale-only-switch')).toBeVisible();
-  const submitBtn = page.getByRole('button', { name: 'Проверить и опубликовать' });
+  const submitBtn = page.getByRole('button', { name: 'Проверить карточку' });
   await expect(submitBtn).toBeVisible();
   const submitHeight = await submitBtn.evaluate((el) => el.getBoundingClientRect().height);
   expect(submitHeight).toBeGreaterThanOrEqual(52);

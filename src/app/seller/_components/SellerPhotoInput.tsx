@@ -34,7 +34,8 @@ type Phase =
   | { kind: 'drafting' }
   | { kind: 'failed'; failure: Failure };
 
-type SelectedPhoto = { id: number; blob: Blob; viewBlob: Blob; url: string };
+type SelectedPhoto = { id: number; name: string; blob: Blob; viewBlob: Blob; url: string };
+type FailedPhotoFile = { id: number; name: string; reason: 'badFile' | 'tooLarge' };
 
 type SellerState = { kind: 'loading' } | { kind: 'anonymous' } | { kind: 'error' } | { kind: 'ready'; seller: SellerView | null };
 
@@ -69,10 +70,14 @@ export function SellerPhotoInputScreen() {
   const [pointId, setPointId] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
+  const [failedFiles, setFailedFiles] = useState<FailedPhotoFile[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [note, setNote] = useState<FileNote | null>(null);
   const [leaving, setLeaving] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const replacingSlotId = useRef<number | null>(null);
+  const replacingFailedId = useRef<number | null>(null);
   const photosRef = useRef<SelectedPhoto[]>([]);
   const nextId = useRef(1);
   const transcript = useRef<string | null>(null);
@@ -160,16 +165,25 @@ export function SellerPhotoInputScreen() {
     preparingRef.current = true;
     setPreparing(true);
     const added: SelectedPhoto[] = [];
+    const failed: FailedPhotoFile[] = [];
     let committed = false;
     try {
       for (const file of files.slice(0, Math.max(0, room))) {
         try {
           const prepared = await preparePhoto(file);
           if (!live()) return;
-          added.push({ id: nextId.current++, blob: prepared.blob, viewBlob: prepared.viewBlob, url: URL.createObjectURL(prepared.previewBlob) });
+          added.push({
+            id: nextId.current++,
+            name: file.name || `photo-${nextId.current}`,
+            blob: prepared.blob,
+            viewBlob: prepared.viewBlob,
+            url: URL.createObjectURL(prepared.previewBlob),
+          });
         } catch (error) {
           if (!live()) return;
-          nextNote ??= error instanceof PhotoPrepareError && error.kind === 'tooLarge' ? 'tooLarge' : 'badFile';
+          const reason = error instanceof PhotoPrepareError && error.kind === 'tooLarge' ? 'tooLarge' : 'badFile';
+          nextNote ??= reason;
+          failed.push({ id: nextId.current++, name: file.name || 'photo', reason });
         }
       }
       committed = true;
@@ -182,7 +196,74 @@ export function SellerPhotoInputScreen() {
       if (!committed) for (const photo of added) URL.revokeObjectURL(photo.url);
     }
     setNote(nextNote);
+    if (failed.length > 0) setFailedFiles((prev) => [...prev, ...failed]);
+    else if (added.length > 0) setFailedFiles([]);
     if (added.length > 0) replacePhotos([...photosRef.current, ...added].slice(0, MAX_PHOTOS));
+  }
+
+  async function replaceSingleFile(list: FileList | null) {
+    const file = list?.[0];
+    if (replaceInput.current) replaceInput.current.value = '';
+    const slotId = replacingSlotId.current;
+    const failedId = replacingFailedId.current;
+    replacingSlotId.current = null;
+    replacingFailedId.current = null;
+    if (!file) return;
+    const prep = ++prepAttempt.current;
+    const live = () => mounted.current && prep === prepAttempt.current;
+    preparingRef.current = true;
+    setPreparing(true);
+    try {
+      const prepared = await preparePhoto(file);
+      if (!live()) return;
+      const replacement: SelectedPhoto = {
+        id: nextId.current++,
+        name: file.name || `photo-${nextId.current}`,
+        blob: prepared.blob,
+        viewBlob: prepared.viewBlob,
+        url: URL.createObjectURL(prepared.previewBlob),
+      };
+      setNote(null);
+      if (failedId !== null) {
+        setFailedFiles((prev) => prev.filter((item) => item.id !== failedId));
+        if (photosRef.current.length < MAX_PHOTOS) {
+          replacePhotos([...photosRef.current, replacement].slice(0, MAX_PHOTOS));
+        } else {
+          URL.revokeObjectURL(replacement.url);
+        }
+        return;
+      }
+      if (slotId !== null) {
+        const previous = photosRef.current.find((item) => item.id === slotId);
+        if (previous) URL.revokeObjectURL(previous.url);
+        replacePhotos(photosRef.current.map((item) => (item.id === slotId ? replacement : item)));
+      }
+    } catch (error) {
+      if (!live()) return;
+      const reason = error instanceof PhotoPrepareError && error.kind === 'tooLarge' ? 'tooLarge' : 'badFile';
+      setNote(reason);
+      setFailedFiles((prev) => [
+        ...prev.filter((item) => item.id !== failedId),
+        { id: nextId.current++, name: file.name || 'photo', reason },
+      ]);
+    } finally {
+      if (live()) {
+        preparingRef.current = false;
+        setPreparing(false);
+      }
+    }
+  }
+
+  function startReplacePhoto(id: number) {
+    replacingSlotId.current = id;
+    replacingFailedId.current = null;
+    replaceInput.current?.click();
+  }
+
+  function startReplaceFailed(failedId: number) {
+    replacingSlotId.current = null;
+    replacingFailedId.current = failedId;
+    replaceInput.current?.click();
   }
 
   function removePhoto(id: number) {
@@ -195,6 +276,7 @@ export function SellerPhotoInputScreen() {
   function clearPhotos() {
     for (const photo of photosRef.current) URL.revokeObjectURL(photo.url);
     setNote(null);
+    setFailedFiles([]);
     replacePhotos([]);
   }
 
@@ -316,7 +398,7 @@ export function SellerPhotoInputScreen() {
   }
 
   if (seller.kind === 'anonymous') {
-    return <Phone><Bar title={t('photo.title')} onBack={() => router.push(back)} /><LoginRequired /></Phone>;
+    return <Phone><Bar title={t('photo.sectionTitle')} onBack={() => router.push(back)} /><LoginRequired /></Phone>;
   }
 
   const textHref = target ? `/seller/text-input?point=${target.id}` : '/seller/text-input';
@@ -326,9 +408,9 @@ export function SellerPhotoInputScreen() {
 
   return (
     <Phone>
-      <Bar title={t('photo.title')} onBack={leave} />
+      <Bar title={t('photo.sectionTitle')} onBack={leave} />
       <main className={`body ${frame.list}`} data-testid="photo-input">
-        <p className="c c2">{t('photo.hint')}</p>
+        <p className="c c2" data-testid="photo-review-note">{t('photo.notPublishedNote')}</p>
         {noPoint ? (
           <div className={`banner soft ${frame.confirmCard}`} role="status" data-testid="photo-point-required">
             <p className={`ts ${frame.sourceTitle}`}>{t('textInput.pointRequiredTitle')}</p>
@@ -362,8 +444,18 @@ export function SellerPhotoInputScreen() {
           onChange={(event) => void addFiles(event.target.files)}
           data-testid="photo-file-input"
         />
+        <input
+          ref={replaceInput}
+          type="file"
+          accept={ACCEPT}
+          hidden
+          tabIndex={-1}
+          onChange={(event) => void replaceSingleFile(event.target.files)}
+          data-testid="photo-replace-input"
+        />
 
-        <section className={styles.stage} data-testid="photo-stage" aria-label={t('photo.title')}>
+        <section className={styles.stage} data-testid="photo-stage" aria-label={t('photo.sectionTitle')}>
+          <h2 className="ov" data-testid="photo-section-heading" style={{ margin: 0 }}>{t('photo.sectionTitle')}</h2>
           {processing ? (
             <>
               <KaidaPulseLoader className={styles.loader} decorative />
@@ -373,9 +465,28 @@ export function SellerPhotoInputScreen() {
             </>
           ) : hasPhotos ? (
             <>
-              <ul className={styles.previews} data-testid="photo-previews">
+              <ol className={styles.previews} data-testid="photo-previews">
                 {photos.map((photo, index) => (
-                  <li key={photo.id} className={styles.preview}>
+                  <li key={photo.id} className={styles.preview} style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span
+                      data-testid={`photo-order-${index + 1}`}
+                      style={{
+                        position: 'absolute',
+                        top: 6,
+                        left: 6,
+                        zIndex: 1,
+                        padding: '2px 7px',
+                        borderRadius: 'var(--radius-tag, 4px)',
+                        background: 'rgba(27, 13, 34, 0.78)',
+                        color: '#fff',
+                        fontSize: '0.75rem',
+                        letterSpacing: 'var(--track-small)',
+                        fontWeight: 600,
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {t('photo.orderNumber', { index: index + 1 })}
+                    </span>
                     {/* A local object URL of the seller's own photo: next/image cannot optimise it. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={safeBlobUrl(photo.url)} alt={t('photo.previewAlt', { index: index + 1, count: photos.length })} />
@@ -383,9 +494,35 @@ export function SellerPhotoInputScreen() {
                       onClick={() => removePhoto(photo.id)} data-testid={`photo-remove-${index + 1}`}>
                       <span className={styles.removeChip}><SellerIcon name="close" size={16} /></span>
                     </button>
+                    <button
+                      type="button"
+                      className="btn btn-o sm"
+                      aria-label={t('photo.replaceAria', { index: index + 1 })}
+                      onClick={() => startReplacePhoto(photo.id)}
+                      disabled={preparing}
+                      data-testid={`photo-replace-${index + 1}`}
+                      style={{
+                        position: 'absolute',
+                        left: 4,
+                        right: 4,
+                        bottom: 4,
+                        minHeight: 44,
+                        height: 'auto',
+                        maxWidth: 'calc(100% - 8px)',
+                        padding: '4px 6px',
+                        fontSize: '0.75rem',
+                        lineHeight: 1.2,
+                        letterSpacing: 'var(--track-small)',
+                        whiteSpace: 'normal',
+                        overflowWrap: 'anywhere',
+                        background: 'rgba(253, 251, 255, 0.94)',
+                      }}
+                    >
+                      {t('photo.replace')}
+                    </button>
                   </li>
                 ))}
-              </ul>
+              </ol>
               <p className={styles.counter} data-testid="photo-count">{t('photo.count', { count: photos.length })}</p>
               {photos.length < MAX_PHOTOS && (
                 <button type="button" className={`btn btn-o ${styles.pick}`} onClick={() => fileInput.current?.click()} disabled={!canPick} data-testid="photo-pick">
@@ -406,7 +543,36 @@ export function SellerPhotoInputScreen() {
           <p className={styles.privacy} data-testid="photo-privacy"><SellerIcon name="eyeOff" size={16} />{t('photo.privacy')}</p>
         </section>
 
-        {note && (
+        {failedFiles.length > 0 && (
+          <div className={`${frame.notice} ${frame.noticeErr} ${styles.error}`} role="alert" data-testid="photo-failed-files">
+            {failedFiles.map((item) => (
+              <div key={item.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <p className="c" style={{ color: 'var(--ink)', fontWeight: 500 }}>{t('photo.fileFailedTitle', { name: item.name })}</p>
+                <p className="c c2">{t(NOTE_TEXT[item.reason])}</p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className={`btn btn-o sm ${frame.hoursBtnSm}`}
+                    onClick={() => startReplaceFailed(item.id)}
+                    disabled={preparing}
+                    data-testid="photo-failed-replace"
+                  >
+                    {t('photo.replaceFailed')}
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-g sm ${frame.hoursBtnSm}`}
+                    onClick={() => setFailedFiles((prev) => prev.filter((entry) => entry.id !== item.id))}
+                  >
+                    {t('photo.close')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {note && failedFiles.length === 0 && (
           <div className={`${frame.notice} ${frame.noticeErr} ${styles.error}`} role="alert" data-testid="photo-file-note" data-note={note}>
             <p className="c" style={{ color: 'var(--ink)' }}>{t(NOTE_TEXT[note])}</p>
           </div>

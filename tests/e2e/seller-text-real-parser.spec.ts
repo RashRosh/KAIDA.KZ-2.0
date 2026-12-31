@@ -52,8 +52,8 @@ async function sellerWithPoint(page: Page, phone: string) {
   const requested = await (await page.request.post('/api/auth/otp/request', { data: { phone } })).json();
   expect((await page.request.post('/api/auth/otp/verify', { data: { challengeId: requested.challenge.id, code: requested.delivery.code } })).ok()).toBe(true);
   await page.goto('/seller/points');
-  await page.getByLabel('Имя', { exact: true }).fill('Продавец списка');
-  await page.getByLabel('Название для покупателей').fill('Точка списка');
+  await page.getByLabel(/Имя продавца/).fill('Продавец списка');
+  await page.getByLabel('Название точки').fill('Точка списка');
   await page.getByLabel('Тип торговой точки').selectOption('shop');
   await page.getByLabel('Адрес').fill('Алматы');
   await page.getByRole('button', { name: 'Сохранить точку' }).click();
@@ -67,12 +67,12 @@ test.describe('seller text input with the real parser (replay stub)', () => {
     const text = `${SCENARIO} [stub:fail-once] [e2e:${testInfo.project.name}]`;
 
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
+    await page.getByRole('button', { name: 'Добавить товар' }).click();
     await page.getByTestId('source-text-input').click();
     await page.getByLabel('Список товаров').fill(text);
     await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
     await expect(page.getByTestId('text-input-error')).toContainText('Не удалось разобрать текст');
-    await expect(page.getByTestId('text-input-error').getByRole('link', { name: 'Заполнить вручную' })).toBeVisible();
+    await expect(page.getByTestId('text-input-error').getByRole('link', { name: 'Один товар' })).toBeVisible();
     expect(await counts(phone)).toEqual({ drafts: 0, offers: 0 });
 
     await page.getByRole('button', { name: 'Повторить' }).click();
@@ -89,7 +89,7 @@ test.describe('seller text input with the real parser (replay stub)', () => {
     await page.getByRole('button', { name: /пельмени наши/ }).click();
     const editor = offerEditor(page);
     await expect(editor).toBeVisible();
-    await editor.getByRole('button', { name: 'Проверить и опубликовать' }).click();
+    await editor.getByRole('button', { name: 'Проверить карточку' }).click();
     await expect(page).toHaveURL(/\/seller\/change-sets\/[0-9a-f-]+/);
     await page.getByRole('button', { name: publishButton }).click();
     await expect(page).toHaveURL(/\/seller(\?.*)?$/);
@@ -130,7 +130,7 @@ test.describe('seller text input with the real parser (replay stub)', () => {
     await page.getByLabel('Список товаров').fill(`${SCENARIO} [stub:no-array] [e2e:${testInfo.project.name}]`);
     await page.getByRole('button', { name: 'Разобрать в черновики' }).click();
     await expect(page.getByTestId('text-input-error')).toBeVisible();
-    await page.getByTestId('text-input-error').getByRole('link', { name: 'Заполнить вручную' }).click();
+    await page.getByTestId('text-input-error').getByRole('link', { name: 'Один товар' }).click();
     await expect(offerEditor(page)).toBeVisible();
     expect(await counts(phone)).toEqual({ drafts: 0, offers: 0 });
   });
@@ -139,7 +139,7 @@ test.describe('seller text input with the real parser (replay stub)', () => {
     const phone = realParserPhone(testInfo.project.name, 9);
     await sellerWithPoint(page, phone);
     await page.goto('/seller');
-    await page.getByRole('button', { name: 'Добавить или обновить товары' }).click();
+    await page.getByRole('button', { name: 'Добавить товар' }).click();
     await expect(page.getByTestId('source-text-input')).toHaveCount(0);
     await expect(page.getByTestId('source-batch-input')).toBeVisible();
     await page.getByTestId('source-manual-input').click();
