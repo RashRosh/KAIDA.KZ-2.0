@@ -41,15 +41,25 @@ test('B03/B04 source parity: four cards, real age labels, one favourites load, 4
   await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('group',{name:'Примеры поиска'})).toHaveCount(0);
   await expect(page.getByTestId('opening-hours')).toHaveCount(0);
-  for(const text of ['2 ч','3 дня','40 мин','1 день']) await expect(page.getByRole('article').locator(`[aria-label^="Продавец подтвердил: ${text}"]`)).toBeVisible();
+  for(const text of ['2 ч','3 дня','40 мин','1 день']) {
+    const badge = page.getByRole('article').locator(`[aria-label^="Продавец подтвердил: ${text}"]`);
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveText(text);
+    await expect(badge).toHaveAttribute('title', new RegExp(`^Продавец подтвердил: ${text}`));
+  }
   expect(loads).toBe(1);
-  // Independent source measurements: catches legacy CSS winning the cascade (including centred hearts).
+  // Independent source measurements: catches legacy CSS winning the cascade (including centred hearts and badge placement).
   const metrics=await page.getByRole('article').first().evaluate(card=>{
     const heart=card.querySelector<HTMLElement>('[data-testid="favourite-heart"]')!;
     const photo=card.querySelector<HTMLElement>('img')!.parentElement!;
-    const hb=heart.getBoundingClientRect(), cb=card.getBoundingClientRect(), pb=photo.getBoundingClientRect();
-    // Rounded to whole pixels: heart sits in the consistent top-right card corner (§04), photo stays 104×104.
+    const badge=photo.querySelector<HTMLElement>('[aria-label^="Продавец подтвердил:"]')!;
+    const hb=heart.getBoundingClientRect(), cb=card.getBoundingClientRect(), pb=photo.getBoundingClientRect(), bb=badge.getBoundingClientRect();
+    const badgeInsidePhoto = bb.left >= pb.left - 1 && bb.right <= pb.right + 1 && bb.top >= pb.top - 1 && bb.bottom <= pb.bottom + 1;
+    const badgeBottomLeft = (bb.left - pb.left) <= 10 && (pb.bottom - bb.bottom) <= 10;
+    const overlapsHeart = !(bb.right <= hb.left || bb.left >= hb.right || bb.bottom <= hb.top || bb.top >= hb.bottom);
+    // Rounded to whole pixels: heart sits in the consistent top-right card corner (§04), photo stays 104×104, compact freshness pill sits bottom-left inside photo.
     return {photo:[Math.round(pb.width),Math.round(pb.height)],heartTop:Math.round(hb.top-cb.top),heartRight:Math.round(cb.right-hb.right),
+      badgeInsidePhoto,badgeBottomLeft,overlapsHeart,
       price:getComputedStyle(card.querySelector('.pr')!).fontSize,
       pointWeight:getComputedStyle(card.querySelector('[data-testid="card-point"]')!).fontWeight,
       addressSize:getComputedStyle(card.querySelector('[data-testid="card-place"]')!).fontSize,
@@ -58,6 +68,7 @@ test('B03/B04 source parity: four cards, real age labels, one favourites load, 4
   expect(metrics.photo).toEqual([104,104]);
   expect(metrics.heartTop).toBeLessThanOrEqual(12);
   expect(metrics.heartRight).toBeLessThanOrEqual(12);
+  expect({badgeInsidePhoto:metrics.badgeInsidePhoto,badgeBottomLeft:metrics.badgeBottomLeft,overlapsHeart:metrics.overlapsHeart}).toEqual({badgeInsidePhoto:true,badgeBottomLeft:true,overlapsHeart:false});
   expect({price:metrics.price,pointWeight:metrics.pointWeight,addressSize:metrics.addressSize,radius:metrics.radius}).toEqual({price:'22px',pointWeight:'500',addressSize:'13px',radius:'12px'});
   const distanceNote = page.getByText('Расстояния указаны по прямой', { exact: true });
   await expect(distanceNote).toHaveCount(1);

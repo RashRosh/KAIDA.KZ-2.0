@@ -28,6 +28,7 @@ export function resolveConfirmationDisplay(
   locale: Locale,
   t: Translator,
   detailed: boolean,
+  compact = false,
 ): { text: string; ariaLabel?: string; tier: number } | null {
   const parsedMs = offer.lastConfirmedAt ? Date.parse(offer.lastConfirmedAt) : Number.NaN;
   const hasValidTimestamp = Number.isFinite(parsedMs) && now !== null;
@@ -36,6 +37,7 @@ export function resolveConfirmationDisplay(
     return null;
   }
 
+  let shortWhen: string;
   let relativeWhen: string;
   let ariaWhen: string;
   let tier: number;
@@ -45,11 +47,14 @@ export function resolveConfirmationDisplay(
     const hours = Math.floor(minutes / 60);
     const days = Math.floor(hours / 24);
     if (minutes < 60) {
+      shortWhen = `${minutes} мин`;
       relativeWhen = t('actuality.agoMinutes', { count: minutes });
     } else if (hours < 24) {
+      shortWhen = `${hours} ${locale === 'ru' ? 'ч' : 'сағ'}`;
       relativeWhen = t('actuality.agoHours', { count: hours });
     } else {
       const daysLabel = t(`actuality.days.${pluralForm(days)}` as BuyerKey, { count: days });
+      shortWhen = daysLabel;
       relativeWhen = t('actuality.agoDays', { days: daysLabel });
     }
     ariaWhen = relativeWhen;
@@ -57,6 +62,7 @@ export function resolveConfirmationDisplay(
   } else {
     const days = offer.actuality!.days;
     const rawDay = actualityText(days, t);
+    shortWhen = rawDay;
     ariaWhen = rawDay;
     relativeWhen = days <= 1
       ? rawDay.toLocaleLowerCase(locale)
@@ -66,7 +72,9 @@ export function resolveConfirmationDisplay(
 
   const text = detailed
     ? t('actuality.confirmedDetail', { when: relativeWhen })
-    : t('actuality.confirmedShort', { when: relativeWhen });
+    : compact
+      ? shortWhen
+      : t('actuality.confirmedShort', { when: relativeWhen });
 
   return {
     text,
@@ -75,12 +83,14 @@ export function resolveConfirmationDisplay(
   };
 }
 
-// UI-30-01: clock icon + explicit «Подтверждено X ч назад» near price (or detailed price+availability text on OfferDetails).
+// UI-30-01: clock icon + honest factual freshness (compact photo-corner pill on SearchResultCard with full aria-label/title,
+// «Подтверждено X ч назад» on other cards, or detailed price+availability text on OfferDetails).
 // Never turns an unknown date into «0 ч» and never fabricates «В наличии».
-export function ConfirmationBadge({ offer, className = styles.confirmation, detailed = false }: {
+export function ConfirmationBadge({ offer, className = styles.confirmation, detailed = false, compact = false }: {
   offer: SearchOffer & { previewPendingConfirmation?: boolean };
   className?: string;
   detailed?: boolean;
+  compact?: boolean;
 }) {
   const { locale, t } = useI18n();
   const pending = offer.previewPendingConfirmation === true;
@@ -101,13 +111,14 @@ export function ConfirmationBadge({ offer, className = styles.confirmation, deta
       </span>
     );
   }
-  const resolved = resolveConfirmationDisplay(offer, now, locale, t, detailed);
+  const resolved = resolveConfirmationDisplay(offer, now, locale, t, detailed, compact);
   if (!resolved) return null;
   return (
     <span
       className={className}
       data-tier={resolved.tier}
       aria-label={resolved.ariaLabel}
+      title={compact ? resolved.ariaLabel : undefined}
     >
       <SearchIcon name="clock" />
       <span>{resolved.text}</span>
@@ -137,12 +148,12 @@ export function SearchResultCard({ offer, heart, distanceBasis, detailHref, onOp
         <span className="ic i-logo" aria-hidden="true" />
         {/* eslint-disable-next-line @next/next/no-img-element -- existing immutable public photo route */}
         {offer.coverPhotoId && <img src={photoUrl(offer.coverPhotoId, 'thumb')} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
+        <ConfirmationBadge offer={offer} compact />
       </div>
       <div className={styles.cardText}>
         <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}><Link href={detailHref ?? `/offers/${offer.id}`} className="stretch" onNavigate={() => { markBuyerOfferOpened(); rememberOfferDistance(offer, distanceBasis); onOpen?.(); }}>{offer.product.name}</Link></h3>
         {offer.price && <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>}
         <WholesaleLine offer={offer} />
-        <ConfirmationBadge offer={offer} />
         <p className={styles.point} data-testid="card-point">{offer.location.name}{showMarket && <span className={styles.pointMarket} data-testid="card-market"> · {marketName}</span>}</p>
         <p className={styles.address} data-testid="card-place" title={[offer.location.addressText, offer.seller.displayName].filter(Boolean).join(' · ')}>{offer.location.addressText}<span>{offer.location.addressText && offer.seller.displayName ? ' · ' : ''}{offer.seller.displayName}</span></p>
       </div>

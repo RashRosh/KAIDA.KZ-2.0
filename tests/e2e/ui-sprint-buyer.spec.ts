@@ -235,6 +235,27 @@ test.describe('UI Sprint — Buyer (UI-24..UI-33, §35..§38)', () => {
     await expect(field).toHaveValue('помидоры');
     await page.getByRole('button', { name: 'Повторить', exact: true }).click();
     await expect(page.getByRole('article')).toHaveCount(2);
+    // Compact clock freshness pill sits bottom-left inside .photo (short factual age + full aria-label/title, no overlap with heart).
+    const firstCard = page.getByRole('article').first();
+    const compactPill = firstCard.locator('[aria-label^="Продавец подтвердил:"]');
+    await expect(compactPill).toBeVisible();
+    await expect(compactPill).toHaveText('40 мин');
+    await expect(compactPill).toHaveAttribute('title', /Продавец подтвердил: 40 мин/);
+    const pillGeometry = await firstCard.evaluate((card) => {
+      const photo = card.querySelector<HTMLElement>('.i-logo')?.parentElement;
+      const pill = photo?.querySelector<HTMLElement>('[aria-label^="Продавец подтвердил:"]');
+      const heart = card.querySelector<HTMLElement>('[data-testid="favourite-heart"]');
+      if (!photo || !pill || !heart) return null;
+      const pb = photo.getBoundingClientRect();
+      const bb = pill.getBoundingClientRect();
+      const hb = heart.getBoundingClientRect();
+      return {
+        insidePhoto: bb.left >= pb.left - 1 && bb.right <= pb.right + 1 && bb.top >= pb.top - 1 && bb.bottom <= pb.bottom + 1,
+        bottomLeft: (bb.left - pb.left) <= 10 && (pb.bottom - bb.bottom) <= 10,
+        overlapsHeart: !(bb.right <= hb.left || bb.left >= hb.right || bb.bottom <= hb.top || bb.top >= hb.bottom),
+      };
+    });
+    expect(pillGeometry).toEqual({ insidePhoto: true, bottomLeft: true, overlapsHeart: false });
 
     // UI-28-02/03: Opaque popover background, explicit direction words, mixed-unit «По сумме» (never «Самый выгодный»)
     const sortTrigger = page.getByRole('button', { name: /^Порядок результатов:/ });

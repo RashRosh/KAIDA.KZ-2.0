@@ -21,7 +21,7 @@ import { buildVocabulary, proposeCorrection, proposeSuggestion } from '../../src
 import { WelcomeDemoCard } from '../../src/app/(buyer)/_ui/FirstEntryScreen';
 import { isStaleSearchResponse } from '../../src/app/(buyer)/_ui/SearchScreen';
 import { hasMixedPriceUnits, SortControl } from '../../src/app/(buyer)/_ui/SortPopover';
-import { ConfirmationBadge, resolveConfirmationDisplay } from '../../src/app/(buyer)/_ui/SearchResultCard';
+import { ConfirmationBadge, resolveConfirmationDisplay, SearchResultCard } from '../../src/app/(buyer)/_ui/SearchResultCard';
 import { OfferDetails } from '../../src/app/(buyer)/_ui/offer-details';
 import { TrackConfirmDialog } from '../../src/app/(buyer)/_ui/use-interest';
 import {
@@ -256,23 +256,84 @@ describe('UI-18-03 & UI-30: Clock freshness, no-photo parity, contacts fallback,
   it('formats explicit confirmation text with clock icon, handles unknown date safely, and never fabricates В наличии', async () => {
     const tRu = (key: BuyerKey, params?: Record<string, string | number>) =>
       translate((k) => buyerRu[k as BuyerKey], key, params);
+    const tKk = (key: BuyerKey, params?: Record<string, string | number>) =>
+      translate((k) => buyerKk[k as BuyerKey], key, params);
 
-    const twoHoursMs = Date.parse('2026-12-30T10:00:00.000Z') + 2 * 60 * 60 * 1000;
-    const compact = resolveConfirmationDisplay(makeOffer(), twoHoursMs, 'ru', tRu, false);
-    expect(compact?.text).toBe('Подтверждено 2 ч назад');
-    expect(compact?.text).not.toContain('В наличии');
+    const baseMs = Date.parse('2026-12-30T10:00:00.000Z');
+    const twoHoursMs = baseMs + 2 * 60 * 60 * 1000;
+    const standard = resolveConfirmationDisplay(makeOffer(), twoHoursMs, 'ru', tRu, false);
+    expect(standard?.text).toBe('Подтверждено 2 ч назад');
+    expect(standard?.text).not.toContain('В наличии');
 
     const detail = resolveConfirmationDisplay(makeOffer(), twoHoursMs, 'ru', tRu, true);
     expect(detail?.text).toBe('Продавец подтвердил цену и наличие 2 ч назад');
 
-    // Unknown date must return null, never «0 ч».
-    const unknown = resolveConfirmationDisplay({ actuality: undefined, lastConfirmedAt: undefined }, twoHoursMs, 'ru', tRu, false);
-    expect(unknown).toBeNull();
+    // Compact photo-corner pill (SearchResultCard): short factual age in RU & KK + full ariaLabel.
+    expect(resolveConfirmationDisplay(makeOffer(), baseMs + 60_000, 'ru', tRu, false, true)).toMatchObject({
+      text: '1 мин',
+      ariaLabel: 'Продавец подтвердил: 1 мин назад',
+      tier: 1,
+    });
+    expect(resolveConfirmationDisplay(makeOffer(), baseMs + 3 * 60_000, 'ru', tRu, false, true)).toMatchObject({
+      text: '3 мин',
+      ariaLabel: 'Продавец подтвердил: 3 мин назад',
+      tier: 1,
+    });
+    expect(resolveConfirmationDisplay(makeOffer(), twoHoursMs, 'ru', tRu, false, true)).toMatchObject({
+      text: '2 ч',
+      ariaLabel: 'Продавец подтвердил: 2 ч назад',
+      tier: 1,
+    });
+    expect(resolveConfirmationDisplay(makeOffer(), twoHoursMs, 'kk', tKk, false, true)).toMatchObject({
+      text: '2 сағ',
+      ariaLabel: 'Сатушы растады: 2 сағ бұрын',
+      tier: 1,
+    });
+    expect(resolveConfirmationDisplay(makeOffer(), baseMs + 3 * 24 * 60 * 60 * 1000, 'ru', tRu, false, true)).toMatchObject({
+      text: '3 дня',
+      ariaLabel: 'Продавец подтвердил: 3 дня назад',
+      tier: 4,
+    });
+    expect(resolveConfirmationDisplay(makeOffer(), baseMs + 3 * 24 * 60 * 60 * 1000, 'kk', tKk, false, true)).toMatchObject({
+      text: '3 күн',
+      ariaLabel: 'Сатушы растады: 3 күн бұрын',
+      tier: 4,
+    });
+    // Fallback without valid timestamp uses honest actuality day text without fabricating 0 ч.
+    expect(resolveConfirmationDisplay({ actuality: { days: 0, ageing: false }, lastConfirmedAt: undefined }, twoHoursMs, 'ru', tRu, false, true)).toMatchObject({
+      text: 'Сегодня',
+      ariaLabel: 'Продавец подтвердил: Сегодня',
+      tier: 2,
+    });
+    expect(resolveConfirmationDisplay({ actuality: { days: 0, ageing: false }, lastConfirmedAt: undefined }, twoHoursMs, 'kk', tKk, false, true)).toMatchObject({
+      text: 'Бүгін',
+      ariaLabel: 'Сатушы растады: Бүгін',
+      tier: 2,
+    });
 
-    // Clock icon is rendered, leaf icon is absent.
-    const badgeHtml = await renderWithI18n('ru', jsx(ConfirmationBadge, { offer: makeOffer() }));
+    // Unknown date must return null in both standard and compact modes, never «0 ч».
+    expect(resolveConfirmationDisplay({ actuality: undefined, lastConfirmedAt: undefined }, twoHoursMs, 'ru', tRu, false)).toBeNull();
+    expect(resolveConfirmationDisplay({ actuality: undefined, lastConfirmedAt: undefined }, twoHoursMs, 'ru', tRu, false, true)).toBeNull();
+
+    // Clock icon is rendered, leaf icon is absent; compact badge includes title + aria-label inside .photo on SearchResultCard.
+    const badgeHtml = await renderWithI18n('ru', jsx(ConfirmationBadge, { offer: makeOffer(), compact: true }));
     expect(badgeHtml).toContain('M12 7v5l3 2');
     expect(badgeHtml).not.toContain('M12 3c4 2.5 6 5.5 6 9');
+    expect(badgeHtml).toContain('aria-label="Продавец подтвердил: Сегодня"');
+    expect(badgeHtml).toContain('title="Продавец подтвердил: Сегодня"');
+    expect(badgeHtml).toContain('>Сегодня</span>');
+    expect(badgeHtml).not.toContain('Подтверждено');
+
+    const cardHtml = await renderWithI18n('ru', jsx(SearchResultCard, {
+      offer: makeOffer(),
+      heart: jsx('button', { type: 'button', 'data-testid': 'favourite-heart' }),
+    }));
+    const photoIdx = cardHtml.indexOf('i-logo');
+    const badgeIdx = cardHtml.indexOf('aria-label="Продавец подтвердил:');
+    const titleIdx = cardHtml.indexOf('id="offer-');
+    expect(photoIdx).toBeGreaterThan(-1);
+    expect(badgeIdx).toBeGreaterThan(photoIdx);
+    expect(badgeIdx).toBeLessThan(titleIdx);
   });
 
   it('uses compact no-photo bar, shows honest no-contacts notice, and suppresses 1-point seller link loop', async () => {

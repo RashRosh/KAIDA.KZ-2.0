@@ -12,6 +12,7 @@ import { InlineLanguage } from '../_kaida/InlineLanguage';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
 import { forgetPushOnThisDevice } from '../../_components/push-client';
+import { PwaInstallRow } from '../../_components/PwaInstallRow';
 import { PushToggle } from './PushToggle';
 
 function formatPhone(e164: string) {
@@ -93,6 +94,7 @@ export function SellerMore({
             </div>
           )}
           <PushToggle variant="row" />
+          <PwaInstallRow variant="seller" />
           <div className={`card ${frame.detailActions}`}>
             {supportTelegram && (
               <a

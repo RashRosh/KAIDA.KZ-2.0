@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { AuthModal } from '../../_components/AuthModal';
+import { PwaInstallRow } from '../../_components/PwaInstallRow';
 import { forgetPushOnThisDevice } from '../../_components/push-client';
 import { Bar, Ic } from '../../seller/_kaida/ui';
 import { InlineLanguage } from '../../seller/_kaida/InlineLanguage';
@@ -145,6 +146,7 @@ export function BuyerMore({
             <div className="mid"><div className="ts">{t('help.entry')}</div></div>
             <span className={styles.trailingIcon} aria-hidden="true"><SearchIcon name="right" size={20} /></span>
           </Link>
+          <PwaInstallRow variant="buyer" />
           {supportTelegram && (
             <a
               href={supportTelegram.url}
