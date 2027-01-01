@@ -39,5 +39,6 @@ export { buyerOfferFavourites } from '../modules/favourites/db/favourites.table'
 export { sellerTextSubmissions } from '../modules/seller-text-input/db/seller-text-submissions.table';
 export { sellerRatingFlags, offerReportSellerReplies, visitOutcomeRatingExclusions } from '../modules/seller-rating/db/seller-rating.tables';
 export { telegramOtpLinks, telegramOtpLinkTokens, operatorManualOtpEvents } from '../modules/identity/db/telegram-otp.tables';
+export { authOtpSmsDispatches, authOtpSmsBudgetCounters } from '../modules/identity/db/auth-otp-sms-dispatches.table';
 export { pilotSellerAllowlist } from '../modules/sellers/db/pilot-seller-allowlist.table';
 export { sellerTelegramContacts, telegramContactLinkTokens } from '../modules/sellers/db/seller-telegram-contacts.table';

@@ -1,7 +1,7 @@
 import type { Locale } from '../../../i18n/config';
 import { getDatabase, type Database } from '../../../db/client';
 import { requestContactVerification, tryConsumeContactVerification } from '../../identity/application/contact-verification';
-import type { OtpDelivery, OtpDeliveryReceipt } from '../../identity/delivery/otp-delivery';
+import type { OtpChannel, OtpDelivery, OtpDeliveryReceipt } from '../../identity/delivery/otp-delivery';
 import { resolveOtpDelivery } from '../../identity/delivery/otp-delivery.config';
 import { InvalidPhoneError, normalizeKzPhone } from '../../identity/phone/normalize-phone';
 import type { IdentityClock } from '../../identity/time/identity-clock';
@@ -97,7 +97,13 @@ export async function savePointDetailsInTransaction(
 export async function requestPointContactCode(
   ownerUserId: string,
   rawPhone: string,
-  dependencies: { database?: Database; delivery?: OtpDelivery<OtpDeliveryReceipt>; clock?: IdentityClock; locale?: Locale } = {},
+  dependencies: {
+    database?: Database;
+    delivery?: OtpDelivery<OtpDeliveryReceipt>;
+    clock?: IdentityClock;
+    locale?: Locale;
+    channel?: OtpChannel;
+  } = {},
 ) {
   const database = dependencies.database ?? getDatabase();
   const phoneE164 = normalize(rawPhone, 'phone')!;
@@ -105,7 +111,7 @@ export async function requestPointContactCode(
   // Codes go only to numbers the Seller has put on a point, never to arbitrary numbers.
   if (!await isNumberOnSellerPoint(database, seller.id, phoneE164)) throw new PointContactNotOnPointError();
   const result = await requestContactVerification(ownerUserId, phoneE164, {
-    delivery: dependencies.delivery ?? resolveOtpDelivery({ database, clock: dependencies.clock }),
+    delivery: dependencies.delivery ?? resolveOtpDelivery({ database, clock: dependencies.clock, channel: dependencies.channel }),
     database,
     clock: dependencies.clock,
     locale: dependencies.locale,

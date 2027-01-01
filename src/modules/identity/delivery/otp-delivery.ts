@@ -1,6 +1,7 @@
 import type { Locale } from '../../../i18n/config';
 
 export type OtpPurpose = 'login' | 'point_contact';
+export type OtpChannel = 'sms' | 'telegram';
 
 export interface OtpDeliveryInput {
   challengeId: string;
@@ -18,6 +19,11 @@ export interface OtpDelivery<Receipt> {
 export interface TestOtpDeliveryReceipt {
   mode: 'test';
   code: string;
+}
+
+export interface SmsOtpSentReceipt {
+  mode: 'sms';
+  status: 'sent';
 }
 
 export interface TelegramOtpSentReceipt {
@@ -39,7 +45,13 @@ export type TelegramOtpDeliveryReceipt =
 
 export type OtpDeliveryReceipt =
   | TestOtpDeliveryReceipt
+  | SmsOtpSentReceipt
   | TelegramOtpDeliveryReceipt;
+
+export interface OtpChannelsCapabilities {
+  primary: 'sms' | 'telegram' | 'test';
+  fallback: 'telegram' | null;
+}
 
 export const testOtpDelivery: OtpDelivery<TestOtpDeliveryReceipt> = {
   async deliver({ code }) {

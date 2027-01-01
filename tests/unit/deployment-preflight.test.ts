@@ -6,6 +6,8 @@ import {
   checkRuntimeEnvironment,
   decideBindAddress,
   hasErrors,
+  SMS_AUTH_NOTICE,
+  SMS_TELEGRAM_AUTH_NOTICE,
   TELEGRAM_AUTH_NOTICE,
 } from '../../ops/deployment/preflight-rules';
 
@@ -127,6 +129,12 @@ describe('R3 + P2 deployment preflight: environment', () => {
       'PHOTO_STORAGE_DIR',
       'PUBLIC_PHOTO_DIR',
       'OTP_DELIVERY_MODE',
+      'AUTOCALL_API_TOKEN',
+      'AUTOCALL_API_BASE_URL',
+      'AUTOCALL_SMS_BRAND',
+      'AUTOCALL_SMS_DAILY_CAP',
+      'AUTOCALL_SMS_TOTAL_CAP',
+      'AUTOCALL_SMS_TIMEOUT_MS',
       'TELEGRAM_BOT_TOKEN',
       'TELEGRAM_BOT_USERNAME',
       'TELEGRAM_BOT_WEBHOOK_SECRET',
@@ -505,6 +513,81 @@ describe('PH3 deployment preflight: public-domain fail-closed rules, BUYER_REPOR
     expect(runbook).toContain('pnpm push:generate-vapid');
     expect(runbook).toContain('pnpm db:import:addresses');
     expect(runbook).toContain('pnpm telegram:webhook:set');
+  });
+});
+
+describe('AutoCall.kz SMS OTP deployment preflight (sms and sms_telegram modes)', () => {
+  const smsOnlyEnv = {
+    ...good,
+    OTP_DELIVERY_MODE: 'sms',
+    AUTOCALL_API_TOKEN: 'ac_prod_token_0123456789abcdef',
+    AUTOCALL_SMS_DAILY_CAP: '10',
+    AUTOCALL_SMS_TOTAL_CAP: '60',
+    AUTOCALL_SMS_TIMEOUT_MS: '8000',
+    TELEGRAM_BOT_TOKEN: '',
+    TELEGRAM_BOT_USERNAME: '',
+    TELEGRAM_BOT_WEBHOOK_SECRET: '',
+  };
+
+  const smsTelegramEnv = {
+    ...good,
+    OTP_DELIVERY_MODE: 'sms_telegram',
+    AUTOCALL_API_TOKEN: 'ac_prod_token_0123456789abcdef',
+    AUTOCALL_SMS_BRAND: 'ASTAP',
+    AUTOCALL_SMS_DAILY_CAP: '10',
+    AUTOCALL_SMS_TOTAL_CAP: '60',
+    AUTOCALL_SMS_TIMEOUT_MS: '8000',
+  };
+
+  it('passes valid sms and sms_telegram configurations in both host and runtime preflight', () => {
+    const smsHost = checkEnvironment(smsOnlyEnv);
+    expect(hasErrors(smsHost)).toBe(false);
+    expect(smsHost.some((f) => f.level === 'info' && f.message === SMS_AUTH_NOTICE)).toBe(true);
+
+    const smsRuntime = checkRuntimeEnvironment({ ...goodRuntime, ...smsOnlyEnv });
+    expect(hasErrors(smsRuntime)).toBe(false);
+
+    const dualHost = checkEnvironment(smsTelegramEnv);
+    expect(hasErrors(dualHost)).toBe(false);
+    expect(dualHost.some((f) => f.level === 'info' && f.message === SMS_TELEGRAM_AUTH_NOTICE)).toBe(true);
+
+    const dualRuntime = checkRuntimeEnvironment({ ...goodRuntime, ...smsTelegramEnv });
+    expect(hasErrors(dualRuntime)).toBe(false);
+    expect(dualRuntime.some((f) => f.level === 'info' && f.message === SMS_TELEGRAM_AUTH_NOTICE)).toBe(true);
+  });
+
+  it.each([
+    ['missing AUTOCALL_API_TOKEN', { ...smsOnlyEnv, AUTOCALL_API_TOKEN: '' }, 'autocall-sms-otp'],
+    ['short AUTOCALL_API_TOKEN', { ...smsOnlyEnv, AUTOCALL_API_TOKEN: 'short_token' }, 'autocall-sms-otp'],
+    ['non-HTTPS AutoCall URL', { ...smsOnlyEnv, AUTOCALL_API_BASE_URL: 'http://autocall.kz/api/v1' }, 'autocall-sms-otp'],
+    ['non-autocall HTTPS host', { ...smsOnlyEnv, AUTOCALL_API_BASE_URL: 'https://evil.example/api/v1' }, 'autocall-sms-otp'],
+    ['non-default port on autocall.kz', { ...smsOnlyEnv, AUTOCALL_API_BASE_URL: 'https://autocall.kz:8443/api/v1' }, 'autocall-sms-otp'],
+    ['wrong path on autocall.kz', { ...smsOnlyEnv, AUTOCALL_API_BASE_URL: 'https://autocall.kz/api/v2' }, 'autocall-sms-otp'],
+    ['loopback mock URL in deployment', { ...smsOnlyEnv, AUTOCALL_API_BASE_URL: 'http://127.0.0.1:3197/api/v1' }, 'autocall-sms-otp'],
+    ['loopback mock URL even with AUTOCALL_ALLOW_LOOPBACK_MOCK=1', { ...smsOnlyEnv, AUTOCALL_API_BASE_URL: 'http://127.0.0.1:3197/api/v1', AUTOCALL_ALLOW_LOOPBACK_MOCK: '1' }, 'autocall-loopback-override'],
+    ['invalid AUTOCALL_SMS_DAILY_CAP', { ...smsOnlyEnv, AUTOCALL_SMS_DAILY_CAP: '0' }, 'autocall-sms-otp'],
+    ['oversized AUTOCALL_SMS_DAILY_CAP', { ...smsOnlyEnv, AUTOCALL_SMS_DAILY_CAP: '999' }, 'autocall-sms-otp'],
+    ['invalid AUTOCALL_SMS_TOTAL_CAP', { ...smsOnlyEnv, AUTOCALL_SMS_TOTAL_CAP: '0' }, 'autocall-sms-otp'],
+    ['oversized AUTOCALL_SMS_TOTAL_CAP', { ...smsOnlyEnv, AUTOCALL_SMS_TOTAL_CAP: '5001' }, 'autocall-sms-otp'],
+    ['AUTOCALL_SMS_TOTAL_CAP smaller than AUTOCALL_SMS_DAILY_CAP', { ...smsOnlyEnv, AUTOCALL_SMS_DAILY_CAP: '20', AUTOCALL_SMS_TOTAL_CAP: '10' }, 'autocall-sms-otp'],
+    ['invalid AUTOCALL_SMS_TIMEOUT_MS', { ...smsOnlyEnv, AUTOCALL_SMS_TIMEOUT_MS: '500' }, 'autocall-sms-otp'],
+    ['oversized AUTOCALL_SMS_BRAND', { ...smsOnlyEnv, AUTOCALL_SMS_BRAND: 'B'.repeat(31) }, 'autocall-sms-otp'],
+    ['sms_telegram missing Telegram bot token', { ...smsTelegramEnv, TELEGRAM_BOT_TOKEN: '' }, 'telegram-otp'],
+  ])('refuses %s and never leaks AUTOCALL_API_TOKEN in preflight messages', (_label, env, code) => {
+    const leaked = 'secret_ac_999';
+    const tested = code === 'autocall-sms-otp' && env.AUTOCALL_API_TOKEN === 'short_token'
+      ? { ...env, AUTOCALL_API_TOKEN: leaked }
+      : env;
+    const hostFindings = checkEnvironment(tested);
+    expect(hasErrors(hostFindings)).toBe(true);
+    expect(hostFindings.some((f) => f.level === 'error' && f.code === code)).toBe(true);
+    for (const f of hostFindings) {
+      expect(f.message).not.toContain(leaked);
+    }
+
+    const runtimeFindings = checkRuntimeEnvironment({ ...goodRuntime, ...tested });
+    expect(hasErrors(runtimeFindings)).toBe(true);
+    expect(runtimeFindings.some((f) => f.level === 'error' && f.code === code)).toBe(true);
   });
 });
 

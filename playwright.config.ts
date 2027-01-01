@@ -14,6 +14,13 @@ import {
   TELEGRAM_STUB_BASE_URL,
   TELEGRAM_STUB_PORT,
 } from './tests/e2e/pilot-auth-e2e';
+import {
+  AUTOCALL_STUB_BASE_URL,
+  AUTOCALL_STUB_PORT,
+  E2E_AUTOCALL_ALLOW_LOOPBACK_MOCK,
+  E2E_AUTOCALL_API_TOKEN,
+  SMS_AUTH_SERVER_PORT,
+} from './tests/e2e/autocall-sms-e2e';
 
 const identityTestSecret = '1111111111111111111111111111111111111111111111111111111111111111';
 // seller-ai-text-real-parser: test-only key of the loopback replay stub (never used outside E2E).
@@ -122,6 +129,37 @@ export default defineConfig({
       BUYER_REPORTS_LOCAL_TESTING: '1',
     },
   }, {
+    command: `pnpm start --hostname 127.0.0.1 --port ${SMS_AUTH_SERVER_PORT}`,
+    url: `http://127.0.0.1:${SMS_AUTH_SERVER_PORT}`,
+    reuseExistingServer: false,
+    timeout: 120000,
+    env: {
+      DATABASE_URL: testDatabaseUrl(),
+      NEARBY_RADIUS_METERS: String(NEARBY_RADIUS_METERS_DEFAULT),
+      IDENTITY_OTP_TTL_SECONDS: '300',
+      IDENTITY_SESSION_TTL_SECONDS: '2592000',
+      IDENTITY_OTP_HMAC_SECRET_HEX: identityTestSecret,
+      IDENTITY_COOKIE_SECURE: 'false',
+      OTP_DELIVERY_MODE: 'sms_telegram',
+      AUTOCALL_API_TOKEN: E2E_AUTOCALL_API_TOKEN,
+      AUTOCALL_API_BASE_URL: `${AUTOCALL_STUB_BASE_URL}/api/v1`,
+      AUTOCALL_ALLOW_LOOPBACK_MOCK: E2E_AUTOCALL_ALLOW_LOOPBACK_MOCK,
+      AUTOCALL_SMS_BRAND: 'ASTAP',
+      AUTOCALL_SMS_DAILY_CAP: '200',
+      AUTOCALL_SMS_TOTAL_CAP: '500',
+      AUTOCALL_SMS_TIMEOUT_MS: '5000',
+      TELEGRAM_BOT_TOKEN: E2E_TELEGRAM_BOT_TOKEN,
+      TELEGRAM_BOT_USERNAME: E2E_TELEGRAM_BOT_USERNAME,
+      TELEGRAM_BOT_WEBHOOK_SECRET: E2E_TELEGRAM_WEBHOOK_SECRET,
+      TELEGRAM_API_BASE_URL: TELEGRAM_STUB_BASE_URL,
+      PILOT_SELLER_ALLOWLIST_MODE: 'off',
+      NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME: '@kaidasup',
+      NEXT_TELEMETRY_DISABLED: '1',
+      SEARCH_EVENTS_ORIGIN: 'test',
+      BUYER_ACTION_EVENTS_ORIGIN: 'test',
+      BUYER_REPORTS_LOCAL_TESTING: '1',
+    },
+  }, {
     command: `pnpm exec tsx tests/support/c2-replay-stub-server.ts ${REPLAY_STUB_PORT}`,
     url: `http://127.0.0.1:${REPLAY_STUB_PORT}/__stats`,
     reuseExistingServer: false,
@@ -133,5 +171,11 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 60000,
     env: { STUB_TELEGRAM_BOT_TOKEN: E2E_TELEGRAM_BOT_TOKEN },
+  }, {
+    command: `pnpm exec tsx tests/support/autocall-sms-stub-server.ts ${AUTOCALL_STUB_PORT}`,
+    url: `${AUTOCALL_STUB_BASE_URL}/__stats`,
+    reuseExistingServer: false,
+    timeout: 60000,
+    env: { STUB_AUTOCALL_API_TOKEN: E2E_AUTOCALL_API_TOKEN },
   }],
 });

@@ -21,13 +21,13 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   try {
-    const delivery = resolveOtpDelivery();
+    const delivery = resolveOtpDelivery({ channel: parsed.data.channel });
     const locale = resolveLocale(
       request.cookies.get(LOCALE_COOKIE)?.value,
       request.headers.get('accept-language'),
     );
     const result = await requestOtp(
-      { ...parsed.data, sourceIp: request.headers.get('x-kaida-client-ip') ?? undefined, locale },
+      { phone: parsed.data.phone, sourceIp: request.headers.get('x-kaida-client-ip') ?? undefined, locale },
       { delivery },
     );
     const support = result.delivery.mode === 'telegram' ? getSupportTelegramFromEnv() : null;

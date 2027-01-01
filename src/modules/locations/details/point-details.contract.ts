@@ -15,7 +15,10 @@ export const pointDetailsInputSchema = z.object({
   openingHours: openingHoursSchema,
 }).strict();
 
-export const pointContactCodeRequestSchema = z.object({ phone: z.string().trim().min(1).max(32) }).strict();
+export const pointContactCodeRequestSchema = z.object({
+  phone: z.string().trim().min(1).max(32),
+  channel: z.enum(['sms', 'telegram']).optional(),
+}).strict();
 export const pointContactCodeConfirmSchema = z.object({
   challengeId: z.uuid(),
   code: z.string().regex(/^[0-9]{6}$/),
