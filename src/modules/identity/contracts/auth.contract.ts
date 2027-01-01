@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const requestOtpBodySchema = z.object({
   phone: z.string().min(1).max(64),
+  channel: z.enum(['sms', 'telegram']).optional(),
 }).strict();
 
 export const verifyOtpBodySchema = z.object({
@@ -17,7 +18,10 @@ export type AuthErrorCode =
   | 'OTP_EXPIRED'
   | 'OTP_NOT_ACTIVE'
   | 'OTP_REQUEST_THROTTLED'
+  | 'OTP_RATE_LIMITED'
   | 'OTP_SOURCE_THROTTLED'
+  | 'SMS_DAILY_CAP_REACHED'
+  | 'SMS_TOTAL_CAP_REACHED'
   | 'AUTH_UNAVAILABLE'
   | 'OTP_ATTEMPTS_EXHAUSTED';
 

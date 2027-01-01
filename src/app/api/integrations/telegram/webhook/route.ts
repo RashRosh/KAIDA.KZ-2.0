@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readOtpDeliveryConfig, verifyTelegramWebhookSecret } from '@/modules/identity/delivery/otp-delivery.config';
+import { readTelegramBotRuntimeConfig, verifyTelegramWebhookSecret } from '@/modules/identity/delivery/otp-delivery.config';
 import { handleTelegramWebhookUpdate } from '@/modules/identity/delivery/telegram-webhook';
 
 export const runtime = 'nodejs';
@@ -7,8 +7,8 @@ export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
 
 export async function POST(request: NextRequest): Promise<Response> {
-  const config = readOtpDeliveryConfig(process.env);
-  if (!config.ok || config.mode !== 'telegram') {
+  const config = readTelegramBotRuntimeConfig(process.env);
+  if (!config) {
     return NextResponse.json({ error: { code: 'NOT_FOUND', message: 'Не найдено.' } }, { status: 404, headers: noStore });
   }
 

@@ -16,7 +16,10 @@ export async function POST(request: NextRequest): Promise<Response> {
       request.cookies.get(LOCALE_COOKIE)?.value,
       request.headers.get('accept-language'),
     );
-    const result = await requestPointContactCode(user.id, parsed.data.phone, { locale });
+    const result = await requestPointContactCode(user.id, parsed.data.phone, {
+      locale,
+      channel: parsed.data.channel,
+    });
     return NextResponse.json({ challenge: result.challenge, phoneE164: result.phoneE164, delivery: result.delivery }, { status: 201, headers: noStore });
   } catch (error) {
     return pointErrorResponse(error, 'Point contact code request');

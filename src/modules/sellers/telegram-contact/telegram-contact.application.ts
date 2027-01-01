@@ -1,7 +1,7 @@
 import { getDatabase, type Database } from '../../../db/client';
 import type { Locale } from '../../../i18n/config';
 import { digestOpaqueLinkToken, generateOpaqueLinkToken } from '../../identity/crypto/otp-envelope';
-import { readOtpDeliveryConfig, type OtpDeliveryEnvironment } from '../../identity/delivery/otp-delivery.config';
+import { readTelegramBotRuntimeConfig, type OtpDeliveryEnvironment } from '../../identity/delivery/otp-delivery.config';
 import { getTelegramChat, sendTelegramBotMessage, type TelegramBotApiConfig } from '../../identity/delivery/telegram-bot-api';
 import { TELEGRAM_CONTACT_START_PREFIX } from '../../identity/delivery/telegram-webhook-schema';
 import { systemIdentityClock, type IdentityClock } from '../../identity/time/identity-clock';
@@ -36,10 +36,10 @@ export type TelegramContactDependencies = {
   env?: OtpDeliveryEnvironment;
 };
 
-// §4.1: the contact link works only when the KAIDA bot is configured (the same config as the Telegram login, P2).
+// §4.1: the contact link works whenever the Telegram bot credentials are configured (even when OTP primary is SMS).
 export function resolveTelegramContactBot(env: OtpDeliveryEnvironment = process.env): TelegramContactBot | null {
-  const config = readOtpDeliveryConfig(env);
-  if (!config.ok || config.mode !== 'telegram') return null;
+  const config = readTelegramBotRuntimeConfig(env);
+  if (!config) return null;
   return { botToken: config.botToken, botUsername: config.botUsername, apiBaseUrl: config.apiBaseUrl };
 }
 
