@@ -26,7 +26,18 @@ function useLeaveAnimation(ref: React.RefObject<HTMLElement | null>) {
       ghost.setAttribute('inert', '');
       parent.insertBefore(ghost, node.nextSibling);
       ghost.scrollTop = node.scrollTop;
-      window.setTimeout(() => ghost.remove(), LEAVE_MS);
+      const removeGhost = () => {
+        window.clearTimeout(fallback);
+        ghost.remove();
+      };
+      ghost.addEventListener('animationend', (event) => {
+        if (event.target === ghost) removeGhost();
+      });
+      ghost.addEventListener('animationcancel', (event) => {
+        if (event.target === ghost) removeGhost();
+      });
+      // Safety fallback if the exit animation never runs (e.g. hidden container or background tab).
+      const fallback = window.setTimeout(removeGhost, LEAVE_MS + 400);
     };
   }, [ref]);
 }
