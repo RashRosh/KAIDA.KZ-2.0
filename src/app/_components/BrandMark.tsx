@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
-export const ASTAP_BRAND_COLOR = '#7E71B1';
-export const ASTAP_BRAND_WHITE = '#FEFEFE';
+export const ASTAP_BRAND_COLOR = '#9900CC';
+export const ASTAP_BRAND_WHITE = '#FFFFFF';
 
 // Exact verbatim vector paths extracted from owner SVG `astap logo.svg` (viewBox="0 0 67.76 20.52").
 export const ASTAP_WORDMARK_VIEWBOX = '0 0 67.76 20.52';

@@ -8,12 +8,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--line, #e2e8f0);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-card, 12px);
-  background: #ffffff;
+  background: var(--bg-sheet);
   -webkit-backdrop-filter: blur(var(--glass-sheet-blur, 32px)) saturate(150%);
   backdrop-filter: blur(var(--glass-sheet-blur, 32px)) saturate(150%);
-  box-shadow: var(--shadow-md, 0 4px 12px rgba(31, 16, 38, 0.12));
+  box-shadow: var(--shadow-sheet);
   max-height: min(280px, 42dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -53,7 +53,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .menuItem:hover {
-    background: rgba(244, 233, 251, 0.72);
+    background: var(--brand-tint);
   }
 }
 

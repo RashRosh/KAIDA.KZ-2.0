@@ -80,7 +80,7 @@
   z-index: -1;
   inset: 0 0 auto;
   height: 240px;
-  background: radial-gradient(ellipse at 25% 12%, #e9c6ff85, transparent 72%);
+  background: radial-gradient(ellipse at 25% 12%, rgba(153, 0, 204, 0.1), transparent 72%);
   pointer-events: none;
   opacity: .42;
 }

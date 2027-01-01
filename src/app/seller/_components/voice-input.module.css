@@ -28,7 +28,7 @@
 
 .micBadgeLive {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .timer {
@@ -191,13 +191,13 @@
   }
 }
 
-/* D-Desk-3 (>=1024px): Clean focused desktop stage on solid #FEFEFE surface. */
+/* D-Desk-3 (>=1024px): Clean focused desktop stage on solid sheet surface. */
 @media (min-width: 1024px) {
   .stage,
   .voiceSource {
     max-width: 720px;
-    background: var(--astap-surface, #FEFEFE);
-    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface);
+    border: 1px solid var(--astap-line);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

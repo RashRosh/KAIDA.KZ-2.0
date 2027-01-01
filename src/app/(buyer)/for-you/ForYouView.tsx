@@ -30,17 +30,17 @@ type FeedState =
 function FeedIllustration({ guest }: { guest: boolean }) {
   return guest ? (
     <svg viewBox="0 0 240 180" aria-hidden="true">
-      <rect x="44" y="34" width="152" height="112" rx="18" fill="#f2eff9" />
-      <circle cx="120" cy="86" r="22" fill="#7E71B1" />
-      <rect x="111" y="84" width="18" height="15" rx="3" fill="#fdfbff" />
-      <path d="M114 84v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#fdfbff" strokeWidth="3" />
+      <rect x="44" y="34" width="152" height="112" rx="18" fill="var(--brand-soft)" />
+      <circle cx="120" cy="86" r="22" fill="var(--brand)" />
+      <rect x="111" y="84" width="18" height="15" rx="3" fill="var(--bg-sheet)" />
+      <path d="M114 84v-5a6 6 0 0 1 12 0v5" fill="none" stroke="var(--bg-sheet)" strokeWidth="3" />
     </svg>
   ) : (
     <svg viewBox="0 0 240 180" aria-hidden="true">
-      <rect x="44" y="34" width="152" height="112" rx="18" fill="#f2eff9" />
-      <rect x="66" y="60" width="108" height="14" rx="7" fill="#c3bbe0" />
-      <rect x="66" y="86" width="84" height="14" rx="7" fill="#9b90c9" />
-      <rect x="66" y="112" width="60" height="14" rx="7" fill="#dfdaee" />
+      <rect x="44" y="34" width="152" height="112" rx="18" fill="var(--brand-soft)" />
+      <rect x="66" y="60" width="108" height="14" rx="7" fill="var(--brand)" fillOpacity="0.28" />
+      <rect x="66" y="86" width="84" height="14" rx="7" fill="var(--brand)" fillOpacity="0.48" />
+      <rect x="66" y="112" width="60" height="14" rx="7" fill="var(--brand-tint-2)" />
     </svg>
   );
 }

@@ -15,7 +15,7 @@
   opacity: 0.4;
 }
 
-/* D-Desk-3 (>=1024px): Clean desktop preview width cap and solid #FEFEFE framing. */
+/* D-Desk-3 (>=1024px): Clean desktop preview width cap and solid #FFFFFF framing. */
 @media (min-width: 1024px) {
   .compactNoPhoto {
     max-width: 960px;

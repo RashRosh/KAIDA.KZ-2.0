@@ -18,7 +18,7 @@
   width: 100%;
   min-height: 56px;
   padding: 12px 14px;
-  border: 1px solid rgba(126, 113, 177, 0.28);
+  border: 1px solid var(--astap-action-border);
   border-radius: var(--radius-card, 12px);
   background: var(--primary-soft);
   color: var(--primary-text);
@@ -28,7 +28,7 @@
 
 .buyerModeCard:hover {
   color: var(--primary-text);
-  border-color: rgba(126, 113, 177, 0.44);
+  border-color: rgba(153, 0, 204, 0.44);
 }
 
 .buyerModeCard:focus-visible {
@@ -226,7 +226,7 @@
   }
 }
 
-/* D-Desk-3 (>=1024px): Clean 2-column desktop settings layout (max-width 960px, #FEFEFE surfaces). */
+/* D-Desk-3 (>=1024px): Clean 2-column desktop settings layout (max-width 960px, sheet surfaces). */
 @media (min-width: 1024px) {
   .moreMain {
     display: grid;
@@ -239,8 +239,8 @@
 
   .accountCard {
     height: 100%;
-    background: var(--astap-surface, #FEFEFE) !important;
-    border: 1px solid var(--astap-line, #E4E0EE) !important;
+    background: var(--astap-surface) !important;
+    border: 1px solid var(--astap-line) !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -249,8 +249,8 @@
 
   .buyerModeCard {
     height: 100%;
-    background: var(--astap-action-soft, #F3F1FA);
-    border: 1px solid var(--astap-action-border, #CFC8E6);
+    background: var(--astap-action-soft);
+    border: 1px solid var(--astap-action-border);
     padding: 16px 18px;
   }
 
@@ -267,8 +267,8 @@
     align-items: center;
     gap: 14px;
     padding: 16px 18px;
-    background: var(--astap-surface, #FEFEFE);
-    border: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface);
+    border: 1px solid var(--astap-line);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -278,8 +278,8 @@
   .managementCard,
   .supportCard,
   .logoutCard {
-    background: var(--astap-surface, #FEFEFE) !important;
-    border: 1px solid var(--astap-line, #E4E0EE) !important;
+    background: var(--astap-surface) !important;
+    border: 1px solid var(--astap-line) !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -296,7 +296,7 @@
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .quickCard:hover {
-    border-color: var(--astap-action-border, #CFC8E6);
+    border-color: var(--astap-action-border);
   }
 }
 

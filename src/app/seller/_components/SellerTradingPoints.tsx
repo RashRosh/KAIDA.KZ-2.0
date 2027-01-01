@@ -783,9 +783,9 @@ export function SellerTradingPoints({ seller, onSellerChange, autoOpenAdd = fals
           <div className={desktop.pointsEmpty}>
             <div className={frame.empty}>
               <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false">
-                <path d="M120 148s-42-36-42-70a42 42 0 0 1 84 0c0 34-42 70-42 70z" fill="#c3bbe0" />
-                <circle cx="120" cy="78" r="18" fill="#fdfbff" />
-                <rect x="64" y="150" width="112" height="10" rx="5" fill="#cbc4de" />
+                <path d="M120 148s-42-36-42-70a42 42 0 0 1 84 0c0 34-42 70-42 70z" fill="var(--brand-tint-2)" />
+                <circle cx="120" cy="78" r="18" fill="var(--bg-sheet)" />
+                <rect x="64" y="150" width="112" height="10" rx="5" fill="var(--bg-tint)" />
               </svg>
               <h2>{t('points.emptyTitle')}</h2>
               <p>{t('points.empty')}</p>

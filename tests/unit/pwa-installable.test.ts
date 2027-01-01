@@ -32,8 +32,8 @@ describe('PWA web manifest', () => {
     expect(data.short_name).toBe('ASTAP');
     expect(data.description).toBe(buyerRu['meta.description']);
     expect(data.display).toBe('standalone');
-    expect(data.theme_color).toBe('#7E71B1');
-    expect(data.background_color).toBe('#FDFBFF');
+    expect(data.theme_color).toBe('#9900CC');
+    expect(data.background_color).toBe('#F3F5F8');
     expect(data.icons).toEqual([
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -85,11 +85,11 @@ describe('PWA brand icons', () => {
     for (let y = 0; y < info.height; y += 1) {
       for (let x = 0; x < info.width; x += 1) {
         const idx = (y * info.width + x) * info.channels;
-        // Background is #7E71B1 (126, 113, 177); white mark pixels are brighter across channels.
+        // Background is #9900CC (153, 0, 204); white mark pixels are brighter across channels.
         const r = data[idx] ?? 0;
         const g = data[idx + 1] ?? 0;
         const b = data[idx + 2] ?? 0;
-        if ((r - 126) + (g - 113) + (b - 177) > 36) {
+        if ((r - 153) + (g - 0) + (b - 204) > 36) {
           markPixels += 1;
           const dist = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
           if (dist > maxDist) maxDist = dist;
@@ -109,8 +109,8 @@ describe('PWA brand icons', () => {
     const iconSvgPath = join(ICONS_DIR, 'icon.svg');
     expect(existsSync(iconSvgPath)).toBe(true);
     const svg = readFileSync(iconSvgPath, 'utf8');
-    expect(svg).toContain('#7E71B1');
-    expect(svg).toContain('#FEFEFE');
+    expect(svg).toContain('#9900CC');
+    expect(svg).toContain('#FFFFFF');
     expect(svg).toContain(markPath);
   });
 });

@@ -202,16 +202,16 @@ describe('Track C Bar localization (UI-37-01) and desktop shell primitives (§38
 describe('Track C shared tokens, borders, touch targets, layering & desktop shell CSS (§03, §11, §36, §38)', () => {
   it('defines control border, opaque popover, form spacing rhythm, ASTAP desktop tokens, and mobile-safe scrollbar-gutter in globals.css', () => {
     const globals = readCss('src', 'app', 'globals.css');
-    expect(globals).toContain('--line-control: #857b9e;');
+    expect(globals).toContain('--line-control: #7B8798;');
     expect(globals).toContain('--surface-popover: #ffffff;');
     expect(globals).toContain('--form-label-gap: 6px;');
     expect(globals).toContain('--form-hint-gap: 4px;');
     expect(globals).toContain('--form-field-gap: 20px;');
     expect(globals).toContain('--form-section-gap: 28px;');
-    expect(globals).toContain('--astap-brand: #7E71B1;');
-    expect(globals).toContain('--astap-action: #635599;');
-    expect(globals).toContain('--astap-canvas: #F6F5FA;');
-    expect(globals).toContain('--astap-surface: #FEFEFE;');
+    expect(globals).toContain('--astap-brand: #9900CC;');
+    expect(globals).toContain('--astap-action: #9900CC;');
+    expect(globals).toContain('--astap-canvas: #F3F5F8;');
+    expect(globals).toContain('--astap-surface: #FFFFFF;');
     expect(globals).toContain('--desktop-buyer-max: 1360px;');
     expect(globals).toContain('--desktop-buyer-wide: 1440px;');
     expect(globals).toContain('--desktop-seller-max: 1240px;');

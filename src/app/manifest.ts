@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'ASTAP',
     description: buyerRu['meta.description'],
     display: 'standalone',
-    background_color: '#FDFBFF',
-    theme_color: '#7E71B1',
+    background_color: '#F3F5F8',
+    theme_color: '#9900CC',
     icons: [
       {
         src: '/icons/icon-192.png',

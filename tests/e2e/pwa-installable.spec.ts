@@ -58,8 +58,8 @@ test('manifest, icons, and single /sw.js are served with valid headers and zero 
     name: 'ASTAP',
     short_name: 'ASTAP',
     display: 'standalone',
-    background_color: '#FDFBFF',
-    theme_color: '#7E71B1',
+    background_color: '#F3F5F8',
+    theme_color: '#9900CC',
   });
   expect(manifest.description).toBeTruthy();
   expect(manifest.icons).toEqual([
@@ -121,7 +121,7 @@ test('head metadata and Chromium CDP installability pass with zero errors', asyn
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icons/apple-touch-icon.png');
     await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#7E71B1');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#9900CC');
   }
 
   // Real Chromium CDP check on `/`

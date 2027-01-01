@@ -239,7 +239,7 @@
 
 @media (min-width: 1024px) {
   .legalScreen :global(.kaida) {
-    background: var(--astap-canvas, #F6F5FA);
+    background: var(--astap-canvas);
   }
 
   .legalScreen :global(.kaida.kaida-app > .ph) {
@@ -289,8 +289,8 @@
     top: 24px;
     max-height: calc(100dvh - 48px);
     overflow-y: auto;
-    border: 1px solid var(--astap-line, #E4E0EE);
-    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line);
+    background: var(--astap-surface);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -298,8 +298,8 @@
 
   .sheet,
   .crossCard {
-    border: 1px solid var(--astap-line, #E4E0EE);
-    background: var(--astap-surface, #FEFEFE);
+    border: 1px solid var(--astap-line);
+    background: var(--astap-surface);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -310,7 +310,7 @@
   }
 
   .sheet section + section {
-    border-top-color: var(--astap-line, #E4E0EE);
+    border-top-color: var(--astap-line);
   }
 
   .sheet p,

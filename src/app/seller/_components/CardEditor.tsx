@@ -996,7 +996,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
                 <ul id={`${ids}-suggestions`} role="listbox" aria-label={t('card.suggestions')}
                   style={{
                     position: 'absolute', top: 78, left: 0, right: 0, zIndex: 40, margin: 0, padding: '4px 0', listStyle: 'none',
-                    background: '#ffffff', border: '1px solid var(--line, #e2e8f0)', borderRadius: 14, boxShadow: 'var(--shadow-md)',
+                    background: 'var(--bg-sheet)', border: '1px solid var(--hairline-strong)', borderRadius: 14, boxShadow: 'var(--shadow-md)',
                     maxHeight: 'min(260px, 42dvh)', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch',
                   }}>
                   {suggestions.map((suggestion, index) => (

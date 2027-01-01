@@ -1,71 +1,121 @@
 :root {
   color-scheme: light;
 
-  /* ASTAP harmonized palette anchored on exact brand #7E71B1 (WCAG AA compliant interactive & text tokens). */
-  --brand-astap: #7E71B1;
-  --kp-purple-100: #f2eff9;
-  --kp-purple-600: #685b9e;
-  --kp-purple-700: #57498c;
-  --kp-gold-50: #fcf6e9;
-  --kp-gold-100: #faebce;
-  --kp-gold-500: #a87d01;
-  --kp-gold-700: #684c00;
-  --kp-neutral-100: #f4f1f5;
-  --kp-neutral-200: #e6e2e8;
-  --kp-neutral-300: #d3ced5;
-  --kp-neutral-500: #848087;
-  --kp-neutral-600: #656168;
-  --kp-neutral-800: #2d2b2f;
-  --kp-neutral-900: #161418;
+  /* Canonical CreelMark 1:1 color token registry (light theme; WCAG 2.1 AA verified). */
+  --bg-canvas: #F3F5F8;
+  --bg-sheet: #FFFFFF;
+  --bg-tint: #EFF2F6;
+  --bg-ink: #141820;
+  --bg-hover: #EFF4FA;
+  --bg-subtle: #F8FAFC;
+  --bg-subtle-2: #EFF1F4;
+  --topbar-bg: rgba(243, 245, 248, 0.92);
+  --bg-frost: rgba(255, 255, 255, 0.92);
 
-  --k-bg: var(--kp-gold-50);
-  --k-surface: #ffffff;
-  --k-sunken: var(--kp-neutral-100);
-  --k-text: var(--kp-neutral-900);
-  --k-text-muted: var(--kp-neutral-600);
-  --k-border: var(--kp-neutral-200);
-  --k-border-strong: var(--kp-neutral-300);
-  --k-field-border: var(--kp-neutral-500);
-  --line-control: #857b9e;
+  --ink: #171717;
+  --ink-2: #4A4A4F;
+  --ink-muted: #6E6E73;
+  --ink-on-dark: #FFFFFF;
+
+  --brand: #9900CC;
+  --brand-hover: #7B06A4;
+  --brand-deep: #4C0566;
+  --brand-soft: #F8EDFC;
+  --brand-ink: #9900CC;
+  --brand-ink-strong: #7B06A4;
+  --brand-ink-deep: #6B008F;
+  --brand-tint: #FAF5FF;
+  --brand-tint-0: #FAF8FD;
+  --brand-tint-2: #F3E8FF;
+  --brand-tint-3: #F3E8FB;
+  --brand-astap: #9900CC;
+
+  --sun: #FEC92F;
+  --on-sun: #141820;
+
+  --ok: #15803D;
+  --ok-ink: #0E7A34;
+  --ok-soft: #EDF7F0;
+  --hydro: #006BB3;
+  --hydro-soft: #EAF5FC;
+  --warn: #9A5500;
+  --warn-soft: #FEF4E6;
+  --danger: #C0262D;
+  --danger-soft: #FDEEEF;
+
+  --hairline: rgba(15, 23, 42, 0.09);
+  --hairline-strong: rgba(15, 23, 42, 0.18);
+  --ctrl-border-visible: #7B8798;
+  --ctrl-border: #CBD2DC;
+  --ctrl-border-hover: #94A3B8;
+  --ctrl-border-soft: #AEB7C4;
+  --switch-off: #D1D5DB;
+
+  --shadow-sheet: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -14px rgba(15, 23, 42, 0.09);
+  --shadow-float: 0 12px 32px -8px rgba(15, 23, 42, 0.2);
+  --scrim: rgba(15, 23, 42, 0.45);
+  --focus-ring-shadow: rgba(153, 0, 204, 0.22);
+  --danger-ring-shadow: rgba(192, 38, 45, 0.16);
+
+  /* Semantic aliases mapped 1:1 to canonical CreelMark tokens. */
+  --k-bg: var(--bg-canvas);
+  --k-surface: var(--bg-sheet);
+  --k-sunken: var(--bg-tint);
+  --k-text: var(--ink);
+  --k-text-muted: var(--ink-muted);
+  --k-border: var(--hairline);
+  --k-border-strong: var(--hairline-strong);
+  --k-field-border: var(--ctrl-border-visible);
+  --line-control: #7B8798;
   --surface-popover: #ffffff;
-  --surface-popover-border: var(--line-control);
-  --surface-popover-shadow: var(--glass-sheet-shadow);
-  --k-action: var(--kp-purple-600);
-  --k-action-strong: var(--kp-purple-700);
-  --k-on-action: #ffffff;
-  --k-action-tint: var(--kp-purple-100);
-  --k-focus: var(--kp-purple-600);
-  --k-attn: var(--kp-gold-500);
-  --k-attn-tint: var(--kp-gold-100);
-  --k-attn-ink: var(--kp-gold-700);
+  --surface-popover-border: var(--ctrl-border-visible);
+  --surface-popover-shadow: var(--shadow-float);
+  --k-action: var(--brand);
+  --k-action-strong: var(--brand-hover);
+  --k-on-action: var(--ink-on-dark);
+  --k-action-tint: var(--brand-soft);
+  --k-focus: var(--brand-ink);
+  --k-attn: var(--sun);
+  --k-attn-tint: var(--warn-soft);
+  --k-attn-ink: var(--warn);
 
-  /* Compatibility aliases removed only when all existing components use --k-* directly. */
-  --background: var(--k-bg);
-  --bg: var(--k-bg);
-  --surface: var(--k-surface);
-  --surface-sunken: var(--k-sunken);
-  --text: var(--k-text);
-  --muted: var(--k-text-muted);
-  --border: var(--k-border);
-  --input-border: var(--k-field-border);
-  --border-strong: var(--k-border-strong);
-  --primary: var(--k-action);
-  --primary-hover: var(--k-action-strong);
-  --primary-pressed: #473b75;
-  --primary-text: #594b8e;
-  --primary-soft: var(--k-action-tint);
-  --focus: var(--k-focus);
-  --primary-disabled: var(--kp-neutral-500);
-  --error: #9c253d;
-  --danger: var(--error);
-  --error-soft: #fdecef;
-  --danger-soft: var(--error-soft);
-  --fresh: #1f7a53;
-  --fresh-soft: #e6f5ee;
-  --stale: #8a5a00;
-  --stale-soft: #fdf3e2;
-  --neutral-label: #5b5568;
-  --neutral-soft: var(--k-sunken);
+  /* Compatibility aliases mapped 1:1 to canonical tokens. */
+  --background: var(--bg-canvas);
+  --bg: var(--bg-canvas);
+  --surface: var(--bg-sheet);
+  --raised: var(--bg-sheet);
+  --surface-sunken: var(--bg-tint);
+  --sunken: var(--bg-tint);
+  --text: var(--ink);
+  --ink2: var(--ink-2);
+  --ink3: var(--ink-muted);
+  --muted: var(--ink-muted);
+  --border: var(--hairline);
+  --line: var(--hairline);
+  --input-border: var(--ctrl-border-visible);
+  --border-strong: var(--hairline-strong);
+  --primary: var(--brand);
+  --primary-hover: var(--brand-hover);
+  --primary-pressed: var(--brand-deep);
+  --on-primary: var(--ink-on-dark);
+  --primary-text: var(--brand-ink);
+  --primary-soft: var(--brand-soft);
+  --focus: var(--brand-ink);
+  --primary-disabled: var(--ink-muted);
+  --error: var(--danger);
+  --error-soft: var(--danger-soft);
+  --success: var(--ok);
+  --success-soft: var(--ok-soft);
+  --fresh: var(--ok);
+  --fresh-soft: var(--ok-soft);
+  --warning: var(--warn);
+  --warning-soft: var(--warn-soft);
+  --stale: var(--warn);
+  --stale-soft: var(--warn-soft);
+  --info: var(--hydro);
+  --info-soft: var(--hydro-soft);
+  --neutral-label: var(--ink-2);
+  --neutral-soft: var(--bg-tint);
 
   --font-sans: var(--font-medeo-sans);
 
@@ -108,17 +158,17 @@
   --desktop-split-side-max: 380px;
 
   /* ASTAP Desktop Design System tokens (>=1024px; docs/product/DESKTOP_DESIGN_STANDARD.md). */
-  --astap-brand: #7E71B1;
-  --astap-action: #635599;
-  --astap-action-hover: #524585;
-  --astap-action-soft: #F3F1FA;
-  --astap-action-border: #CFC8E6;
-  --astap-canvas: #F6F5FA;
-  --astap-surface: #FEFEFE;
-  --astap-sunken: #EFEDF6;
-  --astap-line: #E4E0EE;
-  --astap-line-strong: #CDC7DC;
-  --astap-line-control: #938BAE;
+  --astap-brand: #9900CC;
+  --astap-action: #9900CC;
+  --astap-action-hover: #7B06A4;
+  --astap-action-soft: #F8EDFC;
+  --astap-action-border: rgba(153, 0, 204, 0.28);
+  --astap-canvas: #F3F5F8;
+  --astap-surface: #FFFFFF;
+  --astap-sunken: #EFF2F6;
+  --astap-line: rgba(15, 23, 42, 0.09);
+  --astap-line-strong: rgba(15, 23, 42, 0.18);
+  --astap-line-control: #7B8798;
   --desktop-buyer-max: 1360px;
   --desktop-buyer-wide: 1440px;
   --desktop-seller-max: 1240px;
@@ -137,28 +187,25 @@
   --radius-full: 999px;
   --border-width: 1px;
 
-  /* Светлое атмосферное стекло, гармонизированное с брендом ASTAP (#7E71B1). */
-  --glass-canvas:
-    radial-gradient(circle at 12% 8%, rgba(126, 113, 177, 0.16) 0%, transparent 46%),
-    radial-gradient(circle at 88% 12%, rgba(169, 159, 214, 0.14) 0%, transparent 44%),
-    radial-gradient(circle at 50% 94%, rgba(186, 204, 245, 0.14) 0%, transparent 50%),
-    #f7f6fb;
-  --glass-card-bg: rgba(255, 255, 255, 0.78);
-  --glass-card-border: rgba(126, 113, 177, 0.18);
+  /* Clean neutral canvas & frosted sheets aligned 1:1 with CreelMark (zero lavender haze). */
+  --glass-canvas: #F3F5F8;
+  --glass-card-bg: rgba(255, 255, 255, 0.88);
+  --glass-card-border: rgba(15, 23, 42, 0.09);
   --glass-card-shine: inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --glass-card-shadow: 0 4px 20px rgba(31, 16, 38, 0.05);
+  --glass-card-shadow: var(--shadow-sheet);
   --glass-card-blur: 16px;
-  --glass-bar-bg: rgba(253, 251, 255, 0.84);
+  --glass-bar-bg: rgba(243, 245, 248, 0.92);
   --glass-bar-blur: 24px;
-  --glass-sheet-bg: rgba(253, 251, 255, 0.92);
+  --glass-sheet-bg: rgba(255, 255, 255, 0.92);
   --glass-sheet-blur: 32px;
-  --glass-sheet-shadow: 0 16px 48px rgba(31, 16, 38, 0.14);
+  --glass-sheet-shadow: var(--shadow-float);
+  --glass-card-fallback: #FFFFFF;
 
-  --shadow-card: 0 1px 2px rgba(37, 29, 51, 0.06);
-  --shadow-sticky: 0 -2px 12px rgba(37, 29, 51, 0.08);
-  --shadow-pop: 0 8px 24px rgba(37, 29, 51, 0.12);
-  --k-elev-3: 0 -8px 28px rgba(22, 20, 24, 0.16);
-  --k-elev-frame: 0 2px 4px rgba(22, 20, 24, 0.06), 0 14px 34px rgba(22, 20, 24, 0.10);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -14px rgba(15, 23, 42, 0.09);
+  --shadow-sticky: 0 -2px 12px rgba(15, 23, 42, 0.08);
+  --shadow-pop: 0 12px 32px -8px rgba(15, 23, 42, 0.2);
+  --k-elev-3: 0 -8px 28px rgba(15, 23, 42, 0.16);
+  --k-elev-frame: 0 2px 4px rgba(15, 23, 42, 0.06), 0 14px 34px rgba(15, 23, 42, 0.10);
 
   --dur-fast: 120ms;
   --dur: 160ms;
@@ -197,10 +244,10 @@ h1, h2, p, dl, dd { margin: 0; }
 
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glass-card-bg: #ffffff;
-    --glass-bar-bg: #fdfbff;
-    --glass-sheet-bg: #fdfbff;
-    --surface-popover: #ffffff;
+    --glass-card-bg: #FFFFFF;
+    --glass-bar-bg: #F3F5F8;
+    --glass-sheet-bg: #FFFFFF;
+    --surface-popover: #FFFFFF;
     --glass-card-blur: 0px;
     --glass-bar-blur: 0px;
     --glass-sheet-blur: 0px;

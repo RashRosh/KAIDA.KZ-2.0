@@ -1,6 +1,6 @@
 /* buyer-nav-unify (PO 2026-12-09) + D-Desk-1 ASTAP Desktop Top Bar (>=1024px):
    - <1024px: stable 4-item bottom navigation with safe-area-inset-bottom pinned to bottom of .ph via order: 99 while DOM order stays nav -> main (WCAG 2.4.3).
-   - >=1024px: full-bleed sticky 56px single-row Top Bar (#FEFEFE, 1px #E4E0EE border, inner max-width 1440px), BrandWordmark + 4 links + Seller role link.
+   - >=1024px: full-bleed sticky 56px single-row Top Bar (var(--astap-surface), 1px var(--astap-line) border, inner max-width 1440px), BrandWordmark + 4 links + Seller role link.
    Tokens are set on the navigation itself, so a legacy screen's .kaida tokens do not change its look. */
 .buyerShell {
   --buyer-nav-ease: cubic-bezier(.22, 1, .36, 1);
@@ -23,13 +23,12 @@
 }
 
 :global(.kaida) nav.nav {
-  --surface: #fdfbff;
-  --sunken: #efecf7;
-  --line: #e3dff0;
-  --ink: #1b1829;
-  --ink2: #4e4865;
-  --primary: #685b9e;
-  --primary-soft: #f2eff9;
+  --surface: var(--bg-sheet);
+  --sunken: var(--bg-tint);
+  --line: var(--hairline);
+  --ink2: var(--ink-2);
+  --primary: var(--brand);
+  --primary-soft: var(--brand-soft);
   --ease-out: cubic-bezier(.33, 1, .68, 1);
   grid-template-columns: repeat(4, minmax(0, 1fr));
   height: calc(64px + env(safe-area-inset-bottom));
@@ -82,7 +81,7 @@
 /* Desktop (>=1024px): full-bleed sticky 56px single-row Top Bar + clean solid canvas (D-Desk-1). */
 @media (min-width: 1024px) {
   :global(.kaida.kaida-app).buyerShell {
-    background: var(--astap-canvas, #F6F5FA);
+    background: var(--astap-canvas);
   }
 
   :global(.kaida.kaida-app).buyerShell[data-buyer-section] > :global(.ph) {
@@ -96,8 +95,8 @@
     top: 0;
     z-index: 30;
     width: 100%;
-    background: var(--astap-surface, #FEFEFE);
-    border-bottom: 1px solid var(--astap-line, #E4E0EE);
+    background: var(--astap-surface);
+    border-bottom: 1px solid var(--astap-line);
   }
 
   .topBarInner {
@@ -123,7 +122,7 @@
   }
 
   .brandLink:focus-visible {
-    outline: 2px solid var(--astap-action, #635599);
+    outline: 2px solid var(--astap-action);
     outline-offset: 2px;
   }
 
@@ -160,8 +159,8 @@
   }
 
   :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:global(.on) {
-    background: var(--astap-action-soft, #F3F1FA);
-    color: var(--astap-action, #635599);
+    background: var(--astap-action-soft);
+    color: var(--astap-action);
     font-weight: 600;
   }
 
@@ -175,7 +174,7 @@
 
   :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:global(.on) [data-part='nav-pill'] {
     background: transparent;
-    color: var(--astap-action, #635599);
+    color: var(--astap-action);
   }
 
   :global(.kaida.kaida-app).buyerShell .topBar nav.nav [data-part='nav-pill'] svg {
@@ -185,7 +184,7 @@
   }
 
   :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:focus-visible {
-    outline: 2px solid var(--astap-action, #635599);
+    outline: 2px solid var(--astap-action);
     outline-offset: 2px;
   }
 
@@ -203,9 +202,9 @@
     gap: 7px;
     min-height: 44px;
     padding: 0 12px;
-    border: 1px solid var(--astap-line-strong, #CDC7DC);
+    border: 1px solid var(--astap-line-strong);
     border-radius: var(--radius-control, 8px);
-    background: var(--astap-surface, #FEFEFE);
+    background: var(--astap-surface);
     color: var(--ink);
     font: 500 0.875rem/calc(1.2em + 3.2px) var(--sans);
     letter-spacing: var(--track-body);
@@ -219,7 +218,7 @@
   }
 
   .roleLink:focus-visible {
-    outline: 2px solid var(--astap-action, #635599);
+    outline: 2px solid var(--astap-action);
     outline-offset: 2px;
   }
 
@@ -271,14 +270,14 @@
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:not(:global(.on)):hover {
-    background: var(--astap-sunken, #EFEDF6);
+    background: var(--astap-sunken);
     color: var(--ink);
   }
 
   .roleLink:hover {
-    border-color: var(--astap-action, #635599);
-    background: var(--astap-action-soft, #F3F1FA);
-    color: var(--astap-action, #635599);
+    border-color: var(--astap-action);
+    background: var(--astap-action-soft);
+    color: var(--astap-action);
   }
 }
 

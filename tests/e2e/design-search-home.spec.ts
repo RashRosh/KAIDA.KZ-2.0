@@ -22,7 +22,7 @@ test('B02.ST01: the Search Home in B02 presentation — wordmark, title, field a
   await page.goto('/');
   const wordmark = page.getByRole('img', { name: 'ASTAP' });
   await expect(wordmark).toBeVisible();
-  await expect(wordmark).toHaveCSS('fill', 'rgb(126, 113, 177)');
+  await expect(wordmark).toHaveCSS('fill', 'rgb(153, 0, 204)');
   expect(Number(await wordmark.evaluate((el) => el.getBoundingClientRect().height))).toBeCloseTo(26, 0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Что ищете?');
   await expect(page.getByText('Примеры поиска')).toBeVisible();

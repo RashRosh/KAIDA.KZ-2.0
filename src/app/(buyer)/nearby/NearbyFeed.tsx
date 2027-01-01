@@ -97,14 +97,14 @@ type NearbyState =
 function PinAimIllustration() {
   return (
     <svg viewBox="0 0 240 180" aria-hidden="true">
-      <circle cx="120" cy="90" r="64" fill="#f2eff9" />
-      <circle cx="120" cy="90" r="42" fill="#dfdaee" />
-      <circle cx="120" cy="90" r="20" fill="#7E71B1" />
-      <circle cx="120" cy="90" r="7" fill="#fdfbff" />
-      <rect x="116" y="14" width="8" height="22" rx="4" fill="#594b8e" />
-      <rect x="116" y="144" width="8" height="22" rx="4" fill="#594b8e" />
-      <rect x="44" y="86" width="22" height="8" rx="4" fill="#594b8e" />
-      <rect x="174" y="86" width="22" height="8" rx="4" fill="#594b8e" />
+      <circle cx="120" cy="90" r="64" fill="var(--brand-soft)" />
+      <circle cx="120" cy="90" r="42" fill="var(--brand-tint-2)" />
+      <circle cx="120" cy="90" r="20" fill="var(--brand)" />
+      <circle cx="120" cy="90" r="7" fill="var(--bg-sheet)" />
+      <rect x="116" y="14" width="8" height="22" rx="4" fill="var(--brand-hover)" />
+      <rect x="116" y="144" width="8" height="22" rx="4" fill="var(--brand-hover)" />
+      <rect x="44" y="86" width="22" height="8" rx="4" fill="var(--brand-hover)" />
+      <rect x="174" y="86" width="22" height="8" rx="4" fill="var(--brand-hover)" />
     </svg>
   );
 }
@@ -112,10 +112,10 @@ function PinAimIllustration() {
 function DeniedIllustration() {
   return (
     <svg viewBox="0 0 240 180" aria-hidden="true">
-      <circle cx="120" cy="90" r="64" fill="#efecf7" />
-      <circle cx="120" cy="90" r="42" fill="#e3dff0" />
-      <circle cx="120" cy="90" r="20" fill="#cbc4de" />
-      <rect x="48" y="84" width="144" height="12" rx="6" transform="rotate(-35 120 90)" fill="#594b8e" />
+      <circle cx="120" cy="90" r="64" fill="var(--bg-tint)" />
+      <circle cx="120" cy="90" r="42" fill="var(--brand-soft)" />
+      <circle cx="120" cy="90" r="20" fill="var(--ctrl-border-visible)" fillOpacity="0.45" />
+      <rect x="48" y="84" width="144" height="12" rx="6" transform="rotate(-35 120 90)" fill="var(--brand-hover)" />
     </svg>
   );
 }
@@ -123,9 +123,9 @@ function DeniedIllustration() {
 function EmptyIllustration() {
   return (
     <svg viewBox="0 0 240 180" aria-hidden="true">
-      <path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="#c3bbe0" />
-      <circle cx="120" cy="78" r="22" fill="#fdfbff" />
-      <rect x="60" y="152" width="120" height="10" rx="5" fill="#cbc4de" />
+      <path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="var(--brand-tint-2)" />
+      <circle cx="120" cy="78" r="22" fill="var(--bg-sheet)" />
+      <rect x="60" y="152" width="120" height="10" rx="5" fill="var(--bg-tint)" />
     </svg>
   );
 }

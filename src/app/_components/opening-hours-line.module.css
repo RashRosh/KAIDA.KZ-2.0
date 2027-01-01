@@ -10,7 +10,7 @@
 .text[data-muted='true'] { color: var(--muted); font-weight: 400; }
 
 .schedule { list-style: none; margin: 10px 0 0; padding: 0; font-size: 0.8125rem; line-height: calc(1.2em + 2.4px); font-variant-numeric: tabular-nums; }
-.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 6px 0; border-top: 1px solid var(--line, #e8e4eb); }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 6px 0; border-top: 1px solid var(--hairline); }
 .day { color: var(--muted); }
 .times { margin-left: auto; text-align: right; color: var(--text); }
 .row[data-today='true'] .day, .row[data-today='true'] .times { font-weight: 700; color: var(--text); }

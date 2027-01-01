@@ -7,7 +7,7 @@
 /* D-Desk-3 (>=1024px): Crisp solid surface alignment for removal task banner. */
 @media (min-width: 1024px) {
   .root {
-    background: var(--astap-surface, #FEFEFE);
+    background: var(--astap-surface);
     border-color: var(--danger);
     box-shadow: none;
     backdrop-filter: none;

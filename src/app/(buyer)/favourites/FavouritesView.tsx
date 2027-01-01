@@ -253,9 +253,9 @@ function TrackedProductCard({
 
 function Illustration({ guest }: { guest: boolean }) {
   return guest ? (
-    <svg viewBox="0 0 240 180" aria-hidden="true"><path d="M120 150s-62-38-62-84a30 30 0 0 1 62-10 30 30 0 0 1 62 10c0 46-62 84-62 84z" fill="#dfdaee" /><circle cx="120" cy="86" r="18" fill="#7E71B1" /><rect x="112" y="84" width="16" height="14" rx="3" fill="#fdfbff" /><path d="M114 84v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#fdfbff" strokeWidth="3" /></svg>
+    <svg viewBox="0 0 240 180" aria-hidden="true"><path d="M120 150s-62-38-62-84a30 30 0 0 1 62-10 30 30 0 0 1 62 10c0 46-62 84-62 84z" fill="var(--brand-tint-2)" /><circle cx="120" cy="86" r="18" fill="var(--brand)" /><rect x="112" y="84" width="16" height="14" rx="3" fill="var(--bg-sheet)" /><path d="M114 84v-5a6 6 0 0 1 12 0v5" fill="none" stroke="var(--bg-sheet)" strokeWidth="3" /></svg>
   ) : (
-    <svg viewBox="0 0 240 180" aria-hidden="true"><path d="M120 150s-62-38-62-84a30 30 0 0 1 62-10 30 30 0 0 1 62 10c0 46-62 84-62 84z" fill="#f2eff9" /><circle cx="96" cy="76" r="8" fill="#c3bbe0" /><circle cx="144" cy="76" r="8" fill="#c3bbe0" /><rect x="82" y="104" width="76" height="10" rx="5" fill="#9b90c9" /></svg>
+    <svg viewBox="0 0 240 180" aria-hidden="true"><path d="M120 150s-62-38-62-84a30 30 0 0 1 62-10 30 30 0 0 1 62 10c0 46-62 84-62 84z" fill="var(--brand-soft)" /><circle cx="96" cy="76" r="8" fill="var(--brand)" fillOpacity="0.28" /><circle cx="144" cy="76" r="8" fill="var(--brand)" fillOpacity="0.28" /><rect x="82" y="104" width="76" height="10" rx="5" fill="var(--brand)" fillOpacity="0.48" /></svg>
   );
 }
 

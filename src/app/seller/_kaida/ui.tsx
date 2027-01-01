@@ -180,7 +180,7 @@ export function Toast({ children, bottom, action, tone = 'ok' }: {
   useLeaveAnimation(ref);
   return (
     <div ref={ref} className="toast" role="status" style={bottom ? { bottom } : undefined}>
-      <Ic name={tone === 'warn' ? 'alert' : 'check'} style={{ color: tone === 'warn' ? '#ffc56b' : '#7ee29a' }} /><span style={{ flex: 1 }}>{children}</span>
+      <Ic name={tone === 'warn' ? 'alert' : 'check'} style={{ color: tone === 'warn' ? 'var(--warning)' : 'var(--success)' }} /><span style={{ flex: 1 }}>{children}</span>
       {action && <button type="button" className="btn btn-g" style={{ height: 44, minHeight: 44, padding: '0 10px' }} onClick={action.onClick}>{action.label}</button>}
     </div>
   );

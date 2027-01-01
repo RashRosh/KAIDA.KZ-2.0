@@ -2,7 +2,7 @@
 
 **Статус:** утверждённый Product Owner стандарт для desktop-поверхностей (`>= 1024 px`). Дополняет [DESIGN_BASELINE.md](DESIGN_BASELINE.md), не изменяя mobile-интерфейс (`< 1024 px`) и обязательные границы [PROJECT_RULES.md](../PROJECT_RULES.md) (§18.2–§18.5).
 
-**Концепция:** чистые поверхности `#FEFEFE`, структурный холст `#F6F5FA`, точный бренд ASTAP `#7E71B1`, единый вариативный шрифт `Medeo Sans` и единый реестр линейных иконок `KaidaIcon` ([ICON_REGISTRY.md](ICON_REGISTRY.md)). Ноль декоративных hero-баннеров, ноль градиентов и фоновой дымки на desktop, ноль выдуманных метрик, ноль «карточек внутри карточек».
+**Концепция:** чистые поверхности `#FFFFFF` (`--bg-sheet`), структурный холст `#F3F5F8` (`--bg-canvas`), точный бренд ASTAP `#9900CC` (`--brand`, 1:1 паритет палитры с CreelMark, единый канонический реестр в `src/app/globals.css`), единый вариативный шрифт `Medeo Sans` и единый реестр линейных иконок `KaidaIcon` ([ICON_REGISTRY.md](ICON_REGISTRY.md)). Ноль декоративных hero-баннеров, ноль градиентов и фоновой дымки на desktop, ноль выдуманных метрик, ноль «карточек внутри карточек», запрет на новые произвольные цветовые литералы вне `globals.css`.
 
 ---
 
@@ -12,11 +12,11 @@
 
 - **Зачем Top Bar:** покупатель решает короткую задачу сравнения цен и точек по городу. Однострочная шапка сохраняет всю ширину экрана под поиск, сортировку и выдачу.
 - **WCAG 2.4.3 Tab-порядок:** `<BuyerNav>` рендерится в DOM **до** основного контента страницы (`<BuyerTopBar>` перед `{top}` и `{children}` в `BuyerScreen`). Ниже `1024 px` мобильная нижняя панель визуально закрепляется внизу flex-колонки `.ph` через `order: 99`, сохраняя мобильную геометрию без изменений.
-- **Структура одной строки (`height: 56 px`, `position: sticky; top: 0; z-index: 30`, фон `#FEFEFE`, нижняя граница `1 px solid #E4E0EE`, внутренний контейнер `max-width: 1440 px`):**
-  - Слева: фирменный логотип **ASTAP** (`BrandWordmark`, `height: 22px`, ссылка на `/`).
+- **Структура одной строки (`height: 56 px`, `position: sticky; top: 0; z-index: 30`, фон `var(--astap-surface)` / `#FFFFFF`, нижняя граница `1 px solid var(--astap-line)`, внутренний контейнер `max-width: 1440 px`):**
+  - Слева: фирменный логотип **ASTAP** (`BrandWordmark`, `height: 22px`, цвет `#9900CC`, ссылка на `/`).
   - Рядом: строго 4 однострочных пункта основной навигации (`Поиск`, `Рядом`, `Сохранённое`, `Ещё`) с сохранением маршрутов, `aria-current="page"` и `aria-label="Основная навигация"`.
   - Справа: спокойная кнопка перехода роли `Кабинет продавца` (`/seller`, локализована RU/KK).
-- **Zero double header:** на главной покупателя (`/`) мобильная шапка, содержащая только логотип, скрывается на `>= 1024 px`. Остальные заголовки страниц и поисковые формы рендерятся на чистом холсте `#F6F5FA` без второй белой/стеклянной полосы.
+- **Zero double header:** на главной покупателя (`/`) мобильная шапка, содержащая только логотип, скрывается на `>= 1024 px`. Остальные заголовки страниц и поисковые формы рендерятся на чистом холсте `var(--astap-canvas)` (`#F3F5F8`) без второй белой/стеклянной полосы.
 
 ### 1.2 Продавец (Seller) — Левый Sticky Workspace Sidebar (`232 px` / `204 px`)
 
@@ -25,9 +25,9 @@
   - `1024–1279 px`: `204px minmax(0, 1fr)`;
   - `>= 1280 px`: `var(--desktop-sidebar-w, 232px) minmax(0, 1fr)`;
   - максимальная ширина оболочки: `1600px` по центру, рабочая область до `var(--desktop-seller-max, 1240px)`.
-- **Структура сайдбара (`position: sticky; top: 0; height: 100dvh; background: #FEFEFE; border-right: 1px solid #E4E0EE`):**
-  - Верх: знак **ASTAP** (`BrandMark` с вариантом `tile`, `28×28`, радиус `6 px`) + подпись `ASTAP` / `Кабинет`.
-  - Главный CTA: кнопка `+ Добавить товар` (`data-testid="nav-add-product"`, фон `#635599`, hover `#524585`).
+- **Структура сайдбара (`position: sticky; top: 0; height: 100dvh; background: var(--astap-surface); border-right: 1px solid var(--astap-line)`):**
+  - Верх: знак **ASTAP** (`BrandMark` с вариантом `tile`, `28×28`, `#9900CC` + `#FFFFFF`, радиус `6 px`) + подпись `ASTAP` / `Кабинет`.
+  - Главный CTA: кнопка `+ Добавить товар` (`data-testid="nav-add-product"`, фон `--astap-action: #9900CC`, hover `--astap-action-hover: #7B06A4`).
   - Разделы в точном порядке маршрутов: `Витрина` (`/seller`), `Цены` (`/seller/price-list`), `Точки` (`/seller/points`), `Ещё` (`/seller/more`).
   - Низ сайдбара (закреплён через `margin-top: auto`): явный переключатель роли `Режим покупателя` (`href="/"`, иконка `switch-role`, с поддержкой dirty-navigation guard при несохранённых правках).
 - **Обратная совместимость `< 1024 px`:** ниже `1024 px` сохраняется 5-пунктовая мобильная нижняя панель без каких-либо изменений.
@@ -36,26 +36,39 @@
 
 ## 2. Токены цвета, поверхностей, контейнеров, типографики и радиусов
 
-### 2.1 Desktop-токены (`src/app/globals.css`)
+### 2.1 Канонические токены (1:1 CreelMark parity, `src/app/globals.css`)
 
 ```css
 :root {
-  /* Brand & action (WCAG AA >= 4.5:1) */
-  --astap-brand: #7E71B1;
-  --astap-action: #635599;
-  --astap-action-hover: #524585;
-  --astap-action-soft: #F3F1FA;
-  --astap-action-border: #CFC8E6;
+  /* Brand & action (WCAG 2.1 AA >= 4.5:1; 6.51:1 on #FFFFFF) */
+  --brand: #9900CC;
+  --brand-hover: #7B06A4;
+  --brand-deep: #4C0566;
+  --brand-soft: #F8EDFC;
+  --astap-brand: #9900CC;
+  --astap-action: #9900CC;
+  --astap-action-hover: #7B06A4;
+  --astap-action-soft: #F8EDFC;
+  --astap-action-border: rgba(153, 0, 204, 0.28);
 
-  /* Crisp desktop surfaces (solid, zero gradient haze) */
-  --astap-canvas: #F6F5FA;
-  --astap-surface: #FEFEFE;
-  --astap-sunken: #EFEDF6;
+  /* Crisp desktop & mobile surfaces (solid, zero gradient haze) */
+  --bg-canvas: #F3F5F8;
+  --bg-sheet: #FFFFFF;
+  --bg-tint: #EFF2F6;
+  --astap-canvas: #F3F5F8;
+  --astap-surface: #FFFFFF;
+  --astap-sunken: #EFF2F6;
 
-  /* Borders (control >= 3:1 WCAG 1.4.11) */
-  --astap-line: #E4E0EE;
-  --astap-line-strong: #CDC7DC;
-  --astap-line-control: #938BAE;
+  /* Ink & borders (control >= 3:1 WCAG 1.4.11) */
+  --ink: #171717;
+  --ink-2: #4A4A4F;
+  --ink-muted: #6E6E73;
+  --hairline: rgba(15, 23, 42, 0.09);
+  --hairline-strong: rgba(15, 23, 42, 0.18);
+  --ctrl-border-visible: #7B8798;
+  --astap-line: rgba(15, 23, 42, 0.09);
+  --astap-line-strong: rgba(15, 23, 42, 0.18);
+  --astap-line-control: #7B8798;
 
   /* Desktop layout geometry */
   --desktop-buyer-max: 1360px;
@@ -66,7 +79,7 @@
 }
 ```
 
-- **Гигиена холста и скроллбара:** `body` использует сплошной фон `var(--astap-canvas)` (`#F6F5FA`), устраняя кремовые полосы по краям. `html` держит `scrollbar-gutter: auto` ниже `1024 px` и `scrollbar-gutter: stable` на `>= 1024 px`.
+- **Гигиена холста и скроллбара:** `body` использует сплошной фон `var(--astap-canvas)` (`#F3F5F8`), устраняя цветные полосы и дымку по краям. `html` держит `scrollbar-gutter: auto` ниже `1024 px` и `scrollbar-gutter: stable` на `>= 1024 px`. Новые произвольные hex/rgba литералы в компонентных CSS/TSX запрещены и проверяются `tests/unit/color-parity-contract.test.ts`.
 - **Естественный скролл документа (`>= 1024 px`):** мобильная «телефонная труба» (`max-width: 480px; height: 100dvh; overflow: clip`) снимается на `>= 1024 px` (`max-width: none; height: auto; min-height: 100dvh; overflow: visible;` на `.kaida.kaida-app > .ph`, `overflow-y: visible;` на `main.body` / `form.body`).
 
 ### 2.2 Типографика и радиусы (инварианты §18.4 и `AG-1`)
@@ -80,7 +93,7 @@
 ### 2.3 Модальные диалоги (`>= 1024 px`)
 
 - Ниже `1024 px` `.sheet` остаётся bottom sheet у нижнего края экрана.
-- На `>= 1024 px` `.sheet` (включая `AuthModal` через `.kaida-portal` и seller-шторки `NavAddSheet` / quick price) преобразуется в **центрированный модальный диалог**: `position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%)`, `max-width: 520px`, `border-radius: var(--radius-sheet)` (`16 px`), сплошная поверхность `#FEFEFE`, граница `1 px solid #E4E0EE`, мягкая тень и скрытый мобильный `.grab`. Ловушка фокуса, `Escape` и возврат фокуса на инициатор сохраняются без изменений.
+- На `>= 1024 px` `.sheet` (включая `AuthModal` через `.kaida-portal` и seller-шторки `NavAddSheet` / quick price) преобразуется в **центрированный модальный диалог**: `position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%)`, `max-width: 520px`, `border-radius: var(--radius-sheet)` (`16 px`), сплошная поверхность `var(--astap-surface)` (`#FFFFFF`), граница `1 px solid var(--astap-line)`, мягкая тень и скрытый мобильный `.grab`. Ловушка фокуса, `Escape` и возврат фокуса на инициатор сохраняются без изменений.
 
 ---
 
@@ -93,7 +106,7 @@
 | `1024–1279 px` | Desktop Compact | Buyer Top Bar `56 px` · Seller Sidebar `204 px` | Buyer до `1360 px`, Seller до `1240 px`, внутренние поля `24 px` |
 | `1280–1439 px` | Desktop Standard | Buyer Top Bar `56 px` · Seller Sidebar `232 px` | Buyer до `1360 px`, Seller до `1240 px`, поля `24–32 px` |
 | `1440–1919 px` | Desktop Wide | Buyer Top Bar `56 px` · Seller Sidebar `232 px` | Top Bar inner `1440 px`, Buyer `1360 px`, Seller `1240 px` |
-| `1920–2560 px` | Ultra-Wide Cap | Full-bleed фон шапки `#FEFEFE` | Жёсткий потолок: Buyer `1440 px`, Seller shell `1600 px` (`232 px` + `1240 px`), текст абзацев `<= 65ch` |
+| `1920–2560 px` | Ultra-Wide Cap | Full-bleed фон шапки `#FFFFFF` | Жёсткий потолок: Buyer `1440 px`, Seller shell `1600 px` (`232 px` + `1240 px`), текст абзацев `<= 65ch` |
 
 ---
 

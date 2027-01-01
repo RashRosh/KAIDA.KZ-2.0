@@ -2,34 +2,34 @@
    Visual authority is docs/product/DESIGN_BASELINE.md; migrate through scoped slices. */
 /* KAIDA · AI-first seller concept — shared styles. Tokens = KAIDA design system (light theme). */
 .kaida{
-  --bg:#faf3fe;--surface:#fdfbff;--raised:#fdfbff;--sunken:#f4e9fb;--line:#e9d9f2;--line-control:#9073a0;
-  --ink:#1b0d22;--ink2:#523a61;--ink3:#6c517c;
-  --primary:#9900cc;--primary-hover:#7a06a3;--primary-pressed:#5b0a7a;--on-primary:#ffffff;--primary-text:#9900cc;--primary-soft:#f8e5ff;--focus:#9900cc;
-  --sun:#fec92f;--on-sun:#100d11;
-  --danger:#b21f41;--danger-soft:#ffeced;--warning:#9d4700;--warning-soft:#fff0e5;--success:#007950;--success-soft:#e7f9f0;
-  --info:#006ebf;--info-soft:#edf8ff;
-  --scrim:rgba(27, 13, 34, 0.42);--glass-scrim-blur:4px;
-  --shadow-md:0 4px 12px #5b0a7a1a,0 2px 4px #19161b0f;--shadow-lg:0 12px 32px #5b0a7a29,0 4px 8px #1f102614;
+  --bg:var(--bg-canvas);--surface:var(--bg-sheet);--raised:var(--bg-sheet);--sunken:var(--bg-tint);--line:var(--hairline);--line-control:var(--ctrl-border-visible);
+  --ink:#171717;--ink2:#4A4A4F;--ink3:#6E6E73;
+  --primary:#9900CC;--primary-hover:#7B06A4;--primary-pressed:#4C0566;--on-primary:#FFFFFF;--primary-text:#9900CC;--primary-soft:#F8EDFC;--focus:#9900CC;
+  --sun:#FEC92F;--on-sun:#141820;
+  --danger:#C0262D;--danger-soft:#FDEEEF;--warning:#9A5500;--warning-soft:#FEF4E6;--success:#15803D;--success-soft:#EDF7F0;
+  --info:#006BB3;--info-soft:#EAF5FC;
+  --scrim:rgba(15, 23, 42, 0.45);--glass-scrim-blur:4px;
+  --shadow-md:0 1px 2px rgba(15, 23, 42, 0.05),0 8px 24px -14px rgba(15, 23, 42, 0.09);--shadow-lg:0 12px 32px -8px rgba(15, 23, 42, 0.2);
   --sans:var(--font-medeo-sans);--display:var(--font-medeo-sans);
   --radius-tag:4px;--radius-control:8px;--radius-card:12px;--radius-sheet:16px;
-  --glass-canvas:radial-gradient(circle at 12% 8%, rgba(214, 178, 255, 0.24) 0%, transparent 46%),radial-gradient(circle at 88% 12%, rgba(244, 184, 224, 0.18) 0%, transparent 44%),radial-gradient(circle at 50% 94%, rgba(186, 214, 255, 0.16) 0%, transparent 50%),#f9f4fd;
-  --glass-card-bg:rgba(255, 255, 255, 0.78);--glass-card-border:rgba(124, 77, 152, 0.14);--glass-card-shine:inset 0 1px 0 rgba(255, 255, 255, 0.92);--glass-card-shadow:0 4px 20px rgba(31, 16, 38, 0.05);--glass-card-blur:16px;
-  --glass-bar-bg:rgba(253, 251, 255, 0.84);--glass-bar-blur:24px;
-  --glass-sheet-bg:rgba(253, 251, 255, 0.92);--glass-sheet-blur:32px;--glass-sheet-shadow:0 16px 48px rgba(31, 16, 38, 0.14);
+  --glass-canvas:#F3F5F8;
+  --glass-card-bg:rgba(255, 255, 255, 0.88);--glass-card-border:rgba(15, 23, 42, 0.09);--glass-card-shine:inset 0 1px 0 rgba(255, 255, 255, 0.92);--glass-card-shadow:var(--shadow-sheet);--glass-card-blur:16px;
+  --glass-bar-bg:rgba(243, 245, 248, 0.92);--glass-bar-blur:24px;
+  --glass-sheet-bg:rgba(255, 255, 255, 0.92);--glass-sheet-blur:32px;--glass-sheet-shadow:var(--shadow-float);
 }
 @media (prefers-reduced-transparency: reduce){
   .kaida{
-    --glass-card-bg:#ffffff;--glass-bar-bg:#fdfbff;--glass-sheet-bg:#fdfbff;
+    --glass-card-bg:#FFFFFF;--glass-bar-bg:#F3F5F8;--glass-sheet-bg:#FFFFFF;
     --glass-card-blur:0px;--glass-bar-blur:0px;--glass-sheet-blur:0px;--glass-scrim-blur:0px;
   }
 }
 .kaida, .kaida *{box-sizing:border-box}
-.kaida{margin:0;font-family:var(--sans);color:var(--ink);background:#e9e5ec;-webkit-font-smoothing:antialiased}
+.kaida{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg-canvas);-webkit-font-smoothing:antialiased}
 .kaida button, .kaida input, .kaida textarea, .kaida select{font:inherit;color:inherit}
 .kaida a{color:var(--primary-text)}
 .kaida a:hover{color:var(--primary-hover)}
 /* ---------- phone ---------- */
-.kaida .ph{width:360px;height:760px;background:var(--glass-canvas, var(--bg));border-radius:var(--radius-sheet,16px);border:1px solid #d7d2da;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 1px 2px #19161b14}
+.kaida .ph{width:360px;height:760px;background:var(--glass-canvas, var(--bg));border-radius:var(--radius-sheet,16px);border:1px solid var(--hairline-strong);overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:var(--shadow-sheet)}
 .kaida .ph.tall{height:1180px}
 .kaida .bar{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px 0 4px;background:var(--glass-bar-bg);backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%);-webkit-backdrop-filter:blur(var(--glass-bar-blur)) saturate(140%);border-bottom:1px solid var(--glass-card-border, var(--line))}
 .kaida .bar.flat{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0}
@@ -68,7 +68,7 @@
 /* buttons */
 .kaida .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:var(--radius-control,8px);border:0;font:500 14px/20px var(--sans);letter-spacing:var(--track-body);text-decoration:none;cursor:pointer;white-space:nowrap}
 .kaida .btn-p{background:var(--primary);color:var(--on-primary)}
-.kaida .btn-o{background:var(--glass-card-bg);color:var(--ink);border:1px solid var(--glass-card-border);box-shadow:var(--glass-card-shine),0 1px 4px rgba(31, 16, 38, 0.04)}
+.kaida .btn-o{background:var(--glass-card-bg);color:var(--ink);border:1px solid var(--glass-card-border);box-shadow:var(--glass-card-shine),0 1px 4px rgba(15, 23, 42, 0.04)}
 @media (hover:hover) and (pointer:fine){
   .kaida .btn-o:not([disabled],.dis):hover{border-color:var(--line-control)}
 }
@@ -152,7 +152,7 @@
 /* surfaces */
 .kaida .card{background:var(--glass-card-bg);border:1px solid var(--glass-card-border);border-radius:var(--radius-card,12px);box-shadow:var(--glass-card-shine), var(--glass-card-shadow);backdrop-filter:blur(var(--glass-card-blur));-webkit-backdrop-filter:blur(var(--glass-card-blur));padding:12px;display:flex;flex-direction:column;gap:8px}
 .kaida .card.p16{padding:16px}
-.kaida .card.hl{border:1.5px solid var(--primary);background:rgba(253, 248, 255, 0.86)}
+.kaida .card.hl{border:1.5px solid var(--primary);background:var(--brand-tint)}
 .kaida .banner{border-radius:var(--radius-card,12px);padding:16px;display:flex;flex-direction:column;gap:10px}
 .kaida .banner.soft{background:var(--primary-soft)}
 .kaida .banner.warn{background:var(--warning-soft);color:var(--ink)}
@@ -162,7 +162,7 @@
 .kaida .banner.gray{background:var(--sunken)}
 .kaida .hr{height:1px;background:var(--line);flex:none}
 .kaida .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--glass-sheet-bg);backdrop-filter:blur(var(--glass-sheet-blur)) saturate(150%);-webkit-backdrop-filter:blur(var(--glass-sheet-blur)) saturate(150%);border-top:1px solid var(--glass-card-border);border-radius:var(--radius-sheet,16px) var(--radius-sheet,16px) 0 0;box-shadow:var(--glass-card-shine), var(--glass-sheet-shadow);padding:8px 16px 20px;display:flex;flex-direction:column;gap:12px;z-index:3}
-.kaida .sheet .grab{width:36px;height:4px;border-radius:2px;background:#d7d2da;align-self:center;margin-bottom:4px}
+.kaida .sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--ctrl-border);align-self:center;margin-bottom:4px}
 .kaida .scrim{position:absolute;inset:0;background:var(--scrim);-webkit-backdrop-filter:blur(var(--glass-scrim-blur));backdrop-filter:blur(var(--glass-scrim-blur));z-index:2}
 .kaida .toast{position:absolute;left:12px;right:12px;bottom:80px;background:var(--glass-sheet-bg);backdrop-filter:blur(var(--glass-sheet-blur)) saturate(150%);-webkit-backdrop-filter:blur(var(--glass-sheet-blur)) saturate(150%);color:var(--ink);border:1px solid var(--glass-card-border);border-radius:var(--radius-card,12px);padding:12px 14px;display:flex;gap:10px;align-items:center;font:400 14px/20px var(--sans);box-shadow:var(--glass-card-shine), var(--glass-sheet-shadow);z-index:4}
 .kaida .toast > .ic.i-check:first-child{color:var(--success)!important}
@@ -173,7 +173,7 @@
 .kaida .li+.li{border-top:1px solid var(--glass-card-border)}
 .kaida .li .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .kaida .li .mid .ts{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.kaida .lic{width:40px;height:40px;border-radius:var(--radius-control,8px);background:rgba(244, 233, 251, 0.78);display:flex;align-items:center;justify-content:center;flex:none;color:var(--ink2)}
+.kaida .lic{width:40px;height:40px;border-radius:var(--radius-control,8px);background:var(--bg-tint);display:flex;align-items:center;justify-content:center;flex:none;color:var(--ink2)}
 @media (prefers-reduced-transparency:reduce){
   .kaida .lic{background:var(--sunken)}
 }
@@ -188,10 +188,10 @@
 .kaida .bd-n{background:var(--sunken);color:var(--ink2)}
 .kaida .bd-p{background:var(--primary-soft);color:var(--primary-text)}
 .kaida .bd-line{background:var(--surface);color:var(--ink2);border:1px solid var(--line-control)}
-.kaida .fresh{position:absolute;left:8px;top:8px;height:24px;padding:0 8px;border-radius:var(--radius-tag,4px);background:#19161bc7;color:#fff;font:500 12px/24px var(--sans);letter-spacing:var(--track-small)}
+.kaida .fresh{position:absolute;left:8px;top:8px;height:24px;padding:0 8px;border-radius:var(--radius-tag,4px);background:rgba(20, 24, 32, 0.78);color:#fff;font:500 12px/24px var(--sans);letter-spacing:var(--track-small)}
 /* media */
 .kaida .img{position:relative;border-radius:var(--radius-card,12px);overflow:hidden;flex:none;display:flex;align-items:flex-end;justify-content:flex-start}
-.kaida .img span.ph-l{font:500 10px/12px var(--sans);color:#19161b99;padding:6px;letter-spacing:var(--track-small)}
+.kaida .img span.ph-l{font:500 10px/12px var(--sans);color:rgba(20, 24, 32, 0.6);padding:6px;letter-spacing:var(--track-small)}
 .kaida .m1{background:#d8b9a0}
 .kaida .m2{background:#b7cf9c}
 .kaida .m3{background:#e9c07a}
@@ -203,14 +203,14 @@
 .kaida .fb{background:var(--sunken);color:var(--ink3);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font:400 12px/16px var(--sans);letter-spacing:var(--track-small)}
 .kaida .mt{width:72px;height:72px;border-radius:var(--radius-control,8px);position:relative;flex:none;overflow:hidden}
 .kaida .mt .cv{position:absolute;left:4px;top:4px;height:18px;padding:0 5px;border-radius:var(--radius-tag,4px);background:var(--primary);color:#fff;font:500 10px/18px var(--sans);letter-spacing:var(--track-small)}
-.kaida .mt .x{position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#19161bb3;color:#fff;display:flex;align-items:center;justify-content:center}
+.kaida .mt .x{position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:11px;background:rgba(20, 24, 32, 0.7);color:#fff;display:flex;align-items:center;justify-content:center}
 .kaida .mt .x .ic{width:14px;height:14px}
 .kaida .mt.add{border:1.5px dashed var(--line-control);background:var(--surface);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;color:var(--primary-text);font:500 11px/14px var(--sans);letter-spacing:var(--track-small)}
-.kaida .mt.up::after{content:"";position:absolute;inset:0;background:#faf8fbb3}
+.kaida .mt.up::after{content:"";position:absolute;inset:0;background:rgba(243, 245, 248, 0.7)}
 .kaida .mt .pb{position:absolute;left:6px;right:6px;bottom:6px;height:4px;border-radius:2px;background:#ffffff;z-index:1;overflow:hidden}
 .kaida .mt .pb i{display:block;height:100%;background:var(--primary)}
 .kaida .mt.er{outline:2px solid var(--danger);outline-offset:-2px}
-.kaida .mt .erl{position:absolute;inset:0;background:#fff1efe6;color:var(--danger);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 11px/14px var(--sans);letter-spacing:var(--track-small);z-index:1}
+.kaida .mt .erl{position:absolute;inset:0;background:var(--danger-soft);color:var(--danger);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 11px/14px var(--sans);letter-spacing:var(--track-small);z-index:1}
 .kaida .mrow{display:flex;gap:8px;flex-wrap:wrap}
 /* forms */
 .kaida .fld{display:flex;flex-direction:column;gap:6px}
@@ -234,8 +234,8 @@
 .kaida .rd{width:24px;height:24px;border-radius:12px;border:1.5px solid var(--line-control);flex:none;background:var(--surface);position:relative}
 .kaida .rd.on{border:2px solid var(--primary)}
 .kaida .rd.on::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--primary)}
-.kaida .sw{width:44px;height:26px;border-radius:13px;background:#d7d2da;position:relative;flex:none}
-.kaida .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 2px #19161b33}
+.kaida .sw{width:44px;height:26px;border-radius:13px;background:var(--switch-off);position:relative;flex:none}
+.kaida .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(15, 23, 42, 0.2)}
 .kaida .sw.on{background:var(--primary)}
 .kaida .sw.on::after{left:21px}
 .kaida .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -244,7 +244,7 @@
 .kaida .chip .ic{width:18px;height:18px}
 .kaida .seg{display:flex;background:var(--sunken);border-radius:var(--radius-card,12px);padding:3px;gap:3px}
 .kaida .seg span{flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-control,8px);font:500 14px/20px var(--sans);color:var(--ink2)}
-.kaida .seg span.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #19161b1f}
+.kaida .seg span.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(15, 23, 42, 0.12)}
 .kaida .lang{display:inline-flex;border:1px solid var(--glass-card-border);border-radius:var(--radius-control,8px);background:var(--glass-card-bg);box-shadow:var(--glass-card-shine);overflow:hidden;height:32px;flex:none}
 .kaida .lang span{padding:0 10px;display:flex;align-items:center;font:500 12px/16px var(--sans);letter-spacing:var(--track-small);color:var(--ink2)}
 .kaida .lang span.on{background:var(--primary-soft);color:var(--primary-text)}
@@ -254,14 +254,14 @@
 .kaida .pbar.w i{background:var(--warning)}
 .kaida .meter{display:flex;align-items:center;gap:3px;height:32px}
 .kaida .meter i{display:block;width:4px;border-radius:2px;background:var(--primary)}
-.kaida .meter i.off{background:#d7d2da}
+.kaida .meter i.off{background:var(--ctrl-border)}
 .kaida .sk{background:var(--sunken);border-radius:var(--radius-control,8px)}
 /* camera viewfinder */
-.kaida .vf{background:#100d11;color:#fff;position:relative;flex:1;display:flex;flex-direction:column;overflow:hidden}
+.kaida .vf{background:var(--bg-ink);color:#fff;position:relative;flex:1;display:flex;flex-direction:column;overflow:hidden}
 .kaida .vf .scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px}
 .kaida .vf .blob{border-radius:50%}
 .kaida .vf .ovl{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px 12px}
-.kaida .vf .hintbox{background:#19161bcc;border-radius:var(--radius-card,12px);padding:10px 12px;font:400 14px/20px var(--sans);color:#fff}
+.kaida .vf .hintbox{background:rgba(20, 24, 32, 0.8);border-radius:var(--radius-card,12px);padding:10px 12px;font:400 14px/20px var(--sans);color:#fff}
 .kaida .recdot{width:10px;height:10px;border-radius:5px;background:#ff5a5f;flex:none}
 .kaida .shutter{width:72px;height:72px;border-radius:36px;border:4px solid #fff;display:flex;align-items:center;justify-content:center;background:transparent}
 .kaida .shutter i{display:block;width:28px;height:28px;border-radius:7px;background:#ff5a5f}
@@ -278,21 +278,21 @@
 .kaida .ill{width:200px;height:150px;position:relative;align-self:center;flex:none}
 .kaida .ill i{position:absolute;display:block}
 /* freshness gradation (comment 21ea0a59): colour doubles the text, never replaces it */
-.kaida .fresh.fr0{background:#007b2af2}.kaida .fresh.fr1{background:#3a7d12f2}.kaida .fresh.fr2{background:#5c7a00f2}
-.kaida .fresh.fr3{background:#7a6a00f2}.kaida .fresh.fr4{background:#9c5a00f2}.kaida .fresh.fr5{background:#8a5536f2}.kaida .fresh.fr6{background:#615b64f2}
+.kaida .fresh.fr0{background:var(--ok)}.kaida .fresh.fr1{background:rgba(58, 125, 18, 0.95)}.kaida .fresh.fr2{background:rgba(92, 122, 0, 0.95)}
+.kaida .fresh.fr3{background:rgba(122, 106, 0, 0.95)}.kaida .fresh.fr4{background:var(--warn)}.kaida .fresh.fr5{background:rgba(138, 85, 54, 0.95)}.kaida .fresh.fr6{background:var(--ink-2)}
 /* cover marker = star only (comment 3e4cf6b9) */
 .kaida .mt .cv.star{width:22px;height:22px;padding:0;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--primary)}
 .kaida .mt .cv.star .ic{width:14px;height:14px;color:var(--sun)}
 /* photo tile controls: cover + delete on every tile, tap → micro-menu ← → (comment 47b46211) */
-.kaida .mt .cvb{position:absolute;left:4px;top:4px;width:22px;height:22px;padding:0;border:0;border-radius:11px;display:flex;align-items:center;justify-content:center;background:#19161b8c;color:#fff;cursor:pointer}
+.kaida .mt .cvb{position:absolute;left:4px;top:4px;width:22px;height:22px;padding:0;border:0;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(20, 24, 32, 0.55);color:#fff;cursor:pointer}
 .kaida .mt .cvb .ic{width:14px;height:14px}
-.kaida .mt .del{position:absolute;right:4px;top:4px;width:22px;height:22px;padding:0;border:0;border-radius:11px;display:flex;align-items:center;justify-content:center;background:#19161b8c;color:#fff;cursor:pointer;z-index:1}
+.kaida .mt .del{position:absolute;right:4px;top:4px;width:22px;height:22px;padding:0;border:0;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(20, 24, 32, 0.55);color:#fff;cursor:pointer;z-index:1}
 .kaida .mt .del .ic{width:14px;height:14px}
 .kaida .mt .cvb::before,.kaida .mt .del::before{content:"";position:absolute;inset:-8px}
 .kaida .mt.sel{overflow:visible;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--primary)}
 .kaida .mpop-wrap{position:relative;height:48px;margin-top:-2px}
-.kaida .mpop{position:absolute;top:8px;display:inline-flex;background:#302c33;border-radius:var(--radius-card,12px);box-shadow:var(--shadow-md);padding:2px}
-.kaida .mpop::before{content:"";position:absolute;top:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#302c33}
+.kaida .mpop{position:absolute;top:8px;display:inline-flex;background:var(--bg-ink);border-radius:var(--radius-card,12px);box-shadow:var(--shadow-md);padding:2px}
+.kaida .mpop::before{content:"";position:absolute;top:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--bg-ink)}
 .kaida .mpop button{width:44px;height:36px;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-control,8px);cursor:pointer}
 .kaida .mpop button[disabled]{color:#ffffff59}
 .kaida .mpop .sep{width:1px;background:#ffffff26;margin:6px 0}
@@ -328,7 +328,7 @@
 @keyframes m-shimmer{from{background-position:-160px 0}to{background-position:160px 0}}
 @keyframes m-grow{from{transform:scaleX(0)}to{transform:none}}
 @keyframes m-ind{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-@keyframes m-glow{0%{box-shadow:0 0 0 0 #9900cc55}40%{box-shadow:0 0 0 6px #9900cc22}100%{box-shadow:0 0 0 0 #9900cc00}}
+@keyframes m-glow{0%{box-shadow:0 0 0 0 rgba(153, 0, 204, 0.34)}40%{box-shadow:0 0 0 6px rgba(153, 0, 204, 0.14)}100%{box-shadow:0 0 0 0 rgba(153, 0, 204, 0)}}
 /* press feedback: on pointer-down, instant, no delay */
 .kaida.motion :is(.btn,.ib,.ct,button.li,a.li,.chip,.nav a,.nav button){transition:transform 100ms var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out)}
 @media (prefers-reduced-motion:no-preference){
@@ -360,7 +360,7 @@
 /* loops: the only place for linear */
 .kaida.motion .spin{animation:m-spin 800ms linear infinite}
 .kaida.motion .recdot{animation:m-pulse 1200ms var(--ease-in-out) infinite}
-.kaida.motion .sk{background:linear-gradient(90deg,var(--sunken) 0,#fbf9fc 50%,var(--sunken) 100%) var(--sunken);background-size:320px 100%;animation:m-shimmer 1400ms linear infinite}
+.kaida.motion .sk{background:linear-gradient(90deg,var(--sunken) 0,var(--bg-sheet) 50%,var(--sunken) 100%) var(--sunken);background-size:320px 100%;animation:m-shimmer 1400ms linear infinite}
 .kaida.motion .pbar i{transform-origin:left;animation:m-grow 600ms var(--ease-out) both}
 .kaida .pbar.ind{position:relative}
 .kaida .pbar.ind i{width:40%}

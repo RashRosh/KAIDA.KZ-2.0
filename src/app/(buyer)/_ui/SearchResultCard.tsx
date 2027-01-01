@@ -106,7 +106,7 @@ export function ConfirmationBadge({ offer, className = styles.confirmation, deta
   }, [pending]);
   if (pending) {
     return (
-      <span className={className} style={{ background: '#f1f5f9', color: '#334155', maxWidth: '100%', overflowWrap: 'anywhere' }}>
+      <span className={className} style={{ background: 'var(--bg-tint)', color: 'var(--ink-2)', maxWidth: '100%', overflowWrap: 'anywhere' }}>
         {t('actuality.afterPublication')}
       </span>
     );
