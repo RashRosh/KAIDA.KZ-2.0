@@ -653,6 +653,12 @@
     padding: 20px 24px 48px;
   }
 
+  .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(form.body) {
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
+  }
+
   .screen :global(.kaida.kaida-app:has(> .ph > .nav)) > :global(.ph) > :global(.foot) {
     position: sticky;
     bottom: 0;

@@ -293,18 +293,12 @@
     max-width: 960px;
     width: 100%;
     margin-inline: auto;
-    padding: 20px 24px 8px;
+    padding: 12px 24px 8px;
     background: transparent;
     border-bottom: 0;
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-  }
-
-  .screen :global(.bar-t) {
-    font-size: 1.5rem;
-    line-height: calc(1.1em + 4px);
-    letter-spacing: var(--track-headline);
   }
 
   .screen .body {

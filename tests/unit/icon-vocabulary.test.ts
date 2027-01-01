@@ -233,7 +233,7 @@ describe('Track C shared tokens, borders, touch targets, layering & desktop shel
     expect(appCss).toContain('0.875rem');
     expect(appCss).toContain('.kaida .kaida-desktop-split');
     expect(appCss).toContain('.kaida .kaida-desktop-side-sticky');
-    expect(appCss).toContain('max-width:520px;');
+    expect(appCss).toContain('max-width:480px;');
     expect(appCss).toContain('overflow:visible;');
 
     expect(sellerScreen).toContain('border:1px solid var(--line-control)');

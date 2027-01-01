@@ -51,11 +51,6 @@
     margin-inline: auto;
     gap: 18px;
   }
-  .title {
-    font-size: 1.75rem;
-    line-height: calc(1.1em + 4px);
-    letter-spacing: var(--track-display);
-  }
   .field {
     min-height: 54px;
     padding: 0 6px 0 16px;
@@ -98,7 +93,7 @@
   }
   .rows {
     border: 1px solid var(--astap-line-strong, #CDC7DC);
-    background: var(--astap-surface, #FEFEFE);
+    background: #ffffff;
     box-shadow: 0 8px 24px rgba(25, 22, 36, 0.1);
   }
   .row {

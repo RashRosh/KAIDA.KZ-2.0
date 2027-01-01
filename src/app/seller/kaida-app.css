@@ -127,7 +127,6 @@
 .kaida.motion .ph>main.body[aria-busy="true"]{animation:none}
 /* Motion page «out: 200 ms · ease-in»: inert copies of a closed sheet, its scrim and a toast (useLeaveAnimation). */
 @keyframes m-sheet-out{from{transform:none}to{transform:translateY(100%)}}
-@keyframes m-dialog-out{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-50%) scale(0.98)}}
 @keyframes m-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes m-toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(16px)}}
 @keyframes m-glow{0%{box-shadow:0 0 0 0 rgba(126, 113, 177, 0.34)}40%{box-shadow:0 0 0 6px rgba(126, 113, 177, 0.14)}100%{box-shadow:0 0 0 0 rgba(126, 113, 177, 0)}}
@@ -205,8 +204,12 @@
     min-height:100dvh;
     overflow:visible;
   }
-  .kaida.kaida-app>.ph>main.body,
-  .kaida.kaida-app>.ph>form.body{overflow-y:visible}
+  .kaida.kaida-app>.ph>main.body{overflow-y:visible}
+  .kaida.kaida-app:has(> .ph > form.body)>.ph{
+    height:100dvh;
+    overflow:clip;
+  }
+  .kaida.kaida-app>.ph>form.body{overflow-y:auto}
 
   .kaida.kaida-app.kaida-layout-split>.ph>:is(main.body,form.body,.bar,.foot),
   .kaida.kaida-app:has(.kaida-desktop-split)>.ph>:is(main.body,form.body,.bar,.foot){padding-inline:24px}
@@ -239,15 +242,15 @@
   .kaida.kaida-app .sheet,
   .kaida.kaida-portal .sheet{
     position:fixed;
-    top:50%;
-    left:50%;
-    right:auto;
-    bottom:auto;
-    transform:translate(-50%, -50%);
-    width:min(520px, calc(100vw - 32px));
-    max-width:520px;
-    max-height:min(calc(100dvh - 48px), 88dvh);
-    margin:0;
+    top:var(--sheet-top, 0px);
+    left:0;
+    right:0;
+    bottom:var(--sheet-bottom, 0px);
+    width:min(480px, calc(100vw - 32px));
+    max-width:480px;
+    height:fit-content;
+    max-height:min(calc(100dvh - 48px), 88dvh, var(--sheet-height, 100dvh));
+    margin:auto;
     border:1px solid var(--astap-line, #E4E0EE);
     border-radius:var(--radius-sheet, 16px);
     background:var(--astap-surface, #FEFEFE);
@@ -259,10 +262,6 @@
   }
   .kaida.kaida-app .sheet .grab,
   .kaida.kaida-portal .sheet .grab{display:none}
-  .kaida.motion .ph>.sheet.leaving,
-  .kaida.kaida-portal.motion .sheet.leaving{
-    animation:m-dialog-out var(--dur-base, 200ms) var(--ease-in, ease-in) both;
-  }
   .kaida.kaida-app .toast{
     position:fixed;
     left:50%;

@@ -105,12 +105,6 @@
 
 /* D-Desk-2: Buyer Help desktop (>=1024px) — centered 960px container, crisp #FEFEFE sheet. */
 @media (min-width: 1024px) {
-  .top .title {
-    font-size: 1.5rem;
-    line-height: calc(1.1em + 4px);
-    letter-spacing: var(--track-headline);
-  }
-
   .content {
     max-width: 960px;
     width: 100%;

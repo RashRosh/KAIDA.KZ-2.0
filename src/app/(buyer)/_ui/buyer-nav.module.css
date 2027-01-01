@@ -241,7 +241,7 @@
     -webkit-backdrop-filter: none;
     box-shadow: none;
     border-bottom: 0;
-    padding-top: 20px;
+    padding-top: 12px;
   }
 
   :global(.kaida.kaida-app).buyerShell:is([data-buyer-section='more'], [data-buyer-layout='narrow']):not([data-buyer-layout='results']) > :global(.ph) > :is(header, main) {

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import { BrandMark } from '../../_components/BrandMark';
@@ -11,19 +11,6 @@ import frame from './seller-screen.module.css';
 import { Sheet, type NavSection } from './ui';
 
 export type { NavSection };
-
-function useIsDesktopSidebar(): boolean {
-  const [desktop, setDesktop] = useState(false);
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const sync = () => setDesktop(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-  return desktop;
-}
 
 function NavAddSheet({ onClose }: { onClose: () => void }) {
   const { t } = useSellerI18n();
@@ -49,7 +36,6 @@ function NavAddSheet({ onClose }: { onClose: () => void }) {
 
 export function Nav({ active, onAdd }: { active: NavSection; onAdd?: () => void }) {
   const { t } = useI18n();
-  const isDesktop = useIsDesktopSidebar();
   const { methods, addOpen, setAddOpen, interceptNav, requestAddProduct } = useSellerNav();
   const canChooseMethod = methods.length > 1;
   const leading: { key: NavSection; href: string; icon: SellerIconName; label: string }[] = [
@@ -117,8 +103,8 @@ export function Nav({ active, onAdd }: { active: NavSection; onAdd?: () => void 
           aria-expanded={canChooseMethod && addOpen ? true : undefined}
           onClick={handleAddClick}
         >
-          <span data-part="nav-add-pill"><SellerIcon name="plus" size={isDesktop ? 20 : 22} /></span>
-          <span data-part="nav-label">{isDesktop ? t('cabinet.addProduct') : t('cabinet.add')}</span>
+          <span data-part="nav-add-pill"><SellerIcon name="plus" size={22} /></span>
+          <span data-part="nav-label">{t('cabinet.add')}</span>
         </button>
         {trailing.map(renderLink)}
         <div className={frame.sidebarFoot} data-part="sidebar-foot">
