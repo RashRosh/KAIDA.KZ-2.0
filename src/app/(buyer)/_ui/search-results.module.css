@@ -22,6 +22,8 @@
 .screen .didYouMean { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:6px 14px; border:1px solid var(--glass-card-border); border-radius:var(--radius-control, 8px); background:var(--glass-card-bg); box-shadow:var(--glass-card-shine); color:var(--primary); font:500 15px/22px var(--sans); cursor:pointer; overflow-wrap:anywhere; }
 .screen .didYouMean:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
 .screen .results { gap:10px; padding:0 16px 24px; }
+.screen .offerGrid { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+.screen .offerGrid > li { min-width:0; }
 .screen .results :global(p.c) { color:var(--ink2); }
 .screen .orderRow { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; flex:none; margin-bottom:8px; }
 .orderRow > div { margin-left:auto; }
@@ -106,7 +108,7 @@
 @keyframes pulse { 50% { opacity:.55; } }
 @media (prefers-reduced-motion:reduce) { .screen :global(.kaida.motion .sk) { animation:none; } }
 
-/* D-Desk-2: Buyer Search Results desktop (>=1024px) — full-bleed Top Bar, crisp sheet rows, horizontal proportions. */
+/* Buyer Desktop 4/3-Column Marketplace Card Grid (>=1024px; PO-approved 01.01 12:23). */
 @media (min-width:1024px) {
   .screen :global(.kaida) {
     background: var(--astap-canvas);
@@ -150,26 +152,28 @@
     max-width: var(--desktop-buyer-max, 1360px);
     margin-inline: auto;
     padding: 8px 24px 48px;
-    gap: 12px;
+    gap: 14px;
   }
   .screen .orderRow {
     padding-bottom: 10px;
     border-bottom: 1px solid var(--astap-line);
-    margin-bottom: 4px;
+    margin-bottom: 2px;
   }
   .count {
     font-size: 0.875rem;
     line-height: calc(1.2em + 3.2px);
     letter-spacing: var(--track-body);
   }
-  .screen .resultCard,
-  .screen .card {
-    border: 1px solid var(--astap-line);
-    background: var(--astap-surface);
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  /* Fixed 3-col tracks (1024–1279px) so 1–2 results never stretch across the screen. */
+  .screen .offerGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+  .screen .offerGrid > li {
+    display: flex;
+    min-width: 0;
   }
   .screen .geoNotice,
   .screen .correctionNotice {
@@ -189,121 +193,176 @@
     max-width: 400px;
     margin-inline: auto;
   }
-  .screen .contact {
+  /* Vertical marketplace card anatomy on desktop (shared by Search Results, For You, and Nearby single-result). */
+  .screen .resultCard,
+  .screen .card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 0;
     border: 1px solid var(--astap-line);
-    background: var(--astap-surface);
-  }
-  .screen .route {
-    border: 1px solid var(--astap-line-strong);
+    border-radius: var(--radius-card, 12px);
     background: var(--astap-surface);
     box-shadow: none;
-  }
-  .screen .cardFooter,
-  .card [data-part='actions'] {
-    border-top-color: var(--astap-line);
-  }
-  .screen .photo,
-  .screen .card [data-part='photo'] {
-    border: 1px solid var(--astap-line);
-  }
-  .screen .heart::before {
-    background: transparent;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    overflow: hidden;
+    transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
   }
-  /* Horizontal desktop row proportions inside Search Results (single-column feed). */
-  .screen .results .resultCard {
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr) minmax(220px, 280px);
-    grid-template-rows: auto auto;
-    column-gap: 20px;
-    row-gap: 6px;
-    padding: 16px 20px;
-    align-items: start;
-  }
-  .screen .results .resultCard .cardMain {
-    display: contents;
-  }
-  .screen .results .resultCard .photo {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    width: 96px;
-    height: 96px;
-  }
-  .screen .results .resultCard .cardText {
-    display: contents;
-  }
-  .screen .results .resultCard .cardText h3 {
-    grid-column: 2;
-    grid-row: 1;
-    padding-inline-end: 0;
-    font-size: 0.9375rem;
-    line-height: 20px;
-    letter-spacing: var(--track-body);
-    font-weight: 600;
-  }
-  .screen .results .resultCard .cardMeta {
-    grid-column: 2;
-    grid-row: 2;
+  .screen .resultCard .cardMain {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    min-width: 0;
+    flex: 1;
+    gap: 0;
+    padding: 0;
   }
-  .screen .results .resultCard .cardPricing {
-    grid-column: 3;
-    grid-row: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    text-align: right;
-    gap: 2px;
-    padding-inline-end: 48px;
-    min-width: 0;
+  .screen .resultCard .photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border: 0;
+    border-bottom: 1px solid var(--astap-line);
+    border-radius: 0;
+    background: var(--bg-canvas);
   }
-  .screen .results .resultCard .cardPricing .price {
-    justify-content: flex-end;
-    margin: 0;
+  .screen .resultCard .photo > :global(.i-logo) {
+    width: 52px;
+    height: 52px;
+    opacity: 0.16;
   }
-  .screen .results .resultCard .cardPricing p {
-    justify-content: flex-end;
-    text-align: right;
-    margin: 0;
+  .screen .resultCard .photo .confirmation {
+    bottom: 8px;
+    left: 8px;
   }
-  .screen .results .resultCard .heart {
-    top: 12px;
-    right: 14px;
+  .screen .resultCard .heart {
+    top: 6px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+  }
+  .screen .resultCard .heart::before {
+    inset: 4px;
+    background: var(--bg-frost);
     border: 1px solid var(--astap-line);
-    border-radius: var(--radius-control, 8px);
-    background: var(--astap-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
   }
-  .screen .results .resultCard .cardFooter {
-    grid-column: 3;
-    grid-row: 2;
-    align-self: end;
-    justify-content: flex-end;
+  .screen .resultCard .heart[aria-pressed='true']::before {
+    border-color: var(--astap-action-border);
+    background: var(--astap-action-soft);
+  }
+  .screen .resultCard .cardText {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     gap: 6px;
-    padding: 4px 0 0;
-    border-top: 0;
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .screen .resultCard .cardPricing {
+    order: -1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 2px;
+    padding: 0;
+    min-width: 0;
+  }
+  .screen .resultCard .cardPricing .price {
+    justify-content: flex-start;
+    margin: 0;
+  }
+  .screen .resultCard .cardPricing .price b,
+  .screen .resultCard .cardText :global(.pr) {
+    font: 700 1.25rem/calc(1.1em + 2px) var(--display);
+    letter-spacing: var(--track-title);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .screen .resultCard .cardText h3 {
+    padding-inline-end: 0;
+    font: 500 0.9375rem/calc(1.2em + 2px) var(--sans);
+    letter-spacing: var(--track-body);
+    color: var(--ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .screen .resultCard .cardMeta {
+    margin-top: auto;
+    padding-top: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .screen .resultCard .cardFooter {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px 8px 4px 6px;
+    border-top: 1px solid var(--astap-line);
     min-height: 0 !important;
   }
-  .screen .results .resultCard .route {
-    margin-left: 0;
+  .screen .resultCard .cardFooter:empty {
+    display: none;
   }
-  .screen .results .resultCard .skeletonText {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  .screen .resultCard .contact {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-2);
+  }
+  .screen .resultCard .route {
+    margin-left: auto;
+    padding: 0 10px;
+    border: 1px solid var(--astap-line);
+    background: var(--astap-surface);
+    box-shadow: none;
+    font: 500 0.8125rem/calc(1.2em + 2.4px) var(--sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .screen .resultCard .skeletonText {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+}
+
+@media (min-width:1280px) {
+  .screen .offerGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
   }
 }
 
 @media (min-width:1024px) and (hover:hover) and (pointer:fine) {
-  .screen .results .resultCard:hover {
-    border-color: var(--astap-action-border);
-    background: var(--brand-tint);
+  .screen .resultCard:hover {
+    border-color: var(--astap-line-strong);
+    box-shadow: var(--shadow-sheet);
   }
-  .screen .heart:hover,
-  .screen .contact:hover,
-  .screen .route:hover,
+  .screen .resultCard .heart:hover {
+    color: var(--astap-action);
+  }
+  .screen .resultCard .heart:hover::before {
+    border-color: var(--astap-action);
+    background: var(--astap-action-soft);
+  }
+  .screen .resultCard .contact:hover,
+  .screen .resultCard .route:hover {
+    border-color: var(--astap-action-border);
+    background: var(--astap-action-soft);
+    color: var(--astap-action);
+  }
   .screen .distanceBtn:not(:disabled):hover,
   .screen .didYouMean:hover {
     border-color: var(--astap-action);

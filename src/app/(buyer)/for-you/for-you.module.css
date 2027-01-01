@@ -446,11 +446,10 @@
   .body { padding-left: 24px !important; padding-right: 24px !important; }
 }
 
-/* D-Desk-2: For You desktop (>=1024px) — max-width 1200px, 2-col card grid, crisp sheet surfaces. */
+/* Buyer Desktop 4/3-Column Marketplace Grid (>=1024px; PO-approved 01.01 12:23). */
 @media (min-width: 1024px) {
   .top {
-    --desktop-buyer-max: 1200px;
-    max-width: 1200px;
+    max-width: var(--desktop-buyer-max, 1360px);
     width: 100%;
     margin-inline: auto;
     padding: 20px 24px 8px;
@@ -465,8 +464,7 @@
     letter-spacing: var(--track-headline);
   }
   .body {
-    --desktop-buyer-max: 1200px;
-    max-width: 1200px;
+    max-width: var(--desktop-buyer-max, 1360px);
     width: 100%;
     margin-inline: auto;
     padding: 12px 24px 48px !important;
@@ -474,7 +472,7 @@
   }
   .list {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     align-items: stretch;
   }
@@ -525,5 +523,12 @@
   .notice,
   .geoNotice {
     max-width: 680px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
   }
 }

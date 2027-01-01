@@ -255,10 +255,14 @@
   }
 }
 
-/* D-Desk-2: Point Storefront desktop (>=1024px) — max-width 1200px, 2-col grid (3-col >=1440px), crisp sheet cards. */
+/* Buyer Desktop 4/3-Column Marketplace Grid (>=1024px; PO-approved 01.01 12:23). */
 @media (min-width: 1024px) {
+  :global(.kaida.kaida-app > .ph):has(.wrap) > :is(header, main, div) {
+    max-width: var(--desktop-buyer-max, 1360px);
+  }
+
   .wrap {
-    max-width: 1200px;
+    max-width: var(--desktop-buyer-max, 1360px);
     width: 100%;
     margin-inline: auto;
     padding: 12px 24px 48px;
@@ -267,7 +271,7 @@
 
   .list {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     align-items: stretch;
   }
@@ -278,29 +282,114 @@
   }
 
   .offerCard {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
     width: 100%;
     height: 100%;
-    padding: 14px;
+    padding: 0;
     border: 1px solid var(--astap-line);
+    border-radius: var(--radius-card, 12px);
     background: var(--astap-surface);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    overflow: hidden;
+    transition: border-color 160ms var(--ease-out, ease-out), box-shadow 160ms var(--ease-out, ease-out);
   }
 
   .photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border: 0;
+    border-bottom: 1px solid var(--astap-line);
+    border-radius: 0;
+    background: var(--bg-canvas);
+  }
+
+  .photoLogo {
+    width: 48px;
+    height: 48px;
+    opacity: 0.16;
+  }
+
+  .cardText {
+    padding: 12px 14px;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .price {
+    order: -1;
+  }
+
+  .price b {
+    font: 700 1.25rem/calc(1.1em + 2px) var(--display);
+    letter-spacing: var(--track-title);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .cardHeart {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    margin: 0;
+  }
+
+  .cardHeart::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: var(--radius-control, 8px);
+    background: var(--bg-frost);
     border: 1px solid var(--astap-line);
+    transition: border-color 140ms var(--ease-out, ease-out), background-color 140ms var(--ease-out, ease-out);
+  }
+
+  .cardHeart > svg {
+    position: relative;
+  }
+
+  .cardHeart[aria-pressed='true']::before {
+    border-color: var(--astap-action-border);
+    background: var(--astap-action-soft);
+  }
+
+  .cardText h4 {
+    font: 500 0.9375rem/calc(1.2em + 2px) var(--sans);
+    letter-spacing: var(--track-body);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .confirmation {
+    margin-top: auto;
   }
 }
 
-@media (min-width: 1440px) {
+@media (min-width: 1280px) {
   .list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
   }
 }
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .offerCard:hover {
-    border-color: var(--astap-action-border);
+    border-color: var(--astap-line-strong);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .cardHeart:hover {
+    color: var(--astap-action);
+  }
+
+  .cardHeart:hover::before {
+    border-color: var(--astap-action);
+    background: var(--astap-action-soft);
   }
 }

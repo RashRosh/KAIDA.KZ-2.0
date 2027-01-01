@@ -176,7 +176,7 @@ export function SearchResultCard({ offer, heart, distanceBasis, detailHref, onOp
 }
 
 export function SearchResultSkeletons() {
-  return <>{[[90,45,75,60],[85,40,70,55],[92,50,65,58],[80,42,72,50]].map((widths,index)=><div key={index} className={styles.resultCard} data-testid="search-skeleton" aria-hidden="true">
+  return <div className={styles.offerGrid} aria-hidden="true">{[[90,45,75,60],[85,40,70,55],[92,50,65,58],[80,42,72,50]].map((widths,index)=><div key={index} className={styles.resultCard} data-testid="search-skeleton" aria-hidden="true">
     <div className={styles.cardMain}>
       <div className={styles.photo} />
       <div className={styles.skeletonText}>
@@ -188,5 +188,5 @@ export function SearchResultSkeletons() {
       {index===0 && <span className="sk" style={{width:36,height:36,borderRadius:'50%',marginLeft:8}} />}
       <span className="sk" style={{width:92,height:36,borderRadius:6,marginLeft:'auto'}} />
     </div>
-  </div>)}</>;
+  </div>)}</div>;
 }
