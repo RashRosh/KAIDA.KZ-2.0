@@ -405,6 +405,16 @@ export const buyerRu = {
   'cabinet.label': 'Кабинет',
   'cabinet.addProduct': 'Добавить товар',
   'cabinet.buyerMode': 'Режим покупателя',
+  // Desktop buyer Grid / Compare view switcher & comparison table
+  'search.viewMode': 'Вид выдачи',
+  'search.viewGrid': 'Сетка',
+  'search.viewCompare': 'Сравнение',
+  'search.colProduct': 'Товар',
+  'search.colPrice': 'Цена и опт',
+  'search.colPoint': 'Точка и продавец',
+  'search.colFreshness': 'Актуальность',
+  'search.colDistance': 'Расстояние',
+  'search.colActions': 'Действия',
 } as const;
 
 export type BuyerKey = keyof typeof buyerRu;

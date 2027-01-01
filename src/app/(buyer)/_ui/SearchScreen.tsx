@@ -26,6 +26,7 @@ import {
   writeLastSearchState,
 } from '../../../modules/search/last-search-state';
 import { Ic } from '../../seller/_kaida/ui';
+import { KaidaIcon } from '../../_components/KaidaIcon';
 import { watchSessionChanges } from '../../_components/session-change';
 import { interestsResponseSchema } from '../../../modules/interests/contracts/interests.contract';
 import { BuyerScreen, markNearbyIntent } from './buyer-ui';
@@ -35,6 +36,8 @@ import { IntentSuppression, consumeFirstEntryHandoff, intentKey } from './search
 import design from './search-results.module.css';
 import home from './search-home.module.css';
 import { SearchResultCard, SearchResultSkeletons } from './SearchResultCard';
+import { SearchCompareTable } from './SearchCompareTable';
+import { useSearchViewMode } from './search-view-mode';
 import { clearOfferDistance } from './offer-distance';
 import { KaidaWordmark, SearchIcon } from './SearchIcon';
 import { useFavourites } from './use-favourites';
@@ -130,6 +133,7 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
   const [sort, setSort] = useState<SearchSortMode>('relevance');
   const [direction, setDirection] = useState<SearchSortDirection>(NATURAL_SORT_DIRECTION.relevance);
   const [distanceNotice, setDistanceNotice] = useState(false);
+  const [viewMode, setViewMode] = useSearchViewMode();
 
   const pending = useRef(false);
   const searchSeqRef = useRef(0);
@@ -783,30 +787,59 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
         {visibleOffers.length > 0 && (
           <div className={design.orderRow}>
             <span aria-hidden="true" className={design.count}>{t('search.foundCount', { count: visibleOffers.length })}</span>
-            {visibleOffers.length > 1 ? (
-              <SortControl
-                align="end"
-                sort={sort}
-                direction={direction}
-                mixedUnits={mixedUnits}
-                busy={locationState.kind === 'requesting'}
-                disabled={loading || locationState.kind === 'requesting'}
-                onChoose={(criterion, nextDirection) => void chooseCriterion(criterion, nextDirection)}
-                onReset={resetSort}
-              />
-            ) : showSingleDistanceButton ? (
-              <button
-                type="button"
-                className={design.distanceBtn}
-                data-testid="single-result-distance-button"
-                disabled={loading || locationState.kind === 'requesting'}
-                aria-busy={locationState.kind === 'requesting' || undefined}
-                onClick={() => void revealSingleDistance()}
+            <div className={design.orderControls}>
+              {visibleOffers.length > 1 ? (
+                <SortControl
+                  align="end"
+                  sort={sort}
+                  direction={direction}
+                  mixedUnits={mixedUnits}
+                  busy={locationState.kind === 'requesting'}
+                  disabled={loading || locationState.kind === 'requesting'}
+                  onChoose={(criterion, nextDirection) => void chooseCriterion(criterion, nextDirection)}
+                  onReset={resetSort}
+                />
+              ) : showSingleDistanceButton ? (
+                <button
+                  type="button"
+                  className={design.distanceBtn}
+                  data-testid="single-result-distance-button"
+                  disabled={loading || locationState.kind === 'requesting'}
+                  aria-busy={locationState.kind === 'requesting' || undefined}
+                  onClick={() => void revealSingleDistance()}
+                >
+                  <SearchIcon name="aim" />
+                  <span>{locationState.kind === 'requesting' ? t('nearby.locating') : t('search.findDistance')}</span>
+                </button>
+              ) : null}
+              <div
+                className={design.viewSwitcher}
+                role="group"
+                aria-label={t('search.viewMode')}
+                data-testid="search-view-switcher"
               >
-                <SearchIcon name="aim" />
-                <span>{locationState.kind === 'requesting' ? t('nearby.locating') : t('search.findDistance')}</span>
-              </button>
-            ) : null}
+                <button
+                  type="button"
+                  className={design.viewSwitcherBtn}
+                  aria-pressed={viewMode === 'grid'}
+                  data-testid="view-mode-grid"
+                  onClick={() => setViewMode('grid')}
+                >
+                  <KaidaIcon name="grid" size={16} />
+                  <span>{t('search.viewGrid')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={design.viewSwitcherBtn}
+                  aria-pressed={viewMode === 'compare'}
+                  data-testid="view-mode-compare"
+                  onClick={() => setViewMode('compare')}
+                >
+                  <KaidaIcon name="list" size={16} />
+                  <span>{t('search.viewCompare')}</span>
+                </button>
+              </div>
+            </div>
           </div>
         )}
         {loading && visibleOffers.length === 0 && <div className={design.orderRow} aria-hidden="true"><span className="sk" style={{ width: 140, height: 14 }} /><span className="sk" style={{ width: 130, height: 20 }} /></div>}
@@ -867,14 +900,51 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
         {loading && visibleOffers.length === 0 && <><div style={{ minHeight: 18 }} aria-hidden="true" /><SearchResultSkeletons /></>}
         {showsStraightDistance && <span className={design.count} id="search-distance-note">{t('offer.distanceStraightLineNote')}</span>}
         {visibleOffers.length > 0 && (
-          <ul className={design.offerGrid} aria-label={t('search.offers')} aria-describedby={showsStraightDistance ? 'search-distance-note' : undefined}>
-            {visibleOffers.map((offer) => {
-              const entry = favourites.state.kind === 'ready' ? favourites.state.favourites.find(entry => entry.offerId === offer.id && entry.locationId === offer.location.id) : undefined;
-              const active = Boolean(entry);
-              const isPending = favourites.pendingId !== null && (favourites.pendingId === offer.id || favourites.pendingId === entry?.id);
-              return <li key={offer.id}><SearchResultCard offer={offer} distanceBasis={shown?.distanceBasis} heart={<button type="button" className={design.heart} data-testid="favourite-heart" data-error={favourites.error && favouriteTargetId === offer.id || undefined} aria-label={active ? t('fav.remove') : t('fav.save')} aria-pressed={active} aria-busy={isPending} disabled={!favourites.available || favourites.pendingId !== null} onClick={event => { setFavouriteTargetId(offer.id); favourites.toggleOffer(event, { offerId: offer.id, locationId: offer.location.id }); }}><SearchIcon name="heart" filled={active} /></button>} /></li>;
-            })}
-          </ul>
+          <>
+            <ul
+              className={design.offerGrid}
+              data-view-mode={viewMode}
+              aria-label={t('search.offers')}
+              aria-describedby={showsStraightDistance ? 'search-distance-note' : undefined}
+            >
+              {visibleOffers.map((offer) => {
+                const entry = favourites.state.kind === 'ready' ? favourites.state.favourites.find(entry => entry.offerId === offer.id && entry.locationId === offer.location.id) : undefined;
+                const active = Boolean(entry);
+                const isPending = favourites.pendingId !== null && (favourites.pendingId === offer.id || favourites.pendingId === entry?.id);
+                return <li key={offer.id}><SearchResultCard offer={offer} distanceBasis={shown?.distanceBasis} heart={<button type="button" className={design.heart} data-testid="favourite-heart" data-error={favourites.error && favouriteTargetId === offer.id || undefined} aria-label={active ? t('fav.remove') : t('fav.save')} aria-pressed={active} aria-busy={isPending} disabled={!favourites.available || favourites.pendingId !== null} onClick={event => { setFavouriteTargetId(offer.id); favourites.toggleOffer(event, { offerId: offer.id, locationId: offer.location.id }); }}><SearchIcon name="heart" filled={active} /></button>} /></li>;
+              })}
+            </ul>
+            {viewMode === 'compare' && (
+              <SearchCompareTable
+                offers={visibleOffers}
+                distanceBasis={shown?.distanceBasis}
+                describedBy={showsStraightDistance ? 'search-distance-note' : undefined}
+                renderHeart={(offer, buttonClassName) => {
+                  const entry = favourites.state.kind === 'ready' ? favourites.state.favourites.find(entry => entry.offerId === offer.id && entry.locationId === offer.location.id) : undefined;
+                  const active = Boolean(entry);
+                  const isPending = favourites.pendingId !== null && (favourites.pendingId === offer.id || favourites.pendingId === entry?.id);
+                  return (
+                    <button
+                      type="button"
+                      className={buttonClassName}
+                      data-testid="compare-favourite-heart"
+                      data-error={favourites.error && favouriteTargetId === offer.id || undefined}
+                      aria-label={active ? t('fav.remove') : t('fav.save')}
+                      aria-pressed={active}
+                      aria-busy={isPending}
+                      disabled={!favourites.available || favourites.pendingId !== null}
+                      onClick={(event) => {
+                        setFavouriteTargetId(offer.id);
+                        favourites.toggleOffer(event, { offerId: offer.id, locationId: offer.location.id });
+                      }}
+                    >
+                      <KaidaIcon name="heart" filled={active} size={18} />
+                    </button>
+                  );
+                }}
+              />
+            )}
+          </>
         )}
         {favourites.error && <p role="alert">{t('fav.writeError')}</p>}
         {favourites.unavailable && <p role="status">{t('fav.unavailable')}</p>}

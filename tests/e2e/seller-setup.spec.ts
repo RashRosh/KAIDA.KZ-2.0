@@ -70,7 +70,12 @@ test('authenticated User creates Seller + first Location and persists after relo
     await page.getByLabel('Название точки').fill('S3 тестовая точка');
     await page.getByLabel('Тип торговой точки').selectOption('pavilion');
     await page.getByLabel('Адрес').fill('Алматы, тестовый адрес S3');
+    const setupResponse = page.waitForResponse((response) => response.url().endsWith('/api/seller/setup') && response.request().method() === 'POST');
     await page.getByRole('button', { name: 'Сохранить точку' }).click();
+    expect((await setupResponse).ok()).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Мои точки', level: 1 })).toBeVisible();
+    await expect(page.getByTestId('point-created-panel')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.history.state?.pointDraft ?? null)).toBeNull();
     await expect(page.getByText('S3 тестовая точка', { exact: true }).first()).toBeVisible();
 
     await page.goto('/seller/points');
