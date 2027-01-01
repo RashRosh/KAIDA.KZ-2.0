@@ -26,6 +26,12 @@
 
 При подготовке Slice Contract найди затронутые шаги в [карте пути KAIDA](docs/product/CUSTOMER_JOURNEY_MAP.md) и заполни «Сверка с CJM» по [§3.1](docs/PROJECT_RULES.md#31-сверка-с-cjm). Несогласие вынеси Product Owner до реализации. Для неподтверждённого расхождения сначала нужно решение PO.
 
+## Импорт с сайта продавца
+
+При постановке задачи на подключение интернет-магазина, импорт каталога по ссылке или синхронизацию цен и остатков сначала проверь официальный API, товарный фид или выгрузку. Если их недостаточно и автоматический доступ разрешён площадкой и продавцом, до написания парсера предложи владельцу проекта [Reverse API Engineer](https://github.com/kalil0321/reverse-api-engineer). Для пробы сверь по одной позиции артикул, цену и наличие в конкретной точке.
+
+Это инструмент разработчика. Не запускай его автоматически и не передавай модели личные данные, токены или cookies. Соблюдай [правила проекта](docs/PROJECT_RULES.md) §§10.1 и 12. Изменения предложений проходят через `SellerChangeSet` и подтверждение продавца.
+
 ## Commercial / Monetization / Backoffice
 
 Перед planning или implementation, связанными с Free / Pro / Boost / Business, тарифами, entitlements, usage, Billing, Promotion или административными workflows, прочитай `docs/product/KAIDA.KZ_COMMERCIAL_ENTITLEMENTS_MODEL_v0.1.md`, `docs/product/KAIDA.KZ_BACKOFFICE_DEVELOPMENT_PIPELINE_v1.1.md` и, если затронут Demand, `docs/product/KAIDA_DEMAND_PRODUCT_CONCEPT_v0.1.md`. Это parent planning sources, а не разрешение на реализацию (`PROJECT_RULES.md` §17).
