@@ -166,7 +166,12 @@ test('a restored distance sort falls back to the default relevance without coord
   expect(JSON.parse((await storedState(page)) ?? 'null')).toMatchObject({ sort: 'distance', direction: 'asc' });
 
   await nav(page, 'Ещё').click();
+  await expect(page).toHaveURL(/\/more$/);
+  await expect(nav(page, 'Поиск')).toHaveAttribute('href', /\/\?q=/);
+  const restored = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/search' && r.url().includes('q='));
   await nav(page, 'Поиск').click();
+  await restored;
+  await expect(page).toHaveURL(/\/\?q=/);
   await expect(page.getByRole('article').first()).toBeVisible();
   // The tab state and the screen agree on the normalized values; no prompt was triggered.
   await expect.poll(async () => JSON.parse((await storedState(page)) ?? 'null')).toMatchObject({ query: 'Баранина', sort: 'relevance' });

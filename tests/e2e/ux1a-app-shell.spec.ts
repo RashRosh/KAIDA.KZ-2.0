@@ -17,16 +17,30 @@ async function expectBuyerShell(page: Page, navItems: string[] = ['Поиск', 
   await expect(page.getByRole('button', { name: 'Открыть меню', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  // The column: at most columnMax, centred; navigation sits at the top on desktop (>=1024px) and at the bottom on mobile.
-  const column = await page.locator('.kaida-app > .ph').boundingBox();
+  // On mobile (<1024px): centered phone column at most columnMax with bottom navigation.
+  // On desktop (>=1024px, D-Desk-1): full-bleed top bar shell with bounded, centered main content and zero horizontal overflow.
+  const ph = page.locator('.kaida-app > .ph');
+  await expect(ph).toBeVisible();
+  const column = await ph.boundingBox();
   const viewport = page.viewportSize()!;
   expect(column).not.toBeNull();
-  expect(column!.width).toBeLessThanOrEqual(columnMax);
-  expect(Math.abs(column!.x + column!.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(1);
   const navBox = (await nav.boundingBox())!;
   if (viewport.width >= 1024) {
-    expect(navBox.y).toBeLessThanOrEqual(1);
+    const clientWidth = await page.evaluate(() => document.body.clientWidth);
+    expect(column!.width).toBeGreaterThanOrEqual(clientWidth - 1);
+    const topBar = await page.locator('[data-part="buyer-topbar"]').boundingBox();
+    expect(topBar).not.toBeNull();
+    expect(topBar!.y).toBeLessThanOrEqual(1);
+    expect(topBar!.width).toBeGreaterThanOrEqual(clientWidth - 1);
+    expect(navBox.y).toBeGreaterThanOrEqual(topBar!.y - 1);
+    expect(navBox.y + navBox.height).toBeLessThanOrEqual(topBar!.y + topBar!.height + 1);
+    const main = await page.locator('.kaida-app > .ph > main').boundingBox();
+    expect(main).not.toBeNull();
+    expect(main!.width).toBeLessThanOrEqual(columnMax);
+    expect(Math.abs(main!.x + main!.width / 2 - clientWidth / 2)).toBeLessThanOrEqual(1);
   } else {
+    expect(column!.width).toBeLessThanOrEqual(columnMax);
+    expect(Math.abs(column!.x + column!.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(1);
     expect(Math.abs(navBox.y + navBox.height - viewport.height)).toBeLessThanOrEqual(1);
   }
 }
@@ -36,8 +50,9 @@ test('buyer routes share the mockup phone column and bottom navigation without h
   const isDesktop = viewport.width >= 1024;
   for (const path of ['/', '/nearby', '/more', '/login']) {
     await page.goto(path);
-    const migrated = path === '/' || path === '/nearby';
-    const maxCol = migrated ? (isDesktop ? 880 : 720) : undefined;
+    const maxCol = isDesktop
+      ? (path === '/nearby' ? 1360 : 960)
+      : (path === '/' || path === '/nearby' ? 720 : undefined);
     await expectBuyerShell(page, undefined, maxCol);
     if (path === '/login') await expect(page.getByRole('dialog', { name: 'Вход в ASTAP' })).toBeVisible();
   }

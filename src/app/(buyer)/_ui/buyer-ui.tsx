@@ -9,6 +9,7 @@ import { parseLastSearchState, readLastSearchRaw } from '../../../modules/search
 import type { SearchOffer } from '../../../modules/search/contracts/search.contract';
 import { buildContactActions } from '../../../modules/sellers/contact/build-contact-actions';
 import { actualityText } from '../../_components/actuality-text';
+import { BrandWordmark } from '../../_components/BrandMark';
 import { formatAmount } from '../../_components/format-amount';
 import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
 import { OpeningStatusLine } from '../../_components/OpeningHoursLine';
@@ -78,6 +79,26 @@ export function BuyerNav({ active }: { active: BuyerSection }) {
   );
 }
 
+function BuyerTopBar({ active }: { active: BuyerSection }) {
+  const { t } = useI18n();
+  return (
+    <div className={navStyles.topBar} data-part="buyer-topbar">
+      <div className={navStyles.topBarInner}>
+        <Link href="/" className={navStyles.brandLink} data-testid="buyer-topbar-brand">
+          <BrandWordmark height={22} />
+        </Link>
+        <BuyerNav active={active} />
+        <div className={navStyles.topBarActions}>
+          <Link href="/seller" className={navStyles.roleLink} data-testid="buyer-topbar-seller">
+            <SearchIcon name="storefront" size={18} />
+            <span>{t('nav.sellerCabinet')}</span>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function BuyerScreen({ section, top, children, overlay, className, nav = true, layout = 'default' }: {
   className?: string;
   // D3: the Offer page (B08) has no bottom navigation; the way back is the arrow in its top bar.
@@ -95,9 +116,10 @@ export function BuyerScreen({ section, top, children, overlay, className, nav = 
       data-buyer-section={section}
       data-buyer-layout={layout}
     >
+      {/* WCAG 2.4.3: navigation renders before page content in DOM; mobile CSS pins it to the bottom via order: 99. */}
+      {nav && <BuyerTopBar active={section} />}
       {top}
       {children}
-      {nav && <BuyerNav active={section} />}
       {overlay}
     </Phone>
   );

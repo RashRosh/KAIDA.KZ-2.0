@@ -404,4 +404,19 @@ export const buyerKk = {
   'more.forYouHint': 'Топтамаңыз бойынша',
   'more.forSellersHint': 'Витрина ашу',
   'more.myShowcaseHint': 'Кабинетке өту',
+  // D-Desk-1 desktop shell & role navigation (provisional KK)
+  'nav.sellerCabinet': 'Сатушы кабинеті',
+  'cabinet.label': 'Кабинет',
+  'cabinet.addProduct': 'Тауар қосу',
+  'cabinet.buyerMode': 'Сатып алушы режимі',
+  // Desktop buyer Grid / Compare view switcher & comparison table (provisional KK)
+  'search.viewMode': 'Нәтиже түрі',
+  'search.viewGrid': 'Тор',
+  'search.viewCompare': 'Салыстыру',
+  'search.colProduct': 'Тауар',
+  'search.colPrice': 'Баға және көтерме',
+  'search.colPoint': 'Нүкте және сатушы',
+  'search.colFreshness': 'Өзектілігі',
+  'search.colDistance': 'Қашықтық',
+  'search.colActions': 'Әрекеттер',
 } satisfies Record<BuyerKey, string>;

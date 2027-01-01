@@ -133,7 +133,7 @@ test('first-time visitor (no cookies) lands directly on ASTAP Search Home withou
   await page.goto('/');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('img', { name: 'ASTAP' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'ASTAP' })).toHaveCSS('fill', 'rgb(126, 113, 177)');
+  await expect(page.getByRole('img', { name: 'ASTAP' })).toHaveCSS('fill', 'rgb(153, 0, 204)');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Что ищете?');
   await expect(page.getByRole('searchbox', { name: 'Какой товар ищете?' })).toBeVisible();
   await expect(page.getByTestId('welcome-demo-card')).toHaveCount(0);
@@ -179,7 +179,7 @@ test('ASTAP manifest and all SVG/PNG icons return 200 with valid content-types a
     name: 'ASTAP',
     short_name: 'ASTAP',
     display: 'standalone',
-    theme_color: '#7E71B1',
+    theme_color: '#9900CC',
   });
 
   const assets = [
@@ -208,18 +208,18 @@ test('ASTAP manifest and all SVG/PNG icons return 200 with valid content-types a
         <meta charset="utf-8" />
         <base href="${baseHref}" />
         <style>
-          body { margin: 0; padding: 32px; font-family: system-ui, sans-serif; background: #f7f6fb; color: #1b1829; }
+          body { margin: 0; padding: 32px; font-family: system-ui, sans-serif; background: #F3F5F8; color: #171717; }
           h1 { margin: 0 0 20px; font-size: 20px; }
           .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; margin-bottom: 28px; }
-          .tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; background: #fff; border: 1px solid rgba(126,113,177,.2); border-radius: 12px; }
-          .tile span { font-size: 12px; color: #4e4865; }
+          .tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; background: #FFFFFF; border: 1px solid rgba(15, 23, 42, 0.18); border-radius: 12px; }
+          .tile span { font-size: 12px; color: #4A4A4F; }
           .maskWrap { position: relative; width: 128px; height: 128px; }
           .maskWrap img { width: 128px; height: 128px; display: block; border-radius: 50%; }
           .maskRing { position: absolute; inset: 19%; border: 2px dashed rgba(255,255,255,.75); border-radius: 50%; pointer-events: none; }
         </style>
       </head>
       <body>
-        <h1>ASTAP Brand Assets Sheet (#7E71B1)</h1>
+        <h1>ASTAP Brand Assets Sheet (#9900CC)</h1>
         <div class="row">
           <div class="tile"><div style="height:26px">${wordmarkSvg}</div><span>Wordmark 1x (26px)</span></div>
           <div class="tile"><div style="transform:scale(2);transform-origin:left center;margin-right:90px;height:26px">${wordmarkSvg}</div><span>Wordmark 2x</span></div>

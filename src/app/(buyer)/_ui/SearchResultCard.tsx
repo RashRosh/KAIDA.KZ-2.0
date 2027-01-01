@@ -106,7 +106,7 @@ export function ConfirmationBadge({ offer, className = styles.confirmation, deta
   }, [pending]);
   if (pending) {
     return (
-      <span className={className} style={{ background: '#f1f5f9', color: '#334155', maxWidth: '100%', overflowWrap: 'anywhere' }}>
+      <span className={className} style={{ background: 'var(--bg-tint)', color: 'var(--ink-2)', maxWidth: '100%', overflowWrap: 'anywhere' }}>
         {t('actuality.afterPublication')}
       </span>
     );
@@ -152,10 +152,14 @@ export function SearchResultCard({ offer, heart, distanceBasis, detailHref, onOp
       </div>
       <div className={styles.cardText}>
         <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}><Link href={detailHref ?? `/offers/${offer.id}`} className="stretch" onNavigate={() => { markBuyerOfferOpened(); rememberOfferDistance(offer, distanceBasis); onOpen?.(); }}>{offer.product.name}</Link></h3>
-        {offer.price && <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>}
-        <WholesaleLine offer={offer} />
-        <p className={styles.point} data-testid="card-point">{offer.location.name}{showMarket && <span className={styles.pointMarket} data-testid="card-market"> · {marketName}</span>}</p>
-        <p className={styles.address} data-testid="card-place" title={[offer.location.addressText, offer.seller.displayName].filter(Boolean).join(' · ')}>{offer.location.addressText}<span>{offer.location.addressText && offer.seller.displayName ? ' · ' : ''}{offer.seller.displayName}</span></p>
+        <div className={styles.cardPricing}>
+          {offer.price && <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>}
+          <WholesaleLine offer={offer} />
+        </div>
+        <div className={styles.cardMeta}>
+          <p className={styles.point} data-testid="card-point">{offer.location.name}{showMarket && <span className={styles.pointMarket} data-testid="card-market"> · {marketName}</span>}</p>
+          <p className={styles.address} data-testid="card-place" title={[offer.location.addressText, offer.seller.displayName].filter(Boolean).join(' · ')}>{offer.location.addressText}<span>{offer.location.addressText && offer.seller.displayName ? ' · ' : ''}{offer.seller.displayName}</span></p>
+        </div>
       </div>
     </div>
     <div className={styles.cardFooter}>
@@ -172,7 +176,7 @@ export function SearchResultCard({ offer, heart, distanceBasis, detailHref, onOp
 }
 
 export function SearchResultSkeletons() {
-  return <>{[[90,45,75,60],[85,40,70,55],[92,50,65,58],[80,42,72,50]].map((widths,index)=><div key={index} className={styles.resultCard} data-testid="search-skeleton" aria-hidden="true">
+  return <div className={styles.offerGrid} aria-hidden="true">{[[90,45,75,60],[85,40,70,55],[92,50,65,58],[80,42,72,50]].map((widths,index)=><div key={index} className={styles.resultCard} data-testid="search-skeleton" aria-hidden="true">
     <div className={styles.cardMain}>
       <div className={styles.photo} />
       <div className={styles.skeletonText}>
@@ -184,5 +188,5 @@ export function SearchResultSkeletons() {
       {index===0 && <span className="sk" style={{width:36,height:36,borderRadius:'50%',marginLeft:8}} />}
       <span className="sk" style={{width:92,height:36,borderRadius:6,marginLeft:'auto'}} />
     </div>
-  </div>)}</>;
+  </div>)}</div>;
 }

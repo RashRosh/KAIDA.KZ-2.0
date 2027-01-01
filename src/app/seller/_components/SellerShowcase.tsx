@@ -30,6 +30,7 @@ import { ConfirmationBadge } from '../../(buyer)/_ui/SearchResultCard';
 import type { SearchOffer } from '../../../modules/search/contracts/search.contract';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
+import desktop from './seller-desktop.module.css';
 import { SellerFeedbackSummaryBlock } from './SellerFeedbackSummary';
 import { ComplaintsTask } from './SellerComplaints';
 import { countShowcaseByPoint, filterShowcaseEntries, filterShowcaseTab, normalizeShowcaseQuery, resolveShowcaseTab, shouldShowShowcaseSearch } from './showcase-filter';
@@ -348,11 +349,11 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
       : t('showcase.filterEmptyPoint', { name: activePoint.name })
     : t('showcase.filterEmptySearch', { query: query.trim() });
   const filters = (showSearch || showPointChips) && (
-    <div className={frame.showcaseFilters} data-testid="showcase-filters">
+    <div className={`${frame.showcaseFilters} ${desktop.showcaseFiltersBar}`} data-testid="showcase-filters">
       {showSearch && (
         <div data-testid="showcase-search">
           <label className={`vh ${frame.showcaseSearchLabel}`} htmlFor="showcase-search-input">{t('showcase.searchLabel')}</label>
-          <div className={frame.showcaseSearchField}>
+          <div className={`${frame.showcaseSearchField} ${desktop.showcaseSearchInput}`}>
             <SellerIcon name="search" size={20} />
             <input ref={searchInput} id="showcase-search-input" type="search" value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
@@ -422,7 +423,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const hasLocations = Boolean(data.seller && data.seller.locations.length > 0);
   const pointsOverview = hasLocations && (
     <section
-      className={`${frame.livePreviewCard} ${frame.desktopOnlyPanel}`}
+      className={`${frame.livePreviewCard} ${frame.desktopOnlyPanel} ${desktop.surfaceCard}`}
       aria-label={t('points.title')}
       data-testid="showcase-points-overview"
     >
@@ -472,12 +473,13 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
       <main className={`body ${frame.list}`} style={{ gap: 24 }}>
         <DesktopSplit
           sideLabel={t('overview.summary')}
-          mainClassName={frame.desktopListCol}
-          sideClassName={frame.desktopListCol}
+          className={desktop.showcaseSplit}
+          mainClassName={`${frame.desktopListCol} ${desktop.showcaseMain}`}
+          sideClassName={`${frame.desktopListCol} ${desktop.showcaseSide}`}
           main={(
             <>
               <div className={frame.empty}>
-                <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="#c3bbe0" /><circle cx="120" cy="78" r="22" fill="#fdfbff" /><rect x="60" y="152" width="120" height="10" rx="5" fill="#cbc4de" /></svg>
+                <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M120 150s-44-38-44-72a44 44 0 0 1 88 0c0 34-44 72-44 72z" fill="var(--brand-tint-2)" /><circle cx="120" cy="78" r="22" fill="var(--bg-sheet)" /><rect x="60" y="152" width="120" height="10" rx="5" fill="var(--bg-tint)" /></svg>
                 <h2>{t('showcase.emptyTitle')}</h2>
                 <p>{t('showcase.emptyText')}</p>
               </div>
@@ -499,8 +501,9 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
     <main className={`body ${frame.list}`}>
       <DesktopSplit
         sideLabel={t('overview.summary')}
-        mainClassName={frame.desktopListCol}
-        sideClassName={frame.desktopListCol}
+        className={desktop.showcaseSplit}
+        mainClassName={`${frame.desktopListCol} ${desktop.showcaseMain}`}
+        sideClassName={`${frame.desktopListCol} ${desktop.showcaseSide}`}
         main={(
           <>
             {published}
@@ -509,7 +512,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
             <ComplaintsTask enabled={complaintsEnabled && hasLocations} />
             <TextReviews reviews={textReviews} />
             {data.drafts.length > 0 || archivedCards.length > 0 || removedCards.length > 0 ? (
-              <nav className={frame.seg} aria-label={t('showcase.tabs')}>
+              <nav className={`${frame.seg} ${desktop.showcaseSeg}`} aria-label={t('showcase.tabs')}>
                 <Link href="/seller" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'all' ? 'page' : undefined}>{t('showcase.tabAll', { count: liveCards.length + data.drafts.length })}</Link>
                 {data.drafts.length > 0 && <Link href="/seller?tab=drafts" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'drafts' ? 'page' : undefined}>{t('showcase.tabDrafts', { count: data.drafts.length })}</Link>}
                 {removedCards.length > 0 && <Link href="/seller?tab=removed" scroll={false} onNavigate={() => setNotice(null)} aria-current={shownTab === 'removed' ? 'page' : undefined} data-testid="showcase-tab-removed">{t('showcase.tabRemoved', { count: removedCards.length })}</Link>}
@@ -520,9 +523,13 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
             )}
             {filters}
             {tabEntries.length === 0 && <p className="t c2">{t('showcase.draftsEmpty')}</p>}
-            {filteredEntries.map((entry) => entry.kind === 'card'
-              ? <CardRow key={entry.card.cardId} card={entry.card} quickActions={quickActions} onOpen={() => go(`card=${entry.card.cardId}`)} onAddPhoto={() => go(`edit=${entry.card.cardId}&focus=photos`)} />
-              : <DraftRow key={entry.draft.id} draft={entry.draft} onOpen={() => go(`draft=${entry.draft.id}`)} />)}
+            {filteredEntries.length > 0 && (
+              <div className={desktop.showcaseList}>
+                {filteredEntries.map((entry) => entry.kind === 'card'
+                  ? <CardRow key={entry.card.cardId} card={entry.card} quickActions={quickActions} onOpen={() => go(`card=${entry.card.cardId}`)} onAddPhoto={() => go(`edit=${entry.card.cardId}&focus=photos`)} />
+                  : <DraftRow key={entry.draft.id} draft={entry.draft} onOpen={() => go(`draft=${entry.draft.id}`)} />)}
+              </div>
+            )}
           </>
         )}
         side={showcaseSidebar}
@@ -579,15 +586,17 @@ export function CardRow({ card, onOpen, onAddPhoto, quickActions }: { card: Sell
   const hidden = card.actuality?.stage === 'hidden';
   const muted = !card.removal && (hidden || !card.live);
   return (
-    <article className={`${frame.card}${isOnShowcase(card) ? ` ${frame.pub} pub` : ''}${muted ? ` ${frame.cardMuted}` : ''}${card.removal ? ` ${frame.cardRemoved}` : ''}`}
+    <article className={`${frame.card}${isOnShowcase(card) ? ` ${frame.pub} pub` : ''}${muted ? ` ${frame.cardMuted}` : ''}${card.removal ? ` ${frame.cardRemoved}` : ''} ${desktop.showcaseCard}`}
       aria-labelledby={`card-${card.cardId}`} data-testid={`seller-card-${card.cardId}`}
-      data-state={isOnShowcase(card) ? 'published' : 'other'}>
-      <button type="button" className={`${frame.row} rowbtn`} onClick={onOpen} aria-labelledby={`card-${card.cardId}`}>
+      data-state={isOnShowcase(card) ? 'published' : 'other'}
+      data-muted={muted ? 'true' : undefined}
+      data-removed={card.removal ? 'true' : undefined}>
+      <button type="button" className={`${frame.row} rowbtn ${desktop.showcaseRowBtn}`} onClick={onOpen} aria-labelledby={`card-${card.cardId}`}>
         <Thumb photoUrl={cover ? photoUrl(cover.id, 'thumb') : null} size={72} radius={6} />
-        <div className={frame.info}>
-          <div className={frame.title} id={`card-${card.cardId}`}>{lead.product.name}{lead.packLabel ? ` · ${lead.packLabel}` : ''}</div>
-          {priceLine(card, t)}
-          <p className={frame.cap}>{pointsLine(card, t)}</p>
+        <div className={`${frame.info} ${desktop.showcaseInfo}`}>
+          <div className={`${frame.title} ${desktop.showcaseTitle}`} id={`card-${card.cardId}`}>{lead.product.name}{lead.packLabel ? ` · ${lead.packLabel}` : ''}</div>
+          <div className={desktop.showcasePriceSlot}>{priceLine(card, t)}</div>
+          <p className={`${frame.cap} ${desktop.showcasePointsCap}`}>{pointsLine(card, t)}</p>
         </div>
         <span className={`${frame.chev} i-right`}><SellerIcon name="right" /></span>
       </button>
@@ -597,12 +606,12 @@ export function CardRow({ card, onOpen, onAddPhoto, quickActions }: { card: Sell
         </button>
       )}
       {card.removal ? (
-        <div className={frame.removal} role="status">
+        <div className={`${frame.removal} ${desktop.showcaseNoteSpan}`} role="status">
           <SellerIcon name="shield" />
           <p><b>{t('removal.status')}</b>. {t('removal.rowHint', { reason: t(`removal.short.${card.removal.reason}`) })}</p>
         </div>
       ) : (
-        <div className={frame.foot}>
+        <div className={`${frame.foot} ${desktop.showcaseStatusCol}`}>
           <div className={frame.states}>
             {hidden ? (
               <span className={`${frame.state} ${frame.stateWarn}`}><SellerIcon name="eyeOff" />{t('actuality.needConfirm')}</span>
@@ -617,16 +626,16 @@ export function CardRow({ card, onOpen, onAddPhoto, quickActions }: { card: Sell
         </div>
       )}
       {hidden && !card.removal && (
-        <p className={frame.cap}>{t('actuality.hiddenFor', { days: daysLabel(card.actuality!.days, t) })} · {t('showcase.statusHiddenAction')}</p>
+        <p className={`${frame.cap} ${desktop.showcaseNoteSpan}`}>{t('actuality.hiddenFor', { days: daysLabel(card.actuality!.days, t) })} · {t('showcase.statusHiddenAction')}</p>
       )}
       {!card.live && !hidden && !card.removal && (
-        <p className={frame.cap}>{t('showcase.statusOffAction')}</p>
+        <p className={`${frame.cap} ${desktop.showcaseNoteSpan}`}>{t('showcase.statusOffAction')}</p>
       )}
       {missing.length > 0 && (
-        <p className={frame.cap}>{missing.map((key) => t(key)).join(' · ')}. {t('showcase.incomplete')}</p>
+        <p className={`${frame.cap} ${desktop.showcaseNoteSpan}`}>{missing.map((key) => t(key)).join(' · ')}. {t('showcase.incomplete')}</p>
       )}
       {quickActions && card.offers.length === 1 && canQuickDeactivate(lead, card.removal) && (
-        <div className={frame.quickActions}>
+        <div className={`${frame.quickActions} ${desktop.showcaseQuickActions}`}>
           {canQuickEditPrice(lead, card.removal) && (
             <button type="button" className="act" data-testid="quick-price-open" aria-haspopup="dialog" disabled={quickActions.busy} onClick={() => quickActions.openPrice(lead)}>
               <SellerIcon name="price-list" size={16} />{t('quickPrice.action')}
@@ -646,16 +655,16 @@ export function DraftRow({ draft, onOpen }: { draft: OfferDraftView; onOpen: () 
   const missing = missingDraftFields(draft.payload);
   const cover = draft.payload.photoIds[0];
   return (
-    <article className={frame.card} aria-labelledby={`draft-${draft.id}`} data-testid={`seller-draft-${draft.id}`}>
-      <button type="button" className={`${frame.row} rowbtn`} onClick={onOpen} aria-labelledby={`draft-${draft.id}`}>
+    <article className={`${frame.card} ${desktop.showcaseCard}`} aria-labelledby={`draft-${draft.id}`} data-testid={`seller-draft-${draft.id}`}>
+      <button type="button" className={`${frame.row} rowbtn ${desktop.showcaseRowBtn}`} onClick={onOpen} aria-labelledby={`draft-${draft.id}`}>
         <Thumb photoUrl={cover ? photoUrl(cover, 'thumb') : null} size={72} radius={6} />
-        <div className={frame.info}>
-          <div className={frame.title} id={`draft-${draft.id}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
-          <p className={frame.cap}>{t('showcase.statusDraft')}</p>
+        <div className={`${frame.info} ${desktop.showcaseInfo}`}>
+          <div className={`${frame.title} ${desktop.showcaseTitle}`} id={`draft-${draft.id}`}>{draft.payload.title.trim() || t('showcase.draftUntitled')}</div>
+          <p className={`${frame.cap} ${desktop.showcasePointsCap}`}>{t('showcase.statusDraft')}</p>
         </div>
         <span className={`${frame.chev} i-right`}><SellerIcon name="right" /></span>
       </button>
-      <div className={frame.foot}>
+      <div className={`${frame.foot} ${desktop.showcaseStatusCol}`}>
         <span className={`${frame.state}${missing.length > 0 ? '' : ` ${frame.stateOk}`}`}>
           <SellerIcon name={missing.length > 0 ? 'alert' : 'checkCircle'} />
           {missing.length > 0 ? t('showcase.missing', { fields: missing.map((key) => t(key)).join(', ') }) : t('showcase.draftReady')}

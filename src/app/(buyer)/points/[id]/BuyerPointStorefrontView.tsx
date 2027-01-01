@@ -51,11 +51,11 @@ function PointTop({ children }: { children?: ReactNode }) {
 function UnavailablePointArt() {
   return (
     <svg viewBox="0 0 160 120" aria-hidden="true">
-      <rect x="28" y="22" width="104" height="80" rx="14" fill="#efecf7" stroke="#e3dff0" strokeWidth="2" />
-      <path d="M80 42c-9 0-16 7-16 16 0 11 16 26 16 26s16-15 16-26c0-9-7-16-16-16z" fill="#fdfbff" stroke="#857b9e" strokeWidth="2" />
-      <circle cx="80" cy="58" r="5" fill="#e3dff0" />
-      <circle cx="118" cy="88" r="16" fill="#fdfbff" stroke="#857b9e" strokeWidth="2" />
-      <path d="M111 88h14" stroke="#857b9e" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="28" y="22" width="104" height="80" rx="14" fill="var(--bg-tint)" stroke="var(--ctrl-border)" strokeWidth="2" />
+      <path d="M80 42c-9 0-16 7-16 16 0 11 16 26 16 26s16-15 16-26c0-9-7-16-16-16z" fill="var(--bg-sheet)" stroke="var(--ctrl-border-visible)" strokeWidth="2" />
+      <circle cx="80" cy="58" r="5" fill="var(--ctrl-border)" />
+      <circle cx="118" cy="88" r="16" fill="var(--bg-sheet)" stroke="var(--ctrl-border-visible)" strokeWidth="2" />
+      <path d="M111 88h14" stroke="var(--ctrl-border-visible)" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }

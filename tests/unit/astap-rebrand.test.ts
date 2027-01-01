@@ -51,8 +51,8 @@ function collectFiles(dir: string, exts: readonly string[]): string[] {
 
 describe('ASTAP rebrand — exact owner SVG geometry & brand marks', () => {
   it('preserves exact owner SVG paths verbatim in BrandMark.tsx, KaidaMark, KaidaWordmark, and public/icons/icon.svg', () => {
-    expect(ASTAP_BRAND_COLOR).toBe('#7E71B1');
-    expect(ASTAP_BRAND_WHITE).toBe('#FEFEFE');
+    expect(ASTAP_BRAND_COLOR).toBe('#9900CC');
+    expect(ASTAP_BRAND_WHITE).toBe('#FFFFFF');
     expect(ASTAP_WORDMARK_VIEWBOX).toBe('0 0 67.76 20.52');
     expect(ASTAP_MARK_VIEWBOX).toBe('0 0 5.37 5.37');
     expect([...ASTAP_WORDMARK_PATHS]).toEqual([...OWNER_WORDMARK_PATHS]);
@@ -78,20 +78,20 @@ describe('ASTAP rebrand — exact owner SVG geometry & brand marks', () => {
       expect(html).toContain(`d="${OWNER_COMPACT_PATH}"`);
       expect(html).not.toContain('30.87 45.64');
     }
-    expect(markTileHtml).toContain('fill="#7E71B1"');
-    expect(markTileHtml).toContain('fill="#FEFEFE"');
-    expect(markLightHtml).toContain('fill="#FEFEFE"');
-    expect(markLightHtml).toContain('fill="#7E71B1"');
+    expect(markTileHtml).toContain('fill="#9900CC"');
+    expect(markTileHtml).toContain('fill="#FFFFFF"');
+    expect(markLightHtml).toContain('fill="#FFFFFF"');
+    expect(markLightHtml).toContain('fill="#9900CC"');
   });
 
-  it('produces clean public/icons/icon.svg without CorelDRAW DOCTYPE, metadata, scripts, or legacy #9900cc', () => {
+  it('produces clean public/icons/icon.svg without CorelDRAW DOCTYPE, metadata, scripts, or legacy #7E71B1', () => {
     const svgPath = join(ROOT, 'public', 'icons', 'icon.svg');
     expect(existsSync(svgPath)).toBe(true);
     const svg = readFileSync(svgPath, 'utf8');
-    expect(svg).not.toMatch(/<!DOCTYPE|<metadata|<script|#9900cc/i);
+    expect(svg).not.toMatch(/<!DOCTYPE|<metadata|<script|#7e71b1|#fefefe/i);
     expect(svg).toContain('viewBox="0 0 5.37 5.37"');
-    expect(svg).toContain('#7E71B1');
-    expect(svg).toContain('#FEFEFE');
+    expect(svg).toContain('#9900CC');
+    expect(svg).toContain('#FFFFFF');
     expect(svg).toContain('fill-rule="nonzero"');
     expect(svg).toContain(OWNER_COMPACT_PATH);
   });
@@ -120,7 +120,7 @@ describe('ASTAP rebrand — exact owner SVG geometry & brand marks', () => {
 });
 
 describe('ASTAP rebrand — manifest, copy, palette, direct search route, and boundaries', () => {
-  it('declares ASTAP web manifest with #7E71B1 theme color and preserved root identity', () => {
+  it('declares ASTAP web manifest with #9900CC theme color and preserved root identity', () => {
     const data = manifest();
     expect(data).toMatchObject({
       id: '/',
@@ -129,7 +129,8 @@ describe('ASTAP rebrand — manifest, copy, palette, direct search route, and bo
       name: 'ASTAP',
       short_name: 'ASTAP',
       display: 'standalone',
-      theme_color: '#7E71B1',
+      theme_color: '#9900CC',
+      background_color: '#F3F5F8',
     });
   });
 
@@ -182,7 +183,7 @@ describe('ASTAP rebrand — manifest, copy, palette, direct search route, and bo
     const layoutSrc = readFileSync(join(ROOT, 'src', 'app', 'layout.tsx'), 'utf8');
     expect(layoutSrc).toContain("applicationName: 'ASTAP'");
     expect(layoutSrc).toContain("title: 'ASTAP'");
-    expect(layoutSrc).toContain("themeColor: '#7E71B1'");
+    expect(layoutSrc).toContain("themeColor: '#9900CC'");
     expect(layoutSrc).not.toContain('KAIDA');
 
     const swSrc = readFileSync(join(ROOT, 'public', 'sw.js'), 'utf8');
@@ -201,11 +202,9 @@ describe('ASTAP rebrand — manifest, copy, palette, direct search route, and bo
     }
   });
 
-  it('removes legacy magenta palette tokens from all active stylesheets (excluding immutable kaida.css)', () => {
-    const cssFiles = collectFiles(join(ROOT, 'src'), ['.css']).filter(
-      (file) => !file.endsWith(join('src', 'app', 'seller', 'kaida.css')),
-    );
-    const forbidden = /#9900cc|#7a06a3|#7900a3|#5b0a7a|#f8e5ff|#f6e6fe|#efc7ff|153,\s*0,\s*204/i;
+  it('removes retired muted-lavender palette tokens from all stylesheets (including kaida.css)', () => {
+    const cssFiles = collectFiles(join(ROOT, 'src'), ['.css']);
+    const forbidden = /#(?:7e71b1|685b9e|635599|57498c|524585|473b75|594b8e|f7f6fb|f6f5fa|fdfbff|efecf7|f2eff9|f3f1fa)\b|126,\s*113,\s*177/i;
     const violations: string[] = [];
     for (const file of cssFiles) {
       const content = readFileSync(file, 'utf8');

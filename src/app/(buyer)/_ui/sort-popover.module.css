@@ -1,13 +1,13 @@
 /* D2: B04.ST01–ST04, Claude canvas 1793830896-9a07 and KAIDA motion.md.
    Local tokens intentionally leave the shared, not-yet-migrated screens alone. */
 .root {
-  --sort-ink: #1b1829;
-  --sort-secondary: #4e4865;
-  --sort-primary: #685b9e;
-  --sort-soft: #f2eff9;
-  --sort-surface: #fdfbff;
-  --sort-sunken: #efecf7;
-  --sort-muted: #68627f;
+  --sort-ink: var(--ink);
+  --sort-secondary: var(--ink-2);
+  --sort-primary: var(--brand);
+  --sort-soft: var(--brand-soft);
+  --sort-surface: var(--bg-sheet);
+  --sort-sunken: var(--bg-tint);
+  --sort-muted: var(--ink-muted);
   --sort-ease-out: cubic-bezier(.33, 1, .68, 1);
   --sort-ease-in: cubic-bezier(.32, 0, .67, 0);
   position: relative;
@@ -57,10 +57,10 @@
   display: flex;
   flex-direction: column;
   padding: 6px;
-  border: 1px solid var(--line, #e3dff0);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-card, 12px);
-  background: var(--sort-surface, #fdfbff);
-  box-shadow: 0 8px 24px rgba(31, 16, 38, 0.14);
+  background: var(--sort-surface);
+  box-shadow: var(--shadow-float);
   opacity: 1;
   transform: translateY(0) scale(1);
   transform-origin: top left;
@@ -116,4 +116,30 @@
 @media (prefers-reduced-motion: reduce) {
   .root .menu, .root .item, .root .trigger { transition: none; }
   .root .menu { transform: none; }
+}
+
+@media (min-width: 1024px) {
+  .root .trigger {
+    padding: 0 12px;
+    border: 1px solid var(--astap-line-strong);
+    border-radius: var(--radius-control, 8px);
+    background: var(--astap-surface);
+    font-size: 0.875rem;
+    line-height: calc(1.2em + 3.2px);
+    letter-spacing: var(--track-body);
+    transition: border-color 140ms var(--sort-ease-out), background-color 140ms var(--sort-ease-out), color 140ms var(--sort-ease-out);
+  }
+  .menu {
+    border-color: var(--astap-line-strong);
+    background: var(--astap-surface);
+    box-shadow: var(--shadow-float);
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .root .trigger:hover {
+    border-color: var(--astap-action);
+    background: var(--astap-action-soft);
+    color: var(--astap-action);
+  }
 }

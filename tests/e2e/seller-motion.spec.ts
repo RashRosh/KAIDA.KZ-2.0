@@ -5,8 +5,8 @@ import { testDatabaseUrl } from '../integration/database';
 // Motion page of the accepted mockup, app side: a screen enters once (no replay after its loading placeholder), a
 // closed sheet leaves with an exit animation, a field error shakes again on every submit attempt.
 
-function phoneFor(projectName: string) {
-  return `+7700004${projectName === 'mobile' ? '1' : '2'}001`;
+function phoneFor(projectName: string, repeatEachIndex = 0) {
+  return `+7700004${projectName === 'mobile' ? '1' : '2'}00${1 + (repeatEachIndex % 9)}`;
 }
 
 async function withPool<T>(run: (pool: Pool) => Promise<T>) {
@@ -60,7 +60,7 @@ async function takeAnimations(page: Page) {
 }
 
 test('a seller screen enters once, a sheet leaves animated, an error shakes on every attempt', async ({ page }, testInfo) => {
-  const phone = phoneFor(testInfo.project.name);
+  const phone = phoneFor(testInfo.project.name, testInfo.repeatEachIndex);
   try {
     await prepareSeller(page, phone, testInfo.project.name);
     await recordAnimations(page);
@@ -68,6 +68,7 @@ test('a seller screen enters once, a sheet leaves animated, an error shakes on e
     // Points: the loading placeholder is replaced by the real screen — one entrance, not two.
     await page.goto('/seller/points');
     await expect(page.getByRole('heading', { name: 'Мои точки', level: 1 })).toBeVisible();
+    await expect(page.locator('main.body:not([aria-busy="true"])')).toBeVisible();
     await page.waitForTimeout(400);
     expect((await takeAnimations(page)).filter((line) => line.startsWith('m-enter main.body'))).toHaveLength(1);
 
@@ -96,10 +97,10 @@ test('a seller screen enters once, a sheet leaves animated, an error shakes on e
     await takeAnimations(page);
     await sheet.getByRole('button', { name: 'Закрыть' }).click();
     await expect(sheet).toHaveCount(0);
-    await page.waitForTimeout(100);
-    const leaving = await takeAnimations(page);
-    expect(leaving).toContain('m-sheet-out div.sheet.leaving');
-    expect(leaving).toContain('m-fade-out div.scrim.leaving');
+    await expect.poll(async () => page.evaluate(() => (window as unknown as { __motion: string[] }).__motion)).toEqual(
+      expect.arrayContaining(['m-sheet-out div.sheet.leaving', 'm-fade-out div.scrim.leaving']),
+    );
+    await takeAnimations(page);
     await expect(page.locator('.leaving')).toHaveCount(0);
   } finally {
     await cleanup(phone);

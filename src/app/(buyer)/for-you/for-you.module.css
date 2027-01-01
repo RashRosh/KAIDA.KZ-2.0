@@ -122,7 +122,7 @@
   font-variant-numeric: tabular-nums;
 }
 .chipItem[data-active='true'] .chipCount {
-  background: rgba(126, 113, 177, 0.16);
+  background: rgba(153, 0, 204, 0.12);
   color: var(--primary);
 }
 .chipRemove {
@@ -424,7 +424,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .primary:hover { background: var(--primary-hover, #57498c); }
+  .primary:hover { background: var(--primary-hover); }
   .chipAll:hover, .geoBtn:hover, .geoResetBtn:hover, .secondary:hover { border-color: var(--primary); background: var(--surface); }
   .chipRemove:not(:disabled):hover { color: var(--danger); background: var(--danger-soft); }
 }
@@ -444,4 +444,91 @@
 @media (min-width: 600px) {
   .top { padding-left: 24px; padding-right: 24px; }
   .body { padding-left: 24px !important; padding-right: 24px !important; }
+}
+
+/* Buyer Desktop 4/3-Column Marketplace Grid (>=1024px; PO-approved 01.01 12:23). */
+@media (min-width: 1024px) {
+  .top {
+    max-width: var(--desktop-buyer-max, 1360px);
+    width: 100%;
+    margin-inline: auto;
+    padding: 20px 24px 8px;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .top h1 {
+    font-size: 1.5rem;
+    line-height: calc(1.1em + 4px);
+    letter-spacing: var(--track-headline);
+  }
+  .body {
+    max-width: var(--desktop-buyer-max, 1360px);
+    width: 100%;
+    margin-inline: auto;
+    padding: 12px 24px 48px !important;
+    gap: 16px !important;
+  }
+  .list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+  .list > li {
+    display: flex;
+    min-width: 0;
+  }
+  .list > li > article {
+    width: 100%;
+  }
+  .chipAll,
+  .chipItem,
+  .geoBtn,
+  .geoResetBtn,
+  .geoNotice,
+  .emptyCompact,
+  .secondary {
+    border: 1px solid var(--astap-line);
+    background: var(--astap-surface);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .chipAll[aria-pressed='true'],
+  .chipItem[data-active='true'] {
+    border-color: var(--astap-action);
+    background: var(--astap-action-soft);
+  }
+  .chipRemove {
+    border-left-color: var(--astap-line);
+  }
+  .geoBtn,
+  .geoResetBtn,
+  .secondary {
+    border-color: var(--astap-line-strong);
+  }
+  .empty,
+  .emptyCompact {
+    max-width: 480px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .actions {
+    max-width: 360px;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .notice,
+  .geoNotice {
+    max-width: 680px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
 }

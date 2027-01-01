@@ -200,7 +200,7 @@ export function BuyerReportFlow({
         <div className={`${styles.tokens} ${styles.details}`}>
           {step === 'sent' ? (
             <div className={styles.empty} role="status">
-              <svg viewBox="0 0 240 180" aria-hidden="true"><circle cx="120" cy="90" r="58" fill="#dfdaee" /><circle cx="120" cy="90" r="40" fill="#7E71B1" /><path d="M100 90l14 14 26-30" fill="none" stroke="#fdfbff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <svg viewBox="0 0 240 180" aria-hidden="true"><circle cx="120" cy="90" r="58" fill="var(--brand-tint-2)" /><circle cx="120" cy="90" r="40" fill="var(--brand)" /><path d="M100 90l14 14 26-30" fill="none" stroke="var(--bg-sheet)" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" /></svg>
               <h2>{t('outcome.problemSent')}</h2>
               <p>{t('report.thanks')}</p>
               {duplicate && <p>{t('report.duplicate')}</p>}

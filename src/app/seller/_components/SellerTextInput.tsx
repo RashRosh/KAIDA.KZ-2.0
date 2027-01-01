@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
 import type { MessageKey } from '../../../i18n/keys';
 import type { SellerTextInputResponse } from '../../../modules/seller-text-input/contracts/seller-text-input.contract';
@@ -94,15 +94,21 @@ export function SellerTextInputScreen() {
   const [error, setError] = useState<SubmitError | null>(null);
   const [pointRequired, setPointRequired] = useState(false);
   const composer = useRef<HTMLElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   // One id per submitted text and point: a retry reuses it, so the server never creates the same drafts twice.
   const requestId = useRef<string | null>(null);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const stored = readStoredText();
-      if (stored) setText((current) => current || stored);
-    }, 0);
-    return () => window.clearTimeout(timer);
+  useLayoutEffect(() => {
+    // Capture text typed or filled into the SSR-rendered textarea before React hydrated (e.g. while SellerI18nProvider
+    // loaded its lazy dictionary chunk), before the first state update calls updateTextarea and resets it to ''.
+    const preHydrated = textareaRef.current?.value ?? '';
+    if (preHydrated) {
+      storeText(preHydrated);
+      queueMicrotask(() => setText((current) => current || preHydrated));
+      return;
+    }
+    const stored = readStoredText();
+    if (stored) queueMicrotask(() => setText((current) => current || stored));
   }, []);
 
   useEffect(() => {
@@ -254,6 +260,7 @@ export function SellerTextInputScreen() {
           </p>
           <div className={styles.fieldSizer} data-text={text}>
             <textarea
+              ref={textareaRef}
               id="seller-text-input"
               className={`inp ${styles.field}`}
               rows={6}

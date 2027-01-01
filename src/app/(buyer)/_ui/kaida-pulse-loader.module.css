@@ -5,7 +5,7 @@
   overflow: visible;
   inline-size: 144px;
   block-size: 144px;
-  color: var(--brand-astap, #7E71B1);
+  color: var(--brand-astap);
   border-radius: var(--radius-sheet, 16px);
 }
 
@@ -14,10 +14,10 @@
   inset: 0;
   border-radius: inherit;
   background:
-    radial-gradient(circle at 50% 50%, rgba(126, 113, 177, 0.16) 0%, rgba(126, 113, 177, 0.05) 48%, transparent 74%),
+    radial-gradient(circle at 50% 50%, rgba(153, 0, 204, 0.14) 0%, rgba(153, 0, 204, 0.04) 48%, transparent 74%),
     var(--glass-card-bg);
-  border: 1px solid color-mix(in srgb, var(--brand-astap, #7E71B1) 24%, var(--glass-card-border));
-  box-shadow: var(--glass-card-shine), 0 10px 30px rgba(87, 73, 140, 0.14);
+  border: 1px solid color-mix(in srgb, var(--brand-astap) 24%, var(--glass-card-border));
+  box-shadow: var(--glass-card-shine), 0 10px 30px rgba(153, 0, 204, 0.14);
   backdrop-filter: blur(var(--glass-card-blur));
   -webkit-backdrop-filter: blur(var(--glass-card-blur));
   transition: opacity 320ms ease-out 240ms;
@@ -36,7 +36,7 @@
   height: 56px;
   margin: -28px 0 0 -28px;
   border-radius: var(--radius-full);
-  background: radial-gradient(circle, rgba(126, 113, 177, 0.4) 0%, rgba(126, 113, 177, 0) 72%);
+  background: radial-gradient(circle, rgba(153, 0, 204, 0.4) 0%, rgba(153, 0, 204, 0) 72%);
   opacity: 0;
   pointer-events: none;
 }
@@ -69,8 +69,8 @@
   height: 116px;
   margin: -58px 0 0 -58px;
   border-radius: var(--radius-full);
-  border: 2px solid rgba(126, 113, 177, 0.46);
-  box-shadow: 0 0 18px rgba(126, 113, 177, 0.22), inset 0 0 12px rgba(126, 113, 177, 0.14);
+  border: 2px solid rgba(153, 0, 204, 0.46);
+  box-shadow: 0 0 18px rgba(153, 0, 204, 0.22), inset 0 0 12px rgba(153, 0, 204, 0.14);
   opacity: 0;
   pointer-events: none;
 }

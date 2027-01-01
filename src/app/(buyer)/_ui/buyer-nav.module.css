@@ -1,19 +1,34 @@
-/* buyer-nav-unify (PO 2026-12-09) + §38 desktop top nav & spacious results container:
-   - <1024px: stable 4-item bottom navigation with safe-area-inset-bottom.
-   - >=1024px: clean compact top navigation bar + 720-880px buyer comparison/results shell without stretching single-field search inputs full-bleed.
+/* buyer-nav-unify (PO 2026-12-09) + D-Desk-1 ASTAP Desktop Top Bar (>=1024px):
+   - <1024px: stable 4-item bottom navigation with safe-area-inset-bottom pinned to bottom of .ph via order: 99 while DOM order stays nav -> main (WCAG 2.4.3).
+   - >=1024px: full-bleed sticky 56px single-row Top Bar (var(--astap-surface), 1px var(--astap-line) border, inner max-width 1440px), BrandWordmark + 4 links + Seller role link.
    Tokens are set on the navigation itself, so a legacy screen's .kaida tokens do not change its look. */
 .buyerShell {
-  --buyer-nav-ease: cubic-bezier(.33, 1, .68, 1);
+  --buyer-nav-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* Mobile (<1024px): pin topBar wrapper to bottom of flex .ph column with zero visual chrome so mobile nav geometry stays 100% identical. */
+.topBar {
+  order: 99;
+  flex: none;
+  width: 100%;
+}
+
+.topBarInner {
+  display: contents;
+}
+
+.brandLink,
+.topBarActions {
+  display: none;
 }
 
 :global(.kaida) nav.nav {
-  --surface: #fdfbff;
-  --sunken: #efecf7;
-  --line: #e3dff0;
-  --ink: #1b1829;
-  --ink2: #4e4865;
-  --primary: #685b9e;
-  --primary-soft: #f2eff9;
+  --surface: var(--bg-sheet);
+  --sunken: var(--bg-tint);
+  --line: var(--hairline);
+  --ink2: var(--ink-2);
+  --primary: var(--brand);
+  --primary-soft: var(--brand-soft);
   --ease-out: cubic-bezier(.33, 1, .68, 1);
   grid-template-columns: repeat(4, minmax(0, 1fr));
   height: calc(64px + env(safe-area-inset-bottom));
@@ -63,14 +78,173 @@
   }
 }
 
-/* Desktop (>=1024px): compact top navigation bar + spacious 720–880px buyer comparison/results shell (§38). */
+/* Desktop (>=1024px): full-bleed sticky 56px single-row Top Bar + clean solid canvas (D-Desk-1). */
 @media (min-width: 1024px) {
-  :global(.kaida.kaida-app).buyerShell:is([data-buyer-layout='results'], [data-buyer-section='search'], [data-buyer-section='nearby'], [data-buyer-section='favourites']):not([data-buyer-layout='narrow']):not(:has(main[data-demo-phase])) > :global(.ph) {
-    max-width: var(--buyer-results-max, 880px);
+  :global(.kaida.kaida-app).buyerShell {
+    background: var(--astap-canvas);
   }
 
-  :global(.kaida.kaida-app).buyerShell[data-buyer-layout='narrow'] > :global(.ph) {
-    max-width: var(--shell-narrow-max, 480px);
+  :global(.kaida.kaida-app).buyerShell[data-buyer-section] > :global(.ph) {
+    max-width: none;
+    width: 100%;
+  }
+
+  .topBar {
+    order: 0;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    width: 100%;
+    background: var(--astap-surface);
+    border-bottom: 1px solid var(--astap-line);
+  }
+
+  .topBarInner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: var(--desktop-buyer-wide, 1440px);
+    height: var(--desktop-topbar-h, 56px);
+    margin-inline: auto;
+    padding: 0 16px;
+  }
+
+  .brandLink {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 4px;
+    border-radius: var(--radius-control, 8px);
+    text-decoration: none;
+  }
+
+  .brandLink:focus-visible {
+    outline: 2px solid var(--astap-action);
+    outline-offset: 2px;
+  }
+
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    flex: none;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    border-radius: var(--radius-control, 8px);
+    font: 500 0.875rem/calc(1.2em + 3.2px) var(--sans);
+    letter-spacing: var(--track-body);
+    color: var(--ink2);
+    white-space: nowrap;
+    transition: background-color 140ms var(--buyer-nav-ease), color 140ms var(--buyer-nav-ease), transform 100ms var(--buyer-nav-ease);
+  }
+
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:global(.on) {
+    background: var(--astap-action-soft);
+    color: var(--astap-action);
+    font-weight: 600;
+  }
+
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav [data-part='nav-pill'] {
+    width: 20px;
+    height: 20px;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:global(.on) [data-part='nav-pill'] {
+    background: transparent;
+    color: var(--astap-action);
+  }
+
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav [data-part='nav-pill'] svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:focus-visible {
+    outline: 2px solid var(--astap-action);
+    outline-offset: 2px;
+  }
+
+  .topBarActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex: none;
+  }
+
+  .roleLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--astap-line-strong);
+    border-radius: var(--radius-control, 8px);
+    background: var(--astap-surface);
+    color: var(--ink);
+    font: 500 0.875rem/calc(1.2em + 3.2px) var(--sans);
+    letter-spacing: var(--track-body);
+    white-space: nowrap;
+    text-decoration: none;
+    transition: border-color 140ms var(--buyer-nav-ease), background-color 140ms var(--buyer-nav-ease), color 140ms var(--buyer-nav-ease);
+  }
+
+  .roleLink > svg {
+    flex: none;
+  }
+
+  .roleLink:focus-visible {
+    outline: 2px solid var(--astap-action);
+    outline-offset: 2px;
+  }
+
+  /* Zero double header on Buyer Home: hide mobile brand-only header when desktop Top Bar already displays ASTAP wordmark. */
+  :global(.kaida.kaida-app).buyerShell[data-buyer-section] > :global(.ph) > header:has([data-brand-wordmark]):not(:has(h1, form, button)) {
+    display: none;
+  }
+
+  /* Center buyer page headers and bodies inside desktop container without a second white header strip. */
+  :global(.kaida.kaida-app).buyerShell[data-buyer-section] > :global(.ph) > :is(header, main) {
+    width: 100%;
+    max-width: var(--desktop-buyer-max, 1360px);
+    margin-inline: auto;
+  }
+
+  :global(.kaida.kaida-app).buyerShell[data-buyer-section] > :global(.ph) > header {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    border-bottom: 0;
+    padding-top: 12px;
+  }
+
+  :global(.kaida.kaida-app).buyerShell:is([data-buyer-section='more'], [data-buyer-layout='narrow']):not([data-buyer-layout='results']) > :global(.ph) > :is(header, main) {
+    max-width: 960px;
   }
 
   /* Keep single-field search inputs ergonomically sized and centered instead of full-bleed. */
@@ -79,97 +253,47 @@
     width: 100%;
     margin-inline: auto;
   }
+}
 
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav {
-    order: -1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 4px 8px;
-    height: auto;
-    min-height: 56px;
-    padding: 6px 24px;
-    border-top: 0;
-    border-bottom: 1px solid var(--glass-card-border, var(--line));
+@media (min-width: 1280px) {
+  .topBarInner {
+    gap: 20px;
+    padding: 0 24px;
   }
 
-  /* On narrow 480px desktop shells (/more, /login), keep all 4 buyer tabs on one compact horizontal row. */
-  :global(.kaida.kaida-app).buyerShell:is([data-buyer-section='more'], [data-buyer-layout='narrow']) > :global(.ph) > nav.nav {
-    gap: 2px;
-    padding: 6px 6px;
-  }
-
-  :global(.kaida.kaida-app).buyerShell:is([data-buyer-section='more'], [data-buyer-layout='narrow']) > :global(.ph) > nav.nav > a {
-    gap: 5px;
-    padding: 8px 8px;
-    font-size: 0.8125rem;
-  }
-
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav > a {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 8px 14px;
-    border-radius: var(--radius-control, 8px);
-    font: 500 0.875rem/calc(1.2em + 3.2px) var(--sans);
-    letter-spacing: var(--track-body);
-    color: var(--ink2);
-    transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 100ms var(--ease-out);
-  }
-
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav > a:global(.on) {
-    background: var(--primary-soft);
-    color: var(--primary);
-    font-weight: 600;
-  }
-
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav [data-part='nav-pill'] {
-    width: 20px;
-    height: 20px;
-    border-radius: 0;
-    background: transparent;
-  }
-
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav > a:global(.on) [data-part='nav-pill'] {
-    background: transparent;
-    color: var(--primary);
-  }
-
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav [data-part='nav-pill'] svg {
-    width: 20px;
-    height: 20px;
-    flex: none;
-  }
-
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav > a:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a {
+    padding: 0 12px;
+    font-size: 0.9375rem;
+    line-height: calc(1.2em + 3px);
   }
 }
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav > a:not(:global(.on)):hover {
-    background: var(--sunken);
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:not(:global(.on)):hover {
+    background: var(--astap-sunken);
     color: var(--ink);
+  }
+
+  .roleLink:hover {
+    border-color: var(--astap-action);
+    background: var(--astap-action-soft);
+    color: var(--astap-action);
   }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav > a:active {
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:active {
     transform: scale(.97);
   }
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav > a:active [data-part='nav-pill'] {
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a:active [data-part='nav-pill'] {
     transform: none;
   }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav > a,
-  :global(.kaida.kaida-app).buyerShell > :global(.ph) > nav.nav [data-part='nav-pill'] {
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav > a,
+  :global(.kaida.kaida-app).buyerShell .topBar nav.nav [data-part='nav-pill'],
+  .roleLink {
     transition: none;
     transform: none;
   }

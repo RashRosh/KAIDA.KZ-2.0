@@ -277,3 +277,101 @@
     -webkit-backdrop-filter: none;
   }
 }
+
+/* D-Desk-2: Buyer More desktop (>=1024px) — full-bleed Top Bar, centered 960px 2-col grid, crisp sheet cards. */
+@media (min-width: 1024px) {
+  .screen :global(.kaida) {
+    background: var(--astap-canvas);
+  }
+
+  .screen :global(.kaida.kaida-app > .ph) {
+    max-width: none;
+    width: 100%;
+  }
+
+  .screen :global(.bar) {
+    max-width: 960px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 12px 24px 8px;
+    background: transparent;
+    border-bottom: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .screen .body {
+    max-width: 960px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 12px 24px 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 24px;
+    align-items: start;
+    align-content: start;
+  }
+
+  .screen .accountCard {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .screen .quickGridWrap {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .screen .logoutCard {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .screen .groupedCard {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .screen .legalLinks {
+    grid-column: 2;
+    grid-row: 3;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    padding: 0 4px;
+  }
+
+  .screen .accountCard,
+  .screen .quickCard,
+  .screen .groupedCard,
+  .screen .logoutCard {
+    border: 1px solid var(--astap-line);
+    background: var(--astap-surface);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .screen .quickCard {
+    padding: 16px;
+    transition: border-color 140ms cubic-bezier(.33, 1, .68, 1);
+  }
+
+  .screen .groupedCard > :global(div.li),
+  .screen .groupedCard .row {
+    border-top-color: var(--astap-line);
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .screen .quickCard:hover {
+    border-color: var(--astap-action-border);
+  }
+
+  .screen .groupedCard .row:hover,
+  .screen .accountCard .signInBtn:hover,
+  .screen .logoutCard .logoutBtn:hover {
+    background: var(--bg-hover);
+  }
+}

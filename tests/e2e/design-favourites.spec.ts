@@ -79,7 +79,7 @@ test('B09.ST04/ST07: top bar with count, 4-item nav, available and unavailable c
     return { thumb: [Math.round(thumb.width), Math.round(thumb.height)], title: style('h3').fontSize, price: style('b').fontSize, radius: getComputedStyle(card).borderRadius, remove: Math.round(remove.height) >= 44 };
   });
   expect(m).toEqual({ thumb: [88, 88], title: '17px', price: '18px', radius: '12px', remove: true });
-  expect(await first.getByTestId('favourite-heart').evaluate((b) => getComputedStyle(b).color)).toBe('rgb(104, 91, 158)');
+  expect(await first.getByTestId('favourite-heart').evaluate((b) => getComputedStyle(b).color)).toBe('rgb(153, 0, 204)');
   await shot(page, info, 'B09-ST04-list-360');
   await noOverflow(page);
   await unavailable.getByTestId('favourite-heart').click();

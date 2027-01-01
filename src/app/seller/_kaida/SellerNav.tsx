@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { MouseEvent } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { useSellerI18n } from '../../../i18n/SellerI18nProvider';
+import { BrandMark } from '../../_components/BrandMark';
 import { SellerIcon, type SellerIconName } from './SellerIcon';
 import { InputMethodCards, useSellerNav } from './SellerNavContext';
 import frame from './seller-screen.module.css';
@@ -54,6 +55,13 @@ export function Nav({ active, onAdd }: { active: NavSection; onAdd?: () => void 
     }
   }
 
+  function handleBuyerModeClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (interceptNav({ kind: 'href', href: '/' })) {
+      event.preventDefault();
+    }
+  }
+
   function handleAddClick() {
     if (onAdd) {
       if (interceptNav({ kind: 'add' })) return;
@@ -79,6 +87,13 @@ export function Nav({ active, onAdd }: { active: NavSection; onAdd?: () => void 
   return (
     <>
       <nav className="nav" aria-label={t('cabinet.nav')}>
+        <div className={frame.sidebarBrand} data-part="sidebar-brand">
+          <BrandMark variant="tile" className={frame.sidebarMark} />
+          <span className={frame.sidebarBrandText}>
+            <span className={frame.sidebarBrandName}>ASTAP</span>
+            <span className={frame.sidebarBrandSub}>{t('cabinet.label')}</span>
+          </span>
+        </div>
         {leading.map(renderLink)}
         <button
           type="button"
@@ -92,6 +107,17 @@ export function Nav({ active, onAdd }: { active: NavSection; onAdd?: () => void 
           <span data-part="nav-label">{t('cabinet.add')}</span>
         </button>
         {trailing.map(renderLink)}
+        <div className={frame.sidebarFoot} data-part="sidebar-foot">
+          <Link
+            href="/"
+            className={frame.sidebarRoleLink}
+            data-testid="seller-sidebar-buyer-mode"
+            onClick={handleBuyerModeClick}
+          >
+            <SellerIcon name="switch-role" size={18} />
+            <span>{t('cabinet.buyerMode')}</span>
+          </Link>
+        </div>
       </nav>
       {addOpen && canChooseMethod && <NavAddSheet onClose={() => setAddOpen(false)} />}
     </>

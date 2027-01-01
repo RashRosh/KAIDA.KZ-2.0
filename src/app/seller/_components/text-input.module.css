@@ -45,7 +45,7 @@
 }
 
 .progress {
-  --parse-gradient: linear-gradient(105deg, #9b90c9, #7e71b1 48%, #594b8e);
+  --parse-gradient: linear-gradient(105deg, #d18ee8, var(--brand) 48%, var(--brand-hover));
   position: relative;
   display: flex;
   align-items: center;
@@ -56,7 +56,7 @@
   overflow: hidden;
   border: 1px solid transparent;
   border-radius: var(--radius-card, 12px);
-  background: linear-gradient(105deg, #f2eff9, #f7f6fb 52%, #eae6f6) padding-box, var(--parse-gradient) border-box;
+  background: linear-gradient(105deg, var(--brand-soft), var(--bg-canvas) 52%, var(--brand-tint-2)) padding-box, var(--parse-gradient) border-box;
   color: var(--ink);
   font: 500 .875rem/calc(1.2em + 3.2px) var(--sans);
   font-variant-numeric: tabular-nums;
@@ -290,4 +290,24 @@
   width: 44px;
   height: 44px;
   margin: -22px 0 0 -22px;
+}
+
+/* D-Desk-3 (>=1024px): Crisp sheet surfaces without glass blur on desktop. */
+@media (min-width: 1024px) {
+  .listCard {
+    max-width: 960px;
+    background: var(--astap-surface);
+    border: 1px solid var(--astap-line);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .listRow {
+    padding: 14px 18px;
+  }
+
+  .listRow + .listRow {
+    border-top-color: var(--astap-line);
+  }
 }

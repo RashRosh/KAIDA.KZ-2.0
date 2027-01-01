@@ -7,7 +7,7 @@ import { PwaInstallCapture } from './_components/PwaInstallCapture';
 import './globals.css';
 
 export const viewport: Viewport = {
-  themeColor: '#7E71B1',
+  themeColor: '#9900CC',
 };
 
 export async function generateMetadata(): Promise<Metadata> {

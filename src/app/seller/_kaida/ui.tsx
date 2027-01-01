@@ -26,7 +26,18 @@ function useLeaveAnimation(ref: React.RefObject<HTMLElement | null>) {
       ghost.setAttribute('inert', '');
       parent.insertBefore(ghost, node.nextSibling);
       ghost.scrollTop = node.scrollTop;
-      window.setTimeout(() => ghost.remove(), LEAVE_MS);
+      const removeGhost = () => {
+        window.clearTimeout(fallback);
+        ghost.remove();
+      };
+      ghost.addEventListener('animationend', (event) => {
+        if (event.target === ghost) removeGhost();
+      });
+      ghost.addEventListener('animationcancel', (event) => {
+        if (event.target === ghost) removeGhost();
+      });
+      // Safety fallback if the exit animation never runs (e.g. hidden container or background tab).
+      const fallback = window.setTimeout(removeGhost, LEAVE_MS + 400);
     };
   }, [ref]);
 }
@@ -180,7 +191,7 @@ export function Toast({ children, bottom, action, tone = 'ok' }: {
   useLeaveAnimation(ref);
   return (
     <div ref={ref} className="toast" role="status" style={bottom ? { bottom } : undefined}>
-      <Ic name={tone === 'warn' ? 'alert' : 'check'} style={{ color: tone === 'warn' ? '#ffc56b' : '#7ee29a' }} /><span style={{ flex: 1 }}>{children}</span>
+      <Ic name={tone === 'warn' ? 'alert' : 'check'} style={{ color: tone === 'warn' ? 'var(--warning)' : 'var(--success)' }} /><span style={{ flex: 1 }}>{children}</span>
       {action && <button type="button" className="btn btn-g" style={{ height: 44, minHeight: 44, padding: '0 10px' }} onClick={action.onClick}>{action.label}</button>}
     </div>
   );
@@ -226,22 +237,35 @@ export function Sheet({ title, hideTitle = false, onClose, role = 'dialog', clos
   useLayoutEffect(() => {
     const sheet = ref.current;
     const viewport = window.visualViewport;
-    const parent = sheet?.offsetParent;
-    if (!sheet || !viewport || !parent) return;
+    if (!sheet || !viewport) return;
     const fit = () => {
+      if (getComputedStyle(sheet).position === 'fixed') {
+        const top = Math.max(0, viewport.offsetTop);
+        const bottom = Math.max(0, window.innerHeight - viewport.offsetTop - viewport.height);
+        const cap = Math.max(220, Math.floor(viewport.height - 16));
+        sheet.style.setProperty('--sheet-top', `${top}px`);
+        sheet.style.setProperty('--sheet-height', `${cap}px`);
+        sheet.style.setProperty('--sheet-bottom', `${bottom}px`);
+        return;
+      }
+      const parent = sheet.offsetParent;
+      if (!parent) return;
       const bounds = parent.getBoundingClientRect();
       const bottom = Math.max(0, bounds.bottom - viewport.offsetTop - viewport.height);
       const available = bounds.bottom - bottom - Math.max(bounds.top, viewport.offsetTop);
       const cap = Math.max(220, Math.floor(viewport.height - 16));
+      sheet.style.removeProperty('--sheet-top');
       sheet.style.setProperty('--sheet-height', `${Math.min(cap, available)}px`);
       sheet.style.setProperty('--sheet-bottom', `${bottom}px`);
     };
     fit();
     viewport.addEventListener('resize', fit);
     viewport.addEventListener('scroll', fit);
+    window.addEventListener('resize', fit);
     return () => {
       viewport.removeEventListener('resize', fit);
       viewport.removeEventListener('scroll', fit);
+      window.removeEventListener('resize', fit);
     };
   }, []);
   const onCloseRef = useRef(onClose);

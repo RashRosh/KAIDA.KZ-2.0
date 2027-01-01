@@ -477,8 +477,8 @@ export function SellerPhotoInputScreen() {
                         zIndex: 1,
                         padding: '2px 7px',
                         borderRadius: 'var(--radius-tag, 4px)',
-                        background: 'rgba(27, 13, 34, 0.78)',
-                        color: '#fff',
+                        background: 'rgba(15, 23, 42, 0.78)',
+                        color: 'var(--ink-on-dark)',
                         fontSize: '0.75rem',
                         letterSpacing: 'var(--track-small)',
                         fontWeight: 600,
@@ -515,7 +515,7 @@ export function SellerPhotoInputScreen() {
                         letterSpacing: 'var(--track-small)',
                         whiteSpace: 'normal',
                         overflowWrap: 'anywhere',
-                        background: 'rgba(253, 251, 255, 0.94)',
+                        background: 'var(--bg-frost)',
                       }}
                     >
                       {t('photo.replace')}

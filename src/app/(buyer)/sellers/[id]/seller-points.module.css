@@ -123,3 +123,55 @@
 @media (min-width: 600px) {
   .wrap { padding-inline: 24px; }
 }
+
+/* D-Desk-2: Seller Points desktop (>=1024px) — clean 2-col point grid on sheet surfaces. */
+@media (min-width: 1024px) {
+  .wrap {
+    max-width: 960px;
+    width: 100%;
+    margin-inline: auto;
+    padding: 16px 24px 48px;
+    gap: 24px;
+  }
+
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .sheet > li {
+    display: flex;
+    min-width: 0;
+  }
+
+  .sheet > li + li {
+    border-top: 0;
+  }
+
+  .sheet a.pointRow {
+    width: 100%;
+    padding: 16px 18px;
+    border: 1px solid var(--astap-line);
+    border-radius: var(--radius-card, 12px);
+    background: var(--astap-surface);
+    transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  }
+
+  .empty > svg {
+    border-color: var(--astap-line);
+    background: var(--astap-surface);
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .sheet a.pointRow:hover {
+    border-color: var(--astap-action-border);
+    background: var(--brand-tint);
+  }
+}

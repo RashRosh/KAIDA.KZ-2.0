@@ -227,9 +227,14 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
   // UI-30-02: if seller has exactly 1 public point, show attribution without looping to a 1-item /sellers/[id] list.
   const showSellerLink = showPointLink && (!('sellerPublicPointsCount' in offer) || offer.sellerPublicPointsCount !== 1);
   return (
-    <article className={`${styles.tokens} ${styles.details}`} aria-labelledby="offer-title">
+    <article
+      className={`${styles.tokens} ${styles.details}`}
+      data-master-detail={!inert || undefined}
+      aria-labelledby="offer-title"
+    >
       <Gallery offer={offer} />
-      <div className={styles.heading}>
+      <div className={styles.detailAside}>
+        <div className={styles.heading}>
         <div>
           <h2 id="offer-title" lang={offer.product.nameLocale}>{offer.product.name}</h2>
           {offer.price ? (
@@ -318,11 +323,14 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
           </div>
         ) : <Contacts offer={offer} track={trackActions} />}
       </div>
-      <SellerComment
-        key={`${offer.sellerCommentTranslation?.status ?? 'original'}:${offer.sellerCommentTranslation?.status === 'translated' ? offer.sellerCommentTranslation.locale : ''}`}
-        offer={offer}
-      />
-      {footer}
+      </div>
+      <div className={styles.detailMainExtra}>
+        <SellerComment
+          key={`${offer.sellerCommentTranslation?.status ?? 'original'}:${offer.sellerCommentTranslation?.status === 'translated' ? offer.sellerCommentTranslation.locale : ''}`}
+          offer={offer}
+        />
+        {footer}
+      </div>
     </article>
   );
 }

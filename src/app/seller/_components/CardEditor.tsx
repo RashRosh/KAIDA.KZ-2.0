@@ -29,6 +29,7 @@ import { formatAmount } from '../../_components/format-amount';
 import { Bar, Check, DesktopSplit, ErrorLine, focusPointEditLabel, Ic, Phone, PointEditLabel, shakeErrors, Sheet, Thumb, Toast, TOAST_MS } from '../_kaida/ui';
 import { SellerIcon } from '../_kaida/SellerIcon';
 import frame from '../_kaida/seller-screen.module.css';
+import desktop from './seller-desktop.module.css';
 import { safeCardConfirmBack } from './input-hub';
 import { CommentTranslationAssist } from './CommentTranslationAssist';
 import { PhotoField, readyPhotoIds, readyTiles, type PhotoTile } from './PhotoField';
@@ -673,19 +674,21 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
               )}
             </div>
           )}
-          <div className="fld">
-            <label htmlFor={`${ids}-point-type`}>{t('points.type')}</label>
-            <select id={`${ids}-point-type`} className="inp" value={newPoint.type} onChange={(event) => setNewPoint((current) => ({ ...current, type: event.target.value as LocationType }))} disabled={disabled}>
-              {LOCATION_TYPES.map((type) => <option key={type} value={type}>{t(`points.type.${type}`)}</option>)}
-            </select>
-          </div>
-          <div className="fld">
-            <label htmlFor={`${ids}-point-name`}>{t('points.name')}</label>
-            <input id={`${ids}-point-name`} className={`inp${newPointErrors.name ? ' er' : ''}`} value={newPoint.name} maxLength={120} autoComplete="off" autoFocus
-              placeholder={t(`points.example.${newPoint.type}`)} aria-invalid={newPointErrors.name || undefined}
-              aria-describedby={newPointErrors.name ? `${ids}-point-name-error` : undefined}
-              onChange={(event) => { setNewPoint((current) => ({ ...current, name: event.target.value })); setNewPointErrors((current) => ({ ...current, name: false })); }} disabled={disabled} />
-            {newPointErrors.name && <ErrorLine id={`${ids}-point-name-error`}>{t('points.nameRequired')}</ErrorLine>}
+          <div className={desktop.fieldGrid2}>
+            <div className="fld">
+              <label htmlFor={`${ids}-point-type`}>{t('points.type')}</label>
+              <select id={`${ids}-point-type`} className="inp" value={newPoint.type} onChange={(event) => setNewPoint((current) => ({ ...current, type: event.target.value as LocationType }))} disabled={disabled}>
+                {LOCATION_TYPES.map((type) => <option key={type} value={type}>{t(`points.type.${type}`)}</option>)}
+              </select>
+            </div>
+            <div className="fld">
+              <label htmlFor={`${ids}-point-name`}>{t('points.name')}</label>
+              <input id={`${ids}-point-name`} className={`inp${newPointErrors.name ? ' er' : ''}`} value={newPoint.name} maxLength={120} autoComplete="off" autoFocus
+                placeholder={t(`points.example.${newPoint.type}`)} aria-invalid={newPointErrors.name || undefined}
+                aria-describedby={newPointErrors.name ? `${ids}-point-name-error` : undefined}
+                onChange={(event) => { setNewPoint((current) => ({ ...current, name: event.target.value })); setNewPointErrors((current) => ({ ...current, name: false })); }} disabled={disabled} />
+              {newPointErrors.name && <ErrorLine id={`${ids}-point-name-error`}>{t('points.nameRequired')}</ErrorLine>}
+            </div>
           </div>
           <div className="fld">
             <AddressSuggestionInput
@@ -846,7 +849,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
         .filter((item): item is string => Boolean(item));
   const previewComment = pointOffer && lead ? (lead.sellerComment ?? '') : values.comment.trim();
   const livePreviewPanel = (
-    <section className={frame.livePreviewCard} aria-label={t('preview.cardTitle')} data-testid="card-live-preview">
+    <section className={`${frame.livePreviewCard} ${desktop.surfaceCard}`} aria-label={t('preview.cardTitle')} data-testid="card-live-preview">
       <div className={frame.livePreviewHead}>
         <span className={frame.livePreviewHeadLabel}>
           <SellerIcon name="eye" size={18} />
@@ -901,6 +904,8 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
       <main className={`body ${frame.formBody}`} style={{ opacity: busy === 'send' ? 0.55 : 1 }} aria-busy={busy === 'send'}>
         <DesktopSplit
           sideLabel={t('preview.cardTitle')}
+          className={desktop.cardEditorSplit}
+          mainClassName={desktop.formCardMain}
           sideClassName={frame.desktopOnlySide}
           desktopOnlySide
           side={livePreviewPanel}
@@ -991,7 +996,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
                 <ul id={`${ids}-suggestions`} role="listbox" aria-label={t('card.suggestions')}
                   style={{
                     position: 'absolute', top: 78, left: 0, right: 0, zIndex: 40, margin: 0, padding: '4px 0', listStyle: 'none',
-                    background: '#ffffff', border: '1px solid var(--line, #e2e8f0)', borderRadius: 14, boxShadow: 'var(--shadow-md)',
+                    background: 'var(--bg-sheet)', border: '1px solid var(--hairline-strong)', borderRadius: 14, boxShadow: 'var(--shadow-md)',
                     maxHeight: 'min(260px, 42dvh)', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch',
                   }}>
                   {suggestions.map((suggestion, index) => (
@@ -1008,62 +1013,67 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
               {errors.title && <ErrorLine id={err('title')}>{t(errors.title)}</ErrorLine>}
             </div>
 
-            <div className={values.wholesaleOnly ? frame.priceGridSingle : frame.priceGrid}>
-              {!values.wholesaleOnly && (
-                <div className="fld">
-                  <label htmlFor={`${ids}-price`}>{priceFieldLabel}</label>
-                  <div className={`inp num${errors.price ? ' er' : ''}`}>
-                    <input id={`${ids}-price`} value={values.amount} onChange={(event) => update({ amount: acceptAmountInput(values.amount, event.target.value) })} inputMode="decimal" autoComplete="off"
-                      placeholder={t('card.pricePlaceholder')} aria-invalid={errors.price ? true : undefined}
-                      aria-describedby={[err('price'), mode.kind === 'edit' ? `${ids}-price-previous` : ''].filter(Boolean).join(' ') || undefined} disabled={disabled} />
-                    <span className="c2">₸</span>
+            <div
+              className={desktop.priceUnitPackRow}
+              data-has-pack={packShown && !values.wholesaleOnly ? 'true' : undefined}
+            >
+              <div className={values.wholesaleOnly ? frame.priceGridSingle : frame.priceGrid}>
+                {!values.wholesaleOnly && (
+                  <div className="fld">
+                    <label htmlFor={`${ids}-price`}>{priceFieldLabel}</label>
+                    <div className={`inp num${errors.price ? ' er' : ''}`}>
+                      <input id={`${ids}-price`} value={values.amount} onChange={(event) => update({ amount: acceptAmountInput(values.amount, event.target.value) })} inputMode="decimal" autoComplete="off"
+                        placeholder={t('card.pricePlaceholder')} aria-invalid={errors.price ? true : undefined}
+                        aria-describedby={[err('price'), mode.kind === 'edit' ? `${ids}-price-previous` : ''].filter(Boolean).join(' ') || undefined} disabled={disabled} />
+                      <span className="c2">₸</span>
+                    </div>
+                    {mode.kind === 'edit' && mode.card.commonPrice && <span className="hint" id={`${ids}-price-previous`}>{t('card.pricePrevious', { price: price(mode.card.commonPrice) })}</span>}
+                    {errors.price && <ErrorLine id={err('price')}>{t(errors.price)}</ErrorLine>}
                   </div>
-                  {mode.kind === 'edit' && mode.card.commonPrice && <span className="hint" id={`${ids}-price-previous`}>{t('card.pricePrevious', { price: price(mode.card.commonPrice) })}</span>}
-                  {errors.price && <ErrorLine id={err('price')}>{t(errors.price)}</ErrorLine>}
+                )}
+                <div className="fld">
+                  <label htmlFor={`${ids}-unit`}>{t('card.unit')}</label>
+                  <button id={`${ids}-unit`} type="button" className={`inp${errors.unit && values.unit.code === '' ? ' er' : ''}${overlay === 'unit' ? ' foc' : ''}`}
+                    aria-haspopup="dialog" aria-invalid={errors.unit && values.unit.code === '' ? true : undefined}
+                    aria-describedby={errors.unit && values.unit.code === '' ? err('unit') : undefined} onClick={() => setOverlay('unit')} disabled={disabled}>
+                    <span style={{ flex: 1, textAlign: 'left', minWidth: 0, overflowWrap: 'anywhere' }} className={unitText ? undefined : 'c2'}>{unitText || t('card.unitChoose')}</span><Ic name="down" className="c2" />
+                  </button>
+                  {errors.unit && values.unit.code === '' && <ErrorLine id={err('unit')}>{t(errors.unit)}</ErrorLine>}
+                </div>
+              </div>
+
+              {values.unit.code === 'other' && (
+                <div className="fld">
+                  <label htmlFor={`${ids}-custom`}>{t('card.customUnit')}</label>
+                  <input id={`${ids}-custom`} className={`inp${errors.unit ? ' er' : ''}`} value={values.unit.custom} maxLength={20} autoComplete="off"
+                    placeholder={t('card.customUnitPlaceholder')} onChange={(event) => update({ unit: { code: 'other', custom: event.target.value } })}
+                    aria-invalid={errors.unit ? true : undefined} aria-describedby={[err('unit'), `${ids}-custom-hint`].filter(Boolean).join(' ')} disabled={disabled} />
+                  <span className="hint" id={`${ids}-custom-hint`}>{t('card.customUnitRule')}</span>
+                  {errors.unit && <ErrorLine id={err('unit')}>{t(errors.unit)}</ErrorLine>}
                 </div>
               )}
-              <div className="fld">
-                <label htmlFor={`${ids}-unit`}>{t('card.unit')}</label>
-                <button id={`${ids}-unit`} type="button" className={`inp${errors.unit && values.unit.code === '' ? ' er' : ''}${overlay === 'unit' ? ' foc' : ''}`}
-                  aria-haspopup="dialog" aria-invalid={errors.unit && values.unit.code === '' ? true : undefined}
-                  aria-describedby={errors.unit && values.unit.code === '' ? err('unit') : undefined} onClick={() => setOverlay('unit')} disabled={disabled}>
-                  <span style={{ flex: 1, textAlign: 'left', minWidth: 0, overflowWrap: 'anywhere' }} className={unitText ? undefined : 'c2'}>{unitText || t('card.unitChoose')}</span><Ic name="down" className="c2" />
-                </button>
-                {errors.unit && values.unit.code === '' && <ErrorLine id={err('unit')}>{t(errors.unit)}</ErrorLine>}
-              </div>
-            </div>
 
-            {values.unit.code === 'other' && (
-              <div className="fld">
-                <label htmlFor={`${ids}-custom`}>{t('card.customUnit')}</label>
-                <input id={`${ids}-custom`} className={`inp${errors.unit ? ' er' : ''}`} value={values.unit.custom} maxLength={20} autoComplete="off"
-                  placeholder={t('card.customUnitPlaceholder')} onChange={(event) => update({ unit: { code: 'other', custom: event.target.value } })}
-                  aria-invalid={errors.unit ? true : undefined} aria-describedby={[err('unit'), `${ids}-custom-hint`].filter(Boolean).join(' ')} disabled={disabled} />
-                <span className="hint" id={`${ids}-custom-hint`}>{t('card.customUnitRule')}</span>
-                {errors.unit && <ErrorLine id={err('unit')}>{t(errors.unit)}</ErrorLine>}
-              </div>
-            )}
-
-            {packAllowed(values.unit.code) && (packShown ? (
-              <div className="fld" role="group" aria-labelledby={`${ids}-pack-label`}>
-                <label id={`${ids}-pack-label`} htmlFor={`${ids}-pack`}>{t('card.pack')} <span className="req">· {t('card.optionalTag')}</span></label>
-                <div className={frame.inlinePair}>
-                  <input id={`${ids}-pack`} className={`inp num${errors.pack ? ' er' : ''}`} value={values.packAmount} onChange={(event) => update({ packAmount: event.target.value })}
-                    inputMode="decimal" autoComplete="off" aria-label={t('card.packAmount')} aria-invalid={errors.pack ? true : undefined} aria-describedby={packDescribedBy} disabled={disabled} />
-                  <select className="inp" aria-label={t('card.packUnit')} aria-describedby={packDescribedBy} value={values.packUnit} onChange={(event) => update({ packUnit: event.target.value as PackUnit })} disabled={disabled}>
-                    {PACK_UNITS.map((unit) => <option key={unit} value={unit}>{PACK_UNIT_LABELS[locale][unit]}</option>)}
-                  </select>
+              {packAllowed(values.unit.code) && (packShown ? (
+                <div className="fld" role="group" aria-labelledby={`${ids}-pack-label`}>
+                  <label id={`${ids}-pack-label`} htmlFor={`${ids}-pack`}>{t('card.pack')} <span className="req">· {t('card.optionalTag')}</span></label>
+                  <div className={frame.inlinePair}>
+                    <input id={`${ids}-pack`} className={`inp num${errors.pack ? ' er' : ''}`} value={values.packAmount} onChange={(event) => update({ packAmount: event.target.value })}
+                      inputMode="decimal" autoComplete="off" aria-label={t('card.packAmount')} aria-invalid={errors.pack ? true : undefined} aria-describedby={packDescribedBy} disabled={disabled} />
+                    <select className="inp" aria-label={t('card.packUnit')} aria-describedby={packDescribedBy} value={values.packUnit} onChange={(event) => update({ packUnit: event.target.value as PackUnit })} disabled={disabled}>
+                      {PACK_UNITS.map((unit) => <option key={unit} value={unit}>{PACK_UNIT_LABELS[locale][unit]}</option>)}
+                    </select>
+                  </div>
+                  {packPreviewVisible && (
+                    <span className="hint" id={`${ids}-pack-preview`} aria-live="polite">{t('card.packPreview', { name: `${values.title.trim() || '…'} · ${values.packAmount.trim()} ${PACK_UNIT_LABELS[locale][values.packUnit]}`, price: `${values.wholesaleOnly ? (price(normalizeAmount(values.wholesale?.amount ?? '')) || '—') : commonPriceText} / ${values.unit.code === 'package' ? PRICE_UNIT_LABELS[locale].package : PRICE_UNIT_LABELS[locale].piece}` })}</span>
+                  )}
+                  {errors.pack && <ErrorLine id={err('pack')}>{t(errors.pack)}</ErrorLine>}
                 </div>
-                {packPreviewVisible && (
-                  <span className="hint" id={`${ids}-pack-preview`} aria-live="polite">{t('card.packPreview', { name: `${values.title.trim() || '…'} · ${values.packAmount.trim()} ${PACK_UNIT_LABELS[locale][values.packUnit]}`, price: `${values.wholesaleOnly ? (price(normalizeAmount(values.wholesale?.amount ?? '')) || '—') : commonPriceText} / ${values.unit.code === 'package' ? PRICE_UNIT_LABELS[locale].package : PRICE_UNIT_LABELS[locale].piece}` })}</span>
-                )}
-                {errors.pack && <ErrorLine id={err('pack')}>{t(errors.pack)}</ErrorLine>}
-              </div>
-            ) : (
-              <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0, minHeight: 44 }} onClick={() => update({ packOpen: true })} disabled={disabled}>
-                <SellerIcon name="plus" size={18} />{t('card.packAdd')}
-              </button>
-            ))}
+              ) : (
+                <button type="button" className="btn btn-g sm" style={{ alignSelf: 'flex-start', padding: 0, minHeight: 44 }} onClick={() => update({ packOpen: true })} disabled={disabled}>
+                  <SellerIcon name="plus" size={18} />{t('card.packAdd')}
+                </button>
+              ))}
+            </div>
 
             <button
               type="button"
@@ -1223,7 +1233,7 @@ export function CardEditor({ mode, seller: initialSeller, initial, initialFocus,
       {pointAdded && <Toast bottom={isCreate ? 150 : 96}>{t('card.pointAdded')}</Toast>}
       {pointSaved && <Toast bottom={isCreate ? 150 : 96}>{t('card.pointSaved')}</Toast>}
 
-      <div className="foot">
+      <div className={`foot ${desktop.editorFoot}`}>
         {busy === 'send' ? (
           <>
             <button type="button" className="btn btn-p lg w" aria-disabled="true"><span className="spin" />{t('card.sending')}</button>
