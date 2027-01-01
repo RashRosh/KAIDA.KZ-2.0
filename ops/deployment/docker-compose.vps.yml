@@ -24,7 +24,7 @@ services:
       - "443:443"
       - "443:443/udp"
     volumes:
-      - ./Caddyfile.vps:/etc/caddy/Caddyfile:ro
+      - ${KAIDA_CADDYFILE_PATH:-./Caddyfile.vps}:/etc/caddy/Caddyfile:ro
       # Public photo copies only (perf-photos), read-only; the original photo volume is never mounted here.
       - public_photos:/srv/public-photos:ro
       - caddy_data:/data
