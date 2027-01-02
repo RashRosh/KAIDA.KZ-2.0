@@ -69,7 +69,7 @@ test('B03/B04 source parity: four cards, real age labels, one favourites load, 4
   const distanceNote = page.getByText('Расстояния указаны по прямой', { exact: true });
   await expect(distanceNote).toHaveCount(1);
   await expect(distanceNote).toBeVisible();
-  await expect(page.getByRole('article').first().getByTestId('card-place')).toContainText('1,2 км');
+  await expect(page.getByRole('article').first().getByTestId('card-distance')).toContainText('1,2 км');
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:info.outputPath('B03-normal-360.png'),animations:'disabled'});
   denied=true;

@@ -78,23 +78,36 @@ async function tapWithoutLeaving(page: Page, link: ReturnType<Page['locator']>) 
   await link.click();
 }
 
-test('in the results, «Маршрут» and each contact are one event each; the links are unchanged', async ({ page }) => {
+async function openOfferFromResults(page: Page) {
   const card = await openResults(page);
-  const routeLink = card.getByRole('link', { name: /Маршрут до/ });
+  // Marketplace UI v5: Route and contacts moved off the search card onto Offer Detail (/offers/[id]).
+  await expect(card.getByRole('link', { name: /Маршрут до/ })).toHaveCount(0);
+  await expect(card.getByRole('link', { name: 'Позвонить продавцу' })).toHaveCount(0);
+  await card.getByRole('link', { name: productName }).click();
+  await expect(page).toHaveURL(new RegExp(`/offers/${offerId}$`));
+}
+
+test('from results into Offer detail, «Маршрут» and each contact are one event each; the links are unchanged', async ({ page }) => {
+  await openOfferFromResults(page);
+  const routeLink = page.getByRole('link', { name: /Маршрут до/ });
   await expect(routeLink).toHaveAttribute('href', `/api/offers/${offerId}/route`);
   await expect(routeLink).toHaveAttribute('target', '_blank');
-  const call = card.getByRole('link', { name: 'Позвонить продавцу' });
+  const call = page.getByRole('link', { name: 'Позвонить продавцу' });
   await expect(call).toHaveAttribute('href', `tel:${phone}`);
+  const whatsappLink = page.getByRole('link', { name: /WhatsApp/ });
+  await expect(whatsappLink).toHaveAttribute('href', `https://wa.me/${whatsapp.slice(1)}`);
+  const telegramLink = page.getByRole('link', { name: /Telegram/ });
+  await expect(telegramLink).toHaveAttribute('href', `https://t.me/act${marker}`);
   const popup = page.waitForEvent('popup');
   await routeLink.click();
   await (await popup).close();
   await tapWithoutLeaving(page, call);
-  await tapWithoutLeaving(page, card.getByRole('link', { name: /WhatsApp/ }));
-  await tapWithoutLeaving(page, card.getByRole('link', { name: /Telegram/ }));
+  await tapWithoutLeaving(page, whatsappLink);
+  await tapWithoutLeaving(page, telegramLink);
   await expect.poll(count).toBe(4);
   const events = await rows();
   expect(events.map((event) => [event.action, event.channel, event.surface])).toEqual([
-    ['contact', 'phone', 'search'], ['contact', 'telegram', 'search'], ['contact', 'whatsapp', 'search'], ['route', null, 'search'],
+    ['contact', 'phone', 'offer'], ['contact', 'telegram', 'offer'], ['contact', 'whatsapp', 'offer'], ['route', null, 'offer'],
   ]);
   for (const event of events) {
     expect(event).toMatchObject({ origin: 'test', location_id: locationId, seller_id: sellerId });
@@ -103,8 +116,8 @@ test('in the results, «Маршрут» and each contact are one event each; th
 });
 
 test('a double tap within 10 s is one event', async ({ page }) => {
-  const card = await openResults(page);
-  const call = card.getByRole('link', { name: 'Позвонить продавцу' });
+  await openOfferFromResults(page);
+  const call = page.getByRole('link', { name: 'Позвонить продавцу' });
   await tapWithoutLeaving(page, call);
   await tapWithoutLeaving(page, call);
   await expect.poll(count).toBe(1);

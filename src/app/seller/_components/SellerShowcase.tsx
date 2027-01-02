@@ -363,8 +363,8 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
   const tabEntries = filterShowcaseTab(allEntries, shownTab);
   const locations = data.seller?.locations ?? [];
   const showSearch = shouldShowShowcaseSearch(liveCards.length, data.drafts.length);
-  const showPointSelector = locations.length >= 1;
-  const activePoint = locations.length >= 2 ? locations.find((location) => location.id === selectedLocationId) : undefined;
+  const showPointChips = locations.length >= 2;
+  const activePoint = showPointChips ? locations.find((location) => location.id === selectedLocationId) : undefined;
   const effectiveLocationId = activePoint?.id ?? null;
   const query = showSearch ? searchQuery : '';
   const hasQuery = normalizeShowcaseQuery(query) !== '';
@@ -384,35 +384,39 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
       ? t('showcase.filterEmptyBoth', { name: activePoint.name, query: query.trim() })
       : t('showcase.filterEmptyPoint', { name: activePoint.name })
     : t('showcase.filterEmptySearch', { query: query.trim() });
-  const filters = (showSearch || showPointSelector) && (
+  const singlePointBar = locations.length === 1 && (
+    <div className={frame.pointSelectorBar} data-testid="showcase-point-selector">
+      <SellerIcon name="storefront" size={18} />
+      <span className={frame.pointSelectorSingle} data-testid="showcase-single-point-name">
+        {locations[0]!.name}
+      </span>
+    </div>
+  );
+  const filters = (showSearch || showPointChips) && (
     <div className={`${frame.showcaseFilters} ${desktop.showcaseFiltersBar}`} data-testid="showcase-filters">
-      {showPointSelector && (
-        <div className={frame.pointSelectorBar} data-testid="showcase-point-selector">
-          <SellerIcon name="storefront" size={18} />
-          {locations.length >= 2 ? (
-            <div className={frame.pointSelectWrap}>
-              <label htmlFor="showcase-point-select" className="vh">{t('showcase.pointSelectorLabel')}</label>
-              <select
-                id="showcase-point-select"
-                className={frame.pointSelect}
-                data-testid="showcase-point-select"
-                value={effectiveLocationId ?? ''}
-                onChange={(event) => setSelectedLocationId(event.target.value || null)}
-              >
-                <option value="">{t('showcase.allPoints', { count: pointCounts.total })}</option>
-                {locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {t('showcase.pointChip', { name: location.name, count: pointCounts.byLocation[location.id] ?? 0 })}
-                  </option>
-                ))}
-              </select>
-              <SellerIcon name="down" size={16} />
-            </div>
-          ) : (
-            <span className={frame.pointSelectorSingle} data-testid="showcase-single-point-name">
-              {locations[0]!.name}
-            </span>
-          )}
+      {showPointChips && (
+        <div className={frame.showcasePoints} role="group" aria-label={t('showcase.pointSelectorLabel')} data-testid="showcase-point-chips">
+          <button
+            type="button"
+            className={frame.showcaseChip}
+            data-testid="point-chip-all"
+            aria-pressed={effectiveLocationId === null}
+            onClick={() => setSelectedLocationId(null)}
+          >
+            {t('showcase.allPoints', { count: pointCounts.total })}
+          </button>
+          {locations.map((location) => (
+            <button
+              key={location.id}
+              type="button"
+              className={frame.showcaseChip}
+              data-testid={`point-chip-${location.id}`}
+              aria-pressed={effectiveLocationId === location.id}
+              onClick={() => setSelectedLocationId(location.id)}
+            >
+              {t('showcase.pointChip', { name: location.name, count: pointCounts.byLocation[location.id] ?? 0 })}
+            </button>
+          ))}
         </div>
       )}
       {showSearch && (
@@ -650,6 +654,7 @@ export function SellerShowcase({ commentTranslationEnabled = false, textInputEna
           </Link>
         )}
       </nav>
+      {singlePointBar}
       {filters}
       {tabEntries.length === 0 && (
         <div className={frame.showcaseFilterEmpty} role="status" data-testid="showcase-tab-empty">

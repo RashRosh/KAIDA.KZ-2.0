@@ -89,7 +89,7 @@ test('a Home chip starts Search; B03 results and empty state omit the chips', as
   const box = await field(page).boundingBox();
   expect(box?.y ?? 999).toBeLessThan(120);
   await expect(chips(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^(Порядок результатов: |Узнать расстояние$)/ })).toBeVisible();
+  await expect(page.getByTestId('filter-near-btn')).toBeVisible();
 
   // The empty state keeps the editable query, without a second query row.
   await field(page).fill('несуществующийтовар');

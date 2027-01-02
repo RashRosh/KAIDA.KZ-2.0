@@ -490,13 +490,14 @@ test.describe('ASTAP Marketplace UI v5 — Profile, RU/KK Language Segment, PWA 
     await expect(page.getByTestId('seller-overview-kpis')).toHaveCount(0);
     await expectZeroHorizontalOverflow(page, 'seller-products-360');
 
-    // Point selector uses storefront select (not GPS) and filters by point
-    const pointSelect = page.getByTestId('showcase-point-select');
-    await expect(pointSelect).toBeVisible();
-    await pointSelect.selectOption(id(502));
+    // Point chips filter by seller trading points (not buyer GPS)
+    const pointChip2 = page.getByTestId(`point-chip-${id(502)}`);
+    await expect(page.getByTestId('showcase-point-chips')).toBeVisible();
+    await pointChip2.click();
+    await expect(pointChip2).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId(`seller-card-${id(601)}`)).toHaveCount(0);
     await expect(page.getByTestId(`seller-card-${id(603)}`)).toBeVisible();
-    await pointSelect.selectOption('');
+    await page.getByTestId('point-chip-all').click();
 
     // Bulk confirm strictly confirms ONLY eligible visible due card (602), NEVER hidden (603)
     await page.getByTestId('actuality-all').click();

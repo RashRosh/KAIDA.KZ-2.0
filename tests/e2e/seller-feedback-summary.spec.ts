@@ -120,6 +120,9 @@ test('shows 7-day interest summary for a single point and passes 360 px + 320 px
   });
 
   await page.goto('/seller');
+  // Marketplace UI v5: Products view omits repeated KPIs; 7-day interest summary lives in «Обзор» (?view=overview).
+  await expect(page.getByTestId('seller-feedback-summary')).toHaveCount(0);
+  await page.getByTestId('seller-view-overview').click();
   const block = page.getByTestId('seller-feedback-summary');
   await expect(block.getByRole('heading', { level: 2, name: 'Интерес покупателей · 7 дней' })).toBeVisible();
   await expect(block.getByText(p1.name)).toBeVisible();
@@ -169,7 +172,7 @@ test('switches between multiple trading points without mixing their numbers', as
     },
   });
 
-  await page.goto('/seller');
+  await page.goto('/seller?view=overview');
   const block = page.getByTestId('seller-feedback-summary');
   const pointSelect = block.getByRole('combobox', { name: 'Торговые точки' });
   await expect(pointSelect).toHaveValue(p1.id);
@@ -208,7 +211,7 @@ test('distinguishes inactive tracking from zero events', async ({ page }, info) 
     },
   });
 
-  await page.goto('/seller');
+  await page.goto('/seller?view=overview');
   const block = page.getByTestId('seller-feedback-summary');
   await expect(block.getByTestId('feedback-zero-summary')).toContainText('За 7 дней обращений пока нет');
   await block.getByTestId('feedback-zero-summary').click();
@@ -254,11 +257,12 @@ test('shows local error with retry when summary fails without breaking showcase 
     });
   });
 
-  await page.goto('/seller');
-  // Cards are still visible even when summary failed
-  await expect(page.getByText('Помидоры розовые тепличные')).toBeVisible();
+  await page.goto('/seller?view=overview');
   const block = page.getByTestId('seller-feedback-summary');
   await expect(block).toContainText('Не удалось загрузить сводку. Карточки не изменились.');
   await block.getByRole('button', { name: 'Повторить' }).click();
   await expect(block.getByTestId('feedback-metric-routes')).toContainText('3');
+  // Cards in «Товары» stay intact regardless of summary error/retry.
+  await page.getByTestId('seller-view-products').click();
+  await expect(page.getByText('Помидоры розовые тепличные')).toBeVisible();
 });

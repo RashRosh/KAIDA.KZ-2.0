@@ -467,9 +467,7 @@ export function SearchResultCard({
   // when the point's own name already says it.
   const marketName = offer.location.market?.marketName ?? null;
   const showMarket = marketName !== null && !offer.location.name.toLocaleLowerCase().includes(marketName.toLocaleLowerCase());
-  const sellerSummary = [offer.seller.displayName, distance !== undefined ? formatDistance(distance, t) : null]
-    .filter(Boolean)
-    .join(' · ');
+  const placeTitle = [offer.location.addressText, offer.seller.displayName].filter(Boolean).join(' · ');
 
   return (
     <article
@@ -508,9 +506,16 @@ export function SearchResultCard({
               {offer.location.name}
               {showMarket && <span className={styles.pointMarket} data-testid="card-market"> · {marketName}</span>}
             </p>
-            {sellerSummary && (
-              <p className={styles.address} data-testid="card-place" title={[offer.location.addressText, offer.seller.displayName].filter(Boolean).join(' · ')}>
-                {sellerSummary}
+            {placeTitle && (
+              <p className={styles.address} data-testid="card-place" title={placeTitle}>
+                {offer.location.addressText}
+                <span>{offer.location.addressText && offer.seller.displayName ? ' · ' : ''}{offer.seller.displayName}</span>
+              </p>
+            )}
+            {distance !== undefined && (
+              <p className={styles.distanceLine} data-testid="card-distance">
+                <SearchIcon name="pin" size={13} />
+                <span>{formatDistance(distance, t)}</span>
               </p>
             )}
           </div>

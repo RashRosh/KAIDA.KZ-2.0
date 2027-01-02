@@ -97,7 +97,7 @@ test('S01.ST04–ST08: frame, task with one tap, tabs, every card state, nav', a
   const card = (n: number) => page.getByTestId(`seller-card-${id(500 + n)}`);
   await expect(card(1).getByText('2 точки · Лоток 4, Павильон 12')).toBeVisible();
   await expect(card(1).getByTestId('status-published')).toBeVisible();
-  await expect(card(1).getByText('Подтверждено 2 ч назад')).toBeVisible();
+  await expect(card(1).getByText('Подтверждено продавцом 2 ч назад')).toBeVisible();
   await expect(card(2).getByText('Выключено')).toBeVisible();
   await expect(card(3).getByText('Подтвердите актуальность')).toBeVisible();
   await expect(card(4).getByText('Нужно подтвердить')).toBeVisible();

@@ -137,10 +137,10 @@ test.describe('UI Sprint — Buyer (UI-24..UI-33, §35..§38)', () => {
     await field.fill('Баранина');
     await field.press('Enter');
     await expect(page.getByRole('article').first()).toBeVisible();
-    // UI-28-01: single result hides sort dropdown and offers standalone «Узнать расстояние»
+    // UI-28-01 + v5: single result hides sort dropdown while compact «Ближе» filter chip remains visible.
     await expect(page.getByRole('button', { name: /^Порядок результатов:/ })).toHaveCount(0);
-    await expect(page.getByTestId('single-result-distance-button')).toBeVisible();
-    await expect(page.getByTestId('single-result-distance-button')).toHaveText('Узнать расстояние');
+    await expect(page.getByTestId('filter-near-btn')).toBeVisible();
+    await expect(page.getByTestId('filter-near-btn')).toHaveText('Ближе');
 
     // UI-26-02: editing text in compact bar reveals submit arrow when input differs from last submitted query
     await field.fill('мёд');
@@ -221,27 +221,25 @@ test.describe('UI Sprint — Buyer (UI-24..UI-33, §35..§38)', () => {
     await expect(field).toHaveValue('помидоры');
     await page.getByRole('button', { name: 'Повторить', exact: true }).click();
     await expect(page.getByRole('article')).toHaveCount(2);
-    // Compact clock freshness pill sits bottom-left inside .photo (short factual age + full aria-label/title, no overlap with heart).
+    // Marketplace UI v5: explicit seller-confirmed freshness line sits inside the card footer with aria-label and no overlap with heart.
     const firstCard = page.getByRole('article').first();
-    const compactPill = firstCard.locator('[aria-label^="Продавец подтвердил:"]');
-    await expect(compactPill).toBeVisible();
-    await expect(compactPill).toHaveText('40 мин');
-    await expect(compactPill).toHaveAttribute('title', /Продавец подтвердил: 40 мин/);
-    const pillGeometry = await firstCard.evaluate((card) => {
-      const photo = card.querySelector<HTMLElement>('.i-logo')?.parentElement;
-      const pill = photo?.querySelector<HTMLElement>('[aria-label^="Продавец подтвердил:"]');
+    const freshness = firstCard.locator('[aria-label^="Продавец подтвердил:"]');
+    await expect(freshness).toBeVisible();
+    await expect(freshness).toHaveText('Подтверждено продавцом 40 мин назад');
+    await expect(freshness).toHaveAttribute('aria-label', /Продавец подтвердил: 40 мин/);
+    const freshnessGeometry = await firstCard.evaluate((card) => {
+      const badge = card.querySelector<HTMLElement>('[aria-label^="Продавец подтвердил:"]');
       const heart = card.querySelector<HTMLElement>('[data-testid="favourite-heart"]');
-      if (!photo || !pill || !heart) return null;
-      const pb = photo.getBoundingClientRect();
-      const bb = pill.getBoundingClientRect();
+      if (!badge || !heart) return null;
+      const cb = card.getBoundingClientRect();
+      const bb = badge.getBoundingClientRect();
       const hb = heart.getBoundingClientRect();
       return {
-        insidePhoto: bb.left >= pb.left - 1 && bb.right <= pb.right + 1 && bb.top >= pb.top - 1 && bb.bottom <= pb.bottom + 1,
-        bottomLeft: (bb.left - pb.left) <= 10 && (pb.bottom - bb.bottom) <= 10,
+        insideCard: bb.left >= cb.left - 1 && bb.right <= cb.right + 1 && bb.top >= cb.top - 1 && bb.bottom <= cb.bottom + 1,
         overlapsHeart: !(bb.right <= hb.left || bb.left >= hb.right || bb.bottom <= hb.top || bb.top >= hb.bottom),
       };
     });
-    expect(pillGeometry).toEqual({ insidePhoto: true, bottomLeft: true, overlapsHeart: false });
+    expect(freshnessGeometry).toEqual({ insideCard: true, overlapsHeart: false });
 
     // UI-28-02/03: Opaque popover background, explicit direction words, mixed-unit «По сумме» (never «Самый выгодный»)
     const sortTrigger = page.getByRole('button', { name: /^Порядок результатов:/ });

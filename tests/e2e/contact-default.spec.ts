@@ -148,9 +148,13 @@ test('first point: the login number requires a tap and shows its public-number n
     await page.getByLabel('Какой товар ищете?').press('Enter');
     const offer = page.locator('article').filter({ hasText: pointName }).first();
     await expect(offer).toBeVisible();
-    await expect(offer.getByRole('link', { name: 'Позвонить продавцу', exact: true })).toHaveAttribute('href', `tel:${phone}`);
-    await expect(offer.getByRole('link', { name: 'Написать в WhatsApp', exact: true })).toHaveAttribute('href', `https://wa.me/${phone.slice(1)}`);
     expect(await offer.innerText()).not.toContain(phone.slice(2));
+    // Marketplace UI v5: signed contact buttons live on Offer Detail (/offers/[id]) without exposing raw digits as text.
+    await offer.getByRole('link', { name: 'Баранина', exact: true }).click();
+    await expect(page).toHaveURL(/\/offers\//);
+    await expect(page.getByRole('link', { name: 'Позвонить продавцу', exact: true })).toHaveAttribute('href', `tel:${phone}`);
+    await expect(page.getByRole('link', { name: 'Написать в WhatsApp', exact: true })).toHaveAttribute('href', `https://wa.me/${phone.slice(1)}`);
+    expect(await page.locator('main').innerText()).not.toContain(phone.slice(2));
   } finally {
     await cleanup(phone);
   }
