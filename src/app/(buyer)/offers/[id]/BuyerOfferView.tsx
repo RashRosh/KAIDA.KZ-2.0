@@ -87,7 +87,14 @@ function OfferTop({ returnTo, children }: { returnTo: string | null; children?: 
 }
 
 export function BuyerOfferView({ offer, reporting = false, testModeActive = false }: { offer: BuyerOfferPage; reporting?: boolean; testModeActive?: boolean }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const preview = params.get('preview') === '1';
+  const showReport = reporting && !preview && !testModeActive;
+  const requestedReport = showReport && params.get('report') === '1';
   const [reportOpen, setReportOpen] = useState(false);
+  const [dismissedQueryReport, setDismissedQueryReport] = useState(false);
+  const isReportOpen = reportOpen || (requestedReport && !dismissedQueryReport);
   const [outcomeBusy, setOutcomeBusy] = useState(false);
   const [outcomeError, setOutcomeError] = useState<BuyerKey | null>(null);
   const [matchedResult, setMatchedResult] = useState<Pick<VisitOutcomeResult, 'duplicate' | 'isVerified'> | null>(null);
@@ -100,10 +107,8 @@ export function BuyerOfferView({ offer, reporting = false, testModeActive = fals
   }, []);
   const { t, locale } = useI18n();
   const previewReturn = usePreviewReturn();
-  const params = useSearchParams();
-  const returnTo = previewReturn ?? (params.get('preview') === '1' ? null : favouritesReturn(params.get('return')));
+  const returnTo = previewReturn ?? (preview ? null : favouritesReturn(params.get('return')));
   // in the Seller's preview there is no interest action and no request for it
-  const preview = params.get('preview') === '1';
   const distance = useOfferDistance(offer);
   const interest = useInterest(previewReturn === null ? offer.product.id : null, offer.product.name);
   const fav = useFavourites({ offerId: offer.id, locationId: offer.location.id }, !preview);
@@ -154,8 +159,22 @@ export function BuyerOfferView({ offer, reporting = false, testModeActive = fals
   }
 
   if (fav.unavailable) return <OfferUnavailable failed={false} />;
-  if (reportOpen) return <BuyerReportFlow offerId={offer.id} onClose={() => { setReportOpen(false); requestAnimationFrame(() => document.getElementById('outcome-problem')?.focus()); }} />;
-  const showReport = reporting && !preview;
+  if (isReportOpen) return (
+    <BuyerReportFlow
+      offerId={offer.id}
+      onClose={() => {
+        setReportOpen(false);
+        setDismissedQueryReport(true);
+        if (params.get('report') === '1') {
+          const next = new URLSearchParams(params.toString());
+          next.delete('report');
+          const query = next.toString();
+          router.replace(query ? `/offers/${offer.id}?${query}` : `/offers/${offer.id}`, { scroll: false });
+        }
+        requestAnimationFrame(() => document.getElementById('outcome-problem')?.focus());
+      }}
+    />
+  );
   return (
     <BuyerScreen section="search" className={styles.screen} nav={false} top={
       <OfferTop returnTo={returnTo}>

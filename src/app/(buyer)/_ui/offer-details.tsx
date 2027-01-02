@@ -188,7 +188,8 @@ function Contacts({ offer, track = false, disableVisitSignal = false }: { offer:
             onClick={() => { if (!disableVisitSignal) markVisitSignal(offer.id); if (track) reportBuyerAction(offer.id, 'offer', contactChannel(action.label)); }}
             {...(action.label !== 'Позвонить' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           >
-            <SearchIcon name={action.label === 'Позвонить' ? 'phone' : action.label === 'WhatsApp' ? 'whatsapp' : 'telegram'} />
+            <SearchIcon name={action.label === 'Позвонить' ? 'phone' : action.label === 'WhatsApp' ? 'whatsapp' : 'telegram'} size={20} />
+            <span>{action.label === 'Позвонить' ? t('offer.callShort') : action.label}</span>
           </a>
         ))}
       </div>
@@ -250,7 +251,14 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
         {titleAction}
       </div>
       {afterTitle}
-      <ConfirmationBadge offer={offer} className={styles.fresh} detailed />
+      <div className={styles.freshRow}>
+        <ConfirmationBadge offer={offer} className={styles.fresh} detailed />
+        {offer.actuality?.ageing && (
+          <span className={styles.staleStatus} data-testid="offer-stale-status">
+            {t('offer.statusCheckAvailability')}
+          </span>
+        )}
+      </div>
       <div className={styles.card}>
         <div className={styles.kv}>
           <SearchIcon name="pin" />

@@ -236,9 +236,10 @@ test('an unfinished card is kept as a draft, resumed and published; closing with
     await resumed.getByRole('button', { name: 'Проверить карточку' }).click();
     await page.getByRole('button', { name: publishButton }).click();
     await expect(showcaseCard(page, /Черешня/)).toBeVisible();
-    // With no drafts left the tabs give way to «Карточки · N».
+    // With no drafts left the drafts link disappears while the v5 status filter strip stays visible with updated counts.
     await expect(page.getByRole('link', { name: /^Черновики/ })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Карточки · 1' })).toBeVisible();
+    await expect(page.getByTestId('showcase-filter-all')).toContainText('Все · 1');
+    await expect(page.getByTestId('showcase-filter-live')).toContainText('На витрине · 1');
   } finally {
     await cleanup(phone);
   }
@@ -314,7 +315,7 @@ test('in Kazakh at 320 px the showcase and the editor fit; old addresses lead to
 
     if (testInfo.project.name === 'mobile') {
       await page.goto('/seller');
-      await page.getByRole('link', { name: 'Тағы' }).click();
+      await page.getByRole('link', { name: 'Профиль' }).click();
       await expect(page.getByTestId('seller-more-buyer-mode')).toBeVisible();
       await expect(page.getByTestId('seller-more-buyer-mode')).toContainText('Сатып алушы режимі');
       await expect(page.getByRole('link', { name: 'Тізіммен қосу' })).toHaveCount(0);

@@ -343,14 +343,18 @@ test('UI-14/15/16/17/18-03: showcase collapsed zero stats, split CTAs, stable ad
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/seller');
 
-  // UI-14-01: all-zero stats collapsed into compact summary so first offer + price stays above the fold at 360x640
-  await expect(page.getByTestId('feedback-zero-summary')).toContainText('За 7 дней обращений пока нет');
+  // UI-14-01 + v5: Products view stays clean so first offer + price sits above the fold at 360x640, while all-zero stats live collapsed in Overview (?view=overview).
+  await expect(page.getByTestId('seller-feedback-summary')).toHaveCount(0);
   const firstCard = page.getByTestId(`seller-card-${activeOffer.cardId}`);
   await expect(firstCard).toBeVisible();
   await expect(firstCard).toContainText(/1\s?450\s?₸/);
   const cardBox = await firstCard.boundingBox();
   expect(cardBox).not.toBeNull();
   expect(cardBox!.y).toBeLessThan(640);
+  await page.getByTestId('seller-view-overview').click();
+  await expect(page.getByTestId('feedback-zero-summary')).toContainText('За 7 дней обращений пока нет');
+  await page.getByTestId('seller-view-products').click();
+  await expect(firstCard).toBeVisible();
 
   // UI-14-02 & UI-14-03 (NAV+MORE+ICONS): filled showcase removes duplicate top CTAs; «Добавить» & «Цены» live permanently in 5-item Nav
   await expect(page.getByTestId('showcase-add-cta')).toHaveCount(0);
@@ -589,7 +593,7 @@ test('Desktop >=1024px 2-column DesktopSplit (1366x768 & 1920x1080) and zero hor
   for (const vp of [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
     await page.setViewportSize(vp);
 
-    await page.goto('/seller');
+    await page.goto('/seller?view=overview');
     await expect(page.locator('.kaida-desktop-split')).toBeVisible();
     const showcaseSplit = await page.locator('.kaida-desktop-split').evaluate((el) => {
       const main = el.querySelector('.kaida-desktop-main')?.getBoundingClientRect();
@@ -623,7 +627,7 @@ test('Desktop >=1024px 2-column DesktopSplit (1366x768 & 1920x1080) and zero hor
 
   // Zero horizontal overflow across 320, 360, 390, 430, 768, 1366, 1920 on key seller routes
   const widths = [320, 360, 390, 430, 768, 1366, 1920] as const;
-  const routes = ['/seller', '/seller?new=1', '/seller/points', '/seller/price-list', '/seller/batch', '/seller/complaints', '/seller/archive'] as const;
+  const routes = ['/seller', '/seller?view=overview', '/seller?new=1', '/seller/points', '/seller/price-list', '/seller/batch', '/seller/complaints', '/seller/archive'] as const;
   for (const route of routes) {
     await page.goto(route);
     await expect(page.locator('header.bar')).toBeVisible();

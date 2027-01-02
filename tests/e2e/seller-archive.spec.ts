@@ -101,7 +101,7 @@ test('RU: «Ещё» → archive with dates and days left, restore to buyers, de
     await page.goto('/seller/more');
     await page.getByTestId('more-archive').filter({ hasText: 'Архив · 2' }).click();
     await expect(page).toHaveURL(/\/seller\/archive$/);
-    await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Профиль', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { level: 1, name: 'Архив · 2' })).toBeVisible();
     const rows = page.locator('[data-testid^="archive-row-"]');
     await expect(rows).toHaveCount(2);

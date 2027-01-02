@@ -10,7 +10,7 @@ test('«Ещё» changes the language in one sheet, keeps the route and the choi
   await page.goto('/more');
   await chooseLanguageInMore(page, 'Қазақша');
   await expect(page).toHaveURL(/\/more$/);
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'Тағы', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Профиль', exact: true })).toHaveAttribute('aria-current', 'page');
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'kk');

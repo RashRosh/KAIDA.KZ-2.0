@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { createDatabase } from '../../src/db/client';
 import { testDatabaseUrl } from '../integration/database';
 
@@ -120,46 +120,48 @@ async function runSearch(page: Page) {
   return card;
 }
 
-// buyer-screens-mockup B01: only the point's existing contacts, as named icon-only links of at least 44 × 44 on the
-// row of «Маршрут».
-async function assertContactIcons(card: Locator, names: string[]) {
-  // The results body enters with a slide (Motion m-enter): measure only once it has settled.
-  await card.page().locator('main.body').evaluate((main) => Promise.all(main.getAnimations().map((animation) => animation.finished)));
-  const route = card.getByRole('link', { name: /^Маршрут до / });
-  const routeBox = (await route.boundingBox())!;
+// Marketplace UI v5: signed contact links live on Offer Detail (/offers/[id]) with >=44px targets.
+async function assertOfferContacts(page: Page, names: string[]) {
   for (const name of names) {
-    const link = card.getByRole('link', { name, exact: true });
+    const link = page.getByRole('link', { name, exact: true });
     await expect(link).toBeVisible();
-    expect((await link.textContent())?.trim()).toBe('');
+    expect((await link.textContent())?.trim().length ?? 0).toBeGreaterThan(0);
     const box = (await link.boundingBox())!;
     expect(Math.round(box.width)).toBeGreaterThanOrEqual(44);
     expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(box.y + box.height / 2 - (routeBox.y + routeBox.height / 2))).toBeLessThan(2);
   }
 }
 
-test('UX1D result card exposes Route and the verified contacts as icons, and Route alone for a point without contacts', async ({ page, request }, testInfo) => {
-  let card = await runSearch(page);
-  // stage 5A: the addressed geo-less point is visible in ordinary Search — contacts work, the route action is
-  // honestly absent (its point has neither contacts nor coordinates, so the action row is empty).
+test('UX1D result cards lead to Offer Detail with signed Route and verified contacts, and Route alone for a point without contacts', async ({ page, request }, testInfo) => {
+  await runSearch(page);
+  // stage 5A: the addressed geo-less point is visible in ordinary Search; coordinates never leak into HTML.
   const noGeoCard = page.getByRole('article').filter({ hasText: 'UX1D no geo point' });
   await expect(noGeoCard).toHaveCount(1);
-  await expect(noGeoCard.getByRole('link', { name: /Маршрут до UX1D no geo point/ })).toHaveCount(0);
-  await expect(noGeoCard.getByRole('link', { name: 'Позвонить продавцу', exact: true })).toHaveCount(0);
-  // point-contacts-hours: a point without contacts is visible with Route only, never empty or grey contact icons.
   const noPhoneCard = page.getByRole('article').filter({ hasText: 'UX1D no phone point' });
-  await expect(noPhoneCard.getByRole('link', { name: 'Маршрут до UX1D no phone point', exact: true })).toBeVisible();
-  await expect(noPhoneCard.getByRole('link', { name: 'Позвонить продавцу', exact: true })).toHaveCount(0);
-  await expect(noPhoneCard.getByRole('link', { name: 'Написать в WhatsApp', exact: true })).toHaveCount(0);
+  await expect(noPhoneCard).toHaveCount(1);
+  expect(await page.content()).not.toContain(String(destination.latitude));
+  expect(await page.content()).not.toContain(String(destination.longitude));
 
-  const call = card.getByRole('link', { name: 'Позвонить продавцу', exact: true });
-  const whatsApp = card.getByRole('link', { name: 'Написать в WhatsApp', exact: true });
-  const route = card.getByRole('link', { name: `Маршрут до ${pointName}`, exact: true });
+  // point-contacts-hours: a point without contacts opens to Route only, never empty or grey contact icons.
+  await noPhoneCard.getByRole('link', { name: productName, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/offers/${noPhoneOfferId}$`));
+  await expect(page.getByRole('link', { name: 'Маршрут до UX1D no phone point', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Позвонить продавцу', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Написать в WhatsApp', exact: true })).toHaveCount(0);
+  await expect(page.getByTestId('offer-no-contacts')).toBeVisible();
+
+  // Eligible point: opens from Search into Offer Detail with Route + verified signed Call & WhatsApp buttons.
+  const card = await runSearch(page);
+  await card.getByRole('link', { name: productName, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/offers/${offerId}$`));
+  const call = page.getByRole('link', { name: 'Позвонить продавцу', exact: true });
+  const whatsApp = page.getByRole('link', { name: 'Написать в WhatsApp', exact: true });
+  const route = page.getByRole('link', { name: `Маршрут до ${pointName}`, exact: true });
   await expect(call).toHaveAttribute('href', 'tel:+77015551901');
   await expect(whatsApp).toHaveAttribute('href', 'https://wa.me/77015551902');
   await expect(route).toHaveAttribute('href', `/api/offers/${offerId}/route`);
   expect(Math.round((await route.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
-  await assertContactIcons(card, ['Позвонить продавцу', 'Написать в WhatsApp']);
+  await assertOfferContacts(page, ['Позвонить продавцу', 'Написать в WhatsApp']);
   expect(await page.content()).not.toContain(String(destination.latitude));
   expect(await page.content()).not.toContain(String(destination.longitude));
 
@@ -168,16 +170,16 @@ test('UX1D result card exposes Route and the verified contacts as icons, and Rou
   expect(redirect.headers().location).toBe('https://2gis.kz/almaty/directions/points/|76.889709,43.238949');
 
   await connection.pool.query('UPDATE locations SET whatsapp_phone_e164=NULL WHERE id=$1', [locationId]);
-  card = await runSearch(page);
-  await expect(card.getByRole('link', { name: 'Написать в WhatsApp', exact: true })).toHaveCount(0);
-  await assertContactIcons(card, ['Позвонить продавцу']);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Написать в WhatsApp', exact: true })).toHaveCount(0);
+  await assertOfferContacts(page, ['Позвонить продавцу']);
 
   if (testInfo.project.name === 'desktop') {
     for (const width of [320, 360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await expect(card.getByRole('link', { name: 'Позвонить продавцу', exact: true })).toBeVisible();
-      await expect(card.getByRole('link', { name: `Маршрут до ${pointName}`, exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Позвонить продавцу', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: `Маршрут до ${pointName}`, exact: true })).toBeVisible();
     }
   } else {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

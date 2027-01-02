@@ -29,7 +29,7 @@ test('returning visitors and «Поиск» navigation open Search Home directly
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Что ищете?');
   await expect(page.getByRole('searchbox', { name: 'Какой товар ищете?' })).toBeVisible();
 
-  await page.getByRole('navigation').getByRole('link', { name: 'Ещё', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Профиль', exact: true }).click();
   await expect(page).toHaveURL(/\/more$/);
   await page.getByRole('navigation').getByRole('link', { name: 'Поиск', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);

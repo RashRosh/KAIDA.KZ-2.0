@@ -89,7 +89,7 @@ test('a Home chip starts Search; B03 results and empty state omit the chips', as
   const box = await field(page).boundingBox();
   expect(box?.y ?? 999).toBeLessThan(120);
   await expect(chips(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^(Порядок результатов: |Узнать расстояние$)/ })).toBeVisible();
+  await expect(page.getByTestId('filter-near-btn')).toBeVisible();
 
   // The empty state keeps the editable query, without a second query row.
   await field(page).fill('несуществующийтовар');
@@ -114,7 +114,7 @@ test('«Поиск» reopens the last search with fresh results after Рядом
   await page.getByRole('button', { name: 'Баранина', exact: true }).click();
   await expect(page.getByRole('article').first()).toBeVisible();
 
-  for (const other of ['Рядом', 'Ещё']) {
+  for (const other of ['Рядом', 'Профиль']) {
     await nav(page, other).click();
     await expect(page).not.toHaveURL(/\/\?q=/);
     await expect(nav(page, 'Поиск')).toHaveAttribute('href', /\/\?q=/);
@@ -165,7 +165,7 @@ test('a restored distance sort falls back to the default relevance without coord
   expect(await geoCalls(page)).toBe(1);
   expect(JSON.parse((await storedState(page)) ?? 'null')).toMatchObject({ sort: 'distance', direction: 'asc' });
 
-  await nav(page, 'Ещё').click();
+  await nav(page, 'Профиль').click();
   await expect(page).toHaveURL(/\/more$/);
   await expect(nav(page, 'Поиск')).toHaveAttribute('href', /\/\?q=/);
   const restored = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/search' && r.url().includes('q='));

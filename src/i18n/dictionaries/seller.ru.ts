@@ -1373,6 +1373,27 @@ export const sellerRu = {
   'more.statsTitle': 'Статистика',
   'more.statsHint': 'Интерес к товарам',
   'more.statsUnavailable': 'Статистика появится после добавления торговой точки',
+  // Marketplace UI v5 Seller overview/products split & compact 360 filters
+  'showcase.viewSwitch': 'Раздел витрины',
+  'showcase.viewProducts': 'Товары',
+  'showcase.viewOverview': 'Обзор',
+  'showcase.filterStatus': 'Фильтр по статусу',
+  'showcase.filterAll': 'Все',
+  'showcase.filterDue': 'На проверку',
+  'showcase.filterLive': 'На витрине',
+  'showcase.filterHidden': 'Скрыто',
+  'showcase.pointSelectorLabel': 'Торговая точка',
+  'showcase.allPointsShort': 'Все точки',
+  'showcase.overviewLive': 'На витрине',
+  'showcase.overviewDue': 'На проверку',
+  'showcase.overviewHidden': 'Скрыто',
+  'showcase.overviewPoints': 'Точки',
+  'showcase.overviewOpenDue': 'Проверить товары',
+  'showcase.overviewOpenProducts': 'Все товары',
+  'showcase.confirmCard': 'Подтвердить',
+  'showcase.confirmCardDone': 'Актуальность подтверждена',
+  'showcase.filterEmptyStatus': 'В этом фильтре сейчас нет товаров.',
+  'showcase.showAllCards': 'Показать все',
 } as const;
 
 export type SellerKey = keyof typeof sellerRu;

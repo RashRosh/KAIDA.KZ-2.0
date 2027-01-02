@@ -97,7 +97,7 @@ test('S01.ST04–ST08: frame, task with one tap, tabs, every card state, nav', a
   const card = (n: number) => page.getByTestId(`seller-card-${id(500 + n)}`);
   await expect(card(1).getByText('2 точки · Лоток 4, Павильон 12')).toBeVisible();
   await expect(card(1).getByTestId('status-published')).toBeVisible();
-  await expect(card(1).getByText('Подтверждено 2 ч назад')).toBeVisible();
+  await expect(card(1).getByText('Подтверждено продавцом 2 ч назад')).toBeVisible();
   await expect(card(2).getByText('Выключено')).toBeVisible();
   await expect(card(3).getByText('Подтвердите актуальность')).toBeVisible();
   await expect(card(4).getByText('Нужно подтвердить')).toBeVisible();
@@ -211,8 +211,8 @@ test('frame on unmigrated seller screens: points and more get the new nav', asyn
   await mock(page);
   await page.route('**/api/seller/locations**', (route) => route.fulfill({ json: { locations: [] } }));
   await page.goto('/seller/more');
-  await expect(page.getByRole('heading', { level: 1, name: 'Ещё' })).toHaveCSS('font-size', '22px');
-  await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Ещё' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 1, name: 'Профиль' })).toHaveCSS('font-size', '22px');
+  await expect(page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Профиль' })).toHaveAttribute('aria-current', 'page');
   await shot(page, info, 'frame-more-360', false);
   await page.goto('/seller/points');
   await expect(page.getByRole('heading', { level: 1, name: 'Мои точки' })).toHaveCSS('font-size', '22px');

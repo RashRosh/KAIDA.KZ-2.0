@@ -481,7 +481,7 @@ export function ForYouView() {
             )}
 
             {showsStraightDistance && (
-              <span className={design.count} id="for-you-distance-note">{t('offer.distanceStraightLineNote')}</span>
+              <span className={design.distanceNote} id="for-you-distance-note">{t('offer.distanceStraightLineNote')}</span>
             )}
 
             {offers.length > 0 && (
