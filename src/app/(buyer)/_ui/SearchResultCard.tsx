@@ -238,6 +238,8 @@ function CardActionMenu({
   const closeAndFocusTrigger = useCallback(() => {
     setOpen(false);
     requestAnimationFrame(() => {
+      // Do not steal focus if an action (e.g. guest Save -> AuthModal or manual Share dialog) opened a dialog.
+      if (document.querySelector('dialog[open], [role="dialog"]:not(dialog)')) return;
       triggerRef.current?.focus({ preventScroll: true });
     });
   }, [setOpen]);

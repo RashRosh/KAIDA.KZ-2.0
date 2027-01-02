@@ -811,8 +811,6 @@ export function SearchScreen({
   const toggleNearFilter = () => {
     if (nearActive) {
       resetSort();
-    } else if (rawOffers.length === 1 && !buyerLocation) {
-      void revealSingleDistance();
     } else {
       void chooseCriterion('distance', 'asc');
     }

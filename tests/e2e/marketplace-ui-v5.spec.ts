@@ -267,15 +267,18 @@ test.describe('ASTAP Marketplace UI v5 — Buyer Responsive, 4/3/2 Grid, Filters
     await page.goto('/?q=помидоры');
     await expect(page.getByRole('article')).toHaveCount(6);
 
-    // 1) Left column card (index 0) -> opens inward right
+    // 1) Left column card (index 0) -> opens inward right directly anchored to trigger row
     const leftTrigger = page.getByTestId('card-menu-trigger').nth(0);
     await leftTrigger.click();
     const leftMenu = page.getByTestId('card-action-menu');
     await expect(leftMenu).toBeVisible();
     await expect(leftMenu).toHaveAttribute('data-halign', 'left');
+    await expect(leftMenu).toHaveAttribute('data-valign', 'down');
+    const leftTriggerBox = (await leftTrigger.boundingBox())!;
     const leftMenuBox = (await leftMenu.boundingBox())!;
     expect(leftMenuBox.x).toBeGreaterThanOrEqual(0);
     expect(leftMenuBox.x + leftMenuBox.width).toBeLessThanOrEqual(360);
+    expect(Math.abs(leftMenuBox.y - (leftTriggerBox.y + leftTriggerBox.height))).toBeLessThanOrEqual(24);
 
     // Menu items >= 44px, never renders «Не интересно»
     const menuItems = leftMenu.getByRole('menuitem');
@@ -317,16 +320,20 @@ test.describe('ASTAP Marketplace UI v5 — Buyer Responsive, 4/3/2 Grid, Filters
     await expect(page.getByTestId('card-action-menu')).toHaveCount(0);
     await expect(rightTrigger).toBeFocused();
 
-    // 3) Bottom card near bottom nav on scroll -> flips upward, not clipped by bottom nav
+    // 3) Bottom card near bottom nav on shorter 360x640 viewport & scroll -> flips upward right above trigger, not clipped by header or bottom nav
+    await page.setViewportSize({ width: 360, height: 640 });
     const lastTrigger = page.getByTestId('card-menu-trigger').nth(5);
     await lastTrigger.scrollIntoViewIfNeeded();
     await lastTrigger.click();
     const bottomMenu = page.getByTestId('card-action-menu');
     await expect(bottomMenu).toBeVisible();
+    await expect(bottomMenu).toHaveAttribute('data-valign', 'up');
+    const lastTriggerBox = (await lastTrigger.boundingBox())!;
     const bottomMenuBox = (await bottomMenu.boundingBox())!;
     const navBox = (await page.getByRole('navigation', { name: 'Основная навигация' }).boundingBox())!;
     expect(bottomMenuBox.y).toBeGreaterThanOrEqual(0);
     expect(bottomMenuBox.y + bottomMenuBox.height).toBeLessThanOrEqual(navBox.y + 2);
+    expect(Math.abs(lastTriggerBox.y - (bottomMenuBox.y + bottomMenuBox.height))).toBeLessThanOrEqual(24);
     expect(bottomMenuBox.x).toBeGreaterThanOrEqual(0);
     expect(bottomMenuBox.x + bottomMenuBox.width).toBeLessThanOrEqual(360);
   });

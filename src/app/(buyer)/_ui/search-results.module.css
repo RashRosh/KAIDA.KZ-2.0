@@ -57,7 +57,7 @@
 .screen .pointMarket { font-weight:400; color:var(--ink2); }
 .screen .address { font:400 0.75rem/calc(1.2em + 1.6px) var(--sans); letter-spacing:var(--track-small); color:var(--ink2); margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .screen .cardFooterBlock { margin-top:auto; padding-top:6px; display:flex; flex-direction:column; gap:4px; min-width:0; }
-.screen .cardStatusRow { display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0; }
+.screen .cardStatusRow { position:relative; display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0; }
 .screen .cardStatusStack { flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .screen .availabilityBadge { display:inline-flex; align-items:center; padding:2px 6px; border-radius:var(--radius-tag, 4px); background:var(--ok-soft); color:var(--ok); font:600 0.75rem/calc(1.2em + 1.6px) var(--sans); letter-spacing:var(--track-small); max-width:100%; overflow-wrap:break-word; }
 .screen .availabilityBadge[data-state='check'] { background:var(--warn-soft); color:var(--warn); }
@@ -67,8 +67,8 @@
 .screen .menuTrigger { position:relative; z-index:2; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:0; border-radius:var(--radius-control, 8px); background:transparent; color:var(--ink2); cursor:pointer; transition:background-color 120ms var(--ease-out), color 120ms var(--ease-out); }
 .screen .menuTrigger:focus-visible { outline:2px solid var(--astap-action); outline-offset:2px; }
 .screen .cardMenu { position:absolute; z-index:30; min-width:196px; max-width:calc(100vw - 24px); padding:4px; border:1px solid var(--line-control); border-radius:var(--radius-card, 12px); background:var(--surface-popover, #ffffff); box-shadow:var(--shadow-float); display:flex; flex-direction:column; gap:2px; }
-.screen .cardMenu[data-halign='left'] { left:8px; right:auto; }
-.screen .cardMenu[data-halign='right'] { right:8px; left:auto; }
+.screen .cardMenu[data-halign='left'] { left:0; right:auto; }
+.screen .cardMenu[data-halign='right'] { right:0; left:auto; }
 .screen .cardMenu[data-valign='down'] { top:calc(100% + 4px); bottom:auto; }
 .screen .cardMenu[data-valign='up'] { bottom:calc(100% + 4px); top:auto; }
 .screen .cardMenuItem { position:relative; z-index:1; display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:8px 12px; border:0; border-radius:var(--radius-control, 8px); background:transparent; color:var(--ink); font:500 0.875rem/calc(1.2em + 3.2px) var(--sans); letter-spacing:var(--track-body); text-align:left; white-space:nowrap; cursor:pointer; transition:background-color 100ms var(--ease-out), color 100ms var(--ease-out); }
