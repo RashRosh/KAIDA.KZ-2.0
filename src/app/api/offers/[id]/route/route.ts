@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { resolveAdminTestModeFromRequest, testModeCacheHeaders } from '@/modules/admin/application/test-mode-session';
 import { resolveBuyerOfferRoute } from '@/modules/offers/application/resolve-buyer-offer-route';
 import { build2GisRouteUrl } from '@/modules/offers/routing/build-2gis-route-url';
 import { consumePublicRateLimit } from '@/modules/perimeter/public-rate-limit';
@@ -32,15 +33,19 @@ export async function GET(
   }
 
   try {
-    const destination = await resolveBuyerOfferRoute(parsedOfferId.data, { includeAddressForExternalRoute: true });
+    const { active: testModeActive } = await resolveAdminTestModeFromRequest(request);
+    const destination = await resolveBuyerOfferRoute(parsedOfferId.data, {
+      includeAddressForExternalRoute: true,
+      includeTestMode: testModeActive,
+    });
     if (!destination) {
-      return Response.json(notFoundBody, { status: 404, headers: noStoreHeaders });
+      return Response.json(notFoundBody, { status: 404, headers: testModeCacheHeaders(testModeActive) });
     }
 
     return new Response(null, {
       status: 302,
       headers: {
-        ...noStoreHeaders,
+        ...testModeCacheHeaders(testModeActive),
         Location: build2GisRouteUrl(destination),
       },
     });

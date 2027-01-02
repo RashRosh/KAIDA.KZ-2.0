@@ -1,3 +1,4 @@
+import { resolveAdminTestModeFromRequest, testModeCacheHeaders } from '@/modules/admin/application/test-mode-session';
 import { consumePublicRateLimit } from '@/modules/perimeter/public-rate-limit';
 import { searchOffersWithCorrection, type CorrectedSearchOutcome } from '@/modules/search/application/search-with-correction';
 import { geoSearchRequestSchema } from '@/modules/search/contracts/buyer-location.contract';
@@ -68,11 +69,17 @@ export async function GET(request: Request): Promise<Response> {
     );
   }
   try {
-    const outcome = await searchOffersWithCorrection(parsed.data, undefined, { locale, sort: sort.data, direction: direction.data, productId: productId?.data }, { correct: correctParam === '1' });
-    if (intent?.data !== undefined && consumePublicRateLimit(request, 'search-get-event').allowed) {
+    const { active: testModeActive } = await resolveAdminTestModeFromRequest(request);
+    const outcome = await searchOffersWithCorrection(
+      parsed.data,
+      undefined,
+      { locale, sort: sort.data, direction: direction.data, productId: productId?.data, includeTestMode: testModeActive },
+      { correct: correctParam === '1' },
+    );
+    if (!testModeActive && intent?.data !== undefined && consumePublicRateLimit(request, 'search-get-event').allowed) {
       await recordIntentionalSearch(intent.data, parsed.data, outcome);
     }
-    return Response.json(outcome.response, { headers: noStoreHeaders });
+    return Response.json(outcome.response, { headers: testModeCacheHeaders(testModeActive) });
   } catch {
     console.error('Search request failed');
     return Response.json(
@@ -116,9 +123,24 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const outcome = await searchOffersWithCorrection(parsed.data.q, undefined, { buyerLocation: parsed.data.buyerLocation, productId: parsed.data.productId, locale, sort: parsed.data.sort, direction: parsed.data.direction }, { correct: parsed.data.correct === true });
-    await recordIntentionalSearch(parsed.data.intent, parsed.data.q, outcome);
-    return Response.json(outcome.response, { headers: noStoreHeaders });
+    const { active: testModeActive } = await resolveAdminTestModeFromRequest(request);
+    const outcome = await searchOffersWithCorrection(
+      parsed.data.q,
+      undefined,
+      {
+        buyerLocation: parsed.data.buyerLocation,
+        productId: parsed.data.productId,
+        locale,
+        sort: parsed.data.sort,
+        direction: parsed.data.direction,
+        includeTestMode: testModeActive,
+      },
+      { correct: parsed.data.correct === true },
+    );
+    if (!testModeActive) {
+      await recordIntentionalSearch(parsed.data.intent, parsed.data.q, outcome);
+    }
+    return Response.json(outcome.response, { headers: testModeCacheHeaders(testModeActive) });
   } catch {
     console.error('Search request failed');
     return Response.json(

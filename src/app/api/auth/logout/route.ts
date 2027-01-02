@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { buildTestModeCookie } from '@/modules/admin/config/admin-rbac.config';
 import { logout } from '@/modules/identity/application/logout';
 import { loadIdentityConfig } from '@/modules/identity/config/identity.config';
 import { buildLogoutCookie, SESSION_COOKIE_NAME } from '@/modules/identity/session/session-cookie';
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     const config = loadIdentityConfig();
     const response = new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
     response.cookies.set(buildLogoutCookie(config.cookieSecure));
+    response.cookies.set(buildTestModeCookie(false, config.cookieSecure));
     return response;
   } catch {
     console.error('Logout failed');

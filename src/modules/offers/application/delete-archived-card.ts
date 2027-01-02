@@ -122,7 +122,7 @@ export async function findExpiredArchivedCards(
   const cutoff = new Date(now.getTime() - (settings.archiveHours + settings.retentionHours) * 60 * 60 * 1000);
   const result = await database.execute<{ card_id: string; seller_id: string }>(sql`
     select o.card_id, o.seller_id from offers o
-    where o.deleted_at is null and o.status = 'active'
+    where o.deleted_at is null and o.status = 'active' and o.test_batch_id is null
     group by o.card_id, o.seller_id
     having max(o.last_confirmed_at) <= ${cutoff.toISOString()}::timestamptz
       and bool_and(not o.is_operator_removed)

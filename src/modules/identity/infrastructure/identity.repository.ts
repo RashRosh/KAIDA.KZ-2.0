@@ -133,7 +133,7 @@ export async function verifyChallengeCreateSession(
       .limit(1))[0];
     if (!user) throw new Error('User conflict resolved without visible user');
 
-    await tx.insert(authSessions).values({ ...session, userId: user.id });
+    await tx.insert(authSessions).values({ ...session, userId: user.id, stepUpVerifiedAt: session.createdAt });
     return { user, sessionExpiresAt: session.expiresAt };
   });
   if ('error' in result) throw result.error;

@@ -24,7 +24,20 @@ it('0027 upgrades0026 additively without altering existing auth/session rows; re
       for (const table of tables) before[table] = (await pool.query(`SELECT to_jsonb(t) AS row FROM "${table}" t ORDER BY to_jsonb(t)::text`)).rows;
       await migrate(db, { migrationsFolder: 'drizzle/migrations' });
       await migrate(db, { migrationsFolder: 'drizzle/migrations' });
-      for (const table of tables) expect((await pool.query(`SELECT to_jsonb(t) AS row FROM "${table}" t ORDER BY to_jsonb(t)::text`)).rows).toEqual(before[table]);
+      for (const table of tables) {
+        const afterRows = (await pool.query<{ row: Record<string, unknown> }>(`SELECT to_jsonb(t) AS row FROM "${table}" t ORDER BY to_jsonb(t)::text`)).rows;
+        if (table === 'auth_sessions') {
+          // admin-rbac-test-mode (0047): later additive nullable step_up_verified_at column is NULL on upgraded sessions.
+          expect(afterRows.map(({ row }) => {
+            expect(row).toHaveProperty('step_up_verified_at', null);
+            const rest = { ...row };
+            delete rest.step_up_verified_at;
+            return { row: rest };
+          })).toEqual(before[table]);
+        } else {
+          expect(afterRows).toEqual(before[table]);
+        }
+      }
       expect((await pool.query('SELECT count(*) FROM auth_otp_source_events')).rows[0].count).toBe('0');
       expect((await pool.query('SELECT count(*) FROM auth_otp_source_maintenance')).rows[0].count).toBe('0');
     });

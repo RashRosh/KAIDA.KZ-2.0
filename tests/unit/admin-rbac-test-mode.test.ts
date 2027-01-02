@@ -1,0 +1,245 @@
+import { describe, expect, it } from 'vitest';
+import {
+  effectiveSessionVerifiedAt,
+  evaluateStepUpFreshness,
+  hasAdminActionCsrfHeader,
+} from '../../src/modules/admin/application/admin-rbac.service';
+import {
+  parseCookieFromHeader,
+  resolveAdminTestModeFromRequest,
+  resolveAdminTestModeFromTokens,
+  testModeCacheHeaders,
+} from '../../src/modules/admin/application/test-mode-session';
+import {
+  ADMIN_ACTION_HEADER,
+  ADMIN_ACTION_HEADER_VALUE,
+  ADMIN_TEST_MODE_COOKIE_NAME,
+  buildTestModeCookie,
+  DEFAULT_STEP_UP_MAX_AGE_SECONDS,
+  isAdminRbacStrict,
+  maskAdminPhone,
+  readStepUpMaxAgeSeconds,
+} from '../../src/modules/admin/config/admin-rbac.config';
+import {
+  grantSuperuserBodySchema,
+  revokeSuperuserBodySchema,
+  testModeBodySchema,
+} from '../../src/modules/admin/contracts/admin-rbac.contract';
+import { adminAuditActionLabel, adminMessages, adminRoleLabel } from '../../src/modules/admin/i18n/admin-i18n';
+import { recordBuyerActionEvent } from '../../src/modules/buyer-action-events/application/record-buyer-action-event';
+import { InvalidPhoneError, normalizeKzPhone } from '../../src/modules/identity/phone/normalize-phone';
+import { recordSearchEvent } from '../../src/modules/search-events/application/record-search-event';
+import { assertValidBatchId, dryRunTestProductsSeed } from '../../src/modules/test-mode/seed-test-products.service';
+import {
+  DEFAULT_TEST_SEED_BATCH_ID,
+  deterministicUuid,
+  EXACT_SYNTHETIC_OFFER_COUNT,
+  SYNTHETIC_FOOD_LOCATIONS,
+  SYNTHETIC_FOOD_OFFERS,
+  SYNTHETIC_FOOD_SELLERS,
+  SYNTHETIC_OWNER_PHONE_E164,
+  TEST_TITLE_SUFFIX_PATTERN,
+  validateSyntheticFoodDataset,
+} from '../../src/modules/test-mode/synthetic-food-dataset';
+
+describe('Admin RBAC config, masking, step-up & CSRF guards', () => {
+  it('masks Kazakhstan phones as +7 *** ***-XX-XX without leaking digits', () => {
+    expect(maskAdminPhone('+77015551234')).toBe('+7 *** ***-12-34');
+    expect(maskAdminPhone(null)).toBe('—');
+    expect(maskAdminPhone(undefined)).toBe('—');
+  });
+
+  it('parses ADMIN_RBAC_STRICT and ADMIN_STEP_UP_MAX_AGE_SECONDS safely', () => {
+    expect(isAdminRbacStrict({})).toBe(false);
+    expect(isAdminRbacStrict({ ADMIN_RBAC_STRICT: '0' })).toBe(false);
+    expect(isAdminRbacStrict({ ADMIN_RBAC_STRICT: '1' })).toBe(true);
+
+    expect(readStepUpMaxAgeSeconds({})).toBe(DEFAULT_STEP_UP_MAX_AGE_SECONDS);
+    expect(readStepUpMaxAgeSeconds({ ADMIN_STEP_UP_MAX_AGE_SECONDS: '300' })).toBe(300);
+    expect(() => readStepUpMaxAgeSeconds({ ADMIN_STEP_UP_MAX_AGE_SECONDS: '5' })).toThrow();
+    expect(() => readStepUpMaxAgeSeconds({ ADMIN_STEP_UP_MAX_AGE_SECONDS: 'abc' })).toThrow();
+  });
+
+  it('builds HttpOnly SameSite=Lax TEST MODE cookies for enable and disable', () => {
+    const now = new Date('2026-12-01T10:00:00.000Z');
+    const enabled = buildTestModeCookie(true, true, now);
+    expect(enabled.name).toBe(ADMIN_TEST_MODE_COOKIE_NAME);
+    expect(enabled.value).toBe('1');
+    expect(enabled.httpOnly).toBe(true);
+    expect(enabled.sameSite).toBe('lax');
+    expect(enabled.path).toBe('/');
+    expect(enabled.secure).toBe(true);
+    expect(enabled.maxAge).toBeGreaterThan(0);
+
+    const disabled = buildTestModeCookie(false, false, now);
+    expect(disabled.value).toBe('');
+    expect(disabled.maxAge).toBe(0);
+    expect(disabled.expires.getTime()).toBe(0);
+  });
+
+  it('computes step-up freshness as GREATEST(created_at, COALESCE(step_up_verified_at, created_at)) within max age', () => {
+    const created = new Date('2026-12-01T10:00:00.000Z');
+    const refreshed = new Date('2026-12-01T10:20:00.000Z');
+
+    expect(effectiveSessionVerifiedAt(created, null).toISOString()).toBe(created.toISOString());
+    expect(effectiveSessionVerifiedAt(created, refreshed).toISOString()).toBe(refreshed.toISOString());
+
+    const fresh = evaluateStepUpFreshness(created, null, new Date('2026-12-01T10:10:00.000Z'), 600);
+    expect(fresh.stepUpFresh).toBe(true);
+
+    const stale = evaluateStepUpFreshness(created, null, new Date('2026-12-01T10:10:01.000Z'), 600);
+    expect(stale.stepUpFresh).toBe(false);
+
+    const refreshedFresh = evaluateStepUpFreshness(created, refreshed, new Date('2026-12-01T10:25:00.000Z'), 600);
+    expect(refreshedFresh.stepUpFresh).toBe(true);
+  });
+
+  it('requires explicit X-ASTAP-Admin-Action: 1 header for admin mutations', () => {
+    const valid = new Request('https://astap.kz/api/operator/roles/grant', {
+      method: 'POST',
+      headers: { [ADMIN_ACTION_HEADER]: ADMIN_ACTION_HEADER_VALUE },
+    });
+    const missing = new Request('https://astap.kz/api/operator/roles/grant', { method: 'POST' });
+    const wrong = new Request('https://astap.kz/api/operator/roles/grant', {
+      method: 'POST',
+      headers: { [ADMIN_ACTION_HEADER]: '0' },
+    });
+
+    expect(hasAdminActionCsrfHeader(valid)).toBe(true);
+    expect(hasAdminActionCsrfHeader(missing)).toBe(false);
+    expect(hasAdminActionCsrfHeader(wrong)).toBe(false);
+  });
+
+  it('fails closed on missing cookie or missing session without hitting DB, and emits private/no-store + Vary headers', async () => {
+    expect(parseCookieFromHeader('foo=1; astap_admin_test_mode=1; bar=2', ADMIN_TEST_MODE_COOKIE_NAME)).toBe('1');
+    expect(parseCookieFromHeader('foo=1', ADMIN_TEST_MODE_COOKIE_NAME)).toBeUndefined();
+
+    expect(await resolveAdminTestModeFromTokens('some-token', undefined)).toEqual({ active: false, admin: null });
+    expect(await resolveAdminTestModeFromTokens('some-token', '0')).toEqual({ active: false, admin: null });
+    expect(await resolveAdminTestModeFromTokens(undefined, '1')).toEqual({ active: false, admin: null });
+
+    expect(testModeCacheHeaders(true)).toEqual({ 'Cache-Control': 'private, no-store', Vary: 'Cookie' });
+    expect(testModeCacheHeaders(false)).toEqual({ 'Cache-Control': 'no-store' });
+  });
+
+  it('fails closed without throwing on malformed percent-encoded Cookie headers (B-1)', async () => {
+    expect(parseCookieFromHeader('astap_admin_test_mode=%', ADMIN_TEST_MODE_COOKIE_NAME)).toBeUndefined();
+    expect(parseCookieFromHeader('kaida_session=%ZZ; astap_admin_test_mode=1', 'kaida_session')).toBeUndefined();
+
+    const malformedTestModeReq = new Request('https://example.invalid/api/search?q=test', {
+      headers: { cookie: 'astap_admin_test_mode=%' },
+    });
+    expect(await resolveAdminTestModeFromRequest(malformedTestModeReq)).toEqual({ active: false, admin: null });
+
+    const malformedSessionReq = new Request('https://example.invalid/api/offers/00000000-0000-4000-8000-000000000001/action-events', {
+      headers: { cookie: 'kaida_session=%ZZ; astap_admin_test_mode=1' },
+    });
+    expect(await resolveAdminTestModeFromRequest(malformedSessionReq)).toEqual({ active: false, admin: null });
+  });
+
+  it('validates RBAC request schemas strictly', () => {
+    expect(grantSuperuserBodySchema.safeParse({ phone: '+77015551234', reason: 'Shift mod' }).success).toBe(true);
+    expect(grantSuperuserBodySchema.safeParse({ phone: '+77015551234', extra: true }).success).toBe(false);
+
+    expect(revokeSuperuserBodySchema.safeParse({ userId: '00000000-0000-4000-8000-000000000001' }).success).toBe(true);
+    expect(revokeSuperuserBodySchema.safeParse({ phone: '+77015551234' }).success).toBe(true);
+    expect(revokeSuperuserBodySchema.safeParse({}).success).toBe(false);
+
+    expect(testModeBodySchema.safeParse({ enabled: true }).success).toBe(true);
+    expect(testModeBodySchema.safeParse({ enabled: '1' }).success).toBe(false);
+  });
+});
+
+describe('Synthetic 20-product food dataset invariants', () => {
+  it('passes full dataset validation with exact 20 food offers ending in " тест"', () => {
+    const result = validateSyntheticFoodDataset();
+    expect(result.errors).toEqual([]);
+    expect(result.valid).toBe(true);
+    expect(result.stats.offers).toBe(EXACT_SYNTHETIC_OFFER_COUNT);
+    expect(result.stats.sellers).toBe(4);
+    expect(result.stats.locations).toBe(6);
+    expect(result.stats.inactiveOffers).toBe(2);
+    expect(result.stats.operatorRemovedOffers).toBe(1);
+    expect(result.stats.wholesaleOnlyOffers).toBeGreaterThanOrEqual(2);
+    expect(result.stats.retailAndWholesaleOffers).toBeGreaterThanOrEqual(2);
+    expect(result.stats.privateHomeLocations).toBe(1);
+    expect(result.stats.sharedCardGroups).toBeGreaterThanOrEqual(1);
+    expect(result.stats.longTitlesCount).toBeGreaterThanOrEqual(2);
+    expect(result.stats.categories.length).toBeGreaterThanOrEqual(10);
+
+    for (const offer of SYNTHETIC_FOOD_OFFERS) {
+      expect(TEST_TITLE_SUFFIX_PATTERN.test(offer.title), offer.title).toBe(true);
+      expect(offer.title.length, offer.title).toBeLessThanOrEqual(80);
+    }
+
+    for (const seller of SYNTHETIC_FOOD_SELLERS) {
+      expect(seller.displayName.startsWith('Тестовый стенд')).toBe(true);
+    }
+
+    const homePoints = SYNTHETIC_FOOD_LOCATIONS.filter((l) => l.type === 'home');
+    expect(homePoints).toHaveLength(1);
+    expect(homePoints[0]!.latitude).toBeNull();
+    expect(homePoints[0]!.longitude).toBeNull();
+  });
+
+  it('uses reserved non-KZ synthetic owner phone rejected by normalizeKzPhone', () => {
+    expect(SYNTHETIC_OWNER_PHONE_E164).toBe('+99900000001');
+    expect(() => normalizeKzPhone(SYNTHETIC_OWNER_PHONE_E164)).toThrow(InvalidPhoneError);
+  });
+
+  it('generates deterministic UUIDs per batch and validates batch IDs strictly', () => {
+    const a1 = deterministicUuid(DEFAULT_TEST_SEED_BATCH_ID, 'offer:offer-01-milk');
+    const a2 = deterministicUuid(DEFAULT_TEST_SEED_BATCH_ID, 'offer:offer-01-milk');
+    const b1 = deterministicUuid('other-batch-v2', 'offer:offer-01-milk');
+    expect(a1).toBe(a2);
+    expect(a1).not.toBe(b1);
+    expect(a1).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+
+    expect(assertValidBatchId('astap-food-test-v1')).toBe('astap-food-test-v1');
+    expect(() => assertValidBatchId('ab')).toThrow();
+    expect(() => assertValidBatchId('UPPER_BAD')).toThrow();
+    expect(() => assertValidBatchId('bad/slash')).toThrow();
+
+    const dryRun = dryRunTestProductsSeed();
+    expect(dryRun.valid).toBe(true);
+    expect(dryRun.stats.offers).toBe(20);
+  });
+});
+
+describe('Admin & TEST MODE RU/KK i18n parity and analytics isolation', () => {
+  it('maintains 100% RU/KK key parity with non-empty values', () => {
+    expect(Object.keys(adminMessages.kk).sort()).toEqual(Object.keys(adminMessages.ru).sort());
+    for (const locale of ['ru', 'kk'] as const) {
+      for (const [key, value] of Object.entries(adminMessages[locale])) {
+        expect(value.trim(), `${locale}.${key}`).not.toBe('');
+      }
+      expect(adminRoleLabel(locale, 'owner').trim()).not.toBe('');
+      expect(adminRoleLabel(locale, 'superuser').trim()).not.toBe('');
+      for (const action of [
+        'bootstrap_owner',
+        'grant_superuser',
+        'revoke_superuser',
+        'denied_privilege_change',
+        'test_mode_enable',
+        'test_mode_disable',
+      ] as const) {
+        expect(adminAuditActionLabel(locale, action).trim()).not.toBe('');
+      }
+    }
+  });
+
+  it('skips search_events and buyer_action_events writes immediately when testModeActive is true', async () => {
+    const searchStatus = await recordSearchEvent(
+      { entry: 'submit', query: 'молоко тест', resolvedProductId: null, resolution: 'unresolved', resultCount: 1 },
+      { testModeActive: true },
+    );
+    expect(searchStatus).toBe('ignored');
+
+    const actionStatus = await recordBuyerActionEvent(
+      '00000000-0000-4000-8000-000000000001',
+      { action: 'route', surface: 'offer' },
+      { testModeActive: true },
+    );
+    expect(actionStatus).toBe('skipped');
+  });
+});

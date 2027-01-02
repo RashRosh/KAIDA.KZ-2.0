@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { removeCard, restoreCard } from '@/modules/moderation/application/operator-post-check';
 import { cardIdSchema, OperatorCardNotFoundError, removalBodySchema } from '@/modules/moderation/contracts/moderation.contract';
-import { forbidden, noStore, notFound, operatorOf, sameOrigin, unavailable } from '../../../_operator';
+import { forbidden, hasTestModeCookie, noStore, notFound, operatorOf, privateNoStore, sameOrigin, unavailable } from '../../../_operator';
 
 export const runtime = 'nodejs';
 
@@ -15,8 +15,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ca
   if (!cardId.success) return notFound();
   const body = removalBodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: { code: 'INVALID_REMOVAL_INPUT', message: 'Выберите причину.' } }, { status: 400, headers: noStore });
+  const includeTestMode = hasTestModeCookie(request);
   try {
-    return NextResponse.json({ card: await removeCard(operator.id, cardId.data, body.data) }, { status: 200, headers: noStore });
+    return NextResponse.json(
+      { card: await removeCard(operator.id, cardId.data, body.data, { includeTestMode }) },
+      { status: 200, headers: includeTestMode ? privateNoStore : noStore },
+    );
   } catch (error) {
     if (error instanceof OperatorCardNotFoundError) return notFound();
     console.error('Operator card removal failed');
@@ -31,8 +35,12 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   if (!sameOrigin(request)) return forbidden();
   const cardId = cardIdSchema.safeParse((await context.params).cardId);
   if (!cardId.success) return notFound();
+  const includeTestMode = hasTestModeCookie(request);
   try {
-    return NextResponse.json({ card: await restoreCard(operator.id, cardId.data) }, { status: 200, headers: noStore });
+    return NextResponse.json(
+      { card: await restoreCard(operator.id, cardId.data, { includeTestMode }) },
+      { status: 200, headers: includeTestMode ? privateNoStore : noStore },
+    );
   } catch (error) {
     if (error instanceof OperatorCardNotFoundError) return notFound();
     console.error('Operator card return failed');

@@ -1,3 +1,4 @@
+import { resolveAdminTestModeFromRequest, testModeCacheHeaders } from '@/modules/admin/application/test-mode-session';
 import { findNearbyOffers } from '@/modules/discovery/application/find-nearby-offers';
 import { nearbyRequestSchema } from '@/modules/discovery/contracts/discovery.contract';
 import { consumePublicRateLimit } from '@/modules/perimeter/public-rate-limit';
@@ -41,9 +42,10 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
+    const { active: testModeActive } = await resolveAdminTestModeFromRequest(request);
     return Response.json(
-      await findNearbyOffers(parsed.data.buyerLocation, undefined, { locale }),
-      { headers: noStoreHeaders },
+      await findNearbyOffers(parsed.data.buyerLocation, undefined, { locale, includeTestMode: testModeActive }),
+      { headers: testModeCacheHeaders(testModeActive) },
     );
   } catch {
     console.error('Nearby discovery request failed');

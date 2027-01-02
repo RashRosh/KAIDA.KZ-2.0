@@ -365,11 +365,17 @@ describe('perf-photos 0038 -> 0039 upgrade on PostgreSQL 18', () => {
 
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
-      // Later additive migrations add nullable columns to locations — 0041 (B-MARKET-TEXT) the market columns, 0042
-      // (S-TG-CONTACT) telegram_verified_at — and to offers — 0043 (S-ARCHIVE) deleted_at, deleted_reason: they must be NULL
-      // on every pre-existing row, and every older column must stay identical.
+      // Later additive migrations add nullable columns to sellers/locations/offers/photos — 0041 (B-MARKET-TEXT),
+      // 0042 (S-TG-CONTACT), 0043 (S-ARCHIVE), 0045 (PH5 photo quota release), and 0047 (admin-rbac-test-mode):
+      // they must be NULL on every pre-existing row, and every older column must stay identical.
       const after = await dump();
-      const marketColumns = ['market_id', 'market_custom_name', 'market_pavilion', 'market_row', 'market_stall', 'market_landmark', 'telegram_verified_at'];
+      const sellersAfter = (after.sellers as Array<Record<string, unknown>>).map((row) => {
+        const rest = { ...row };
+        expect(rest).toHaveProperty('test_batch_id', null);
+        delete rest.test_batch_id;
+        return rest;
+      });
+      const marketColumns = ['market_id', 'market_custom_name', 'market_pavilion', 'market_row', 'market_stall', 'market_landmark', 'telegram_verified_at', 'test_batch_id'];
       const locationsAfter = (after.locations as Array<Record<string, unknown>>).map((row) => {
         const rest = { ...row };
         for (const column of marketColumns) {
@@ -380,7 +386,7 @@ describe('perf-photos 0038 -> 0039 upgrade on PostgreSQL 18', () => {
       });
       const offersAfter = (after.offers as Array<Record<string, unknown>>).map((row) => {
         const rest = { ...row };
-        for (const column of ['deleted_at', 'deleted_reason']) {
+        for (const column of ['deleted_at', 'deleted_reason', 'test_batch_id']) {
           expect(rest).toHaveProperty(column, null);
           delete rest[column];
         }
@@ -388,11 +394,13 @@ describe('perf-photos 0038 -> 0039 upgrade on PostgreSQL 18', () => {
       });
       const photosAfter = (after.photos as Array<Record<string, unknown>>).map((row) => {
         const rest = { ...row };
-        expect(rest).toHaveProperty('released_at', null);
-        delete rest.released_at;
+        for (const column of ['released_at', 'test_batch_id']) {
+          expect(rest).toHaveProperty(column, null);
+          delete rest[column];
+        }
         return rest;
       });
-      expect({ ...after, locations: locationsAfter, offers: offersAfter, photos: photosAfter }).toEqual(before);
+      expect({ ...after, sellers: sellersAfter, locations: locationsAfter, offers: offersAfter, photos: photosAfter }).toEqual(before);
       const triggers = (await migrationPool.query(`SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE '%notify_public_photos' ORDER BY tgname`)).rows.map((row) => row.tgname);
       expect(triggers).toEqual(['offer_photos_notify_public_photos', 'offers_notify_public_photos', 'offers_truncate_notify_public_photos']);
 

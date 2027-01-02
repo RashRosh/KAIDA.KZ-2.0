@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { check, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { check, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { users } from '../../identity/db/users.table';
+import { testSeedBatches } from '../../test-mode/db/test-seed-batches.table';
 
 export const sellers = pgTable('sellers', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -10,7 +11,9 @@ export const sellers = pgTable('sellers', {
   whatsappPhoneE164: text('whatsapp_phone_e164'),
   telegramUsername: text('telegram_username'),
   instagramUsername: text('instagram_username'),
+  testBatchId: text('test_batch_id').references(() => testSeedBatches.batchId, { onDelete: 'restrict' }),
 }, (table) => [
+  index('sellers_test_batch_id_idx').on(table.testBatchId).where(sql`${table.testBatchId} IS NOT NULL`),
   uniqueIndex('sellers_owner_user_id_owned_unique')
     .on(table.ownerUserId)
     .where(sql`${table.ownerUserId} IS NOT NULL`),

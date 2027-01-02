@@ -31,6 +31,7 @@ type SearchLifecycleOptions = {
   // S15B-3/4a: the Product the buyer selected from the suggestions; it joins the candidate set as a signal.
   productId?: string;
   includeDistanceCandidates?: boolean;
+  includeTestMode?: boolean;
 };
 
 // S15C / D0: how the Search response was reached, for the internal search event only — never part of the public response.
@@ -81,10 +82,10 @@ export async function searchOffersDetailed(
   };
   if (match.productIds.length === 0 && match.words.length === 0) return { response: { query, resolvedProduct, offers: [] }, resolution };
 
-  const { locale, commentTranslationEnabled } = lifecycleOptions;
-  const candidates = locale === undefined && commentTranslationEnabled === undefined
+  const { locale, commentTranslationEnabled, includeTestMode } = lifecycleOptions;
+  const candidates = locale === undefined && commentTranslationEnabled === undefined && !includeTestMode
     ? await findOffersByProductOrTitleWords(db, match, cutoff)
-    : await findOffersByProductOrTitleWords(db, match, cutoff, locale, commentTranslationEnabled);
+    : await findOffersByProductOrTitleWords(db, match, cutoff, locale, commentTranslationEnabled, includeTestMode === true);
   const policy = readActualityPolicy();
   // S15B-4b: no sort and no direction → relevance; a direction alone keeps its legacy meaning (actuality).
   const order = resolveSearchOrder(lifecycleOptions.sort, lifecycleOptions.direction);

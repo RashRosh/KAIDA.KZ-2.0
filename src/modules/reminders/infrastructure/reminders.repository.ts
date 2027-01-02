@@ -17,6 +17,8 @@ export async function findDueOffers(database: Db, values: { now: Date; momentHou
     from offers o
     join sellers s on s.id = o.seller_id
     where o.status = 'active'
+      and o.test_batch_id is null
+      and s.test_batch_id is null
       and s.owner_user_id is not null
       and o.last_confirmed_at <= ${values.now}::timestamptz - make_interval(hours => ${values.momentHours})
       and o.last_confirmed_at > ${values.now}::timestamptz - make_interval(hours => ${values.untilHours})
@@ -48,9 +50,11 @@ export async function recordSent(database: Db, momentHours: number, offers: DueO
   }))).onConflictDoNothing();
 }
 
-// seller-removal-notify: only a Seller with an owner login can be reached.
+// seller-removal-notify: only a non-test Seller with an owner login can be reached.
 export async function findSellerOwnerUserId(database: Db, sellerId: string): Promise<string | null> {
-  const result = await database.execute<{ owner_user_id: string | null }>(sql`select owner_user_id from sellers where id = ${sellerId}`);
+  const result = await database.execute<{ owner_user_id: string | null }>(
+    sql`select owner_user_id from sellers where id = ${sellerId} and test_batch_id is null`,
+  );
   return result.rows[0]?.owner_user_id ?? null;
 }
 

@@ -24,7 +24,7 @@ export type BuyerSellerPoints = {
 
 export async function getBuyerSellerPoints(
   sellerId: string,
-  options: { database?: Database; clock?: Clock; validityPeriodHours?: number; locale?: Locale; includeRating?: boolean } = {},
+  options: { database?: Database; clock?: Clock; validityPeriodHours?: number; locale?: Locale; includeRating?: boolean; includeTestMode?: boolean } = {},
 ): Promise<BuyerSellerPoints | null> {
   const database = options.database ?? getDatabase();
   const locale = options.locale ?? 'ru';
@@ -33,7 +33,7 @@ export async function getBuyerSellerPoints(
     : validateOfferValidityPeriodHours(options.validityPeriodHours);
   const now = (options.clock ?? systemClock)();
   const cutoff = calculateOfferCutoff(now, validityPeriodHours);
-  const rows = await findBuyerVisibleSellerPoints(database, sellerId, cutoff);
+  const rows = await findBuyerVisibleSellerPoints(database, sellerId, cutoff, options.includeTestMode === true);
   const seller = rows[0]?.seller;
   if (!seller) return null;
 

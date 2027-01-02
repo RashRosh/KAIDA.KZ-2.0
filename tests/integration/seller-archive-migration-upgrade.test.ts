@@ -53,11 +53,16 @@ describe('seller-archive migration 0043 upgrade path on PostgreSQL 18', () => {
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
 
       const after = await dump();
-      expect(after.offers).toEqual((before.offers as Array<Record<string, unknown>>).map((row) => ({ ...row, deleted_at: null, deleted_reason: null })));
-      expect(after.photos).toEqual((before.photos as Array<Record<string, unknown>>).map((row) => ({ ...row, released_at: null })));
-      expect({ ...after, offers: before.offers, photos: before.photos }).toEqual(before);
-      // The visibility indexes are untouched (no index added, removed or changed).
-      expect(await indexes()).toEqual(indexesBefore);
+      expect(after.offers).toEqual((before.offers as Array<Record<string, unknown>>).map((row) => ({ ...row, deleted_at: null, deleted_reason: null, test_batch_id: null })));
+      expect(after.photos).toEqual((before.photos as Array<Record<string, unknown>>).map((row) => ({ ...row, released_at: null, test_batch_id: null })));
+      expect(after.locations).toEqual((before.locations as Array<Record<string, unknown>>).map((row) => ({ ...row, test_batch_id: null })));
+      expect(after.sellers).toEqual((before.sellers as Array<Record<string, unknown>>).map((row) => ({ ...row, test_batch_id: null })));
+      expect({ ...after, offers: before.offers, photos: before.photos, locations: before.locations, sellers: before.sellers }).toEqual(before);
+      // The visibility indexes are untouched; only the additive 0047 partial index offers_test_batch_id_idx is added.
+      const indexesAfter = await indexes();
+      const additiveTestBatchIndex = indexesAfter.filter((idx) => idx.indexname === 'offers_test_batch_id_idx');
+      expect(additiveTestBatchIndex).toHaveLength(1);
+      expect(indexesAfter.filter((idx) => idx.indexname !== 'offers_test_batch_id_idx')).toEqual(indexesBefore);
 
       // Soft deletion: switched off, with the moment and an allowed reason — and never switched back on.
       await pool.query("UPDATE offers SET status='inactive', deleted_at=now(), deleted_reason='seller' WHERE id=$1", [id(31)]);

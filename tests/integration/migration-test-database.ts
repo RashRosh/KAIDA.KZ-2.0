@@ -139,6 +139,16 @@ export const SELLER_ARCHIVE_COLUMNS = {
   deleted_reason: null,
 };
 
+// admin-rbac-test-mode (0047): an upgraded seller/location/offer/photo is not part of a test seed batch.
+export const TEST_MODE_BATCH_COLUMNS = {
+  test_batch_id: null,
+};
+
+// admin-rbac-test-mode (0047): an upgraded auth_sessions row has no separate step-up timestamp yet.
+export const ADMIN_RBAC_SESSION_COLUMNS = {
+  step_up_verified_at: null,
+};
+
 // seller-showcase-editor (0016): an upgraded Offer takes its catalog name as the title and becomes its own card.
 export function withShowcaseCardOffer<T extends Record<string, unknown>>(row: T, title: string) {
   return {
@@ -152,6 +162,7 @@ export function withShowcaseCardOffer<T extends Record<string, unknown>>(row: T,
     ...NO_WHOLESALE_COLUMNS,
     ...PERF_SEARCH_GEO_COLUMNS,
     ...SELLER_ARCHIVE_COLUMNS,
+    ...TEST_MODE_BATCH_COLUMNS,
   };
 }
 

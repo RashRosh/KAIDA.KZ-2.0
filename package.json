@@ -19,6 +19,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate && tsx src/cli/sync-word-forms.ts",
     "db:provision-app-role": "tsx src/cli/provision-app-db-role.ts",
+    "admin:bootstrap-owner": "tsx src/cli/bootstrap-admin-owner.ts",
+    "test-products:seed": "tsx src/cli/seed-test-products.ts",
     "db:sync-word-forms": "tsx src/cli/sync-word-forms.ts",
     "db:seed": "tsx src/db/seed.ts",
     "db:import:production-kb": "tsx src/cli/import-production-kb.ts",

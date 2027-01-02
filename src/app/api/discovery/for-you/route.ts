@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { hasUnsupportedQuery, localeFromApiRequest } from '@/i18n/api';
+import { resolveAdminTestModeFromRequest, testModeCacheHeaders } from '@/modules/admin/application/test-mode-session';
 import { getInterestFeed } from '@/modules/discovery/application/get-interest-feed';
 import { forYouRequestSchema } from '@/modules/discovery/contracts/for-you.contract';
 import { searchProductIdSchema } from '@/modules/search/contracts/search.contract';
@@ -33,8 +34,9 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 
   try {
-    const feed = await getInterestFeed(auth.user.id, undefined, { locale, productId });
-    return NextResponse.json(feed, { status: 200, headers: noStoreHeaders });
+    const { active: testModeActive } = await resolveAdminTestModeFromRequest(request);
+    const feed = await getInterestFeed(auth.user.id, undefined, { locale, productId, includeTestMode: testModeActive });
+    return NextResponse.json(feed, { status: 200, headers: testModeCacheHeaders(testModeActive) });
   } catch {
     console.error('For-you feed loading failed');
     return NextResponse.json(
@@ -67,12 +69,14 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   try {
+    const { active: testModeActive } = await resolveAdminTestModeFromRequest(request);
     const feed = await getInterestFeed(auth.user.id, undefined, {
       locale,
       buyerLocation: parsed.data.buyerLocation,
       productId: parsed.data.productId,
+      includeTestMode: testModeActive,
     });
-    return NextResponse.json(feed, { status: 200, headers: noStoreHeaders });
+    return NextResponse.json(feed, { status: 200, headers: testModeCacheHeaders(testModeActive) });
   } catch {
     console.error('For-you geo feed loading failed');
     return NextResponse.json(

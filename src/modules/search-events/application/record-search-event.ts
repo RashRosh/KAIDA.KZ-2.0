@@ -75,8 +75,9 @@ function hourStart(now: Date): Date {
 
 export async function recordSearchEvent(
   input: SearchEventInput,
-  options: { database?: Database; config?: SearchEventsConfig; now?: () => Date; random?: () => number } = {},
+  options: { database?: Database; config?: SearchEventsConfig; now?: () => Date; random?: () => number; testModeActive?: boolean } = {},
 ): Promise<RecordSearchEventStatus> {
+  if (options.testModeActive === true) return 'ignored';
   try {
     const queryNormalized = eventQueryOf(input.query);
     if (queryNormalized === null) return 'ignored';

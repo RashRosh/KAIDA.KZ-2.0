@@ -64,6 +64,8 @@ describe('market-text migration 0041 upgrade path on PostgreSQL 18', () => {
         market_landmark: null,
         // S-TG-CONTACT: later additive migration 0042 adds nullable telegram_verified_at.
         telegram_verified_at: null,
+        // admin-rbac-test-mode: later additive migration 0047 adds nullable test_batch_id.
+        test_batch_id: null,
       })));
 
       const markets = (await pool.query('SELECT id, slug, name_ru, name_kk, city, address_text, is_active, sort_order FROM markets ORDER BY sort_order, name_ru')).rows;
