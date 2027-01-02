@@ -10,6 +10,15 @@ import { useI18n } from '../../../i18n/I18nProvider';
 import { formatAmount } from '../../_components/format-amount';
 import { watchSessionChanges } from '../../_components/session-change';
 import { clearTestModeClientCaches } from '../../_components/test-mode-cache';
+import {
+  getTestModeAuthStatus,
+  getTestModeGeneration,
+  isTestModeAuthorized,
+  markTestModeAuthorized,
+  revalidateTestModeAccess,
+  subscribeTestModeInvalidation,
+  type TestModeInvalidationReason,
+} from '../../_components/test-mode-guard';
 import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
 import { BuyerScreen, NEARBY_NAV_INTENT_KEY, formatDistance, markBuyerOfferOpened } from '../_ui/buyer-ui';
 import { ConfirmationBadge, SearchResultCard } from '../_ui/SearchResultCard';
@@ -174,11 +183,25 @@ export function NearbyFeed({ initialTestMode = false }: { initialTestMode?: bool
   const favourites = useFavourites(null);
   const [favouriteTargetId, setFavouriteTargetId] = useState<string | null>(null);
   const testModeActiveRef = useRef(initialTestMode);
+  const fetchAbortRef = useRef<AbortController | null>(null);
+  const generationRef = useRef(0);
 
   useEffect(() => { localeRef.current = locale; }, [locale]);
   useEffect(() => {
     testModeActiveRef.current = initialTestMode || (state.kind === 'success' && state.result.testMode === true);
   }, [initialTestMode, state]);
+  useEffect(() => {
+    if (initialTestMode && getTestModeGeneration() === 0 && getTestModeAuthStatus() === 'unknown') {
+      markTestModeAuthorized();
+    }
+    const genRef = generationRef;
+    const abortRef = fetchAbortRef;
+    return () => {
+      genRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
+  }, [initialTestMode]);
 
   const rememberScroll = useCallback(() => {
     if (testModeActiveRef.current) return;
@@ -186,7 +209,15 @@ export function NearbyFeed({ initialTestMode = false }: { initialTestMode?: bool
     updateNearbySessionScroll(localeRef.current, scrollTop);
   }, []);
 
-  const loadNearby = useCallback(async (buyerLocation: BuyerLocation) => {
+  const loadNearby = useCallback(async (
+    buyerLocation: BuyerLocation,
+    gen = ++generationRef.current,
+    authGen = getTestModeGeneration(),
+  ) => {
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
+    const timeoutId = window.setTimeout(() => controller.abort(), 15_000);
     setState({ kind: 'loading' });
     try {
       const response = await fetch(`/api/discovery/nearby?locale=${localeRef.current}`, {
@@ -194,21 +225,41 @@ export function NearbyFeed({ initialTestMode = false }: { initialTestMode?: bool
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ buyerLocation }),
         cache: 'no-store',
-        signal: AbortSignal.timeout(15000),
+        signal: controller.signal,
       });
+      if (controller.signal.aborted || gen !== generationRef.current || authGen !== getTestModeGeneration()) {
+        return;
+      }
       if (!response.ok) throw new Error('Nearby unavailable');
-      const result = nearbyResponseSchema.parse(await response.json());
-      lastLocation.current = buyerLocation;
-      if (result.testMode === true || initialTestMode) {
+      const json: unknown = await response.json();
+      if (controller.signal.aborted || gen !== generationRef.current || authGen !== getTestModeGeneration()) {
+        return;
+      }
+      const result = nearbyResponseSchema.parse(json);
+      if (result.testMode === true) {
+        clearNearbySessionCache();
+        if (!isTestModeAuthorized()) {
+          lastLocation.current = null;
+          setState({ kind: 'initial' });
+          return;
+        }
+      } else if (initialTestMode) {
         clearNearbySessionCache();
       } else {
         writeNearbySessionCache(localeRef.current, result, 0);
       }
+      lastLocation.current = buyerLocation;
       setState({ kind: 'success', result });
     } catch {
+      if (controller.signal.aborted || gen !== generationRef.current || authGen !== getTestModeGeneration()) {
+        return;
+      }
       setState({ kind: 'request_error' });
     } finally {
-      pending.current = false;
+      window.clearTimeout(timeoutId);
+      if (gen === generationRef.current) {
+        pending.current = false;
+      }
     }
   }, [initialTestMode]);
 
@@ -216,9 +267,12 @@ export function NearbyFeed({ initialTestMode = false }: { initialTestMode?: bool
     if (pending.current) return;
     pending.current = true;
     clearOfferDistance();
+    fetchAbortRef.current?.abort();
+    const gen = ++generationRef.current;
+    const authGen = getTestModeGeneration();
 
     if (lastLocation.current) {
-      void loadNearby(lastLocation.current);
+      void loadNearby(lastLocation.current, gen, authGen);
       return;
     }
 
@@ -231,6 +285,7 @@ export function NearbyFeed({ initialTestMode = false }: { initialTestMode?: bool
     setState({ kind: 'locating' });
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if (gen !== generationRef.current || authGen !== getTestModeGeneration()) return;
         const parsed = buyerLocationSchema.safeParse({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
@@ -240,9 +295,10 @@ export function NearbyFeed({ initialTestMode = false }: { initialTestMode?: bool
           setState({ kind: 'geo_error' });
           return;
         }
-        void loadNearby(parsed.data);
+        void loadNearby(parsed.data, gen, authGen);
       },
       () => {
+        if (gen !== generationRef.current || authGen !== getTestModeGeneration()) return;
         pending.current = false;
         setState({ kind: 'geo_error' });
       },
@@ -304,51 +360,48 @@ export function NearbyFeed({ initialTestMode = false }: { initialTestMode?: bool
   }, [initialTestMode, requestNearby]);
 
   useEffect(() => {
-    const off = watchSessionChanges(() => {
+    const handleInvalidation = (reason: TestModeInvalidationReason) => {
+      generationRef.current += 1;
+      fetchAbortRef.current?.abort();
+      fetchAbortRef.current = null;
+      pending.current = false;
       clearTestModeClientCaches();
-      if (testModeActiveRef.current) {
+      if (testModeActiveRef.current || initialTestMode) {
         lastLocation.current = null;
-        setState({ kind: 'initial' });
-        router.refresh();
-      }
-    });
-    return off;
-  }, [router]);
-
-  useEffect(() => {
-    let alive = true;
-    const revalidateTestMode = async () => {
-      if (!testModeActiveRef.current) return;
-      try {
-        const res = await fetch('/api/operator/me', { cache: 'no-store' });
-        const data = res.ok ? (await res.json().catch(() => null)) as { testModeActive?: boolean } | null : null;
-        if (!alive) return;
-        if (!res.ok || !data?.testModeActive) {
-          clearTestModeClientCaches();
-          lastLocation.current = null;
+        if (reason === 'revalidation_failed') {
+          setState({ kind: 'request_error' });
+        } else {
           setState({ kind: 'initial' });
           router.refresh();
         }
-      } catch {
-        // Keep current view on transient network failure.
       }
     };
+    const offGuard = subscribeTestModeInvalidation(handleInvalidation);
+    const offSession = watchSessionChanges(() => {
+      handleInvalidation('session_change');
+    });
+    return () => {
+      offGuard();
+      offSession();
+    };
+  }, [initialTestMode, router]);
+
+  useEffect(() => {
     const onPageShow = () => {
-      void revalidateTestMode();
+      if (testModeActiveRef.current) void revalidateTestModeAccess();
     };
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void revalidateTestMode();
+      if (document.visibilityState === 'visible' && testModeActiveRef.current) {
+        void revalidateTestModeAccess();
       }
     };
     window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-      alive = false;
       window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [router]);
+  }, []);
 
   const busy = state.kind === 'locating' || state.kind === 'loading';
   const hasResults = state.kind === 'success' && state.result.offers.length > 0;

@@ -21,10 +21,16 @@ const EXPECTED_STEALTH_404_CONSOLE_ERROR =
   /^Failed to load resource: the server responded with a status of 404 \(Not Found\)$/;
 const EXPECTED_POST_LOGOUT_401_CONSOLE_ERROR =
   /^Failed to load resource: the server responded with a status of 401 \(Unauthorized\)$/;
+const EXPECTED_ABORTED_NET_CONSOLE_ERROR =
+  /^Failed to load resource: net::ERR_FAILED$/;
 
 function watchPageErrors(
   page: Page,
-  options: { allowExpected404Resource?: boolean; allowExpected401Resource?: boolean } = {},
+  options: {
+    allowExpected404Resource?: boolean;
+    allowExpected401Resource?: boolean;
+    allowExpectedNetworkAbort?: boolean;
+  } = {},
 ) {
   const errors: string[] = [];
   page.on('console', (msg) => {
@@ -33,6 +39,9 @@ function watchPageErrors(
       return;
     }
     if (options.allowExpected401Resource && msg.type() === 'error' && EXPECTED_POST_LOGOUT_401_CONSOLE_ERROR.test(text)) {
+      return;
+    }
+    if (options.allowExpectedNetworkAbort && msg.type() === 'error' && EXPECTED_ABORTED_NET_CONSOLE_ERROR.test(text)) {
       return;
     }
     if (msg.type() === 'error' || /hydrat|did not match|server rendered/i.test(text)) {
@@ -110,6 +119,7 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
     browser,
     baseURL,
   }, info) => {
+    test.setTimeout(120_000);
     // Single-OWNER DB partial unique index requires running this explicit 1366px + 360px sweep once without racing mobile/desktop workers.
     test.skip(info.project.name !== 'desktop', 'Covers both 1366px desktop and 360px mobile viewports in one serial RBAC flow.');
     test.setTimeout(90_000);
@@ -279,7 +289,11 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
       expect(ownerErrors).toEqual([]);
 
       // 4. SUPERUSER: read-only access page, 403 on privilege mutations, TEST MODE on/off, cache & photo isolation
-      const superErrors = watchPageErrors(superCtx.page, { allowExpected404Resource: true, allowExpected401Resource: true });
+      const superErrors = watchPageErrors(superCtx.page, {
+        allowExpected404Resource: true,
+        allowExpected401Resource: true,
+        allowExpectedNetworkAbort: true,
+      });
       await superCtx.page.goto('/operator/access');
       await expect(superCtx.page.getByTestId('access-current-role-badge')).toContainText('SUPERUSER');
       await expect(superCtx.page.getByTestId('access-superuser-readonly-note')).toBeVisible();
@@ -395,14 +409,115 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
       await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0);
       await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
 
-      // 4d. Re-authenticate SUPERUSER & enable TEST MODE across open /nearby and /offers/[id] tabs before live revocation
+      // 4d. Delayed in-flight /api/discovery/nearby race: hold real test response -> exit TEST MODE while in-flight -> release -> 0 test offers & null cache!
       await signInPhone(superCtx.page, SUPERUSER_PHONE);
-      const reEnableRes = await superCtx.page.request.post('/api/operator/test-mode', {
+      const enableForNearbyRace = await superCtx.page.request.post('/api/operator/test-mode', {
         headers: { [ADMIN_ACTION_HEADER]: ADMIN_ACTION_HEADER_VALUE },
         data: { enabled: true },
       });
-      expect(reEnableRes.status()).toBe(200);
+      expect(enableForNearbyRace.status()).toBe(200);
+      await superCtx.page.goto('/nearby');
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toBeVisible();
 
+      let releaseNearbyGate!: () => void;
+      const nearbyGate = new Promise<void>((resolve) => { releaseNearbyGate = resolve; });
+      let nearbyCaptured!: () => void;
+      const nearbyCapturedPromise = new Promise<void>((resolve) => { nearbyCaptured = resolve; });
+
+      await superCtx.page.route('**/api/discovery/nearby**', async (route) => {
+        const realResponse = await route.fetch();
+        const body = await realResponse.text();
+        nearbyCaptured();
+        await nearbyGate;
+        await route.fulfill({
+          status: realResponse.status(),
+          headers: realResponse.headers(),
+          body,
+        }).catch(() => undefined);
+      });
+
+      await superCtx.page.getByRole('button', { name: 'Определить местоположение' }).click();
+      await nearbyCapturedPromise;
+
+      // Trigger TEST MODE exit while the test /api/discovery/nearby response is still held in-flight
+      await superCtx.page.getByTestId('test-mode-exit-button').click();
+      releaseNearbyGate();
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0);
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+      const nearbyCacheAfterRace = await superCtx.page.evaluate(() => window.sessionStorage.getItem('kaida:nearby-session-cache'));
+      expect(nearbyCacheAfterRace).toBeNull();
+      await superCtx.page.unroute('**/api/discovery/nearby**');
+
+      // 4e. Delayed in-flight /api/search race: hold real test response -> logout + session change while in-flight -> release -> 0 test offers & null kaida:last-search!
+      const enableForSearchRace = await superCtx.page.request.post('/api/operator/test-mode', {
+        headers: { [ADMIN_ACTION_HEADER]: ADMIN_ACTION_HEADER_VALUE },
+        data: { enabled: true },
+      });
+      expect(enableForSearchRace.status()).toBe(200);
+      await superCtx.page.goto('/');
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toBeVisible();
+
+      let releaseSearchGate!: () => void;
+      const searchGate = new Promise<void>((resolve) => { releaseSearchGate = resolve; });
+      let searchCaptured!: () => void;
+      const searchCapturedPromise = new Promise<void>((resolve) => { searchCaptured = resolve; });
+
+      await superCtx.page.route('**/api/search?*', async (route) => {
+        if (!route.request().url().includes('q=')) {
+          await route.continue();
+          return;
+        }
+        const realResponse = await route.fetch();
+        const body = await realResponse.text();
+        searchCaptured();
+        await searchGate;
+        await route.fulfill({
+          status: realResponse.status(),
+          headers: realResponse.headers(),
+          body,
+        }).catch(() => undefined);
+      });
+
+      const searchInput = superCtx.page.locator('input[type="search"]').first();
+      await searchInput.fill('тест');
+      await searchInput.press('Enter');
+      await searchCapturedPromise;
+
+      // Invalidate session (logout + local session-change event) while /api/search is still in-flight, then release delayed response
+      await superCtx.page.request.post('/api/auth/logout');
+      await superCtx.page.evaluate(() => {
+        window.dispatchEvent(new CustomEvent('kaida-session-change', { detail: { revalidate: false } }));
+      });
+      releaseSearchGate();
+      await superCtx.page.waitForTimeout(300);
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+      const lastSearchAfterRace = await superCtx.page.evaluate(() => window.sessionStorage.getItem('kaida:last-search'));
+      expect(lastSearchAfterRace).toBeNull();
+      await superCtx.page.unroute('**/api/search?*');
+
+      // 4f. Network failure during revalidation -> FAIL CLOSED overlay hides underlying test offers until re-verified!
+      await signInPhone(superCtx.page, SUPERUSER_PHONE);
+      const enableForNetFail = await superCtx.page.request.post('/api/operator/test-mode', {
+        headers: { [ADMIN_ACTION_HEADER]: ADMIN_ACTION_HEADER_VALUE },
+        data: { enabled: true },
+      });
+      expect(enableForNetFail.status()).toBe(200);
+      await superCtx.page.goto('/nearby');
+      await superCtx.page.getByRole('button', { name: 'Определить местоположение' }).click();
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toBeVisible();
+
+      await superCtx.page.route('**/api/operator/me', (route) => route.abort('failed'));
+      // Bounded foreground revalidation (~2.5s) fails closed automatically without user action
+      await expect(superCtx.page.getByTestId('test-mode-revalidation-blocked')).toBeVisible({ timeout: 10_000 });
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+
+      // Restoring network and clicking Retry clears the blocking cover cleanly
+      await superCtx.page.unroute('**/api/operator/me');
+      await superCtx.page.getByTestId('test-mode-retry-check').click();
+      await expect(superCtx.page.getByTestId('test-mode-revalidation-blocked')).toHaveCount(0);
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toBeVisible();
+
+      // 4g. Active visible tab revoke WITHOUT synthetic visibilitychange or manual reload!
       await superCtx.page.goto('/nearby');
       await superCtx.page.getByRole('button', { name: 'Определить местоположение' }).click();
       await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toBeVisible();
@@ -411,32 +526,27 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
       const superOfferErrors = watchPageErrors(superOfferPage, { allowExpected404Resource: true });
       await superOfferPage.goto(`/offers/${milkOfferId}`);
       await expect(superOfferPage.getByText('Молоко фермерское цельное 3.2% тест')).toBeVisible();
+      // Keep /nearby tab in front and visibly active during revocation
+      await superCtx.page.bringToFront();
 
-      // 5. OWNER revokes SUPERUSER while admin tabs are open -> live visibility resume, reload & Back show 0 test offers!
+      // 5. OWNER revokes SUPERUSER while admin tab is visibly open -> automatic bounded foreground revalidation clears test offers WITHOUT synthetic visibilitychange!
       await ownerCtx.page.setViewportSize({ width: 1366, height: 900 });
       await ownerCtx.page.reload();
       await ownerCtx.page.getByTestId(`revoke-superuser-${superUserId}`).click();
       await expect(ownerCtx.page.getByTestId(`revoke-superuser-${superUserId}`)).toHaveCount(0);
 
-      // Trigger visibilitychange resume on open /nearby tab -> test offers & banner immediately vanish!
-      await superCtx.page.evaluate(() => {
-        Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
-        document.dispatchEvent(new Event('visibilitychange'));
-      });
-      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
-      await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0);
+      // DO NOT dispatch visibilitychange and DO NOT manually reload — automatic foreground revalidation must clear /nearby!
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0, { timeout: 10_000 });
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0, { timeout: 10_000 });
 
       // Reload /nearby -> still 0 test offers
       await superCtx.page.reload();
       await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
 
-      // Trigger visibilitychange resume on open /offers/[id] tab -> reloads into unavailable state with 0 test data!
-      await superOfferPage.evaluate(() => {
-        Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
-        document.dispatchEvent(new Event('visibilitychange'));
-      });
-      await expect(superOfferPage.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
-      await expect(superOfferPage.getByTestId('test-mode-banner')).toHaveCount(0);
+      // Open /offers/[id] tab also clears automatically on bringing to front / foreground revalidation -> 0 test data!
+      await superOfferPage.bringToFront();
+      await expect(superOfferPage.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0, { timeout: 10_000 });
+      await expect(superOfferPage.getByTestId('test-mode-banner')).toHaveCount(0, { timeout: 10_000 });
       expect(superOfferErrors).toEqual([]);
       await superOfferPage.close();
 

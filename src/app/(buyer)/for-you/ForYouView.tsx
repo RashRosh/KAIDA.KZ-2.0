@@ -13,6 +13,11 @@ import {
 } from '@/modules/search/contracts/buyer-location.contract';
 import { AuthModal } from '../../_components/AuthModal';
 import { watchSessionChanges } from '../../_components/session-change';
+import {
+  getTestModeGeneration,
+  isTestModeAuthorized,
+  subscribeTestModeInvalidation,
+} from '../../_components/test-mode-guard';
 import { BuyerScreen, markNearbyIntent } from '../_ui/buyer-ui';
 import { clearOfferDistance } from '../_ui/offer-distance';
 import { SearchIcon } from '../_ui/SearchIcon';
@@ -62,6 +67,11 @@ export function ForYouView() {
   const buyerLocationRef = useRef<BuyerLocation | null>(null);
   const selectedProductRef = useRef<string | null>(null);
   const authTriggerRef = useRef<HTMLElement | null>(null);
+  const feedTestModeRef = useRef(false);
+
+  useEffect(() => {
+    feedTestModeRef.current = state.kind === 'ready' && state.feed.testMode === true;
+  }, [state]);
 
   const favourites = useFavourites(null, state.kind === 'ready');
 
@@ -73,6 +83,7 @@ export function ForYouView() {
     const controller = new AbortController();
     controllerRef.current = controller;
     const ticket = ++epoch.current;
+    const authGen = getTestModeGeneration();
     clearOfferDistance();
 
     let next: FeedState;
@@ -96,7 +107,7 @@ export function ForYouView() {
           { cache: 'no-store', signal: controller.signal },
         );
 
-      if (ticket !== epoch.current || controller.signal.aborted) return;
+      if (ticket !== epoch.current || controller.signal.aborted || authGen !== getTestModeGeneration()) return;
       if (response.status === 401) {
         buyerLocationRef.current = null;
         selectedProductRef.current = null;
@@ -106,19 +117,38 @@ export function ForYouView() {
       } else if (!response.ok) {
         next = { kind: 'error' };
       } else {
-        const feed = forYouResponseSchema.parse(await response.json());
-        next = { kind: 'ready', feed };
+        const json: unknown = await response.json();
+        if (ticket !== epoch.current || controller.signal.aborted || authGen !== getTestModeGeneration()) return;
+        const feed = forYouResponseSchema.parse(json);
+        if (feed.testMode === true && !isTestModeAuthorized()) {
+          next = { kind: 'error' };
+        } else {
+          next = { kind: 'ready', feed };
+        }
       }
     } catch {
-      if (ticket !== epoch.current || controller.signal.aborted) return;
+      if (ticket !== epoch.current || controller.signal.aborted || authGen !== getTestModeGeneration()) return;
       next = { kind: 'error' };
     }
-    if (ticket === epoch.current) setState(next);
+    if (ticket === epoch.current && authGen === getTestModeGeneration()) setState(next);
   }, [locale]);
 
   useEffect(() => {
     const lifetime = epoch;
     let active = true;
+    const offGuard = subscribeTestModeInvalidation((reason) => {
+      controllerRef.current?.abort();
+      controllerRef.current = null;
+      epoch.current += 1;
+      if (feedTestModeRef.current || reason === 'revoked' || reason === 'exit' || reason === 'revalidation_failed') {
+        buyerLocationRef.current = null;
+        selectedProductRef.current = null;
+        setGeoActive(false);
+        setGeoLocating(false);
+        setSelectedProductId(null);
+        setState({ kind: reason === 'revalidation_failed' ? 'error' : 'loading' });
+      }
+    });
     const off = watchSessionChanges((revalidate) => {
       controllerRef.current?.abort();
       epoch.current++;
@@ -139,6 +169,7 @@ export function ForYouView() {
       active = false;
       lifetime.current++;
       controllerRef.current?.abort();
+      offGuard();
       off();
     };
   }, [loadFeed]);
@@ -166,10 +197,11 @@ export function ForYouView() {
     }
 
     const ticket = epoch.current;
+    const authGen = getTestModeGeneration();
     setGeoLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        if (ticket !== epoch.current) return;
+        if (ticket !== epoch.current || authGen !== getTestModeGeneration()) return;
         setGeoLocating(false);
         const parsed = buyerLocationSchema.safeParse({
           latitude: position.coords.latitude,
@@ -184,7 +216,7 @@ export function ForYouView() {
         void loadFeed(selectedProductRef.current, parsed.data);
       },
       () => {
-        if (ticket !== epoch.current) return;
+        if (ticket !== epoch.current || authGen !== getTestModeGeneration()) return;
         setGeoLocating(false);
         setGeoDenied(true);
       },

@@ -6,6 +6,13 @@ import { useI18n } from '@/i18n/I18nProvider';
 import type { AdminRole } from '@/modules/admin/contracts/admin-rbac.contract';
 import { adminText } from '@/modules/admin/i18n/admin-i18n';
 import { toggleAdminTestMode } from '../../_components/test-mode-client';
+import {
+  getTestModeAuthStatus,
+  getTestModeGeneration,
+  isTestModeAuthorized,
+  markTestModeAuthorized,
+  subscribeTestModeInvalidation,
+} from '../../_components/test-mode-guard';
 import { ReportsLink } from './ReportsLink';
 import { CatalogSection } from './OperatorCatalog';
 import styles from './operator-catalog.module.css';
@@ -126,23 +133,77 @@ export function OperatorApp({
   const newest = useRef<string | null>(null);
   // A catalog decision on the card screen changes the «Вне каталога» queue and count: reload the feed on return.
   const catalogChanged = useRef(false);
+  const feedAbortRef = useRef<AbortController | null>(null);
+  const loadMoreAbortRef = useRef<AbortController | null>(null);
+  const feedGenRef = useRef(0);
+  const testModeActiveRef = useRef(initialTestModeActive);
+
+  useEffect(() => {
+    testModeActiveRef.current = testModeActive;
+  }, [testModeActive]);
+
+  useEffect(() => {
+    if (initialTestModeActive && getTestModeGeneration() === 0 && getTestModeAuthStatus() === 'unknown') {
+      markTestModeAuthorized();
+    }
+    const offGuard = subscribeTestModeInvalidation((reason) => {
+      feedGenRef.current += 1;
+      feedAbortRef.current?.abort();
+      feedAbortRef.current = null;
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = null;
+      if (testModeActiveRef.current || reason === 'revoked' || reason === 'exit' || reason === 'revalidation_failed') {
+        setPage(null);
+        setView({ kind: 'feed' });
+        setState('error');
+      }
+    });
+    return () => {
+      offGuard();
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = null;
+    };
+  }, [initialTestModeActive]);
 
   useEffect(() => {
     let cancelled = false;
+    feedAbortRef.current?.abort();
+    const controller = new AbortController();
+    feedAbortRef.current = controller;
+    const gen = ++feedGenRef.current;
+    const authGen = getTestModeGeneration();
     (async () => {
       setState('loading');
       try {
-        const response = await fetch(`/api/operator/feed?tab=${tab}&offset=0`, { cache: 'no-store' });
+        const response = await fetch(`/api/operator/feed?tab=${tab}&offset=0`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (cancelled || controller.signal.aborted || gen !== feedGenRef.current || authGen !== getTestModeGeneration()) {
+          return;
+        }
         if (!response.ok) throw new Error('feed');
         const data = await response.json() as OperatorFeedPage;
-        if (cancelled) return;
+        if (cancelled || controller.signal.aborted || gen !== feedGenRef.current || authGen !== getTestModeGeneration()) {
+          return;
+        }
+        if (data.rows.some((row) => row.isTestCard) && !isTestModeAuthorized()) {
+          setPage(null);
+          setState('error');
+          return;
+        }
         setPage(data);
         setState('ready');
       } catch {
-        if (!cancelled) setState('error');
+        if (!cancelled && !controller.signal.aborted && gen === feedGenRef.current && authGen === getTestModeGeneration()) {
+          setState('error');
+        }
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [tab, attempt]);
 
   useEffect(() => {
@@ -167,16 +228,33 @@ export function OperatorApp({
 
   const loadMore = useCallback(async () => {
     if (!page) return;
+    loadMoreAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadMoreAbortRef.current = controller;
+    const gen = feedGenRef.current;
+    const authGen = getTestModeGeneration();
     setBusy('more');
     try {
-      const response = await fetch(`/api/operator/feed?tab=${tab}&offset=${page.rows.length}`, { cache: 'no-store' });
+      const response = await fetch(`/api/operator/feed?tab=${tab}&offset=${page.rows.length}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted || gen !== feedGenRef.current || authGen !== getTestModeGeneration()) return;
       if (!response.ok) throw new Error('feed');
       const data = await response.json() as OperatorFeedPage;
+      if (controller.signal.aborted || gen !== feedGenRef.current || authGen !== getTestModeGeneration()) return;
+      if (data.rows.some((row) => row.isTestCard) && !isTestModeAuthorized()) {
+        setPage(null);
+        setState('error');
+        return;
+      }
       setPage({ ...data, rows: [...page.rows, ...data.rows] });
     } catch {
-      setActionError(true);
+      if (!controller.signal.aborted && gen === feedGenRef.current && authGen === getTestModeGeneration()) {
+        setActionError(true);
+      }
     } finally {
-      setBusy(null);
+      if (gen === feedGenRef.current) setBusy(null);
     }
   }, [page, tab]);
 
@@ -453,21 +531,60 @@ function OperatorCardPane({ cardId, busy, actionError, onCatalogChange, onRemove
   const [card, setCard] = useState<OperatorCardView | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
+  const cardAbortRef = useRef<AbortController | null>(null);
+  const cardGenRef = useRef(0);
+
+  useEffect(() => {
+    return subscribeTestModeInvalidation((reason) => {
+      cardGenRef.current += 1;
+      cardAbortRef.current?.abort();
+      cardAbortRef.current = null;
+      if (reason === 'revoked' || reason === 'exit' || reason === 'revalidation_failed') {
+        setCard(null);
+        setState('error');
+      }
+    });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
+    cardAbortRef.current?.abort();
+    const controller = new AbortController();
+    cardAbortRef.current = controller;
+    const gen = ++cardGenRef.current;
+    const authGen = getTestModeGeneration();
     (async () => {
       setState('loading');
       try {
-        const response = await fetch(`/api/operator/cards/${cardId}`, { cache: 'no-store' });
+        const response = await fetch(`/api/operator/cards/${cardId}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (cancelled || controller.signal.aborted || gen !== cardGenRef.current || authGen !== getTestModeGeneration()) {
+          return;
+        }
         if (!response.ok) throw new Error('card');
         const data = await response.json() as { card: OperatorCardView };
-        if (!cancelled) { setCard(data.card); setState('ready'); }
+        if (cancelled || controller.signal.aborted || gen !== cardGenRef.current || authGen !== getTestModeGeneration()) {
+          return;
+        }
+        if (data.card.isTestCard && !isTestModeAuthorized()) {
+          setCard(null);
+          setState('error');
+          return;
+        }
+        setCard(data.card);
+        setState('ready');
       } catch {
-        if (!cancelled) setState('error');
+        if (!cancelled && !controller.signal.aborted && gen === cardGenRef.current && authGen === getTestModeGeneration()) {
+          setState('error');
+        }
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [cardId, attempt]);
 
   return (

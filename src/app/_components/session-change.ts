@@ -1,17 +1,17 @@
 // No account data is broadcast or persisted. Private callers discard in-flight work on every session change.
-import { clearTestModeClientCaches } from './test-mode-cache';
+import { invalidateTestModeSession } from './test-mode-guard';
 
 const eventName = 'kaida-session-change';
 let tabSource: string | undefined;
 const source = () => tabSource ??= crypto.randomUUID();
 export function announceSessionChange(revalidate = true) {
-  clearTestModeClientCaches();
+  invalidateTestModeSession('session_change');
   window.dispatchEvent(new CustomEvent(eventName, { detail: { revalidate } }));
   try { const channel = new BroadcastChannel(eventName); channel.postMessage({ source: source(), revalidate }); channel.close(); } catch { /* Focus revalidation still applies. */ }
 }
 export function watchSessionChanges(changed: (revalidate: boolean) => void) {
   const notify = (revalidate: boolean) => {
-    clearTestModeClientCaches();
+    invalidateTestModeSession('session_change');
     changed(revalidate);
   };
   const local = (event: Event) => notify((event as CustomEvent<{ revalidate?: boolean }>).detail?.revalidate !== false);

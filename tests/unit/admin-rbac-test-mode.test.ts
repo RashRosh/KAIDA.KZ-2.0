@@ -4,6 +4,17 @@ import {
   readNearbySessionCache,
   writeNearbySessionCache,
 } from '../../src/app/(buyer)/nearby/NearbyFeed';
+import {
+  getTestModeAuthStatus,
+  getTestModeGeneration,
+  invalidateTestModeSession,
+  isTestModeAuthorized,
+  markTestModeAuthorized,
+  resetTestModeGuardForTests,
+  revalidateTestModeAccess,
+  subscribeTestModeInvalidation,
+  type TestModeInvalidationReason,
+} from '../../src/app/_components/test-mode-guard';
 import { unsetOpeningHours } from '../../src/modules/locations/hours/opening-hours';
 import {
   effectiveSessionVerifiedAt,
@@ -288,6 +299,134 @@ describe('NearbyFeed client cache TEST MODE isolation', () => {
     );
     expect(readNearbySessionCache('ru', now + 10_000)).toBeNull();
     expect(window.sessionStorage.getItem(NEARBY_SESSION_CACHE_KEY)).toBeNull();
+  });
+});
+
+describe('test-mode-guard generation, invalidation & fail-closed revalidation', () => {
+  const originalWindow = globalThis.window;
+
+  beforeEach(() => {
+    resetTestModeGuardForTests();
+    const store = new Map<string, string>();
+    const sessionStorage = {
+      get length() { return store.size; },
+      key: (i: number) => [...store.keys()][i] ?? null,
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+      clear: () => { store.clear(); },
+    };
+    Object.defineProperty(globalThis, 'window', {
+      value: { sessionStorage },
+      configurable: true,
+      writable: true,
+    });
+  });
+
+  afterEach(() => {
+    resetTestModeGuardForTests();
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      Object.defineProperty(globalThis, 'window', { value: originalWindow, configurable: true, writable: true });
+    }
+  });
+
+  it('bumps monotonic generation, clears all client test caches, and notifies subscribers synchronously on invalidation', () => {
+    markTestModeAuthorized();
+    expect(isTestModeAuthorized()).toBe(true);
+    expect(getTestModeAuthStatus()).toBe('authorized');
+    const startGen = getTestModeGeneration();
+
+    window.sessionStorage.setItem(NEARBY_SESSION_CACHE_KEY, '{"v":1}');
+    window.sessionStorage.setItem('kaida:last-search', '{"v":2}');
+    window.sessionStorage.setItem('kaida:visit-signal:offer-1', '1');
+
+    const events: Array<{ reason: TestModeInvalidationReason; gen: number }> = [];
+    const offThrow = subscribeTestModeInvalidation(() => {
+      throw new Error('subscriber failure must not block cleanup');
+    });
+    const offTrack = subscribeTestModeInvalidation((reason, gen) => {
+      events.push({ reason, gen });
+    });
+
+    // Simulate in-flight request capturing generation before exit
+    const inFlightAuthGen = getTestModeGeneration();
+    const nextGen = invalidateTestModeSession('exit');
+
+    expect(nextGen).toBe(startGen + 1);
+    expect(inFlightAuthGen).not.toBe(getTestModeGeneration());
+    expect(isTestModeAuthorized()).toBe(false);
+    expect(getTestModeAuthStatus()).toBe('revoked');
+    expect(events).toEqual([{ reason: 'exit', gen: nextGen }]);
+    expect(window.sessionStorage.getItem(NEARBY_SESSION_CACHE_KEY)).toBeNull();
+    expect(window.sessionStorage.getItem('kaida:last-search')).toBeNull();
+    expect(window.sessionStorage.getItem('kaida:visit-signal:offer-1')).toBeNull();
+
+    offThrow();
+    offTrack();
+  });
+
+  it('fails closed on 404, testModeActive=false, malformed JSON, and network errors during revalidateTestModeAccess', async () => {
+    markTestModeAuthorized();
+    const seenReasons: TestModeInvalidationReason[] = [];
+    const off = subscribeTestModeInvalidation((reason) => {
+      seenReasons.push(reason);
+    });
+
+    // 1. Server confirms active -> authorized, no invalidation
+    const activeOutcome = await revalidateTestModeAccess({
+      fetchImpl: async () => new Response(JSON.stringify({ testModeActive: true }), { status: 200 }),
+    });
+    expect(activeOutcome).toBe('active');
+    expect(isTestModeAuthorized()).toBe(true);
+    expect(seenReasons).toEqual([]);
+
+    // 2. Server returns 404 (revoked / logged out) -> revoked + invalidated
+    const genBefore404 = getTestModeGeneration();
+    const revoked404 = await revalidateTestModeAccess({
+      fetchImpl: async () => new Response(null, { status: 404 }),
+    });
+    expect(revoked404).toBe('revoked');
+    expect(isTestModeAuthorized()).toBe(false);
+    expect(getTestModeAuthStatus()).toBe('revoked');
+    expect(getTestModeGeneration()).toBe(genBefore404 + 1);
+
+    // 3. Server returns 200 with testModeActive: false -> revoked + invalidated
+    markTestModeAuthorized();
+    const revokedFalse = await revalidateTestModeAccess({
+      fetchImpl: async () => new Response(JSON.stringify({ testModeActive: false }), { status: 200 }),
+    });
+    expect(revokedFalse).toBe('revoked');
+    expect(isTestModeAuthorized()).toBe(false);
+    expect(getTestModeAuthStatus()).toBe('revoked');
+
+    // 4. Network error -> FAIL CLOSED (network_error, status='unknown', generation bumped, caches cleared)
+    markTestModeAuthorized();
+    window.sessionStorage.setItem(NEARBY_SESSION_CACHE_KEY, '{"v":1}');
+    const genBeforeNetErr = getTestModeGeneration();
+    const netOutcome = await revalidateTestModeAccess({
+      fetchImpl: async () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    expect(netOutcome).toBe('network_error');
+    expect(isTestModeAuthorized()).toBe(false);
+    expect(getTestModeAuthStatus()).toBe('unknown');
+    expect(getTestModeGeneration()).toBe(genBeforeNetErr + 1);
+    expect(window.sessionStorage.getItem(NEARBY_SESSION_CACHE_KEY)).toBeNull();
+
+    // 5. Malformed JSON -> FAIL CLOSED (network_error)
+    markTestModeAuthorized();
+    const badJsonOutcome = await revalidateTestModeAccess({
+      fetchImpl: async () => new Response('not-json', { status: 200 }),
+    });
+    expect(badJsonOutcome).toBe('network_error');
+    expect(isTestModeAuthorized()).toBe(false);
+    expect(getTestModeAuthStatus()).toBe('unknown');
+
+    expect(seenReasons).toEqual(['revoked', 'revoked', 'revalidation_failed', 'revalidation_failed']);
+    off();
   });
 });
 

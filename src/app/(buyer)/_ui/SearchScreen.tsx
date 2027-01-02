@@ -28,6 +28,12 @@ import {
 import { Ic } from '../../seller/_kaida/ui';
 import { KaidaIcon } from '../../_components/KaidaIcon';
 import { watchSessionChanges } from '../../_components/session-change';
+import {
+  getTestModeGeneration,
+  isTestModeAuthorized,
+  subscribeTestModeInvalidation,
+  type TestModeInvalidationReason,
+} from '../../_components/test-mode-guard';
 import { interestsResponseSchema } from '../../../modules/interests/contracts/interests.contract';
 import { BuyerScreen, markNearbyIntent } from './buyer-ui';
 import { ProductSuggestionList, useProductSuggestions, type SuggestedProduct } from './product-suggestions';
@@ -191,8 +197,14 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
         // Optional shortcut stays silent on transient errors.
       }
     };
-    const off = watchSessionChanges((revalidate) => {
-      if (shownTestModeRef.current) {
+    const abortAndInvalidate = (reason: TestModeInvalidationReason) => {
+      searchSeqRef.current += 1;
+      searchAbortRef.current?.abort();
+      searchAbortRef.current = null;
+      localeAbortRef.current?.abort();
+      localeAbortRef.current = null;
+      pending.current = false;
+      if (shownTestModeRef.current || reason === 'revoked' || reason === 'exit' || reason === 'revalidation_failed') {
         clearLastSearchState();
         clearOfferDistance();
         lastSearch.current = null;
@@ -200,11 +212,17 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
         setState({ kind: 'initial' });
         setStarted(false);
       }
+    };
+    const offGuard = subscribeTestModeInvalidation((reason) => {
+      abortAndInvalidate(reason);
+    });
+    const off = watchSessionChanges((revalidate) => {
+      abortAndInvalidate('session_change');
       if (!revalidate) { setInterestCount(0); return; }
       void refreshInterests();
     });
     if (hasSession && !started) void refreshInterests();
-    return () => { active = false; off(); };
+    return () => { active = false; offGuard(); off(); };
   }, [hasSession, started]);
 
   // Language change re-reads the currently shown results (without touching user input or repopulating a cleared view).
@@ -217,6 +235,7 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
     const controller = new AbortController();
     localeAbortRef.current = controller;
     const seq = searchSeqRef.current;
+    const authGen = getTestModeGeneration();
     const request = last.location
       ? fetch(`/api/search?locale=${locale}`, {
         method: 'POST',
@@ -230,9 +249,21 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
         signal: controller.signal,
       });
     void request
-      .then(async (response) => response.ok ? searchResponseSchema.parse(await response.json()) : null)
+      .then(async (response) => {
+        if (controller.signal.aborted || seq !== searchSeqRef.current || authGen !== getTestModeGeneration() || !response.ok) return null;
+        const json: unknown = await response.json();
+        if (controller.signal.aborted || seq !== searchSeqRef.current || authGen !== getTestModeGeneration()) return null;
+        return searchResponseSchema.parse(json);
+      })
       .then((localized) => {
-        if (controller.signal.aborted || seq !== searchSeqRef.current || !localized) return;
+        if (controller.signal.aborted || seq !== searchSeqRef.current || authGen !== getTestModeGeneration() || !localized) return;
+        if (localized.testMode === true && !isTestModeAuthorized()) {
+          clearLastSearchState();
+          setShown(null);
+          setState({ kind: 'initial' });
+          setStarted(false);
+          return;
+        }
         const byId = new Map(localized.offers.map((offer) => [offer.id, offer]));
         setShown((current) => current && ({
           ...current,
@@ -287,6 +318,7 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
     const controller = new AbortController();
     searchAbortRef.current = controller;
     const seq = ++searchSeqRef.current;
+    const authGen = getTestModeGeneration();
     const timeoutId = window.setTimeout(() => controller.abort(), 15_000);
 
     const intentId = intentKey(parsed.data, productId);
@@ -322,7 +354,7 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
           signal: controller.signal,
         });
 
-      if (isStaleSearchResponse(controller.signal.aborted, seq, searchSeqRef.current)) return;
+      if (isStaleSearchResponse(controller.signal.aborted, seq, searchSeqRef.current) || authGen !== getTestModeGeneration()) return;
 
       if (response.status === 400) {
         if (carried !== null) pendingIntent.current = null;
@@ -330,8 +362,9 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
         return;
       }
       if (!response.ok) throw new Error('Search unavailable');
-      const result = searchResponseSchema.parse(await response.json());
-      if (isStaleSearchResponse(controller.signal.aborted, seq, searchSeqRef.current)) return;
+      const json: unknown = await response.json();
+      if (isStaleSearchResponse(controller.signal.aborted, seq, searchSeqRef.current) || authGen !== getTestModeGeneration()) return;
+      const result = searchResponseSchema.parse(json);
 
       if (carried !== null) {
         if (intent !== undefined) suppression.current.markRecorded(intentId);
@@ -339,6 +372,13 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
       }
       if (result.testMode === true) {
         clearLastSearchState();
+        if (!isTestModeAuthorized()) {
+          lastSearch.current = null;
+          setShown(null);
+          setState({ kind: 'initial' });
+          setStarted(false);
+          return;
+        }
       }
       setState({ kind: 'success', result });
       setShown(result);

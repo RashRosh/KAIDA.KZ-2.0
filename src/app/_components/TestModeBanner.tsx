@@ -1,75 +1,150 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdminRole } from '@/modules/admin/contracts/admin-rbac.contract';
 import { adminRoleLabel, adminText } from '@/modules/admin/i18n/admin-i18n';
 import { KaidaIcon } from './KaidaIcon';
 import { watchSessionChanges } from './session-change';
 import { clearTestModeClientCaches, toggleAdminTestMode } from './test-mode-client';
+import {
+  markTestModeAuthorized,
+  revalidateTestModeAccess,
+  startForegroundTestModeRevalidation,
+} from './test-mode-guard';
 import styles from './TestModeBanner.module.css';
+
+type BannerStatus = 'active' | 'revoked' | 'network_error';
 
 export function TestModeBanner({ role }: { role: AdminRole }) {
   const { locale } = useI18n();
   const [busy, setBusy] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [revoked, setRevoked] = useState(false);
+  const [status, setStatus] = useState<BannerStatus>('active');
+  const exitingRef = useRef(false);
 
   useEffect(() => {
-    let alive = true;
-    const revalidate = async () => {
-      try {
-        const res = await fetch('/api/operator/me', { cache: 'no-store' });
-        const data = res.ok ? (await res.json().catch(() => null)) as { testModeActive?: boolean } | null : null;
-        if (!alive) return;
-        if (!res.ok || !data?.testModeActive) {
-          clearTestModeClientCaches();
-          setRevoked(true);
-          window.location.reload();
-        }
-      } catch {
-        // Leave banner visible on transient network failures.
-      }
-    };
-    const onPageShow = () => {
-      void revalidate();
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void revalidate();
-      }
-    };
-    window.addEventListener('pageshow', onPageShow);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    const offSession = watchSessionChanges(() => {
-      void revalidate();
+    markTestModeAuthorized();
+    return startForegroundTestModeRevalidation({
+      shouldSkip: () => exitingRef.current,
+      watchSession: watchSessionChanges,
+      onActive: () => {
+        setStatus('active');
+      },
+      onRevoked: () => {
+        clearTestModeClientCaches();
+        setStatus('revoked');
+        window.location.reload();
+      },
+      onNetworkFailure: () => {
+        clearTestModeClientCaches();
+        setStatus('network_error');
+      },
     });
-    return () => {
-      alive = false;
-      window.removeEventListener('pageshow', onPageShow);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      offSession();
-    };
   }, []);
 
   async function onExit() {
+    exitingRef.current = true;
     setBusy(true);
     setFailed(false);
     try {
       const result = await toggleAdminTestMode(false);
       if (!result.ok) {
+        exitingRef.current = false;
         setFailed(true);
         return;
       }
+      setStatus('revoked');
       window.location.reload();
     } catch {
+      exitingRef.current = false;
       setFailed(true);
     } finally {
       setBusy(false);
     }
   }
 
-  if (revoked) return null;
+  async function onRetryCheck() {
+    setRetrying(true);
+    try {
+      const outcome = await revalidateTestModeAccess();
+      if (outcome === 'active') {
+        setStatus('active');
+      } else if (outcome === 'revoked') {
+        clearTestModeClientCaches();
+        setStatus('revoked');
+        window.location.reload();
+      } else {
+        setStatus('network_error');
+      }
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  if (status === 'revoked') {
+    return (
+      <div
+        className={styles.failClosedCover}
+        role="alertdialog"
+        aria-modal="true"
+        aria-live="assertive"
+        data-testid="test-mode-revoked-cover"
+      >
+        <div className={styles.failClosedCard}>
+          <div className={styles.failClosedHeader}>
+            <KaidaIcon name="lock" size={20} />
+            <h2 className={styles.failClosedTitle}>{adminText(locale, 'banner.revokedTitle')}</h2>
+          </div>
+          <p className={styles.failClosedBody}>{adminText(locale, 'banner.revokedBody')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'network_error') {
+    return (
+      <div
+        className={styles.failClosedCover}
+        role="alertdialog"
+        aria-modal="true"
+        aria-live="assertive"
+        data-testid="test-mode-revalidation-blocked"
+      >
+        <div className={styles.failClosedCard}>
+          <div className={styles.failClosedHeader}>
+            <KaidaIcon name="alert" size={20} />
+            <h2 className={styles.failClosedTitle}>{adminText(locale, 'banner.revalidationBlockedTitle')}</h2>
+          </div>
+          <p className={styles.failClosedBody}>{adminText(locale, 'banner.revalidationBlockedBody')}</p>
+          {failed && <p className={styles.errorText} role="alert">{adminText(locale, 'banner.error')}</p>}
+          <div className={styles.failClosedActions}>
+            <button
+              type="button"
+              className={styles.retryButton}
+              onClick={() => void onRetryCheck()}
+              disabled={retrying || busy}
+              data-testid="test-mode-retry-check"
+            >
+              <KaidaIcon name="refresh" size={16} />
+              <span>{retrying ? adminText(locale, 'banner.checking') : adminText(locale, 'banner.retryCheck')}</span>
+            </button>
+            <button
+              type="button"
+              className={styles.exitButton}
+              onClick={() => void onExit()}
+              disabled={busy || retrying}
+              data-testid="test-mode-exit-button"
+            >
+              <KaidaIcon name="close" size={16} />
+              <span>{busy ? adminText(locale, 'banner.exiting') : adminText(locale, 'banner.exit')}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
