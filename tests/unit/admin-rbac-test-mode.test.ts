@@ -15,6 +15,7 @@ import {
   subscribeTestModeInvalidation,
   type TestModeInvalidationReason,
 } from '../../src/app/_components/test-mode-guard';
+import { announceSessionChange, watchSessionChanges } from '../../src/app/_components/session-change';
 import { unsetOpeningHours } from '../../src/modules/locations/hours/opening-hours';
 import {
   effectiveSessionVerifiedAt,
@@ -427,6 +428,58 @@ describe('test-mode-guard generation, invalidation & fail-closed revalidation', 
 
     expect(seenReasons).toEqual(['revoked', 'revoked', 'revalidation_failed', 'revalidation_failed']);
     off();
+  });
+
+  it('invalidates test-mode generation ONCE per session-change event across multiple watchSessionChanges subscribers', () => {
+    const target = new EventTarget();
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        sessionStorage: window.sessionStorage,
+        addEventListener: target.addEventListener.bind(target),
+        removeEventListener: target.removeEventListener.bind(target),
+        dispatchEvent: target.dispatchEvent.bind(target),
+      },
+      configurable: true,
+      writable: true,
+    });
+
+    const invalidationGens: number[] = [];
+    const offGuard = subscribeTestModeInvalidation((_reason, gen) => {
+      invalidationGens.push(gen);
+    });
+
+    // Simulate two mounted components (e.g. ForYouView + useFavourites) subscribing to session changes.
+    // Subscriber 1 captures generation when starting a fresh revalidation fetch; subscriber 2 must NOT bump it again.
+    let sub1CapturedGen = -1;
+    let sub2SeenGen = -1;
+    const off1 = watchSessionChanges(() => {
+      sub1CapturedGen = getTestModeGeneration();
+    });
+    const off2 = watchSessionChanges(() => {
+      sub2SeenGen = getTestModeGeneration();
+    });
+
+    try {
+      // 1. Direct CustomEvent dispatch (as in logout/external dispatch)
+      const genBeforeRaw = getTestModeGeneration();
+      window.dispatchEvent(new CustomEvent('kaida-session-change'));
+      expect(invalidationGens).toEqual([genBeforeRaw + 1]);
+      expect(sub1CapturedGen).toBe(genBeforeRaw + 1);
+      expect(sub2SeenGen).toBe(genBeforeRaw + 1);
+      expect(getTestModeGeneration()).toBe(sub1CapturedGen);
+
+      // 2. announceSessionChange() must also invalidate exactly ONCE (not once + N subscribers)
+      const genBeforeAnnounce = getTestModeGeneration();
+      announceSessionChange(true);
+      expect(invalidationGens).toEqual([genBeforeRaw + 1, genBeforeAnnounce + 1]);
+      expect(sub1CapturedGen).toBe(genBeforeAnnounce + 1);
+      expect(sub2SeenGen).toBe(genBeforeAnnounce + 1);
+      expect(getTestModeGeneration()).toBe(sub1CapturedGen);
+    } finally {
+      off1();
+      off2();
+      offGuard();
+    }
   });
 });
 
