@@ -48,7 +48,11 @@ import {
   dryRunTestProductsSeed,
   rollbackTestProductsSeed,
 } from '../../src/modules/test-mode/seed-test-products.service';
-import { deterministicUuid, EXACT_SYNTHETIC_OFFER_COUNT } from '../../src/modules/test-mode/synthetic-food-dataset';
+import {
+  deterministicUuid,
+  EXACT_SYNTHETIC_CARD_COUNT,
+  EXACT_SYNTHETIC_OFFER_COUNT,
+} from '../../src/modules/test-mode/synthetic-food-dataset';
 import { connectTestDatabase } from './database';
 
 let db: Database;
@@ -207,10 +211,30 @@ describe('Admin RBAC lifecycle (OWNER / SUPERUSER / step-up / immediate revocati
       grantSuperuser(freshOwner!, { phone: '+77000994798' }, { database: db, clock: () => staleNow }),
     ).rejects.toMatchObject({ code: 'TARGET_USER_NOT_FOUND', status: 404 });
 
-    // OWNER cannot modify/revoke OWNER via API
+    // Unverified synthetic user row (zero OTP challenge & zero session) fails closed with 409 TARGET_NOT_VERIFIED
+    await expect(
+      grantSuperuser(freshOwner!, { phone: UNVERIFIED_USER.phone }, { database: db, clock: () => staleNow }),
+    ).rejects.toMatchObject({ code: 'TARGET_NOT_VERIFIED', status: 409 });
+
+    // OWNER cannot modify/overwrite OWNER via grantSuperuser AND denied_privilege_change persists in DB
+    await expect(
+      grantSuperuser(freshOwner!, { phone: OWNER_USER.phone }, { database: db, clock: () => staleNow }),
+    ).rejects.toMatchObject({ code: 'CANNOT_MODIFY_OWNER', status: 409 });
+    const deniedGrantAudit = await pool.query<{ c: number }>(
+      "SELECT count(*)::int AS c FROM admin_role_audit_log WHERE action = 'denied_privilege_change' AND target_user_id = $1 AND reason = 'cannot_modify_owner'",
+      [OWNER_USER.id],
+    );
+    expect(deniedGrantAudit.rows[0]?.c).toBe(1);
+
+    // OWNER cannot revoke OWNER via API AND denied_privilege_change persists in DB
     await expect(
       revokeSuperuser(freshOwner!, { userId: OWNER_USER.id }, { database: db, clock: () => staleNow }),
     ).rejects.toMatchObject({ code: 'CANNOT_MODIFY_OWNER', status: 409 });
+    const deniedRevokeAudit = await pool.query<{ c: number }>(
+      "SELECT count(*)::int AS c FROM admin_role_audit_log WHERE action = 'denied_privilege_change' AND target_user_id = $1 AND reason = 'cannot_revoke_owner'",
+      [OWNER_USER.id],
+    );
+    expect(deniedRevokeAudit.rows[0]?.c).toBe(1);
 
     // OWNER grants SUPERUSER
     const granted = await grantSuperuser(
@@ -262,6 +286,23 @@ describe('Admin RBAC lifecycle (OWNER / SUPERUSER / step-up / immediate revocati
     });
     expect(strictBlocked).toBeNull();
 
+    // Under ADMIN_RBAC_STRICT=1, DB-bootstrapped OWNER and DB-granted SUPERUSER remain authorized
+    const strictOwner = await resolveAdminSession(OWNER_USER.token, {
+      database: db,
+      clock: () => staleNow,
+      env: { OPERATOR_PHONES: LEGACY_USER.phone, ADMIN_RBAC_STRICT: '1' },
+    });
+    expect(strictOwner?.role).toBe('owner');
+    expect(strictOwner?.source).toBe('db');
+
+    const strictSuper = await resolveAdminSession(SUPER_USER.token, {
+      database: db,
+      clock: () => staleNow,
+      env: { OPERATOR_PHONES: LEGACY_USER.phone, ADMIN_RBAC_STRICT: '1' },
+    });
+    expect(strictSuper?.role).toBe('superuser');
+    expect(strictSuper?.source).toBe('db');
+
     // Revoking legacy user in DB immediately overrides OPERATOR_PHONES
     await revokeSuperuser(freshOwner!, { phone: LEGACY_USER.phone, reason: 'Offboarded' }, { database: db, clock: () => staleNow });
     const legacyAfterRevoke = await resolveAdminSession(LEGACY_USER.token, {
@@ -298,10 +339,11 @@ describe('Admin RBAC lifecycle (OWNER / SUPERUSER / step-up / immediate revocati
   });
 });
 
-describe('Isolated TEST MODE & Exact 20 Synthetic Food Products', () => {
-  it('applies exact 20 synthetic food products idempotently, isolates EVERY read/write/photo/push/analytics path, and rolls back with zero remnants', async () => {
+describe('Isolated TEST MODE & Exact 20 Synthetic Food Product Cards (21 Offer Rows)', () => {
+  it('applies exact 20 distinct synthetic food product cards (21 offers) idempotently, isolates EVERY read/write/photo/push/analytics path, and rolls back with zero remnants', async () => {
     const dryRun = dryRunTestProductsSeed(BATCH_ID);
     expect(dryRun.valid).toBe(true);
+    expect(dryRun.stats.cards).toBe(EXACT_SYNTHETIC_CARD_COUNT);
     expect(dryRun.stats.offers).toBe(EXACT_SYNTHETIC_OFFER_COUNT);
 
     const applied = await applyTestProductsSeed({
@@ -312,12 +354,13 @@ describe('Isolated TEST MODE & Exact 20 Synthetic Food Products', () => {
       now: BASE_NOW,
     });
     expect(applied.status).toBe('applied');
-    expect(applied.offersCount).toBe(20);
+    expect(applied.cardsCount).toBe(20);
+    expect(applied.offersCount).toBe(21);
     expect(applied.sellersCount).toBe(4);
     expect(applied.locationsCount).toBe(6);
     expect(applied.photosCount).toBeGreaterThan(10);
 
-    // Idempotent repeat returns already_exists with exact 20
+    // Idempotent repeat returns already_exists with exact 20 cards / 21 offers
     const repeat = await applyTestProductsSeed({
       batchId: BATCH_ID,
       database: db,
@@ -325,7 +368,8 @@ describe('Isolated TEST MODE & Exact 20 Synthetic Food Products', () => {
       now: BASE_NOW,
     });
     expect(repeat.status).toBe('already_exists');
-    expect(repeat.offersCount).toBe(20);
+    expect(repeat.cardsCount).toBe(20);
+    expect(repeat.offersCount).toBe(21);
 
     const milkOfferId = deterministicUuid(BATCH_ID, 'offer:offer-01-milk');
     const milkCardId = deterministicUuid(BATCH_ID, 'card:card-01-milk');
@@ -517,7 +561,8 @@ describe('Isolated TEST MODE & Exact 20 Synthetic Food Products', () => {
       photoStorageDir: photoTempDir,
     });
     expect(rolledBack.status).toBe('rolled_back');
-    expect(rolledBack.deletedOffers).toBe(20);
+    expect(rolledBack.deletedCards).toBe(20);
+    expect(rolledBack.deletedOffers).toBe(21);
     expect(rolledBack.deletedSellers).toBe(4);
     expect(rolledBack.deletedLocations).toBe(6);
     expect(rolledBack.deletedPhotos).toBe(applied.photosCount);

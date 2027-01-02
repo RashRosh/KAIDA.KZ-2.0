@@ -222,7 +222,7 @@ export async function grantSuperuser(
     throw error;
   }
 
-  return db.transaction(async (tx) => {
+  const txResult = await db.transaction(async (tx): Promise<{ role: AdminRoleView } | { denied: AdminRbacError }> => {
     await lockAdminRoles(tx);
     const targetUser = await findUserByPhoneE164(tx, phoneE164);
     if (!targetUser) {
@@ -230,6 +230,15 @@ export async function grantSuperuser(
         'TARGET_USER_NOT_FOUND',
         404,
         'Пользователь с таким номером ещё не подтверждал вход в ASTAP.',
+      );
+    }
+
+    const verified = await isUserPhoneVerified(tx, targetUser);
+    if (!verified) {
+      throw new AdminRbacError(
+        'TARGET_NOT_VERIFIED',
+        409,
+        'Пользователь ещё не подтвердил номер телефона через OTP.',
       );
     }
 
@@ -243,7 +252,9 @@ export async function grantSuperuser(
         reason: 'cannot_modify_owner',
         createdAt: now,
       });
-      throw new AdminRbacError('CANNOT_MODIFY_OWNER', 409, 'Нельзя изменить роль владельца.');
+      return {
+        denied: new AdminRbacError('CANNOT_MODIFY_OWNER', 409, 'Нельзя изменить роль владельца.'),
+      };
     }
 
     await upsertSuperuserRole(tx, {
@@ -261,16 +272,23 @@ export async function grantSuperuser(
     });
 
     return {
-      userId: targetUser.id,
-      maskedPhone: maskAdminPhone(targetUser.phoneE164),
-      role: 'superuser',
-      active: true,
-      grantedAt: now.toISOString(),
-      grantedByMaskedPhone: maskAdminPhone(admin.user.phoneE164),
-      revokedAt: null,
-      revokedByMaskedPhone: null,
+      role: {
+        userId: targetUser.id,
+        maskedPhone: maskAdminPhone(targetUser.phoneE164),
+        role: 'superuser',
+        active: true,
+        grantedAt: now.toISOString(),
+        grantedByMaskedPhone: maskAdminPhone(admin.user.phoneE164),
+        revokedAt: null,
+        revokedByMaskedPhone: null,
+      },
     };
   });
+
+  if ('denied' in txResult) {
+    throw txResult.denied;
+  }
+  return txResult.role;
 }
 
 export async function revokeSuperuser(
@@ -305,7 +323,7 @@ export async function revokeSuperuser(
     }
   }
 
-  return db.transaction(async (tx) => {
+  const txResult = await db.transaction(async (tx): Promise<{ role: AdminRoleView } | { denied: AdminRbacError }> => {
     await lockAdminRoles(tx);
     const targetUser = input.userId
       ? await findUserById(tx, input.userId)
@@ -327,7 +345,9 @@ export async function revokeSuperuser(
         reason: 'cannot_revoke_owner',
         createdAt: now,
       });
-      throw new AdminRbacError('CANNOT_MODIFY_OWNER', 409, 'Нельзя отозвать роль владельца через API.');
+      return {
+        denied: new AdminRbacError('CANNOT_MODIFY_OWNER', 409, 'Нельзя отозвать роль владельца через API.'),
+      };
     }
 
     await revokeSuperuserRole(tx, {
@@ -345,16 +365,23 @@ export async function revokeSuperuser(
     });
 
     return {
-      userId: targetUser.id,
-      maskedPhone: maskAdminPhone(targetUser.phoneE164),
-      role: 'superuser',
-      active: false,
-      grantedAt: (existing?.grantedAt ?? now).toISOString(),
-      grantedByMaskedPhone: null,
-      revokedAt: now.toISOString(),
-      revokedByMaskedPhone: maskAdminPhone(admin.user.phoneE164),
+      role: {
+        userId: targetUser.id,
+        maskedPhone: maskAdminPhone(targetUser.phoneE164),
+        role: 'superuser',
+        active: false,
+        grantedAt: (existing?.grantedAt ?? now).toISOString(),
+        grantedByMaskedPhone: null,
+        revokedAt: now.toISOString(),
+        revokedByMaskedPhone: maskAdminPhone(admin.user.phoneE164),
+      },
     };
   });
+
+  if ('denied' in txResult) {
+    throw txResult.denied;
+  }
+  return txResult.role;
 }
 
 export async function setAdminTestMode(

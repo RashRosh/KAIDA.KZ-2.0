@@ -86,7 +86,7 @@ function OfferTop({ returnTo, children }: { returnTo: string | null; children?: 
   );
 }
 
-export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOfferPage; reporting?: boolean }) {
+export function BuyerOfferView({ offer, reporting = false, testModeActive = false }: { offer: BuyerOfferPage; reporting?: boolean; testModeActive?: boolean }) {
   const [reportOpen, setReportOpen] = useState(false);
   const [outcomeBusy, setOutcomeBusy] = useState(false);
   const [outcomeError, setOutcomeError] = useState<BuyerKey | null>(null);
@@ -168,7 +168,8 @@ export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOffer
           offer={offer}
           disablePointLink={preview}
           distance={!preview && returnTo !== '/favourites' && offer.routeAvailable ? distance : null}
-          trackActions={!preview}
+          trackActions={!preview && !testModeActive}
+          disableVisitSignal={!reporting || testModeActive}
           titleAction={!preview && <button data-testid="favourite-heart" type="button" className={styles.heart} data-error={fav.error || undefined} aria-label={fav.active ? t('fav.saved') : t('fav.save')} aria-pressed={fav.active} aria-busy={fav.pendingId !== null} disabled={!fav.available || fav.pendingId !== null} onClick={fav.toggle}><SearchIcon name="heart" filled={fav.active} /></button>}
           afterTitle={!preview && fav.active && <p className={styles.savedNote}>{t('offer.savedNote')}</p>}
           footer={(
@@ -229,7 +230,7 @@ export function BuyerOfferView({ offer, reporting = false }: { offer: BuyerOffer
           )}
         />
       </main>
-      {!preview && offer.routeAvailable && <div className={`${styles.tokens} ${styles.sticky}`}><OfferRoute offer={offer} track /></div>}
+      {!preview && offer.routeAvailable && <div className={`${styles.tokens} ${styles.sticky}`}><OfferRoute offer={offer} track={!testModeActive} disableVisitSignal={!reporting || testModeActive} /></div>}
     </BuyerScreen>
   );
 }

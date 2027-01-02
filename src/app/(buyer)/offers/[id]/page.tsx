@@ -23,5 +23,5 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
       failed = true;
     }
   }
-  return offer ? <BuyerOfferView offer={offer} reporting={reportsEnabled() && !testModeActive} /> : <OfferUnavailable failed={failed} />;
+  return offer ? <BuyerOfferView offer={offer} reporting={reportsEnabled() && !testModeActive} testModeActive={testModeActive} /> : <OfferUnavailable failed={failed} />;
 }

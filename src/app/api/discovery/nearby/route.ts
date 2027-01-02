@@ -43,8 +43,9 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const { active: testModeActive } = await resolveAdminTestModeFromRequest(request);
+    const result = await findNearbyOffers(parsed.data.buyerLocation, undefined, { locale, includeTestMode: testModeActive });
     return Response.json(
-      await findNearbyOffers(parsed.data.buyerLocation, undefined, { locale, includeTestMode: testModeActive }),
+      testModeActive ? { ...result, testMode: true } : result,
       { headers: testModeCacheHeaders(testModeActive) },
     );
   } catch {

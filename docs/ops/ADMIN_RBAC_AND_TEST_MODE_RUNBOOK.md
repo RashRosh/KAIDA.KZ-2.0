@@ -18,7 +18,8 @@ pnpm db:provision-app-role
 
 Verify that:
 1. `pnpm db:migrate` finishes cleanly and is idempotent on repeat.
-2. `pnpm db:provision-app-role` grants DML-only (`SELECT, INSERT, UPDATE, DELETE`) on `admin_roles`, `admin_role_audit_log`, and `test_seed_batches` to `KAIDA_APP_DB_USER`, with zero DDL or superuser privileges.
+2. `pnpm db:provision-app-role` grants DML-only (`SELECT, INSERT, UPDATE, DELETE`) on application tables including `admin_roles` and `test_seed_batches`, while enforcing **strictly append-only privileges (`SELECT, INSERT` ONLY; NEVER `UPDATE`, `DELETE`, or `TRUNCATE`)** on `public.admin_role_audit_log` for `KAIDA_APP_DB_USER` (`kaida_app`), with zero DDL or superuser privileges.
+3. `pnpm deploy:preflight` (online check via `verifyAppDatabaseRoleLeastPrivilege`) verifies both least-privilege role attributes and exact `SELECT=true, INSERT=true, UPDATE=false, DELETE=false, TRUNCATE=false` privileges on `public.admin_role_audit_log`.
 
 ## 2. Safe `OWNER` Bootstrap (Root / Owner-Assisted Only)
 
@@ -52,7 +53,7 @@ Safety invariants enforced by the CLI + DB:
 
 ## 4. Isolated TEST MODE & 20 Synthetic Food Products
 
-All 20 synthetic food products live under an explicit `test_batch_id` namespace and are invisible to ordinary buyers, public photo sync (`PUBLIC_PHOTO_DIR`), search examples, typo vocabulary, push reminders, favourites, reports, visit outcomes, translation, archive purge, and analytics.
+All 20 distinct synthetic food product cards (`product_count = 20`, 21 offer rows `offer_count = 21` preserving the 2-point shared card scenario with a distinct `priceOwn: true` price on point 2) live under an explicit `test_batch_id` namespace and are invisible to ordinary buyers, public photo sync (`PUBLIC_PHOTO_DIR`), search examples, typo vocabulary, push reminders, favourites, reports, visit outcomes, translation, archive purge, and analytics.
 
 ### 4.1 Dry-run validation (no DB or disk writes)
 
@@ -60,13 +61,13 @@ All 20 synthetic food products live under an explicit `test_batch_id` namespace 
 pnpm test-products:seed --dry-run
 ```
 
-### 4.2 Idempotent apply (exact 20 food offers)
+### 4.2 Idempotent apply (exact 20 distinct product cards / 21 offer rows)
 
 ```bash
 pnpm test-products:seed --apply --batch-id astap-food-test-v1
 ```
 
-Re-running `--apply` with the same `--batch-id` is a safe no-op (`status=already_exists`) after asserting exact 20 offers.
+Re-running `--apply` with the same `--batch-id` is a safe no-op (`status=already_exists`) after asserting exact 20 distinct product cards and 21 offer rows.
 
 ### 4.3 Full transactional rollback (DB + disk photo cleanup)
 

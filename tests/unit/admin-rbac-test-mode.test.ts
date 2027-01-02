@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  NEARBY_SESSION_CACHE_KEY,
+  readNearbySessionCache,
+  writeNearbySessionCache,
+} from '../../src/app/(buyer)/nearby/NearbyFeed';
+import { unsetOpeningHours } from '../../src/modules/locations/hours/opening-hours';
 import {
   effectiveSessionVerifiedAt,
   evaluateStepUpFreshness,
@@ -33,6 +39,7 @@ import { assertValidBatchId, dryRunTestProductsSeed } from '../../src/modules/te
 import {
   DEFAULT_TEST_SEED_BATCH_ID,
   deterministicUuid,
+  EXACT_SYNTHETIC_CARD_COUNT,
   EXACT_SYNTHETIC_OFFER_COUNT,
   SYNTHETIC_FOOD_LOCATIONS,
   SYNTHETIC_FOOD_OFFERS,
@@ -151,10 +158,11 @@ describe('Admin RBAC config, masking, step-up & CSRF guards', () => {
 });
 
 describe('Synthetic 20-product food dataset invariants', () => {
-  it('passes full dataset validation with exact 20 food offers ending in " тест"', () => {
+  it('passes full dataset validation with exact 20 distinct food product cards across 21 offer rows ending in " тест"', () => {
     const result = validateSyntheticFoodDataset();
     expect(result.errors).toEqual([]);
     expect(result.valid).toBe(true);
+    expect(result.stats.cards).toBe(EXACT_SYNTHETIC_CARD_COUNT);
     expect(result.stats.offers).toBe(EXACT_SYNTHETIC_OFFER_COUNT);
     expect(result.stats.sellers).toBe(4);
     expect(result.stats.locations).toBe(6);
@@ -166,6 +174,11 @@ describe('Synthetic 20-product food dataset invariants', () => {
     expect(result.stats.sharedCardGroups).toBeGreaterThanOrEqual(1);
     expect(result.stats.longTitlesCount).toBeGreaterThanOrEqual(2);
     expect(result.stats.categories.length).toBeGreaterThanOrEqual(10);
+
+    const sharedApples = SYNTHETIC_FOOD_OFFERS.filter((o) => o.cardKey === 'card-04-apples-shared');
+    expect(sharedApples).toHaveLength(2);
+    expect(new Set(sharedApples.map((o) => o.locationKey)).size).toBe(2);
+    expect(sharedApples.find((o) => o.key === 'offer-05-apples-south')?.priceOwn).toBe(true);
 
     for (const offer of SYNTHETIC_FOOD_OFFERS) {
       expect(TEST_TITLE_SUFFIX_PATTERN.test(offer.title), offer.title).toBe(true);
@@ -202,7 +215,79 @@ describe('Synthetic 20-product food dataset invariants', () => {
 
     const dryRun = dryRunTestProductsSeed();
     expect(dryRun.valid).toBe(true);
-    expect(dryRun.stats.offers).toBe(20);
+    expect(dryRun.stats.cards).toBe(20);
+    expect(dryRun.stats.offers).toBe(21);
+  });
+});
+
+describe('NearbyFeed client cache TEST MODE isolation', () => {
+  const originalWindow = globalThis.window;
+
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    const sessionStorage = {
+      get length() { return store.size; },
+      key: (i: number) => [...store.keys()][i] ?? null,
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+      clear: () => { store.clear(); },
+    };
+    Object.defineProperty(globalThis, 'window', {
+      value: { sessionStorage },
+      configurable: true,
+      writable: true,
+    });
+  });
+
+  afterEach(() => {
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      Object.defineProperty(globalThis, 'window', { value: originalWindow, configurable: true, writable: true });
+    }
+  });
+
+  it('refuses to persist or restore TEST MODE responses while preserving normal Nearby session caching', () => {
+    const now = 1_700_000_000_000;
+    const sampleOffer = {
+      id: '10000000-0000-4000-8000-000000000001',
+      product: { id: '20000000-0000-4000-8000-000000000001', name: 'Молоко фермерское тест', nameLocale: 'ru' as const },
+      seller: { id: '30000000-0000-4000-8000-000000000001', displayName: 'Тестовый стенд' },
+      location: {
+        id: '40000000-0000-4000-8000-000000000001',
+        name: 'Точка 1',
+        addressText: 'Тестовый адрес',
+        openingHours: unsetOpeningHours(),
+      },
+      price: { amount: '580', currency: 'KZT' as const, unit: 'л' },
+      sellerComment: null,
+      actuality: { days: 0, ageing: false },
+      lastConfirmedAt: '2026-12-15T09:45:00.000Z',
+      routeAvailable: true,
+      distanceMeters: 120,
+    };
+
+    // Normal non-test response IS persisted and restored cleanly.
+    const normalResponse = { offers: [sampleOffer], distanceBasis: 'straight' as const };
+    writeNearbySessionCache('ru', normalResponse, 180, now);
+    expect(window.sessionStorage.getItem(NEARBY_SESSION_CACHE_KEY)).not.toBeNull();
+    expect(readNearbySessionCache('ru', now + 10_000)?.result.offers).toHaveLength(1);
+    expect(readNearbySessionCache('ru', now + 10_000)?.scrollTop).toBe(180);
+
+    // TEST MODE response MUST NEVER be persisted and clears any prior cached entry.
+    const testModeResponse = { offers: [sampleOffer], distanceBasis: 'straight' as const, testMode: true };
+    writeNearbySessionCache('ru', testModeResponse, 0, now);
+    expect(window.sessionStorage.getItem(NEARBY_SESSION_CACHE_KEY)).toBeNull();
+    expect(readNearbySessionCache('ru', now + 10_000)).toBeNull();
+
+    // Even if a pre-existing/injected sessionStorage payload contains testMode: true, readNearbySessionCache rejects & deletes it.
+    window.sessionStorage.setItem(
+      NEARBY_SESSION_CACHE_KEY,
+      JSON.stringify({ v: 1, savedAt: now, locale: 'ru', result: testModeResponse, scrollTop: 0 }),
+    );
+    expect(readNearbySessionCache('ru', now + 10_000)).toBeNull();
+    expect(window.sessionStorage.getItem(NEARBY_SESSION_CACHE_KEY)).toBeNull();
   });
 });
 

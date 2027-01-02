@@ -14,6 +14,7 @@ export const discoveryOfferSchema = searchOfferSchema.safeExtend({
 export const nearbyResponseSchema = z.strictObject({
   offers: z.array(discoveryOfferSchema),
   distanceBasis: distanceBasisSchema.optional(),
+  testMode: z.boolean().optional(),
 });
 
 export type NearbyRequest = z.infer<typeof nearbyRequestSchema>;

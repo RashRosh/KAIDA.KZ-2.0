@@ -23,6 +23,7 @@
   - `target_role` (`text NULL CHECK (target_role IS NULL OR target_role IN ('owner', 'superuser'))`)
   - `reason` (`text NULL CHECK (reason IS NULL OR char_length(btrim(reason)) <= 240)`)
   - `created_at` (`timestamptz NOT NULL DEFAULT now()`)
+  - Strictly append-only for the runtime application DB role (`kaida_app` holds ONLY `SELECT, INSERT`; `UPDATE, DELETE, TRUNCATE` revoked by `pnpm db:provision-app-role` and verified online by `verifyAppDatabaseRoleLeastPrivilege`).
   - Zero secrets, zero OTP codes, zero unmasked phones stored in audit logs.
 - `auth_sessions`:
   - Add `step_up_verified_at` (`timestamptz NULL`). Effective recent-verification timestamp is `GREATEST(created_at, COALESCE(step_up_verified_at, created_at))`.
@@ -43,7 +44,7 @@
     1. `role === 'owner'` (server DB check on `user_id`),
     2. `sameOrigin(request)` + explicit custom header `X-ASTAP-Admin-Action: 1` (CSRF protection),
     3. Recent OTP verification within `STEP_UP_MAX_AGE_SECONDS` (default 600s = 10 min); otherwise fails closed with `403 { error: { code: 'STEP_UP_REQUIRED' } }` (re-login via existing SMS/Telegram OTP refreshes `created_at` / `step_up_verified_at`).
-  - Target user for `grant_superuser` MUST already exist in `users` (verified phone identity; fail closed if unknown phone/user or if target is already `owner`).
+  - Target user for `grant_superuser` MUST already exist in `users` AND have OTP-verified phone proof (`auth_sessions` or consumed `auth_otp_challenges`; fail closed with `404 TARGET_USER_NOT_FOUND` or `409 TARGET_NOT_VERIFIED`, and `409 CANNOT_MODIFY_OWNER` with persisted `denied_privilege_change` audit row if target is `owner`).
   - Never expose full owner/admin phone numbers in GitHub, fixtures, or server logs (mask as `+7 *** ***-XX-XX` in UI/logs where display is needed).
 
 ### 1.3 Owner Bootstrap & Migration/Rollback Runbook
@@ -58,7 +59,8 @@
 ### 2.1 Isolation Namespace (`0047_admin_rbac_and_test_mode.sql`)
 - `test_seed_batches`:
   - `batch_id` (`text PRIMARY KEY CHECK (batch_id ~ '^[a-z0-9][a-z0-9_-]{2,63}$')`)
-  - `product_count` (`integer NOT NULL CHECK (product_count = 20)`)
+  - `product_count` (`integer NOT NULL CHECK (product_count = 20)`) — exact 20 distinct product cards (`card_id`)
+  - `offer_count` (`integer NOT NULL CHECK (offer_count >= 20)`) — total offer rows (`21`, preserving the 2-point shared card scenario)
   - `synthetic_owner_user_id` (`uuid NOT NULL REFERENCES users(id)`)
   - `created_by_user_id` (`uuid NULL REFERENCES users(id)`)
   - `created_at` (`timestamptz NOT NULL DEFAULT now()`)
@@ -74,11 +76,11 @@
   - `recordSearchEvent` & `recordBuyerActionEvent`: skip/reject test-mode requests and test offers (`test_batch_id IS NOT NULL`).
   - `findDueOffers` (`reminders.repository.ts`) & `notifyCardRemoved`: strictly exclude `offers.test_batch_id IS NOT NULL` (zero push notifications / external calls).
   - `putFavourite`, `submitReport`, `submitVisitOutcome`, `loadReportContext`, `translate-published-seller-comment`, `purgeExpiredArchivedCards`: strictly exclude test offers so real buyer/rating/moderation/analytics state is never polluted.
-  - Client `sessionStorage` caches (`NEARBY_SESSION_CACHE_KEY`, `last-search-state`): isolated/cleared on TEST MODE exit so exiting TEST MODE immediately drops cached test results.
+  - Client `sessionStorage` caches (`NEARBY_SESSION_CACHE_KEY`, `last-search-state`, `kaida:visit-signal:*`) and in-memory `offer-distance`: TEST MODE responses carry server-authenticated `testMode: true` and are NEVER persisted to client storage; all caches are cleared on TEST MODE entry/exit, login, logout, and cross-tab session changes, and revalidated on `pageshow` / `visibilitychange`.
 
 ### 2.2 Exact 20 Synthetic Food Products (`pnpm test-products:seed`)
 - Dataset (`src/modules/test-mode/synthetic-food-dataset.ts`) + safe CLI (`src/cli/seed-test-products.ts`):
-  - **Exact 20 food offers**, every title ends with ` тест` (`/\sтест$/u`, `<= 80` chars).
+  - **Exact 20 distinct synthetic food product cards (`card_id`) across 21 offer rows** (preserving the 2-point shared card `card-04-apples-shared` with distinct `priceOwn: true` on point 2); every title ends with ` тест` (`/\sтест$/u`, `<= 80` chars).
   - Diverse food categories (dairy, meat, vegetables/fruits, bakery, grains/groceries, honey/beverages, fish, nuts/sweets, oils/sauces, eggs/spices).
   - 4 clearly synthetic ownerless sellers (`Тестовый стенд ...`, zero real names/phones/private addresses, zero imitation of real sellers) and 6 synthetic points (single-point seller + multi-point seller + multi-point shared card; public market/shop/pavilion points with demo coords AND private `home` point without coords/contacts per current privacy rules).
   - Diverse prices & units (`kg`, `piece`, `liter`, `package` with pack size, `other`, retail+wholesale and wholesale-only `ОПТ`), freshness & statuses (fresh minutes/hours, ageing, near-archive, 2 inactive, 1 operator-removed), 0 / 1 / 2 / 3 photos derived cleanly via `processPhoto` from existing legal repo demo assets (`public/kaida/welcome-demo-honey.webp`, `public/kaida/welcome-flight/*.webp`), plus long titles (70–79 chars ending with ` тест`).

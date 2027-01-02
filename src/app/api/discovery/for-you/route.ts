@@ -36,7 +36,10 @@ export async function GET(request: NextRequest): Promise<Response> {
   try {
     const { active: testModeActive } = await resolveAdminTestModeFromRequest(request);
     const feed = await getInterestFeed(auth.user.id, undefined, { locale, productId, includeTestMode: testModeActive });
-    return NextResponse.json(feed, { status: 200, headers: testModeCacheHeaders(testModeActive) });
+    return NextResponse.json(
+      testModeActive ? { ...feed, testMode: true } : feed,
+      { status: 200, headers: testModeCacheHeaders(testModeActive) },
+    );
   } catch {
     console.error('For-you feed loading failed');
     return NextResponse.json(
@@ -76,7 +79,10 @@ export async function POST(request: NextRequest): Promise<Response> {
       productId: parsed.data.productId,
       includeTestMode: testModeActive,
     });
-    return NextResponse.json(feed, { status: 200, headers: testModeCacheHeaders(testModeActive) });
+    return NextResponse.json(
+      testModeActive ? { ...feed, testMode: true } : feed,
+      { status: 200, headers: testModeCacheHeaders(testModeActive) },
+    );
   } catch {
     console.error('For-you geo feed loading failed');
     return NextResponse.json(

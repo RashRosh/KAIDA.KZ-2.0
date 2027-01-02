@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { nearbyResponseSchema, type NearbyResponse } from '@/modules/discovery/contracts/discovery.contract';
 import { buyerLocationSchema, type BuyerLocation } from '@/modules/search/contracts/buyer-location.contract';
 import type { Locale } from '../../../i18n/config';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { formatAmount } from '../../_components/format-amount';
+import { watchSessionChanges } from '../../_components/session-change';
+import { clearTestModeClientCaches } from '../../_components/test-mode-cache';
 import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
 import { BuyerScreen, NEARBY_NAV_INTENT_KEY, formatDistance, markBuyerOfferOpened } from '../_ui/buyer-ui';
 import { ConfirmationBadge, SearchResultCard } from '../_ui/SearchResultCard';
@@ -47,6 +50,10 @@ export function readNearbySessionCache(locale: Locale, now = Date.now()): Nearby
     }
     const result = nearbyResponseSchema.safeParse(record.result);
     if (!result.success) return null;
+    if (result.data.testMode === true) {
+      clearNearbySessionCache();
+      return null;
+    }
     const scrollTop = typeof record.scrollTop === 'number' && Number.isFinite(record.scrollTop) && record.scrollTop >= 0
       ? record.scrollTop
       : 0;
@@ -62,6 +69,10 @@ export function writeNearbySessionCache(
   scrollTop = 0,
   now = Date.now(),
 ): void {
+  if (result.testMode === true) {
+    clearNearbySessionCache();
+    return;
+  }
   try {
     const payload: NearbySessionCache = {
       v: 1,
@@ -152,8 +163,9 @@ function GridSkeleton({ count = 4 }: { count?: number }) {
   );
 }
 
-export function NearbyFeed() {
+export function NearbyFeed({ initialTestMode = false }: { initialTestMode?: boolean } = {}) {
   const { locale, t } = useI18n();
+  const router = useRouter();
   const [state, setState] = useState<NearbyState>({ kind: 'initial' });
   const pending = useRef(false);
   const localeRef = useRef(locale);
@@ -161,10 +173,15 @@ export function NearbyFeed() {
   const mainRef = useRef<HTMLElement>(null);
   const favourites = useFavourites(null);
   const [favouriteTargetId, setFavouriteTargetId] = useState<string | null>(null);
+  const testModeActiveRef = useRef(initialTestMode);
 
   useEffect(() => { localeRef.current = locale; }, [locale]);
+  useEffect(() => {
+    testModeActiveRef.current = initialTestMode || (state.kind === 'success' && state.result.testMode === true);
+  }, [initialTestMode, state]);
 
   const rememberScroll = useCallback(() => {
+    if (testModeActiveRef.current) return;
     const scrollTop = mainRef.current?.scrollTop ?? window.scrollY ?? 0;
     updateNearbySessionScroll(localeRef.current, scrollTop);
   }, []);
@@ -182,14 +199,18 @@ export function NearbyFeed() {
       if (!response.ok) throw new Error('Nearby unavailable');
       const result = nearbyResponseSchema.parse(await response.json());
       lastLocation.current = buyerLocation;
-      writeNearbySessionCache(localeRef.current, result, 0);
+      if (result.testMode === true || initialTestMode) {
+        clearNearbySessionCache();
+      } else {
+        writeNearbySessionCache(localeRef.current, result, 0);
+      }
       setState({ kind: 'success', result });
     } catch {
       setState({ kind: 'request_error' });
     } finally {
       pending.current = false;
     }
-  }, []);
+  }, [initialTestMode]);
 
   const requestNearby = useCallback(() => {
     if (pending.current) return;
@@ -244,6 +265,14 @@ export function NearbyFeed() {
       autoStart = false;
     }
 
+    if (initialTestMode) {
+      clearNearbySessionCache();
+      if (autoStart) {
+        queueMicrotask(requestNearby);
+      }
+      return;
+    }
+
     // UI-29-01: restore last successful Nearby list & scroll position within the current session without re-prompting geo.
     const cached = readNearbySessionCache(localeRef.current);
     if (cached && !autoStart) {
@@ -272,7 +301,54 @@ export function NearbyFeed() {
         queueMicrotask(requestNearby);
       }
     }
-  }, [requestNearby]);
+  }, [initialTestMode, requestNearby]);
+
+  useEffect(() => {
+    const off = watchSessionChanges(() => {
+      clearTestModeClientCaches();
+      if (testModeActiveRef.current) {
+        lastLocation.current = null;
+        setState({ kind: 'initial' });
+        router.refresh();
+      }
+    });
+    return off;
+  }, [router]);
+
+  useEffect(() => {
+    let alive = true;
+    const revalidateTestMode = async () => {
+      if (!testModeActiveRef.current) return;
+      try {
+        const res = await fetch('/api/operator/me', { cache: 'no-store' });
+        const data = res.ok ? (await res.json().catch(() => null)) as { testModeActive?: boolean } | null : null;
+        if (!alive) return;
+        if (!res.ok || !data?.testModeActive) {
+          clearTestModeClientCaches();
+          lastLocation.current = null;
+          setState({ kind: 'initial' });
+          router.refresh();
+        }
+      } catch {
+        // Keep current view on transient network failure.
+      }
+    };
+    const onPageShow = () => {
+      void revalidateTestMode();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void revalidateTestMode();
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      alive = false;
+      window.removeEventListener('pageshow', onPageShow);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [router]);
 
   const busy = state.kind === 'locating' || state.kind === 'loading';
   const hasResults = state.kind === 'success' && state.result.offers.length > 0;
@@ -444,7 +520,9 @@ export function NearbyFeed() {
                               onNavigate={() => {
                                 rememberScroll();
                                 markBuyerOfferOpened();
-                                rememberOfferDistance(offer, distanceBasis);
+                                if (!testModeActiveRef.current) {
+                                  rememberOfferDistance(offer, distanceBasis);
+                                }
                               }}
                             >
                               {offer.product.name}

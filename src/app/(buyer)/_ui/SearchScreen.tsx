@@ -146,11 +146,13 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
   const previousLocaleRef = useRef(locale);
   const preferencesRef = useRef({ sort, direction });
   const locationRef = useRef<BuyerLocation | undefined>(undefined);
+  const shownTestModeRef = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const loading = state.kind === 'loading';
 
   useEffect(() => { localeRef.current = locale; }, [locale]);
   useEffect(() => { preferencesRef.current = { sort, direction }; }, [sort, direction]);
+  useEffect(() => { shownTestModeRef.current = shown?.testMode === true; }, [shown]);
   useEffect(() => () => {
     searchAbortRef.current?.abort();
     localeAbortRef.current?.abort();
@@ -190,6 +192,14 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
       }
     };
     const off = watchSessionChanges((revalidate) => {
+      if (shownTestModeRef.current) {
+        clearLastSearchState();
+        clearOfferDistance();
+        lastSearch.current = null;
+        setShown(null);
+        setState({ kind: 'initial' });
+        setStarted(false);
+      }
       if (!revalidate) { setInterestCount(0); return; }
       void refreshInterests();
     });
@@ -327,6 +337,9 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
         if (intent !== undefined) suppression.current.markRecorded(intentId);
         pendingIntent.current = null;
       }
+      if (result.testMode === true) {
+        clearLastSearchState();
+      }
       setState({ kind: 'success', result });
       setShown(result);
 
@@ -429,8 +442,13 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
 
   useEffect(() => {
     if (!searchedQuery) return;
+    if (shown?.testMode === true) {
+      clearLastSearchState();
+      return;
+    }
+    if (!shown) return;
     writeLastSearchState({ query: searchedQuery, sort, direction, ...(searchedProductId ? { productId: searchedProductId } : {}), ...(searchedTyped ? { typed: true as const } : {}) });
-  }, [searchedQuery, searchedProductId, searchedTyped, sort, direction]);
+  }, [searchedQuery, searchedProductId, searchedTyped, sort, direction, shown]);
 
   function requestBuyerLocation(): Promise<BuyerLocation | null> {
     return new Promise((resolve) => {

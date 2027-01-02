@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { announceSessionChange } from '../../_components/session-change';
+import { clearTestModeClientCaches } from '../../_components/test-mode-cache';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
@@ -79,16 +80,19 @@ export function BuyerMore({
 
   async function logout() {
     setLoggingOut(true);
+    clearTestModeClientCaches();
     announceSessionChange(false);
     try {
       await forgetPushOnThisDevice();
       const response = await fetch('/api/auth/logout', { method: 'POST' });
       if (response.ok) {
+        clearTestModeClientCaches();
         setPhone(null);
         setIsSeller(false);
         router.refresh();
       }
     } finally {
+      clearTestModeClientCaches();
       announceSessionChange();
       setLoggingOut(false);
     }

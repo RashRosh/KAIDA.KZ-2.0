@@ -67,6 +67,8 @@ export function OperatorAccessView({ initialMe }: { initialMe: AdminMePayload })
         return adminText(locale, 'access.errorStepUp');
       case 'TARGET_USER_NOT_FOUND':
         return adminText(locale, 'access.errorNotFound');
+      case 'TARGET_NOT_VERIFIED':
+        return adminText(locale, 'access.errorNotVerified');
       case 'INVALID_PHONE':
         return adminText(locale, 'access.errorInvalidPhone');
       case 'CANNOT_MODIFY_OWNER':

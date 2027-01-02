@@ -63,14 +63,14 @@ async function main(): Promise<void> {
     if (mode === 'apply') {
       const result = await applyTestProductsSeed({ batchId, database: db });
       console.log(
-        `test-products:seed apply batch=${result.batchId} status=${result.status} offers=${result.offersCount} sellers=${result.sellersCount} locations=${result.locationsCount} photos=${result.photosCount}`,
+        `test-products:seed apply batch=${result.batchId} status=${result.status} cards=${result.cardsCount} offers=${result.offersCount} sellers=${result.sellersCount} locations=${result.locationsCount} photos=${result.photosCount}`,
       );
       return;
     }
 
     const result = await rollbackTestProductsSeed({ batchId, database: db });
     console.log(
-      `test-products:seed rollback batch=${result.batchId} status=${result.status} deletedOffers=${result.deletedOffers} deletedPhotos=${result.deletedPhotos} deletedFiles=${result.deletedPhotoFiles} syntheticOwnerRemoved=${result.syntheticOwnerRemoved}`,
+      `test-products:seed rollback batch=${result.batchId} status=${result.status} deletedCards=${result.deletedCards} deletedOffers=${result.deletedOffers} deletedPhotos=${result.deletedPhotos} deletedFiles=${result.deletedPhotoFiles} syntheticOwnerRemoved=${result.syntheticOwnerRemoved}`,
     );
   } finally {
     await pool.end();

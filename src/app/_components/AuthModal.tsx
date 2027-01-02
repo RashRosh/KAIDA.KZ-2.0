@@ -16,6 +16,7 @@ import { normalizeKzPhone } from '@/modules/identity/phone/normalize-phone';
 import type { OtpChannel, OtpChannelsCapabilities, OtpDeliveryReceipt } from '@/modules/identity/delivery/otp-delivery';
 import type { BuyerKey } from '@/i18n/keys';
 import { announceSessionChange } from './session-change';
+import { clearTestModeClientCaches } from './test-mode-cache';
 import { useI18n } from '@/i18n/I18nProvider';
 
 type User = { id: string; phone: string };
@@ -469,6 +470,7 @@ export function AuthModal({ open, onClose, onAuthenticated, description, deliver
         return;
       }
       clearPhoneDraft();
+      clearTestModeClientCaches();
       announceSessionChange();
       onAuthenticated(data.user);
     } catch {

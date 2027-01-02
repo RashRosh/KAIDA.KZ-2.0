@@ -18,6 +18,7 @@ import { testSeedBatches } from './db/test-seed-batches.table';
 import {
   DEFAULT_TEST_SEED_BATCH_ID,
   deterministicUuid,
+  EXACT_SYNTHETIC_CARD_COUNT,
   EXACT_SYNTHETIC_OFFER_COUNT,
   SYNTHETIC_FOOD_LOCATIONS,
   SYNTHETIC_FOOD_OFFERS,
@@ -48,6 +49,7 @@ export interface ApplyTestProductsResult {
   status: 'applied' | 'already_exists';
   sellersCount: number;
   locationsCount: number;
+  cardsCount: number;
   offersCount: number;
   photosCount: number;
   offerIds: string[];
@@ -59,6 +61,7 @@ export interface ApplyTestProductsResult {
 export interface RollbackTestProductsResult {
   batchId: string;
   status: 'rolled_back' | 'not_found';
+  deletedCards: number;
   deletedOffers: number;
   deletedPhotos: number;
   deletedLocations: number;
@@ -168,14 +171,15 @@ export async function applyTestProductsSeed(
 
   if (existingBatch.length > 0) {
     const [existingOffers, existingPhotos, existingSellers, existingLocations] = await Promise.all([
-      db.select({ id: offers.id }).from(offers).where(eq(offers.testBatchId, batchId)),
+      db.select({ id: offers.id, cardId: offers.cardId }).from(offers).where(eq(offers.testBatchId, batchId)),
       db.select({ id: photos.id }).from(photos).where(eq(photos.testBatchId, batchId)),
       db.select({ id: sellers.id }).from(sellers).where(eq(sellers.testBatchId, batchId)),
       db.select({ id: locations.id }).from(locations).where(eq(locations.testBatchId, batchId)),
     ]);
-    if (existingOffers.length !== EXACT_SYNTHETIC_OFFER_COUNT) {
+    const existingCardsCount = new Set(existingOffers.map((r) => r.cardId)).size;
+    if (existingCardsCount !== EXACT_SYNTHETIC_CARD_COUNT || existingOffers.length !== EXACT_SYNTHETIC_OFFER_COUNT) {
       throw new Error(
-        `Existing test batch "${batchId}" has ${existingOffers.length} offers instead of ${EXACT_SYNTHETIC_OFFER_COUNT}. Roll back first.`,
+        `Existing test batch "${batchId}" has ${existingCardsCount} cards / ${existingOffers.length} offers instead of ${EXACT_SYNTHETIC_CARD_COUNT} cards / ${EXACT_SYNTHETIC_OFFER_COUNT} offers. Roll back first.`,
       );
     }
     return {
@@ -183,6 +187,7 @@ export async function applyTestProductsSeed(
       status: 'already_exists',
       sellersCount: existingSellers.length,
       locationsCount: existingLocations.length,
+      cardsCount: existingCardsCount,
       offersCount: existingOffers.length,
       photosCount: existingPhotos.length,
       offerIds: existingOffers.map((r) => r.id),
@@ -237,7 +242,8 @@ export async function applyTestProductsSeed(
 
       await tx.insert(testSeedBatches).values({
         batchId,
-        productCount: EXACT_SYNTHETIC_OFFER_COUNT,
+        productCount: EXACT_SYNTHETIC_CARD_COUNT,
+        offerCount: EXACT_SYNTHETIC_OFFER_COUNT,
         syntheticOwnerUserId: ownerUserId,
         createdByUserId: options.createdByUserId ?? null,
         createdAt: now,
@@ -347,14 +353,20 @@ export async function applyTestProductsSeed(
         });
       }
 
-      const [insertedCount] = await tx
-        .select({ count: sql<number>`count(*)::int` })
+      const [insertedCounts] = await tx
+        .select({
+          offersCount: sql<number>`count(*)::int`,
+          cardsCount: sql<number>`count(distinct ${offers.cardId})::int`,
+        })
         .from(offers)
         .where(eq(offers.testBatchId, batchId));
 
-      if ((insertedCount?.count ?? 0) !== EXACT_SYNTHETIC_OFFER_COUNT) {
+      if (
+        (insertedCounts?.cardsCount ?? 0) !== EXACT_SYNTHETIC_CARD_COUNT
+        || (insertedCounts?.offersCount ?? 0) !== EXACT_SYNTHETIC_OFFER_COUNT
+      ) {
         throw new Error(
-          `Batch "${batchId}" inserted ${insertedCount?.count ?? 0} offers instead of exact ${EXACT_SYNTHETIC_OFFER_COUNT}`,
+          `Batch "${batchId}" inserted ${insertedCounts?.cardsCount ?? 0} cards / ${insertedCounts?.offersCount ?? 0} offers instead of exact ${EXACT_SYNTHETIC_CARD_COUNT} cards / ${EXACT_SYNTHETIC_OFFER_COUNT} offers`,
         );
       }
     });
@@ -364,6 +376,7 @@ export async function applyTestProductsSeed(
       status: 'applied',
       sellersCount: sellerIds.length,
       locationsCount: locationIds.length,
+      cardsCount: EXACT_SYNTHETIC_CARD_COUNT,
       offersCount: offerIds.length,
       photosCount: writtenPhotoIds.length,
       offerIds,
@@ -447,6 +460,7 @@ export async function rollbackTestProductsSeed(
 
     return {
       photoIds,
+      deletedCards: cardIds.length,
       deletedOffers: deletedOffers.length,
       deletedPhotos: deletedPhotos.length,
       deletedLocations: deletedLocations.length,
@@ -459,6 +473,7 @@ export async function rollbackTestProductsSeed(
     return {
       batchId,
       status: 'not_found',
+      deletedCards: 0,
       deletedOffers: 0,
       deletedPhotos: 0,
       deletedLocations: 0,
@@ -473,6 +488,7 @@ export async function rollbackTestProductsSeed(
   return {
     batchId,
     status: 'rolled_back',
+    deletedCards: txResult.deletedCards,
     deletedOffers: txResult.deletedOffers,
     deletedPhotos: txResult.deletedPhotos,
     deletedLocations: txResult.deletedLocations,

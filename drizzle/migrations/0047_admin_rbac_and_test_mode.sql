@@ -56,11 +56,13 @@ ALTER TABLE "auth_sessions"
 CREATE TABLE IF NOT EXISTS "test_seed_batches" (
   "batch_id" text PRIMARY KEY NOT NULL,
   "product_count" integer NOT NULL,
+  "offer_count" integer NOT NULL,
   "synthetic_owner_user_id" uuid NOT NULL REFERENCES "users"("id"),
   "created_by_user_id" uuid REFERENCES "users"("id"),
   "created_at" timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT "test_seed_batches_batch_id_format" CHECK ("batch_id" ~ '^[a-z0-9][a-z0-9_-]{2,63}$'),
-  CONSTRAINT "test_seed_batches_product_count_exact_20" CHECK ("product_count" = 20)
+  CONSTRAINT "test_seed_batches_product_count_exact_20" CHECK ("product_count" = 20),
+  CONSTRAINT "test_seed_batches_offer_count_at_least_20" CHECK ("offer_count" >= 20)
 );
 --> statement-breakpoint
 ALTER TABLE "sellers"

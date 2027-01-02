@@ -10,7 +10,8 @@ import type { WholesaleContainer } from '../offers/wholesale/wholesale';
 export const DEFAULT_TEST_SEED_BATCH_ID = 'astap-food-test-v1';
 export const TEST_BATCH_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{2,63}$/;
 export const TEST_TITLE_SUFFIX_PATTERN = /\sтест$/u;
-export const EXACT_SYNTHETIC_OFFER_COUNT = 20;
+export const EXACT_SYNTHETIC_CARD_COUNT = 20;
+export const EXACT_SYNTHETIC_OFFER_COUNT = 21;
 
 // Reserved non-KZ ITU test number: valid E.164 for users.phone_e164 CHECK,
 // rejected by normalizeKzPhone (impossible to log in via OTP), removed cleanly on batch rollback.
@@ -621,6 +622,29 @@ export const SYNTHETIC_FOOD_OFFERS: readonly SyntheticOfferSpec[] = [
     operatorRemoved: true,
     photoAssetPaths: [DEMO_5],
   },
+  // 21. Honey/Beverages — distinct 20th card (so dataset has exact 20 distinct cards and 21 offer rows with the 2-point shared apples card)
+  {
+    key: 'offer-21-tea',
+    cardKey: 'card-21-tea',
+    sellerKey: 'seller-farm-pavilion',
+    locationKey: 'loc-farm-shop',
+    category: 'honey_beverages',
+    title: 'Чай чёрный гранулированный кенийский тест',
+    priceAmount: '1450',
+    priceUnitCode: 'package',
+    priceUnitValue: null,
+    packAmount: '250',
+    packUnit: 'g',
+    wholesalePriceAmount: null,
+    wholesaleBatchCount: null,
+    wholesaleContainer: null,
+    wholesaleContainerText: null,
+    wholesalePerContainer: null,
+    sellerComment: 'Тестовая позиция: крепкий рассыпной чай в пачке 250 г.',
+    status: 'active',
+    ageMinutes: 85,
+    photoAssetPaths: [DEMO_0],
+  },
 ];
 
 export function deterministicUuid(batchId: string, key: string): string {
@@ -639,6 +663,7 @@ export interface SyntheticDatasetValidation {
   valid: boolean;
   errors: string[];
   stats: {
+    cards: number;
     offers: number;
     sellers: number;
     locations: number;
@@ -696,7 +721,7 @@ export function validateSyntheticFoodDataset(
   }
 
   const offerKeys = new Set<string>();
-  const cardCounts = new Map<string, number>();
+  const cardLocations = new Map<string, Set<string>>();
   const photoCounts: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0 };
   const categories = new Set<string>();
 
@@ -743,17 +768,23 @@ export function validateSyntheticFoodDataset(
     else inactiveOffers += 1;
     if (offer.operatorRemoved) operatorRemovedOffers += 1;
 
-    cardCounts.set(offer.cardKey, (cardCounts.get(offer.cardKey) ?? 0) + 1);
+    const locationsForCard = cardLocations.get(offer.cardKey) ?? new Set<string>();
+    locationsForCard.add(offer.locationKey);
+    cardLocations.set(offer.cardKey, locationsForCard);
     const pCount = offer.photoAssetPaths.length;
     photoCounts[pCount] = (photoCounts[pCount] ?? 0) + 1;
     categories.add(offer.category);
   }
 
-  const sharedCardGroups = [...cardCounts.values()].filter((n) => n > 1).length;
+  const distinctCards = cardLocations.size;
+  const sharedCardGroups = [...cardLocations.values()].filter((locs) => locs.size >= 2).length;
 
+  if (distinctCards !== EXACT_SYNTHETIC_CARD_COUNT) {
+    errors.push(`Expected exact ${EXACT_SYNTHETIC_CARD_COUNT} distinct product cards, got ${distinctCards}`);
+  }
   if (inactiveOffers !== 2) errors.push(`Expected 2 inactive offers, got ${inactiveOffers}`);
   if (operatorRemovedOffers !== 1) errors.push(`Expected 1 operator-removed offer, got ${operatorRemovedOffers}`);
-  if (sharedCardGroups < 1) errors.push('Expected at least 1 multi-point shared card');
+  if (sharedCardGroups < 1) errors.push('Expected at least 1 multi-point shared card spanning >= 2 locations');
   if (privateHomeLocations < 1) errors.push('Expected at least 1 private home location');
   if (longTitlesCount < 2) errors.push(`Expected >= 2 long titles (70-79 chars), got ${longTitlesCount}`);
   for (const n of [0, 1, 2, 3]) {
@@ -764,6 +795,7 @@ export function validateSyntheticFoodDataset(
     valid: errors.length === 0,
     errors,
     stats: {
+      cards: distinctCards,
       offers: offers.length,
       sellers: sellers.length,
       locations: locations.length,

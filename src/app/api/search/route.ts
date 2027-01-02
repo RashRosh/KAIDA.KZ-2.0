@@ -79,7 +79,10 @@ export async function GET(request: Request): Promise<Response> {
     if (!testModeActive && intent?.data !== undefined && consumePublicRateLimit(request, 'search-get-event').allowed) {
       await recordIntentionalSearch(intent.data, parsed.data, outcome);
     }
-    return Response.json(outcome.response, { headers: testModeCacheHeaders(testModeActive) });
+    return Response.json(
+      testModeActive ? { ...outcome.response, testMode: true } : outcome.response,
+      { headers: testModeCacheHeaders(testModeActive) },
+    );
   } catch {
     console.error('Search request failed');
     return Response.json(
@@ -140,7 +143,10 @@ export async function POST(request: Request): Promise<Response> {
     if (!testModeActive) {
       await recordIntentionalSearch(parsed.data.intent, parsed.data.q, outcome);
     }
-    return Response.json(outcome.response, { headers: testModeCacheHeaders(testModeActive) });
+    return Response.json(
+      testModeActive ? { ...outcome.response, testMode: true } : outcome.response,
+      { headers: testModeCacheHeaders(testModeActive) },
+    );
   } catch {
     console.error('Search request failed');
     return Response.json(

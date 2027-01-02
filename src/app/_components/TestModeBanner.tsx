@@ -1,17 +1,56 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AdminRole } from '@/modules/admin/contracts/admin-rbac.contract';
 import { adminRoleLabel, adminText } from '@/modules/admin/i18n/admin-i18n';
 import { KaidaIcon } from './KaidaIcon';
-import { toggleAdminTestMode } from './test-mode-client';
+import { watchSessionChanges } from './session-change';
+import { clearTestModeClientCaches, toggleAdminTestMode } from './test-mode-client';
 import styles from './TestModeBanner.module.css';
 
 export function TestModeBanner({ role }: { role: AdminRole }) {
   const { locale } = useI18n();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [revoked, setRevoked] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const revalidate = async () => {
+      try {
+        const res = await fetch('/api/operator/me', { cache: 'no-store' });
+        const data = res.ok ? (await res.json().catch(() => null)) as { testModeActive?: boolean } | null : null;
+        if (!alive) return;
+        if (!res.ok || !data?.testModeActive) {
+          clearTestModeClientCaches();
+          setRevoked(true);
+          window.location.reload();
+        }
+      } catch {
+        // Leave banner visible on transient network failures.
+      }
+    };
+    const onPageShow = () => {
+      void revalidate();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void revalidate();
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    const offSession = watchSessionChanges(() => {
+      void revalidate();
+    });
+    return () => {
+      alive = false;
+      window.removeEventListener('pageshow', onPageShow);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      offSession();
+    };
+  }, []);
 
   async function onExit() {
     setBusy(true);
@@ -29,6 +68,8 @@ export function TestModeBanner({ role }: { role: AdminRole }) {
       setBusy(false);
     }
   }
+
+  if (revoked) return null;
 
   return (
     <div

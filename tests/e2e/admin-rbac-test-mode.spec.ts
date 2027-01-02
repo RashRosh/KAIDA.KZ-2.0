@@ -19,12 +19,20 @@ const ALL_E2E_PHONES = [OWNER_PHONE, SUPERUSER_PHONE, ORDINARY_PHONE];
 
 const EXPECTED_STEALTH_404_CONSOLE_ERROR =
   /^Failed to load resource: the server responded with a status of 404 \(Not Found\)$/;
+const EXPECTED_POST_LOGOUT_401_CONSOLE_ERROR =
+  /^Failed to load resource: the server responded with a status of 401 \(Unauthorized\)$/;
 
-function watchPageErrors(page: Page, options: { allowExpected404Resource?: boolean } = {}) {
+function watchPageErrors(
+  page: Page,
+  options: { allowExpected404Resource?: boolean; allowExpected401Resource?: boolean } = {},
+) {
   const errors: string[] = [];
   page.on('console', (msg) => {
     const text = msg.text();
     if (options.allowExpected404Resource && msg.type() === 'error' && EXPECTED_STEALTH_404_CONSOLE_ERROR.test(text)) {
+      return;
+    }
+    if (options.allowExpected401Resource && msg.type() === 'error' && EXPECTED_POST_LOGOUT_401_CONSOLE_ERROR.test(text)) {
       return;
     }
     if (msg.type() === 'error' || /hydrat|did not match|server rendered/i.test(text)) {
@@ -80,8 +88,17 @@ async function cleanupE2eData() {
   }
 }
 
-async function newUserPage(browser: Browser, baseURL: string, viewport = { width: 1366, height: 900 }) {
-  const context = await browser.newContext({ baseURL, viewport });
+async function newUserPage(
+  browser: Browser,
+  baseURL: string,
+  viewport = { width: 1366, height: 900 },
+  withGeo = false,
+) {
+  const context = await browser.newContext({
+    baseURL,
+    viewport,
+    ...(withGeo ? { permissions: ['geolocation'], geolocation: { latitude: 43.255, longitude: 76.93 } } : {}),
+  });
   const page = await context.newPage();
   return { context, page };
 }
@@ -95,6 +112,7 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
   }, info) => {
     // Single-OWNER DB partial unique index requires running this explicit 1366px + 360px sweep once without racing mobile/desktop workers.
     test.skip(info.project.name !== 'desktop', 'Covers both 1366px desktop and 360px mobile viewports in one serial RBAC flow.');
+    test.setTimeout(90_000);
 
     await cleanupE2eData();
     {
@@ -113,8 +131,8 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
     const dairyLocationId = deterministicUuid(E2E_BATCH_ID, 'location:loc-dairy-shop');
 
     try {
-      // 1. Anonymous & ordinary user fail-closed checks (404 on /operator*, forged test-mode cookie ignored, 0 leakage)
-    const ordinary = await newUserPage(browser, origin);
+      // 1. Anonymous & ordinary user fail-closed checks (404 on /operator*, forged test-mode cookie ignored, 0 leakage, normal Nearby cache preserved)
+    const ordinary = await newUserPage(browser, origin, { width: 1366, height: 900 }, true);
     try {
       const ordErrors = watchPageErrors(ordinary.page, { allowExpected404Resource: true });
       await signInPhone(ordinary.page, ORDINARY_PHONE);
@@ -150,6 +168,21 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
       await ordinary.page.goto('/');
       await expect(ordinary.page.getByTestId('test-mode-banner')).toHaveCount(0);
 
+      // Normal (non-test-mode) user visits /nearby -> 0 test offers AND kaida:nearby-session-cache IS persisted & restored
+      await ordinary.page.goto('/nearby');
+      await ordinary.page.getByRole('button', { name: 'Определить местоположение' }).click();
+      await expect.poll(async () => (
+        ordinary.page.evaluate(() => window.sessionStorage.getItem('kaida:nearby-session-cache'))
+      )).not.toBeNull();
+      await expect(ordinary.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+      const normalNearbyCache = await ordinary.page.evaluate(() => window.sessionStorage.getItem('kaida:nearby-session-cache'));
+      expect(normalNearbyCache).not.toBeNull();
+      expect(normalNearbyCache).not.toContain(milkOfferId);
+      // Reload /nearby restores cached state cleanly without re-prompting geolocation
+      await ordinary.page.reload();
+      await expect(ordinary.page.getByRole('button', { name: 'Определить местоположение' })).toHaveCount(0);
+      await expect(ordinary.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+
       await ordinary.page.goto(`/offers/${milkOfferId}`);
       await expect(ordinary.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
 
@@ -165,7 +198,7 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
     }
 
     // 2. Pre-verify SUPERUSER account via OTP so OWNER can grant role to an existing verified user
-    const superCtx = await newUserPage(browser, origin, { width: 360, height: 800 });
+    const superCtx = await newUserPage(browser, origin, { width: 360, height: 800 }, true);
     let superUserId = '';
     try {
       const superUser = await signInPhone(superCtx.page, SUPERUSER_PHONE);
@@ -246,7 +279,7 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
       expect(ownerErrors).toEqual([]);
 
       // 4. SUPERUSER: read-only access page, 403 on privilege mutations, TEST MODE on/off, cache & photo isolation
-      const superErrors = watchPageErrors(superCtx.page, { allowExpected404Resource: true });
+      const superErrors = watchPageErrors(superCtx.page, { allowExpected404Resource: true, allowExpected401Resource: true });
       await superCtx.page.goto('/operator/access');
       await expect(superCtx.page.getByTestId('access-current-role-badge')).toContainText('SUPERUSER');
       await expect(superCtx.page.getByTestId('access-superuser-readonly-note')).toBeVisible();
@@ -274,12 +307,13 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
       await superCtx.page.getByTestId('access-test-mode-toggle').click();
       await expect(superCtx.page.getByTestId('test-mode-banner')).toBeVisible();
 
-      // Verify /api/search returns test offers with Cache-Control: private, no-store & Vary: Cookie
+      // Verify /api/search returns test offers with testMode: true, Cache-Control: private, no-store & Vary: Cookie
       const testSearchRes = await superCtx.page.request.get('/api/search?q=%D1%82%D0%B5%D1%81%D1%82');
       expect(testSearchRes.status()).toBe(200);
       expect(testSearchRes.headers()['cache-control']).toBe('private, no-store');
       expect(testSearchRes.headers()['vary']).toContain('Cookie');
-      const testSearchJson = (await testSearchRes.json()) as { offers: { id: string }[] };
+      const testSearchJson = (await testSearchRes.json()) as { offers: { id: string }[]; testMode?: boolean };
+      expect(testSearchJson.testMode).toBe(true);
       expect(testSearchJson.offers.some((o) => o.id === milkOfferId)).toBe(true);
 
       // Verify test photo returns 200 with Cache-Control: private, no-store
@@ -287,43 +321,130 @@ test.describe('Admin RBAC (/operator) & Isolated TEST MODE', () => {
       expect(testPhotoRes.status()).toBe(200);
       expect(testPhotoRes.headers()['cache-control']).toBe('private, no-store');
 
+      // Admin in TEST MODE opens /nearby -> sees test offers AND kaida:nearby-session-cache MUST stay null (never persisted!)
+      await superCtx.page.goto('/nearby');
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toBeVisible();
+      await superCtx.page.getByRole('button', { name: 'Определить местоположение' }).click();
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toBeVisible();
+      const nearbyCacheInTestMode = await superCtx.page.evaluate(() => window.sessionStorage.getItem('kaida:nearby-session-cache'));
+      expect(nearbyCacheInTestMode).toBeNull();
+
       // Direct buyer pages render test product & banner
       await superCtx.page.goto(`/offers/${milkOfferId}`);
       await expect(superCtx.page.getByTestId('test-mode-banner')).toBeVisible();
       await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toBeVisible();
 
-      // Populate client sessionStorage caches, then click one-click Exit on banner
-      await superCtx.page.evaluate(() => {
+      // Populate client sessionStorage caches (including visit-signal), then click one-click Exit on banner
+      await superCtx.page.evaluate((offerId) => {
         window.sessionStorage.setItem('kaida:last-search', JSON.stringify({ v: 2, query: 'молоко тест', sort: 'relevance' }));
         window.sessionStorage.setItem('kaida:nearby-session-cache', JSON.stringify({ v: 1, savedAt: Date.now(), locale: 'ru', result: { offers: [] }, scrollTop: 0 }));
-      });
+        window.sessionStorage.setItem(`kaida:visit-signal:${offerId}`, '1');
+      }, milkOfferId);
 
       await superCtx.page.getByTestId('test-mode-exit-button').click();
       await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0);
 
       // Client sessionStorage caches MUST be cleared immediately on exit
-      const cachesAfterExit = await superCtx.page.evaluate(() => ({
+      const cachesAfterExit = await superCtx.page.evaluate((offerId) => ({
         lastSearch: window.sessionStorage.getItem('kaida:last-search'),
         nearby: window.sessionStorage.getItem('kaida:nearby-session-cache'),
-      }));
+        visitSignal: window.sessionStorage.getItem(`kaida:visit-signal:${offerId}`),
+      }), milkOfferId);
       expect(cachesAfterExit.lastSearch).toBeNull();
       expect(cachesAfterExit.nearby).toBeNull();
+      expect(cachesAfterExit.visitSignal).toBeNull();
 
       // Test photo is 404 again after exiting TEST MODE
       expect((await superCtx.page.request.get(`/media/photos/${milkPhotoId}/display`)).status()).toBe(404);
 
-      // Re-enable TEST MODE before revocation to verify immediate revocation disables BOTH /operator and TEST MODE
+      // 4b. Actual logout via BuyerMore UI after viewing TEST MODE /nearby -> 0 test offers!
+      const enableBeforeLogout = await superCtx.page.request.post('/api/operator/test-mode', {
+        headers: { [ADMIN_ACTION_HEADER]: ADMIN_ACTION_HEADER_VALUE },
+        data: { enabled: true },
+      });
+      expect(enableBeforeLogout.status()).toBe(200);
+      await superCtx.page.goto('/nearby');
+      await superCtx.page.getByRole('button', { name: 'Определить местоположение' }).click();
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toBeVisible();
+      await superCtx.page.goto('/more');
+      await superCtx.page.getByTestId('buyer-more-logout').click();
+      await expect(superCtx.page.getByTestId('buyer-more-logout')).toHaveCount(0);
+      await superCtx.page.goto('/nearby');
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0);
+      await superCtx.page.getByRole('button', { name: 'Определить местоположение' }).click();
+      await expect.poll(async () => (
+        superCtx.page.evaluate(() => window.sessionStorage.getItem('kaida:nearby-session-cache'))
+      )).not.toBeNull();
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+
+      // 4c. Same-tab ordinary user login right after admin TEST MODE -> /nearby and / show 0 test offers!
+      await signInPhone(superCtx.page, SUPERUSER_PHONE);
+      const enableBeforeSwitch = await superCtx.page.request.post('/api/operator/test-mode', {
+        headers: { [ADMIN_ACTION_HEADER]: ADMIN_ACTION_HEADER_VALUE },
+        data: { enabled: true },
+      });
+      expect(enableBeforeSwitch.status()).toBe(200);
+      await superCtx.page.goto('/?q=%D1%82%D0%B5%D1%81%D1%82');
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toBeVisible();
+      // Same-tab login as ordinary user clears astap_admin_test_mode cookie server-side
+      await signInPhone(superCtx.page, ORDINARY_PHONE);
+      await superCtx.page.goto('/nearby');
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0);
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+      await superCtx.page.goto('/?q=%D1%82%D0%B5%D1%81%D1%82');
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0);
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+
+      // 4d. Re-authenticate SUPERUSER & enable TEST MODE across open /nearby and /offers/[id] tabs before live revocation
+      await signInPhone(superCtx.page, SUPERUSER_PHONE);
       const reEnableRes = await superCtx.page.request.post('/api/operator/test-mode', {
         headers: { [ADMIN_ACTION_HEADER]: ADMIN_ACTION_HEADER_VALUE },
         data: { enabled: true },
       });
       expect(reEnableRes.status()).toBe(200);
 
-      // 5. OWNER revokes SUPERUSER -> immediate denial on next request
+      await superCtx.page.goto('/nearby');
+      await superCtx.page.getByRole('button', { name: 'Определить местоположение' }).click();
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toBeVisible();
+
+      const superOfferPage = await superCtx.context.newPage();
+      const superOfferErrors = watchPageErrors(superOfferPage, { allowExpected404Resource: true });
+      await superOfferPage.goto(`/offers/${milkOfferId}`);
+      await expect(superOfferPage.getByText('Молоко фермерское цельное 3.2% тест')).toBeVisible();
+
+      // 5. OWNER revokes SUPERUSER while admin tabs are open -> live visibility resume, reload & Back show 0 test offers!
       await ownerCtx.page.setViewportSize({ width: 1366, height: 900 });
       await ownerCtx.page.reload();
       await ownerCtx.page.getByTestId(`revoke-superuser-${superUserId}`).click();
       await expect(ownerCtx.page.getByTestId(`revoke-superuser-${superUserId}`)).toHaveCount(0);
+
+      // Trigger visibilitychange resume on open /nearby tab -> test offers & banner immediately vanish!
+      await superCtx.page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0);
+
+      // Reload /nearby -> still 0 test offers
+      await superCtx.page.reload();
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+
+      // Trigger visibilitychange resume on open /offers/[id] tab -> reloads into unavailable state with 0 test data!
+      await superOfferPage.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await expect(superOfferPage.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+      await expect(superOfferPage.getByTestId('test-mode-banner')).toHaveCount(0);
+      expect(superOfferErrors).toEqual([]);
+      await superOfferPage.close();
+
+      // Navigate away and use browser Back to /nearby -> still 0 test offers!
+      await superCtx.page.goto('/');
+      await superCtx.page.goBack();
+      await expect(superCtx.page.getByText('Молоко фермерское цельное 3.2% тест')).toHaveCount(0);
+      await expect(superCtx.page.getByTestId('test-mode-banner')).toHaveCount(0);
 
       // SUPERUSER is immediately locked out (404 on /operator* & 0 test items despite astap_admin_test_mode=1 cookie)
       expect((await superCtx.page.request.get('/api/operator/me')).status()).toBe(404);
