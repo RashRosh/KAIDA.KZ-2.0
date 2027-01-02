@@ -114,7 +114,7 @@ test('B07.ST03: a two-column grid with photo, name, heart, price, freshness and 
   await expect(first.getByText('1 450')).toBeVisible();
   await expect(first.getByText('/ кг')).toBeVisible();
   await expect(first.locator('[aria-label*="Продавец подтвердил: 2 ч"]')).toBeVisible();
-  await expect(first).toContainText('Подтверждено 2 ч назад');
+  await expect(first).toContainText('Подтверждено продавцом 2 ч назад');
   const distanceNote = page.getByText('Расстояния указаны по прямой', { exact: true });
   await expect(distanceNote).toHaveCount(1);
   await expect(distanceNote).toBeVisible();

@@ -44,7 +44,7 @@ export function Nav({ active, onAdd }: { active: NavSection; onAdd?: () => void 
   ];
   const trailing: { key: NavSection; href: string; icon: SellerIconName; label: string }[] = [
     { key: 'points', href: '/seller/points', icon: 'storefront', label: t('cabinet.points') },
-    { key: 'more', href: '/seller/more', icon: 'more', label: t('cabinet.more') },
+    { key: 'more', href: '/seller/more', icon: 'user', label: t('cabinet.more') },
   ];
 
   function handleNavClick(event: MouseEvent<HTMLAnchorElement>, item: { key: NavSection; href: string }) {

@@ -8,7 +8,7 @@ type Page = import('@playwright/test').Page;
 
 const NAV_NAME = 'Основная навигация';
 
-async function expectBuyerShell(page: Page, navItems: string[] = ['Поиск', 'Рядом', 'Сохранённое', 'Ещё'], columnMax = 480) {
+async function expectBuyerShell(page: Page, navItems: string[] = ['Поиск', 'Рядом', 'Сохранённое', 'Профиль'], columnMax = 480) {
   const nav = page.getByRole('navigation', { name: NAV_NAME });
   await expect(nav).toBeVisible();
   await expect(nav.getByRole('link')).toHaveText(navItems);
@@ -27,17 +27,18 @@ async function expectBuyerShell(page: Page, navItems: string[] = ['Поиск', 
   const navBox = (await nav.boundingBox())!;
   if (viewport.width >= 1024) {
     const clientWidth = await page.evaluate(() => document.body.clientWidth);
-    expect(column!.width).toBeGreaterThanOrEqual(clientWidth - 1);
-    const topBar = await page.locator('[data-part="buyer-topbar"]').boundingBox();
-    expect(topBar).not.toBeNull();
-    expect(topBar!.y).toBeLessThanOrEqual(1);
-    expect(topBar!.width).toBeGreaterThanOrEqual(clientWidth - 1);
-    expect(navBox.y).toBeGreaterThanOrEqual(topBar!.y - 1);
-    expect(navBox.y + navBox.height).toBeLessThanOrEqual(topBar!.y + topBar!.height + 1);
+    expect(column!.width).toBeGreaterThanOrEqual(Math.min(clientWidth, 1600) - 1);
+    const sidebar = await page.locator('[data-part="buyer-topbar"]').boundingBox();
+    expect(sidebar).not.toBeNull();
+    expect(sidebar!.y).toBeLessThanOrEqual(1);
+    expect(sidebar!.width).toBeGreaterThanOrEqual(200);
+    expect(sidebar!.width).toBeLessThanOrEqual(240);
+    expect(navBox.x).toBeGreaterThanOrEqual(sidebar!.x - 1);
+    expect(navBox.x + navBox.width).toBeLessThanOrEqual(sidebar!.x + sidebar!.width + 1);
     const main = await page.locator('.kaida-app > .ph > main').boundingBox();
     expect(main).not.toBeNull();
+    expect(main!.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width - 1);
     expect(main!.width).toBeLessThanOrEqual(columnMax);
-    expect(Math.abs(main!.x + main!.width / 2 - clientWidth / 2)).toBeLessThanOrEqual(1);
   } else {
     expect(column!.width).toBeLessThanOrEqual(columnMax);
     expect(Math.abs(column!.x + column!.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(1);
@@ -67,7 +68,7 @@ test('active navigation state follows the current buyer section', async ({ page 
   for (const [path, activeLabel] of [
     ['/', 'Поиск'],
     ['/nearby', 'Рядом'],
-    ['/more', 'Ещё'],
+    ['/more', 'Профиль'],
   ] as const) {
     await page.goto(path);
     const nav = page.getByRole('navigation', { name: NAV_NAME });

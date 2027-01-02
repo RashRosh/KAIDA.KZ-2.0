@@ -262,7 +262,7 @@ describe('UI-18-03 & UI-30: Clock freshness, no-photo parity, contacts fallback,
     const baseMs = Date.parse('2026-12-30T10:00:00.000Z');
     const twoHoursMs = baseMs + 2 * 60 * 60 * 1000;
     const standard = resolveConfirmationDisplay(makeOffer(), twoHoursMs, 'ru', tRu, false);
-    expect(standard?.text).toBe('Подтверждено 2 ч назад');
+    expect(standard?.text).toBe('Подтверждено продавцом 2 ч назад');
     expect(standard?.text).not.toContain('В наличии');
 
     const detail = resolveConfirmationDisplay(makeOffer(), twoHoursMs, 'ru', tRu, true);
@@ -329,11 +329,12 @@ describe('UI-18-03 & UI-30: Clock freshness, no-photo parity, contacts fallback,
       heart: jsx('button', { type: 'button', 'data-testid': 'favourite-heart' }),
     }));
     const photoIdx = cardHtml.indexOf('i-logo');
-    const badgeIdx = cardHtml.indexOf('aria-label="Продавец подтвердил:');
     const titleIdx = cardHtml.indexOf('id="offer-');
+    const badgeIdx = cardHtml.indexOf('aria-label="Продавец подтвердил:');
     expect(photoIdx).toBeGreaterThan(-1);
-    expect(badgeIdx).toBeGreaterThan(photoIdx);
-    expect(badgeIdx).toBeLessThan(titleIdx);
+    expect(titleIdx).toBeGreaterThan(photoIdx);
+    expect(badgeIdx).toBeGreaterThan(titleIdx);
+    expect(cardHtml).toContain('Подтверждено продавцом');
   });
 
   it('uses compact no-photo bar, shows honest no-contacts notice, and suppresses 1-point seller link loop', async () => {

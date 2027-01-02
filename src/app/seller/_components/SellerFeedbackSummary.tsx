@@ -58,7 +58,8 @@ export function SellerFeedbackSummaryBlock({ enabled }: { enabled: boolean }) {
           return;
         }
         if (!res.ok) throw new Error('summary');
-        const body = (await res.json()) as { summary: SellerFeedbackSummary };
+        const body = (await res.json()) as { summary?: SellerFeedbackSummary };
+        if (!body?.summary || !Array.isArray(body.summary.points)) throw new Error('summary');
         if (alive) setState({ kind: 'ready', summary: body.summary });
       } catch {
         if (alive) setState((current) => (current.kind === 'ready' ? current : { kind: 'error' }));

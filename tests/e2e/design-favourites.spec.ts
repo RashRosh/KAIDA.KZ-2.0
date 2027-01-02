@@ -66,7 +66,7 @@ test('B09.ST04/ST07: top bar with count, 4-item nav, available and unavailable c
   const first = page.getByTestId('favourite-entry').first();
   await expect(first.getByRole('link', { name: 'Помидоры розовые тепличные' })).toHaveAttribute('href', `/offers/${id(1)}?return=%2Ffavourites`);
   await expect(first.locator('[aria-label*="Продавец подтвердил: 2 ч"]')).toBeVisible();
-  await expect(first).toContainText('Подтверждено 2 ч назад');
+  await expect(first).toContainText('Подтверждено продавцом 2 ч назад');
   const unavailable = page.getByTestId('favourite-entry').nth(2);
   await expect(unavailable.getByText('Сейчас недоступно')).toBeVisible();
   await expect(unavailable.getByRole('link')).toHaveCount(0);

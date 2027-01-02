@@ -71,20 +71,38 @@ export function filterShowcaseEntries(
   });
 }
 
-// seller-removal-notify: «Снятые · N» shows the cards removed by the operator; the tab exists only while there are any.
-export type ShowcaseTab = 'all' | 'drafts' | 'removed';
+// seller-removal-notify + Marketplace UI v5: real seller showcase status filters.
+export type ShowcaseTab = 'all' | 'due' | 'live' | 'hidden' | 'drafts' | 'removed';
 
 export function countRemovedCards(entries: readonly ShowcaseEntry[]): number {
   return entries.filter((entry) => entry.kind === 'card' && entry.card.removal).length;
 }
 
 export function resolveShowcaseTab(param: string | null, counts: { removed: number }): ShowcaseTab {
+  if (param === 'due') return 'due';
+  if (param === 'live') return 'live';
+  if (param === 'hidden') return 'hidden';
   if (param === 'drafts') return 'drafts';
   if (param === 'removed' && counts.removed > 0) return 'removed';
   return 'all';
 }
 
 export function filterShowcaseTab(entries: readonly ShowcaseEntry[], tab: ShowcaseTab): ShowcaseEntry[] {
+  if (tab === 'due') {
+    return entries.filter(
+      (entry) => entry.kind === 'card' && !entry.card.removal && entry.card.actuality?.due && entry.card.actuality.stage !== 'hidden',
+    );
+  }
+  if (tab === 'live') {
+    return entries.filter(
+      (entry) => entry.kind === 'card' && entry.card.live && !entry.card.removal && entry.card.actuality?.stage !== 'hidden' && !entry.card.actuality?.archived,
+    );
+  }
+  if (tab === 'hidden') {
+    return entries.filter(
+      (entry) => entry.kind === 'card' && !entry.card.removal && (entry.card.actuality?.stage === 'hidden' || !entry.card.live),
+    );
+  }
   if (tab === 'drafts') return entries.filter((entry) => entry.kind === 'draft');
   if (tab === 'removed') return entries.filter((entry) => entry.kind === 'card' && entry.card.removal);
   return [...entries];

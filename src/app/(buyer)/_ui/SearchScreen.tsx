@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { offerCount } from '../../../i18n/format';
 import { buyerLocationSchema, type BuyerLocation } from '../../../modules/search/contracts/buyer-location.contract';
@@ -15,6 +16,7 @@ import {
   searchResponseSchema,
   type SearchExample,
   type SearchIntent,
+  type SearchOffer,
   type SearchResponse,
   type SearchSortDirection,
   type SearchSortMode,
@@ -35,11 +37,14 @@ import { hasMixedPriceUnits, SortControl } from './SortPopover';
 import { IntentSuppression, consumeFirstEntryHandoff, intentKey } from './search-intent';
 import design from './search-results.module.css';
 import home from './search-home.module.css';
-import { SearchResultCard, SearchResultSkeletons } from './SearchResultCard';
+import offerStyles from './offer.module.css';
+import shareStyles from './share-button.module.css';
+import { isConfirmedWithin24h, SearchResultCard, SearchResultSkeletons } from './SearchResultCard';
 import { SearchCompareTable } from './SearchCompareTable';
 import { useSearchViewMode } from './search-view-mode';
 import { clearOfferDistance } from './offer-distance';
 import { KaidaWordmark, SearchIcon } from './SearchIcon';
+import { buildCanonicalShareUrl, buildOfferShareTitle, sharePublicLink } from './share-link';
 import { useFavourites } from './use-favourites';
 
 type SearchState =
@@ -95,12 +100,59 @@ export function isStaleSearchResponse(aborted: boolean, requestSeq: number, curr
   return aborted || requestSeq !== currentSeq;
 }
 
-export function SearchScreen({ initialInterestCount = 0, hasSession = false }: { initialInterestCount?: number; hasSession?: boolean } = {}) {
+export function SearchScreen({
+  initialInterestCount = 0,
+  hasSession = false,
+  reporting = false,
+}: {
+  initialInterestCount?: number;
+  hasSession?: boolean;
+  reporting?: boolean;
+} = {}) {
   const { locale, t } = useI18n();
   const [interestCount, setInterestCount] = useState(initialInterestCount);
   useEffect(() => { setInterestCount(initialInterestCount); }, [initialInterestCount]);
   // UI-25-01/02/03: live examples backed by active public offers (zero hardcoded empty queries).
   const [liveExamples, setLiveExamples] = useState<SearchExample[]>([]);
+  const [only24h, setOnly24h] = useState(false);
+  const [filterNow, setFilterNow] = useState<number>(() => Date.now());
+  const [openMenuOfferId, setOpenMenuOfferId] = useState<string | null>(null);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [manualShareUrl, setManualShareUrl] = useState<string | null>(null);
+  const shareDialogRef = useRef<HTMLDialogElement>(null);
+  const shareCopiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shareTitleId = useId();
+  const shareHintId = useId();
+
+  useEffect(() => {
+    const update = () => setFilterNow(Date.now());
+    const timer = window.setInterval(update, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => () => {
+    if (shareCopiedTimer.current !== null) clearTimeout(shareCopiedTimer.current);
+  }, []);
+
+  useEffect(() => {
+    if (manualShareUrl) shareDialogRef.current?.showModal();
+  }, [manualShareUrl]);
+
+  const handleShareOffer = useCallback(async (offer: SearchOffer) => {
+    const url = buildCanonicalShareUrl(window.location.origin, `/offers/${offer.id}`);
+    const title = buildOfferShareTitle(offer);
+    const result = await sharePublicLink({ title, url });
+    if (shareCopiedTimer.current !== null) clearTimeout(shareCopiedTimer.current);
+    if (result === 'copied') {
+      setShareCopied(true);
+      shareCopiedTimer.current = setTimeout(() => {
+        shareCopiedTimer.current = null;
+        setShareCopied(false);
+      }, 2500);
+    } else if (result === 'manual') {
+      setManualShareUrl(url);
+    }
+  }, []);
 
   const addressParams = useSearchParams();
   const addressQuery = addressParams.get('q') ?? '';
@@ -329,6 +381,8 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
       }
       setState({ kind: 'success', result });
       setShown(result);
+      setFilterNow(Date.now());
+      setOpenMenuOfferId(null);
 
       writtenQuery.current = searchKey(parsed.data, productId, asTyped);
       const current = new URLSearchParams(window.location.search);
@@ -348,8 +402,8 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
     }
   }, []);
 
-  // UI-26-01: clicking clear (×) resets query, selection, lastSearch, active results, sort state,
-  // aborts any in-flight request so stale responses never repopulate, syncs URL, and keeps focus in input.
+  // Marketplace UI v5: clear (×) resets ONLY the query and active search results/URL,
+  // aborts in-flight requests so stale responses never repopulate, keeps active sort/filter preferences, and focuses input.
   const clearSearch = useCallback(() => {
     searchSeqRef.current += 1;
     searchAbortRef.current?.abort();
@@ -369,9 +423,7 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
     setSearchedTyped(false);
     setShown(null);
     setFallbackSuggestion(null);
-    setSort('relevance');
-    setDirection(NATURAL_SORT_DIRECTION.relevance);
-    preferencesRef.current = { sort: 'relevance', direction: NATURAL_SORT_DIRECTION.relevance };
+    setOpenMenuOfferId(null);
     setDistanceNotice(false);
     setSuggestDismissed(false);
     setActiveSuggestion(-1);
@@ -469,8 +521,12 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
     fieldRef.current?.scrollIntoView({ block: 'start' });
   }, [suggestOpen, started]);
 
-  const visibleOffers = shown?.offers ?? [];
-  const emptyKind = !loading && state.kind === 'success' && visibleOffers.length === 0 && shown ? (shown.resolvedProduct ? 'Known' : 'Unknown') : null;
+  const rawOffers = shown?.offers ?? [];
+  const visibleOffers = only24h
+    ? rawOffers.filter((offer) => isConfirmedWithin24h(offer, filterNow))
+    : rawOffers;
+  const emptyKind = !loading && state.kind === 'success' && rawOffers.length === 0 && shown ? (shown.resolvedProduct ? 'Known' : 'Unknown') : null;
+  const filteredEmpty24h = !loading && state.kind === 'success' && rawOffers.length > 0 && visibleOffers.length === 0 && only24h;
 
   // UI-26-03: fallback fuzzy catalog suggestion when 0 results occurred and server didn't attach a suggestion.
   useEffect(() => {
@@ -750,19 +806,70 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
       ? visibleOffers.length === 0 ? '' : offerCount(locale, visibleOffers.length)
       : '';
   const didYouMean = emptyKind !== null && shown ? (shown.suggestion ?? fallbackSuggestion) : null;
-  const mixedUnits = visibleOffers.length > 1 && hasMixedPriceUnits(visibleOffers);
-  const showSingleDistanceButton = visibleOffers.length === 1 && !buyerLocation && visibleOffers[0]?.routeAvailable === true;
+  const mixedUnits = rawOffers.length > 1 && hasMixedPriceUnits(rawOffers);
+  const nearActive = sort === 'distance' && direction === 'asc';
+  const toggleNearFilter = () => {
+    if (nearActive) {
+      resetSort();
+    } else {
+      void chooseCriterion('distance', 'asc');
+    }
+  };
 
   const focusAndSelectInput = () => {
     input.current?.focus();
     input.current?.select();
   };
 
+  const shareOverlay = (
+    <>
+      {favourites.modal}
+      {shareCopied && typeof document !== 'undefined' && createPortal(
+        <div className={`${offerStyles.tokens} ${shareStyles.toast}`} role="status" aria-live="polite" data-testid="share-copied-toast">
+          {t('share.copied')}
+        </div>,
+        document.body,
+      )}
+      <dialog
+        ref={shareDialogRef}
+        className={shareStyles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={shareTitleId}
+        aria-describedby={shareHintId}
+        data-testid="share-manual-dialog"
+        onClose={() => setManualShareUrl(null)}
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < bounds.left || event.clientX > bounds.right
+              || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+            event.currentTarget.close();
+          }
+        }}
+      >
+        <h2 id={shareTitleId}>{t('share.manualTitle')}</h2>
+        <p id={shareHintId}>{t('share.manualHint')}</p>
+        <input
+          type="text"
+          readOnly
+          value={manualShareUrl ?? ''}
+          aria-label={t('share.linkLabel')}
+          onFocus={(event) => { event.currentTarget.select(); event.currentTarget.scrollLeft = 0; }}
+          onClick={(event) => { event.currentTarget.select(); event.currentTarget.scrollLeft = 0; }}
+        />
+        <button className={shareStyles.close} type="button" onClick={() => shareDialogRef.current?.close()}>
+          {t('share.close')}
+        </button>
+      </dialog>
+    </>
+  );
+
   return (
     <BuyerScreen
       section="search"
       className={design.screen}
-      overlay={favourites.modal}
+      overlay={shareOverlay}
       top={<header className={design.header}>{form(true)}</header>}
     >
       <main className={`body ${design.results}`} data-geo-denied={distanceNotice || undefined} aria-busy={loading || undefined}>
@@ -771,7 +878,7 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
           <div className={design.geoNotice} role="alert">
             <SearchIcon name="alert" />
             <div><p><strong>{t('search.distanceUnavailable')}</strong> {t('search.distanceDenied')}</p>
-              <button type="button" onClick={() => void (visibleOffers.length === 1 ? revealSingleDistance() : chooseCriterion('distance', 'asc'))} disabled={loading || locationState.kind === 'requesting'}>{t('search.geoRetry')}</button>
+              <button type="button" onClick={() => void (rawOffers.length === 1 ? revealSingleDistance() : chooseCriterion('distance', 'asc'))} disabled={loading || locationState.kind === 'requesting'}>{t('search.geoRetry')}</button>
             </div>
           </div>
         )}
@@ -784,11 +891,40 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
             >{t('search.correctionInstead', { query: shown.correction.from })}</Link>
           </div>
         )}
-        {visibleOffers.length > 0 && (
+        {rawOffers.length > 0 && (
           <div className={design.orderRow}>
             <span aria-hidden="true" className={design.count}>{t('search.foundCount', { count: visibleOffers.length })}</span>
-            <div className={design.orderControls}>
-              {visibleOffers.length > 1 ? (
+            <div className={design.filterRow}>
+              <div className={design.filterBar} role="group" aria-label={t('search.filterBar')} data-testid="search-filter-bar">
+                <button
+                  type="button"
+                  className={design.filterChip}
+                  data-testid="filter-near-btn"
+                  aria-pressed={nearActive}
+                  aria-busy={locationState.kind === 'requesting' || undefined}
+                  disabled={loading || locationState.kind === 'requesting'}
+                  onClick={toggleNearFilter}
+                >
+                  <SearchIcon name="pin" size={16} />
+                  <span>{t('search.filterNear')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={design.filterChip}
+                  data-testid="filter-24h-btn"
+                  aria-pressed={only24h}
+                  disabled={loading}
+                  onClick={() => {
+                    setFilterNow(Date.now());
+                    setOpenMenuOfferId(null);
+                    setOnly24h((prev) => !prev);
+                  }}
+                >
+                  <SearchIcon name="clock" size={16} />
+                  <span>{t('search.filterConfirmed24h')}</span>
+                </button>
+              </div>
+              {rawOffers.length > 1 && (
                 <SortControl
                   align="end"
                   sort={sort}
@@ -799,19 +935,9 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
                   onChoose={(criterion, nextDirection) => void chooseCriterion(criterion, nextDirection)}
                   onReset={resetSort}
                 />
-              ) : showSingleDistanceButton ? (
-                <button
-                  type="button"
-                  className={design.distanceBtn}
-                  data-testid="single-result-distance-button"
-                  disabled={loading || locationState.kind === 'requesting'}
-                  aria-busy={locationState.kind === 'requesting' || undefined}
-                  onClick={() => void revealSingleDistance()}
-                >
-                  <SearchIcon name="aim" />
-                  <span>{locationState.kind === 'requesting' ? t('nearby.locating') : t('search.findDistance')}</span>
-                </button>
-              ) : null}
+              )}
+            </div>
+            <div className={design.orderControls}>
               <div
                 className={design.viewSwitcher}
                 role="group"
@@ -840,6 +966,20 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
                 </button>
               </div>
             </div>
+          </div>
+        )}
+        {filteredEmpty24h && (
+          <div className={design.filterEmptyBox} role="status" data-testid="search-24h-empty">
+            <h2 className="h3" style={{ margin: 0 }}>{t('search.filterEmpty24hTitle')}</h2>
+            <p className="t c2" style={{ margin: 0 }}>{t('search.filterEmpty24hHint')}</p>
+            <button
+              type="button"
+              className={design.didYouMean}
+              data-testid="reset-24h-filter"
+              onClick={() => setOnly24h(false)}
+            >
+              {t('search.filterReset24h')}
+            </button>
           </div>
         )}
         {loading && visibleOffers.length === 0 && <div className={design.orderRow} aria-hidden="true"><span className="sk" style={{ width: 140, height: 14 }} /><span className="sk" style={{ width: 130, height: 20 }} /></div>}
@@ -898,7 +1038,7 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
           </div>
         )}
         {loading && visibleOffers.length === 0 && <><div style={{ minHeight: 18 }} aria-hidden="true" /><SearchResultSkeletons /></>}
-        {showsStraightDistance && <span className={design.count} id="search-distance-note">{t('offer.distanceStraightLineNote')}</span>}
+        {showsStraightDistance && <span className={design.distanceNote} id="search-distance-note">{t('offer.distanceStraightLineNote')}</span>}
         {visibleOffers.length > 0 && (
           <>
             <ul
@@ -911,7 +1051,43 @@ export function SearchScreen({ initialInterestCount = 0, hasSession = false }: {
                 const entry = favourites.state.kind === 'ready' ? favourites.state.favourites.find(entry => entry.offerId === offer.id && entry.locationId === offer.location.id) : undefined;
                 const active = Boolean(entry);
                 const isPending = favourites.pendingId !== null && (favourites.pendingId === offer.id || favourites.pendingId === entry?.id);
-                return <li key={offer.id}><SearchResultCard offer={offer} distanceBasis={shown?.distanceBasis} heart={<button type="button" className={design.heart} data-testid="favourite-heart" data-error={favourites.error && favouriteTargetId === offer.id || undefined} aria-label={active ? t('fav.remove') : t('fav.save')} aria-pressed={active} aria-busy={isPending} disabled={!favourites.available || favourites.pendingId !== null} onClick={event => { setFavouriteTargetId(offer.id); favourites.toggleOffer(event, { offerId: offer.id, locationId: offer.location.id }); }}><SearchIcon name="heart" filled={active} /></button>} /></li>;
+                const onToggleSave = (event: React.MouseEvent<HTMLButtonElement>) => {
+                  event.stopPropagation();
+                  setFavouriteTargetId(offer.id);
+                  favourites.toggleOffer(event, { offerId: offer.id, locationId: offer.location.id });
+                };
+                return (
+                  <li key={offer.id}>
+                    <SearchResultCard
+                      offer={offer}
+                      distanceBasis={shown?.distanceBasis}
+                      heart={(
+                        <button
+                          type="button"
+                          className={design.heart}
+                          data-testid="favourite-heart"
+                          data-error={favourites.error && favouriteTargetId === offer.id || undefined}
+                          aria-label={active ? t('fav.remove') : t('fav.save')}
+                          aria-pressed={active}
+                          aria-busy={isPending}
+                          disabled={!favourites.available || favourites.pendingId !== null}
+                          onClick={onToggleSave}
+                        >
+                          <SearchIcon name="heart" filled={active} />
+                        </button>
+                      )}
+                      menu={{
+                        isSaved: active,
+                        saveDisabled: !favourites.available || favourites.pendingId !== null,
+                        onToggleSave,
+                        onShare: (targetOffer) => void handleShareOffer(targetOffer),
+                        reporting,
+                        open: openMenuOfferId === offer.id,
+                        onOpenChange: (next) => setOpenMenuOfferId(next ? offer.id : null),
+                      }}
+                    />
+                  </li>
+                );
               })}
             </ul>
             {viewMode === 'compare' && (

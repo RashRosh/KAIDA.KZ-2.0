@@ -47,21 +47,19 @@ test('a result card opens the offer page with seller, comment and interest; navi
   await page.getByRole('searchbox', { name: 'Какой товар ищете?' }).fill('баранина');
   await page.getByRole('button', { name: 'Искать' }).click();
   await expect(page.getByRole('searchbox', { name: 'Какой товар ищете?' })).toHaveValue('баранина');
-  // UI-28-01: with 1 result, sort dropdown is hidden and standalone distance button is shown; with >1 results, sort trigger appears.
-  await expect(
-    page.getByRole('button', { name: /^(Порядок результатов: |Узнать расстояние$)/ }),
-  ).toBeVisible();
+  // Marketplace UI v5: compact single-row filter strip («Ближе», «Подтв. 24 ч»); Route & contacts live on Offer Detail.
+  await expect(page.getByTestId('filter-near-btn')).toBeVisible();
+  await expect(page.getByTestId('filter-24h-btn')).toBeVisible();
   const card = page.getByRole('article').filter({ hasText: SEED_POINT });
   await expect(card).toContainText(/4\s200\s₸/);
-  await expect(card.getByRole('link', { name: /^Маршрут до Тестовая мясная точка/ })).toBeVisible();
-  await expect(card.getByRole('link', { name: 'Позвонить продавцу' })).toHaveAttribute('href', /^tel:\+7/);
-  // B01: seller, comment and interest are not on the result card.
   await expect(card).toContainText('Асыл Ет');
   await expect(card.getByRole('button', { name: /сохран/i })).toHaveCount(1);
 
   await card.getByRole('link', { name: 'Баранина' }).click();
   await expect(page).toHaveURL(/\/offers\//);
   await expect(page.getByRole('heading', { name: 'Баранина', level: 2 })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Маршрут до Тестовая мясная точка/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Позвонить продавцу' })).toHaveAttribute('href', /^tel:\+7/);
   await expect(page.getByText('Асыл Ет, тестовый продавец')).toBeVisible();
   await expect(page.getByTestId('offer-comment')).toBeVisible();
   // Signed out, «Добавить в избранное» asks to sign in first; closing keeps the page.
@@ -76,8 +74,8 @@ test('a result card opens the offer page with seller, comment and interest; navi
 
   // Bottom navigation and buyer «Ещё»: sign-in, language, the seller entry asking to sign in.
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
-  await nav.getByRole('link', { name: 'Ещё' }).click();
-  await expect(nav.getByRole('link', { name: 'Ещё' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'Профиль' }).click();
+  await expect(nav.getByRole('link', { name: 'Профиль' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Язык' }).getByRole('button', { name: 'Русский' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('link', { name: 'Продавцам', exact: true }).click();

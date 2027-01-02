@@ -95,9 +95,6 @@ export function PwaInstallRow({ variant, grouped = false }: { variant: 'buyer' |
           <div className={sellerFrame.sourceBody}>
             <div className={`ts ${sellerFrame.sourceTitle} ${styles.label}`}>{t('pwa.install')}</div>
           </div>
-          <span className={styles.chevron} aria-hidden="true">
-            <KaidaIcon name={showIosPanel ? 'down' : 'right'} size={20} />
-          </span>
         </button>
         {iosPanel}
       </>
@@ -127,9 +124,6 @@ export function PwaInstallRow({ variant, grouped = false }: { variant: 'buyer' |
         <div className="mid">
           <div className={`ts ${styles.label}`}>{t('pwa.install')}</div>
         </div>
-        <span className={styles.chevron} aria-hidden="true">
-          <KaidaIcon name={showIosPanel ? 'down' : 'right'} size={20} />
-        </span>
       </button>
       {iosPanel}
     </>

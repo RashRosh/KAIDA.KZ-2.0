@@ -70,7 +70,7 @@ test('anonymous search, modal login, persistence, search after login and logout'
     await page.getByLabel('Какой товар ищете?').press('Enter');
     await expect(seedCard().getByRole('heading', { name: 'Баранина', exact: true })).toBeVisible();
 
-    await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Ещё', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Профиль', exact: true }).click();
     await page.getByRole('button', { name: /^Войти/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Вход в ASTAP' });
     await expect(dialog).toBeVisible();

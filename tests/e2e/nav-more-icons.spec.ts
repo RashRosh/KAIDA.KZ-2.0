@@ -159,13 +159,13 @@ test('Seller 5-item nav, central "+ Добавить", filled showcase cleanup, 
     await expect(nav.getByRole('link', { name: 'Витрина', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link', { name: 'Цены', exact: true })).toHaveAttribute('href', '/seller/price-list');
     await expect(nav.getByRole('link', { name: 'Точки', exact: true })).toHaveAttribute('href', '/seller/points');
-    await expect(nav.getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute('href', '/seller/more');
+    await expect(nav.getByRole('link', { name: 'Профиль', exact: true })).toHaveAttribute('href', '/seller/more');
 
     const addBtn = page.getByTestId('nav-add-product');
     await expect(addBtn).toBeVisible();
     await expect(addBtn).toHaveText('Добавить');
     await expectTouchTarget(addBtn, 44);
-    for (const label of ['Витрина', 'Цены', 'Точки', 'Ещё']) {
+    for (const label of ['Витрина', 'Цены', 'Точки', 'Профиль']) {
       await expectTouchTarget(nav.getByRole('link', { name: label, exact: true }), 44);
     }
 
@@ -267,9 +267,9 @@ test('Seller 5-item nav, central "+ Добавить", filled showcase cleanup, 
     await page.getByRole('button', { name: 'Назад', exact: true }).click();
     await expect(page).toHaveURL(/\/seller\/points$/);
 
-    // Complaints route highlights Ещё.
+    // Complaints route highlights Профиль.
     await page.goto('/seller/complaints');
-    await expect(nav.getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Профиль', exact: true })).toHaveAttribute('aria-current', 'page');
 
     // KK showcase capture + 5-item KK nav labels.
     await setLocaleCookie(page.context(), 'kk');
@@ -300,7 +300,7 @@ test('Seller More redesign (with points & without points), Stats sheet, Archive 
     await page.goto('/seller/more');
 
     const nav = page.getByRole('navigation', { name: 'Разделы кабинета' });
-    await expect(nav.getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Профиль', exact: true })).toHaveAttribute('aria-current', 'page');
 
     // Account card, Buyer mode, Actuality & Stats priority cards, Management rows, Support/Language, compact Legal, Logout.
     await expect(page.getByText(morePhone(withPointsWho.phone), { exact: true })).toBeVisible();
@@ -363,7 +363,7 @@ test('Seller More redesign (with points & without points), Stats sheet, Archive 
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
     await page.getByTestId('more-archive').click();
     await expect(page).toHaveURL(/\/seller\/archive$/);
-    await expect(nav.getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Профиль', exact: true })).toHaveAttribute('aria-current', 'page');
     await page.getByRole('button', { name: 'Назад', exact: true }).click();
     await expect(page).toHaveURL(/\/seller\/more$/);
 
@@ -410,7 +410,7 @@ test('Buyer 4-item nav (strictly 4 tabs, no /for-you) & Buyer More redesign (gue
     const buyerNav = page.getByRole('navigation', { name: 'Основная навигация' });
     await expect(buyerNav.getByRole('link')).toHaveCount(4);
     await expect(buyerNav.locator('a[href="/for-you"]')).toHaveCount(0);
-    await expect(buyerNav.getByRole('link', { name: 'Ещё', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(buyerNav.getByRole('link', { name: 'Профиль', exact: true })).toHaveAttribute('aria-current', 'page');
 
     await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
     await expect(page.getByTestId('buyer-more-for-you')).toHaveAttribute('href', '/for-you');
