@@ -114,7 +114,7 @@ test('«Поиск» reopens the last search with fresh results after Рядом
   await page.getByRole('button', { name: 'Баранина', exact: true }).click();
   await expect(page.getByRole('article').first()).toBeVisible();
 
-  for (const other of ['Рядом', 'Ещё']) {
+  for (const other of ['Рядом', 'Профиль']) {
     await nav(page, other).click();
     await expect(page).not.toHaveURL(/\/\?q=/);
     await expect(nav(page, 'Поиск')).toHaveAttribute('href', /\/\?q=/);
@@ -165,7 +165,7 @@ test('a restored distance sort falls back to the default relevance without coord
   expect(await geoCalls(page)).toBe(1);
   expect(JSON.parse((await storedState(page)) ?? 'null')).toMatchObject({ sort: 'distance', direction: 'asc' });
 
-  await nav(page, 'Ещё').click();
+  await nav(page, 'Профиль').click();
   await expect(page).toHaveURL(/\/more$/);
   await expect(nav(page, 'Поиск')).toHaveAttribute('href', /\/\?q=/);
   const restored = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/search' && r.url().includes('q='));

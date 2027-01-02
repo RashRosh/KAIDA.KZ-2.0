@@ -131,7 +131,7 @@ test('a repeat inside the 60 s window, sorting, «По совпадению», B
   await expect(page).toHaveURL(/\/offers\//);
   await page.goBack();
   await expect(page.getByRole('article').first()).toBeVisible();
-  await page.getByRole('navigation').getByRole('link', { name: 'Ещё', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Профиль', exact: true }).click();
   await page.getByRole('navigation').getByRole('link', { name: 'Поиск', exact: true }).click();
   await expect(page.getByRole('article').first()).toBeVisible();
   await page.reload();
@@ -176,7 +176,7 @@ test('First visit: the first search is recorded once; reload, Back and restorati
   await page.goBack();
   await page.goForward();
   await expect(page.getByText(/Не нашли такой товар/).first()).toBeVisible();
-  await page.getByRole('navigation').getByRole('link', { name: 'Ещё', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Профиль', exact: true }).click();
   await page.getByRole('navigation').getByRole('link', { name: 'Поиск', exact: true }).click();
   await expect(page.getByText(/Не нашли такой товар/).first()).toBeVisible();
   await settle(page);

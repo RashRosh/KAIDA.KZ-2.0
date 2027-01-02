@@ -76,8 +76,8 @@ test('a result card opens the offer page with seller, comment and interest; navi
 
   // Bottom navigation and buyer «Ещё»: sign-in, language, the seller entry asking to sign in.
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
-  await nav.getByRole('link', { name: 'Ещё' }).click();
-  await expect(nav.getByRole('link', { name: 'Ещё' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'Профиль' }).click();
+  await expect(nav.getByRole('link', { name: 'Профиль' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: /^Войти/ })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Язык' }).getByRole('button', { name: 'Русский' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('link', { name: 'Продавцам', exact: true }).click();

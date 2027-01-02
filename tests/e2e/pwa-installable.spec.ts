@@ -146,7 +146,7 @@ test('beforeinstallprompt shows install row in /more and /seller/more (RU & KK),
   // Captured on `/` and preserved when navigating to `/more`.
   await page.goto('/');
   await dispatchBeforeInstallPrompt(page, 'accepted');
-  await page.getByRole('link', { name: 'Ещё' }).click();
+  await page.getByRole('link', { name: 'Профиль' }).click();
   await expect(page).toHaveURL(/\/more$/);
 
   const buyerRow = page.getByTestId('pwa-install-row');

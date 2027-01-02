@@ -62,7 +62,7 @@ test('authenticated seller shell exposes logout and logout clears private seller
 
     // AI-S19: «Выйти» sits on the «Ещё» screen of the seller navigation.
     const logout = async () => {
-      await page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Ещё' }).click();
+      await page.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Профиль' }).click();
       await expect(page).toHaveURL('/seller/more');
       return page.getByRole('button', { name: 'Выйти из аккаунта', exact: true });
     };

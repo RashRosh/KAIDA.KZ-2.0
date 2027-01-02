@@ -80,7 +80,7 @@ test('guest /for-you and / stay private without auto-geo or Search Home clutter'
   await expect(page.getByRole('link', { name: 'Найти товар', exact: true })).toHaveAttribute('href', '/');
   // 4-tab bottom navigation preserved
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
-  await expect(nav.getByRole('link')).toHaveText(['Поиск', 'Рядом', 'Сохранённое', 'Ещё']);
+  await expect(nav.getByRole('link')).toHaveText(['Поиск', 'Рядом', 'Сохранённое', 'Профиль']);
   await expect(nav.getByRole('link', { name: 'Сохранённое', exact: true })).toHaveAttribute('aria-current', 'page');
   expect(await geoCalls(page)).toBe(0);
   await assertNoOverflow(page);

@@ -41,39 +41,35 @@ test('B03/B04 source parity: four cards, real age labels, one favourites load, 4
   await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4);
   await expect(page.getByRole('group',{name:'Примеры поиска'})).toHaveCount(0);
   await expect(page.getByTestId('opening-hours')).toHaveCount(0);
-  for(const text of ['2 ч','3 дня','40 мин','1 день']) {
+  for (const text of ['2 ч назад', '3 дня назад', '40 мин назад', '1 день назад']) {
     const badge = page.getByRole('article').locator(`[aria-label^="Продавец подтвердил: ${text}"]`);
     await expect(badge).toBeVisible();
-    await expect(badge).toHaveText(text);
-    await expect(badge).toHaveAttribute('title', new RegExp(`^Продавец подтвердил: ${text}`));
+    await expect(badge).toContainText(`Подтверждено продавцом ${text}`);
   }
   expect(loads).toBe(1);
-  // Independent source measurements: catches legacy CSS winning the cascade (including centred hearts and badge placement).
-  const metrics=await page.getByRole('article').first().evaluate(card=>{
-    const heart=card.querySelector<HTMLElement>('[data-testid="favourite-heart"]')!;
-    const photo=card.querySelector<HTMLElement>('img')!.parentElement!;
-    const badge=photo.querySelector<HTMLElement>('[aria-label^="Продавец подтвердил:"]')!;
-    const hb=heart.getBoundingClientRect(), cb=card.getBoundingClientRect(), pb=photo.getBoundingClientRect(), bb=badge.getBoundingClientRect();
-    const badgeInsidePhoto = bb.left >= pb.left - 1 && bb.right <= pb.right + 1 && bb.top >= pb.top - 1 && bb.bottom <= pb.bottom + 1;
-    const badgeBottomLeft = (bb.left - pb.left) <= 10 && (pb.bottom - bb.bottom) <= 10;
-    const overlapsHeart = !(bb.right <= hb.left || bb.left >= hb.right || bb.bottom <= hb.top || bb.top >= hb.bottom);
-    // Rounded to whole pixels: heart sits in the consistent top-right card corner (§04), photo stays 104×104, compact freshness pill sits bottom-left inside photo.
-    return {photo:[Math.round(pb.width),Math.round(pb.height)],heartTop:Math.round(hb.top-cb.top),heartRight:Math.round(cb.right-hb.right),
-      badgeInsidePhoto,badgeBottomLeft,overlapsHeart,
-      price:getComputedStyle(card.querySelector('.pr')!).fontSize,
-      pointWeight:getComputedStyle(card.querySelector('[data-testid="card-point"]')!).fontWeight,
-      addressSize:getComputedStyle(card.querySelector('[data-testid="card-place"]')!).fontSize,
-      radius:getComputedStyle(card).borderRadius};
+  // Independent v5 marketplace card measurements: 2-column grid at 360px, heart top-right, explicit status + menu trigger.
+  const metrics = await page.getByRole('article').first().evaluate((card) => {
+    const heart = card.querySelector<HTMLElement>('[data-testid="favourite-heart"]')!;
+    const photo = card.querySelector<HTMLElement>('img')!.parentElement!;
+    const hb = heart.getBoundingClientRect();
+    const pb = photo.getBoundingClientRect();
+    return {
+      photoWide: pb.width > 120 && pb.height > 90,
+      heartTop: Math.round(hb.top - pb.top),
+      heartRight: Math.round(pb.right - hb.right),
+      radius: getComputedStyle(card).borderRadius,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+    };
   });
-  expect(metrics.photo).toEqual([104,104]);
+  expect(metrics.photoWide).toBe(true);
   expect(metrics.heartTop).toBeLessThanOrEqual(12);
   expect(metrics.heartRight).toBeLessThanOrEqual(12);
-  expect({badgeInsidePhoto:metrics.badgeInsidePhoto,badgeBottomLeft:metrics.badgeBottomLeft,overlapsHeart:metrics.overlapsHeart}).toEqual({badgeInsidePhoto:true,badgeBottomLeft:true,overlapsHeart:false});
-  expect({price:metrics.price,pointWeight:metrics.pointWeight,addressSize:metrics.addressSize,radius:metrics.radius}).toEqual({price:'22px',pointWeight:'500',addressSize:'13px',radius:'12px'});
+  expect(metrics.radius).toBe('12px');
+  expect(metrics.overflow).toBe(false);
   const distanceNote = page.getByText('Расстояния указаны по прямой', { exact: true });
   await expect(distanceNote).toHaveCount(1);
   await expect(distanceNote).toBeVisible();
-  await expect(page.getByRole('article').first().getByRole('link',{name:/Маршрут до/})).toHaveText('1,2 км');
+  await expect(page.getByRole('article').first().getByTestId('card-place')).toContainText('1,2 км');
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:info.outputPath('B03-normal-360.png'),animations:'disabled'});
   denied=true;
@@ -90,7 +86,6 @@ test('B03/B04 source parity: four cards, real age labels, one favourites load, 4
   expect(await trigger.locator('span').first().evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   expect((await notice.boundingBox())!.y).toBeLessThan((await trigger.boundingBox())!.y);
   await expect(page.getByRole('article')).toHaveCount(2);
-  await expect(page.getByRole('article').first().getByRole('link', { name: /Маршрут до/ })).toHaveText('Маршрут');
   await expect(distanceNote).toHaveCount(0);
   const navBox=(await page.getByRole('navigation').boundingBox())!;
   expect(navBox.y+navBox.height).toBeLessThanOrEqual(1060);

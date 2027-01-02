@@ -59,7 +59,7 @@ export function BuyerNav({ active }: { active: BuyerSection }) {
     { key: 'search', href: searchHref, icon: 'search', label: t('nav.search') },
     { key: 'nearby', href: '/nearby', icon: 'pin', label: t('nav.nearby') },
     { key: 'favourites', href: '/favourites', icon: 'heart', label: t('fav.title') },
-    { key: 'more', href: '/more', icon: 'more', label: t('buyer.more') },
+    { key: 'more', href: '/more', icon: 'user', label: t('buyer.more') },
   ];
   return (
     <nav className={`nav ${navStyles.nav}`} aria-label={t('nav.main')}>

@@ -5,13 +5,13 @@ import { expect, test, type Page } from '@playwright/test';
 // repeats «Сохранённое» as a list row. 360 px and 320 px + 200% screenshots (2x) for the PO's acceptance.
 
 const NAV_NAME = 'Основная навигация';
-const ITEMS = ['Поиск', 'Рядом', 'Сохранённое', 'Ещё'];
+const ITEMS = ['Поиск', 'Рядом', 'Сохранённое', 'Профиль'];
 const SCREENS = [
   { path: '/', active: 'Поиск' },
   { path: '/nearby', active: 'Рядом' },
   { path: '/favourites', active: 'Сохранённое' },
-  { path: '/more', active: 'Ещё' },
-  { path: '/login', active: 'Ещё' },
+  { path: '/more', active: 'Профиль' },
+  { path: '/login', active: 'Профиль' },
   { path: '/welcome', active: 'Поиск' },
 ] as const;
 

@@ -13,7 +13,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 0;
+  justify-content: flex-end;
+  flex: 1 1 0;
+  min-width: 44px;
   height: 44px;
   color: var(--sort-ink);
   font-family: var(--sans);
@@ -23,25 +25,27 @@
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 3px;
   min-width: 44px;
   max-width: 100%;
   min-height: 44px;
-  border: 0;
-  padding: 0;
-  background: transparent;
+  border: 1px solid var(--astap-line-strong);
+  border-radius: var(--radius-control, 8px);
+  padding: 0 6px;
+  background: var(--astap-surface);
   color: var(--sort-ink);
-  font: 500 16px/24px var(--sans);
+  font: 500 0.75rem/calc(1.2em + 1.6px) var(--sans);
+  letter-spacing: var(--track-small);
   text-align: left;
   cursor: pointer;
-  transition: color 120ms var(--sort-ease-out), transform 100ms var(--sort-ease-out);
+  transition: color 120ms var(--sort-ease-out), border-color 120ms var(--sort-ease-out), background-color 120ms var(--sort-ease-out), transform 100ms var(--sort-ease-out);
 }
 
-.label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arrow { color: var(--sort-primary); font-weight: 700; }
 .chevron { color: var(--sort-secondary); }
-.icon { width: 24px; height: 24px; flex: none; }
-.chevron { width: 18px; height: 18px; flex: none; }
+.icon { width: 16px; height: 16px; flex: none; }
+.chevron { width: 14px; height: 14px; flex: none; }
 .check { width: 18px; height: 18px; flex: none; color: var(--sort-primary); }
 
 .menu {
@@ -116,6 +120,20 @@
 @media (prefers-reduced-motion: reduce) {
   .root .menu, .root .item, .root .trigger { transition: none; }
   .root .menu { transform: none; }
+}
+
+@media (min-width: 600px) {
+  .root {
+    flex: 0 0 auto;
+    justify-content: flex-start;
+  }
+  .root .trigger {
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 0.8125rem;
+    line-height: calc(1.2em + 2.4px);
+    letter-spacing: var(--track-body);
+  }
 }
 
 @media (min-width: 1024px) {

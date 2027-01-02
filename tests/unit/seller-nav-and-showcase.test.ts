@@ -28,10 +28,10 @@ describe('W-NMI-NAV: Seller 5-item navigation with central "+ Добавить" 
     const kkHtml = await renderWithLocale('kk', createElement(Nav, { active: 'prices' }));
 
     const ruLabels = [...ruHtml.matchAll(/data-part="nav-label">([^<]+)</g)].map((m) => m[1]);
-    expect(ruLabels).toEqual(['Витрина', 'Цены', 'Добавить', 'Точки', 'Ещё']);
+    expect(ruLabels).toEqual(['Витрина', 'Цены', 'Добавить', 'Точки', 'Профиль']);
 
     const kkLabels = [...kkHtml.matchAll(/data-part="nav-label">([^<]+)</g)].map((m) => m[1]);
-    expect(kkLabels).toEqual(['Витрина', 'Бағалар', 'Қосу', 'Нүктелер', 'Тағы']);
+    expect(kkLabels).toEqual(['Витрина', 'Бағалар', 'Қосу', 'Нүктелер', 'Профиль']);
 
     // Central action is a real button, never a link.
     expect(ruHtml).toMatch(/<button[^>]*type="button"[^>]*data-testid="nav-add-product"/);
@@ -159,10 +159,10 @@ describe('W-NMI-NAV: Buyer 4-item navigation remains strictly 4 tabs without /fo
     const kkHtml = await renderWithLocale('kk', createElement(BuyerNav, { active: 'more' }));
 
     const ruLabels = [...ruHtml.matchAll(/data-part="nav-label">([^<]+)</g)].map((m) => m[1]);
-    expect(ruLabels).toEqual(['Поиск', 'Рядом', 'Сохранённое', 'Ещё']);
+    expect(ruLabels).toEqual(['Поиск', 'Рядом', 'Сохранённое', 'Профиль']);
 
     const kkLabels = [...kkHtml.matchAll(/data-part="nav-label">([^<]+)</g)].map((m) => m[1]);
-    expect(kkLabels).toEqual(['Іздеу', 'Маңайда', 'Таңдаулы', 'Тағы']);
+    expect(kkLabels).toEqual(['Іздеу', 'Маңайда', 'Таңдаулы', 'Профиль']);
 
     expect(ruHtml).not.toContain('/for-you');
     expect(kkHtml).not.toContain('/for-you');

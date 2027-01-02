@@ -1,19 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n/I18nProvider';
 import type { Locale } from '../../../i18n/config';
 import type { SearchOffer } from '../../../modules/search/contracts/search.contract';
 import { photoUrl } from '../../../modules/media/contracts/photo.contract';
-import { buildContactActions } from '../../../modules/sellers/contact/build-contact-actions';
 import { actualityText } from '../../_components/actuality-text';
 import { pluralForm } from '../../../i18n/format';
 import type { BuyerKey } from '../../../i18n/keys';
 import { formatDistance, markBuyerOfferOpened } from './buyer-ui';
 import type { DistanceBasis } from '@/modules/geo/distance-basis';
 import { displayedDistance, rememberOfferDistance } from './offer-distance';
-import { contactChannel, reportBuyerAction } from './buyer-action-events';
 import { formatAmount } from '../../_components/format-amount';
 import { priceBasisText } from '../../../modules/offers/price-unit/price-basis';
 import { SearchIcon } from './SearchIcon';
@@ -21,6 +20,38 @@ import { WholesaleLine } from './WholesaleLine';
 import styles from './search-results.module.css';
 
 type Translator = ReturnType<typeof useI18n>['t'];
+
+export const CONFIRMED_24H_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Pure filter predicate for «Подтв. 24 ч»: true iff offer has a valid real `lastConfirmedAt`
+ * timestamp strictly less than 24 hours old (23h59m passes; 24h00m+ and unknown timestamps fail).
+ */
+export function isConfirmedWithin24h(
+  offer: Pick<SearchOffer, 'lastConfirmedAt'>,
+  nowMs: number,
+): boolean {
+  if (!offer.lastConfirmedAt) return false;
+  const parsedMs = Date.parse(offer.lastConfirmedAt);
+  if (!Number.isFinite(parsedMs)) return false;
+  const elapsedMs = nowMs - parsedMs;
+  return elapsedMs >= 0 && elapsedMs < CONFIRMED_24H_MS;
+}
+
+export type OfferAvailabilityState = 'available' | 'check' | null;
+
+/**
+ * Real buyer availability state from offer actuality (active public offers only):
+ * - fresh (<48h, !ageing) -> 'available' («В наличии»)
+ * - ageing (48h..168h, ageing=true) -> 'check' («Уточнить наличие»)
+ * Never fabricates «Мало» or «Нет» where backend has no stock levels.
+ */
+export function resolveOfferAvailabilityState(
+  offer: Pick<SearchOffer, 'actuality'>,
+): OfferAvailabilityState {
+  if (!offer.actuality) return null;
+  return offer.actuality.ageing ? 'check' : 'available';
+}
 
 export function resolveConfirmationDisplay(
   offer: Pick<SearchOffer, 'actuality' | 'lastConfirmedAt'>,
@@ -83,9 +114,8 @@ export function resolveConfirmationDisplay(
   };
 }
 
-// UI-30-01: clock icon + honest factual freshness (compact photo-corner pill on SearchResultCard with full aria-label/title,
-// «Подтверждено X ч назад» on other cards, or detailed price+availability text on OfferDetails).
-// Never turns an unknown date into «0 ч» and never fabricates «В наличии».
+// Explicit seller-confirmed freshness badge from real per-offer+point lastConfirmedAt.
+// Never turns an unknown date into «0 ч».
 export function ConfirmationBadge({ offer, className = styles.confirmation, detailed = false, compact = false }: {
   offer: SearchOffer & { previewPendingConfirmation?: boolean };
   className?: string;
@@ -126,67 +156,398 @@ export function ConfirmationBadge({ offer, className = styles.confirmation, deta
   );
 }
 
-export function SearchResultCard({ offer, heart, distanceBasis, detailHref, onOpen }: {
+export type CardMenuPlacement = {
+  hAlign: 'left' | 'right';
+  vAlign: 'down' | 'up';
+};
+
+/**
+ * Pure placement solver for the card «...» popup:
+ * - Left column card opens inward to the right (`hAlign: 'left'`).
+ * - Right column card opens inward to the left (`hAlign: 'right'`).
+ * - Flips upward (`vAlign: 'up'`) when opening downward would clip against bottom nav or viewport/container bottom.
+ */
+export function computeCardMenuPlacement(metrics: {
+  cardLeft: number;
+  cardRight: number;
+  triggerTop: number;
+  triggerBottom: number;
+  viewportWidth: number;
+  viewportHeight: number;
+  containerBottom: number;
+  bottomReserve: number;
+  topReserve: number;
+  menuWidth: number;
+  menuHeight: number;
+}): CardMenuPlacement {
+  const cardCenter = (metrics.cardLeft + metrics.cardRight) / 2;
+  let hAlign: 'left' | 'right' = cardCenter < metrics.viewportWidth / 2 ? 'left' : 'right';
+
+  if (hAlign === 'left' && metrics.cardLeft + 8 + metrics.menuWidth > metrics.viewportWidth - 8) {
+    hAlign = 'right';
+  } else if (hAlign === 'right' && metrics.cardRight - 8 - metrics.menuWidth < 8) {
+    hAlign = 'left';
+  }
+
+  const effectiveBottom = Math.min(metrics.viewportHeight - metrics.bottomReserve, metrics.containerBottom - 8);
+  const fitsDown = metrics.triggerBottom + 6 + metrics.menuHeight <= effectiveBottom;
+  const fitsUp = metrics.triggerTop - 6 - metrics.menuHeight >= metrics.topReserve;
+  const vAlign: 'down' | 'up' = !fitsDown && fitsUp ? 'up' : 'down';
+
+  return { hAlign, vAlign };
+}
+
+export type CardMenuActionProps = {
+  isSaved: boolean;
+  saveDisabled?: boolean;
+  onToggleSave?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  onShare?: (offer: SearchOffer) => void;
+  reporting?: boolean;
+  open?: boolean;
+  onOpenChange?: (nextOpen: boolean) => void;
+};
+
+function CardActionMenu({
+  offer,
+  cardRef,
+  isSaved,
+  saveDisabled = false,
+  onToggleSave,
+  onShare,
+  reporting = false,
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  offer: SearchOffer;
+  cardRef: React.RefObject<HTMLElement | null>;
+} & CardMenuActionProps) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = useCallback((next: boolean) => {
+    if (onOpenChange) onOpenChange(next);
+    else setUncontrolledOpen(next);
+  }, [onOpenChange]);
+
+  const [placement, setPlacement] = useState<CardMenuPlacement>({ hAlign: 'right', vAlign: 'down' });
+  const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const closeAndFocusTrigger = useCallback(() => {
+    setOpen(false);
+    requestAnimationFrame(() => {
+      triggerRef.current?.focus({ preventScroll: true });
+    });
+  }, [setOpen]);
+
+  const measurePlacement = useCallback(() => {
+    const cardEl = cardRef.current;
+    const triggerEl = triggerRef.current;
+    if (!cardEl || !triggerEl) return;
+
+    const cardRect = cardEl.getBoundingClientRect();
+    const triggerRect = triggerEl.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const scrollParent = cardEl.closest('main.body');
+    const containerBottom = scrollParent ? scrollParent.getBoundingClientRect().bottom : viewportHeight;
+    const bottomReserve = viewportWidth < 1024 ? 76 : 16;
+    const topReserve = viewportWidth < 1024 ? 72 : 76;
+    const menuEl = menuRef.current;
+    const itemCount = (onToggleSave ? 1 : 0) + (onShare ? 1 : 0) + (reporting ? 1 : 0);
+    const menuWidth = menuEl ? Math.max(196, menuEl.offsetWidth) : 204;
+    const menuHeight = menuEl ? Math.max(itemCount * 46 + 10, menuEl.offsetHeight) : itemCount * 46 + 10;
+
+    setPlacement(
+      computeCardMenuPlacement({
+        cardLeft: cardRect.left,
+        cardRight: cardRect.right,
+        triggerTop: triggerRect.top,
+        triggerBottom: triggerRect.bottom,
+        viewportWidth,
+        viewportHeight,
+        containerBottom,
+        bottomReserve,
+        topReserve,
+        menuWidth,
+        menuHeight,
+      }),
+    );
+  }, [cardRef, onShare, onToggleSave, reporting]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    measurePlacement();
+  }, [open, measurePlacement]);
+
+  useEffect(() => {
+    if (!open) return;
+    const firstItem = menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)');
+    firstItem?.focus({ preventScroll: true });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeAndFocusTrigger();
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const items = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+        if (items.length === 0) return;
+        event.preventDefault();
+        const activeIndex = items.indexOf(document.activeElement as HTMLElement);
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        const nextIndex = activeIndex < 0 ? 0 : (activeIndex + delta + items.length) % items.length;
+        items[nextIndex]?.focus({ preventScroll: true });
+      }
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      // Clicking another card's menu trigger switches directly without stealing focus back here.
+      if (target.closest('[data-testid="card-menu-trigger"]')) {
+        setOpen(false);
+        return;
+      }
+      setOpen(false);
+      if (!target.closest('a, button, input, select, textarea, [tabindex]')) {
+        requestAnimationFrame(() => {
+          triggerRef.current?.focus({ preventScroll: true });
+        });
+      }
+    };
+
+    const onViewportChange = () => measurePlacement();
+    const scrollParent = cardRef.current?.closest('main.body');
+
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, true);
+    scrollParent?.addEventListener('scroll', onViewportChange, { passive: true });
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange, true);
+      scrollParent?.removeEventListener('scroll', onViewportChange);
+    };
+  }, [open, closeAndFocusTrigger, measurePlacement, setOpen, cardRef]);
+
+  const hasAnyAction = Boolean(onToggleSave || onShare || reporting);
+  if (!hasAnyAction) return null;
+
+  return (
+    <div className={styles.menuAnchor}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={styles.menuTrigger}
+        data-testid="card-menu-trigger"
+        aria-label={t('card.menuOpen', { name: offer.product.name })}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          event.preventDefault();
+          if (open) {
+            closeAndFocusTrigger();
+          } else {
+            setOpen(true);
+          }
+        }}
+      >
+        <SearchIcon name="more" size={20} />
+      </button>
+      {open && (
+        <div
+          ref={menuRef}
+          id={menuId}
+          role="menu"
+          aria-label={t('card.menuLabel')}
+          data-testid="card-action-menu"
+          data-halign={placement.hAlign}
+          data-valign={placement.vAlign}
+          className={styles.cardMenu}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {onToggleSave && (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.cardMenuItem}
+              data-testid="card-menu-save"
+              disabled={saveDisabled}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                event.preventDefault();
+                onToggleSave(event);
+                closeAndFocusTrigger();
+              }}
+            >
+              <SearchIcon name="heart" filled={isSaved} size={18} />
+              <span>{t(isSaved ? 'card.menuSavedRemove' : 'card.menuSave')}</span>
+            </button>
+          )}
+          {onShare && (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.cardMenuItem}
+              data-testid="card-menu-share"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                event.preventDefault();
+                onShare(offer);
+                closeAndFocusTrigger();
+              }}
+            >
+              <SearchIcon name="share" size={18} />
+              <span>{t('card.menuShare')}</span>
+            </button>
+          )}
+          {reporting && (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.cardMenuItem}
+              data-testid="card-menu-report"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation();
+                event.preventDefault();
+                setOpen(false);
+                markBuyerOfferOpened();
+                router.push(`/offers/${offer.id}?report=1`);
+              }}
+            >
+              <SearchIcon name="flag" size={18} />
+              <span>{t('card.menuReport')}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SearchResultCard({
+  offer,
+  heart,
+  distanceBasis,
+  detailHref,
+  onOpen,
+  menu,
+}: {
   offer: SearchOffer;
   heart: React.ReactNode;
   distanceBasis?: DistanceBasis;
   detailHref?: string;
   onOpen?: () => void;
+  menu?: CardMenuActionProps;
 }) {
   const { t } = useI18n();
+  const cardRef = useRef<HTMLElement>(null);
   const distance = displayedDistance(offer, distanceBasis);
-  const contacts = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
   const basis = offer.price ? priceBasisText(offer.price.unit, offer.pack) : null;
+  const availability = resolveOfferAvailabilityState(offer);
   // B-MARKET-TEXT D-3 = B: a compact card names the market only (never pavilion, row, stall or landmark), and not twice
   // when the point's own name already says it.
   const marketName = offer.location.market?.marketName ?? null;
   const showMarket = marketName !== null && !offer.location.name.toLocaleLowerCase().includes(marketName.toLocaleLowerCase());
-  return <article className={`linkcard ${styles.resultCard}`} aria-labelledby={`offer-${offer.id}`}>
-    {heart}
-    <div className={styles.cardMain}>
-      <div className={styles.photo}>
-        <span className="ic i-logo" aria-hidden="true" />
-        {/* eslint-disable-next-line @next/next/no-img-element -- existing immutable public photo route */}
-        {offer.coverPhotoId && <img src={photoUrl(offer.coverPhotoId, 'thumb')} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
-        <ConfirmationBadge offer={offer} compact />
-      </div>
-      <div className={styles.cardText}>
-        <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}><Link href={detailHref ?? `/offers/${offer.id}`} className="stretch" onNavigate={() => { markBuyerOfferOpened(); rememberOfferDistance(offer, distanceBasis); onOpen?.(); }}>{offer.product.name}</Link></h3>
-        <div className={styles.cardPricing}>
-          {offer.price && <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>}
-          <WholesaleLine offer={offer} />
+  const sellerSummary = [offer.seller.displayName, distance !== undefined ? formatDistance(distance, t) : null]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <article
+      ref={cardRef}
+      className={`linkcard ${styles.resultCard}`}
+      data-menu-open={menu?.open ? 'true' : undefined}
+      aria-labelledby={`offer-${offer.id}`}
+    >
+      <div className={styles.cardMain}>
+        <div className={styles.photo}>
+          <span className="ic i-logo" aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- existing immutable public photo route */}
+          {offer.coverPhotoId && <img src={photoUrl(offer.coverPhotoId, 'thumb')} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
+          {heart}
         </div>
-        <div className={styles.cardMeta}>
-          <p className={styles.point} data-testid="card-point">{offer.location.name}{showMarket && <span className={styles.pointMarket} data-testid="card-market"> · {marketName}</span>}</p>
-          <p className={styles.address} data-testid="card-place" title={[offer.location.addressText, offer.seller.displayName].filter(Boolean).join(' · ')}>{offer.location.addressText}<span>{offer.location.addressText && offer.seller.displayName ? ' · ' : ''}{offer.seller.displayName}</span></p>
+        <div className={styles.cardText}>
+          <div className={styles.cardPricing}>
+            {offer.price && <div className={styles.price}><b className="pr">{formatAmount(offer.price.amount)} ₸</b>{basis && <> <span>{basis}</span></>}</div>}
+            <WholesaleLine offer={offer} />
+          </div>
+          <h3 id={`offer-${offer.id}`} lang={offer.product.nameLocale}>
+            <Link
+              href={detailHref ?? `/offers/${offer.id}`}
+              className="stretch"
+              onNavigate={() => {
+                markBuyerOfferOpened();
+                rememberOfferDistance(offer, distanceBasis);
+                onOpen?.();
+              }}
+            >
+              {offer.product.name}
+            </Link>
+          </h3>
+          <div className={styles.cardMeta}>
+            <p className={styles.point} data-testid="card-point">
+              {offer.location.name}
+              {showMarket && <span className={styles.pointMarket} data-testid="card-market"> · {marketName}</span>}
+            </p>
+            {sellerSummary && (
+              <p className={styles.address} data-testid="card-place" title={[offer.location.addressText, offer.seller.displayName].filter(Boolean).join(' · ')}>
+                {sellerSummary}
+              </p>
+            )}
+          </div>
+          <div className={styles.cardFooterBlock}>
+            <div className={styles.cardStatusRow}>
+              <div className={styles.cardStatusStack}>
+                {availability && (
+                  <span
+                    className={styles.availabilityBadge}
+                    data-testid="card-availability"
+                    data-state={availability}
+                  >
+                    {t(availability === 'check' ? 'offer.statusCheckAvailability' : 'offer.statusAvailable')}
+                  </span>
+                )}
+              </div>
+              {menu && <CardActionMenu offer={offer} cardRef={cardRef} {...menu} />}
+            </div>
+            <ConfirmationBadge offer={offer} className={styles.cardConfirmation} />
+          </div>
         </div>
       </div>
-    </div>
-    <div className={styles.cardFooter}>
-      {contacts.map(action => <a key={action.label} className={styles.contact} href={action.href} onClick={() => reportBuyerAction(offer.id, 'search', contactChannel(action.label))}
-        aria-label={action.label === 'Позвонить' ? t('offer.callSeller') : action.label === 'WhatsApp' ? t('offer.writeWhatsApp') : t('offer.writeTelegram')}
-        {...(action.label === 'Позвонить' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
-        <SearchIcon name={action.label === 'Позвонить' ? 'phone' : action.label === 'WhatsApp' ? 'whatsapp' : 'telegram'} />
-      </a>)}
-      {offer.routeAvailable && <a className={styles.route} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" onClick={() => reportBuyerAction(offer.id, 'search')} aria-label={t('offer.routeTo', { place: offer.location.name })} aria-describedby={distance === undefined ? undefined : `route-distance-${offer.id}`}>
-        <SearchIcon name="route" />{distance === undefined ? t('offer.route') : <span id={`route-distance-${offer.id}`}>{formatDistance(distance, t)}</span>}
-      </a>}
-    </div>
-  </article>;
+    </article>
+  );
 }
 
 export function SearchResultSkeletons() {
-  return <div className={styles.offerGrid} aria-hidden="true">{[[90,45,75,60],[85,40,70,55],[92,50,65,58],[80,42,72,50]].map((widths,index)=><div key={index} className={styles.resultCard} data-testid="search-skeleton" aria-hidden="true">
-    <div className={styles.cardMain}>
-      <div className={styles.photo} />
-      <div className={styles.skeletonText}>
-        {widths.map((width,i)=><span key={i} className="sk" style={{width:`${width}%`,height:[16,22,13,13][i]}} />)}
-      </div>
+  return (
+    <div className={styles.offerGrid} aria-hidden="true">
+      {[[90, 45, 75, 60], [85, 40, 70, 55], [92, 50, 65, 58], [80, 42, 72, 50]].map((widths, index) => (
+        <div key={index} className={styles.resultCard} data-testid="search-skeleton" aria-hidden="true">
+          <div className={styles.cardMain}>
+            <div className={styles.photo} />
+            <div className={styles.skeletonText}>
+              {widths.map((width, i) => <span key={i} className="sk" style={{ width: `${width}%`, height: [20, 16, 13, 13][i] }} />)}
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
-    <div className={styles.cardFooter} style={{minHeight:53}}>
-      {index<3 && <span className="sk" style={{width:36,height:36,borderRadius:'50%',marginLeft:4}} />}
-      {index===0 && <span className="sk" style={{width:36,height:36,borderRadius:'50%',marginLeft:8}} />}
-      <span className="sk" style={{width:92,height:36,borderRadius:6,marginLeft:'auto'}} />
-    </div>
-  </div>)}</div>;
+  );
 }

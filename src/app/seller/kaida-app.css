@@ -68,10 +68,10 @@
 /* stage 6C: the query chips under the results field stay in one scrolling row. */
 .kaida .chips-row .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .kaida .chips-row .chip{flex:none}
-/* Stage 6D + §36: language switcher buttons meet 44px minimum touch height with 14px readable text and zero overflow from 320px. */
+/* Stage 6D + §36 + v5: language switcher buttons meet 44px minimum touch height with crisp segmented outer frame and zero overflow from 320px. */
 .kaida .li.lang-item{flex-wrap:wrap;gap:8px 12px}
-.kaida .lang.lang-row{overflow:visible;height:auto;min-height:44px;max-width:100%;align-items:stretch;border-color:var(--line-control);border-radius:var(--radius-control, 8px)}
-.kaida .lang-row button{position:relative;min-width:44px;min-height:44px;padding:0 12px;justify-content:center;border-radius:var(--radius-tag, 4px);font:500 0.875rem/calc(1.2em + 3.2px) var(--sans);letter-spacing:var(--track-body);white-space:nowrap}
+.kaida .lang.lang-row{display:inline-flex;overflow:hidden;height:auto;min-height:44px;max-width:100%;padding:2px;gap:2px;align-items:stretch;background:var(--sunken);border:1px solid var(--line-control);border-radius:var(--radius-control, 8px)}
+.kaida .lang-row button{position:relative;min-width:44px;min-height:44px;padding:0 12px;justify-content:center;border-radius:6px;font:500 0.875rem/calc(1.2em + 3.2px) var(--sans);letter-spacing:var(--track-body);white-space:nowrap}
 .kaida .lang-row button[aria-pressed="true"]{font-weight:700}
 .kaida .lang button{appearance:none;border:0;background:transparent;padding:0 12px;min-height:44px;display:flex;align-items:center;font:500 0.875rem/calc(1.2em + 3.2px) var(--sans);letter-spacing:var(--track-body);color:var(--ink2);cursor:pointer}
 .kaida .lang button[aria-pressed="true"]{background:var(--primary-soft);color:var(--primary-text)}

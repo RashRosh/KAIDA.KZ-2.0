@@ -164,7 +164,9 @@ export function BuyerPointStorefrontView({ storefront }: { storefront: BuyerPoin
                               ? 'whatsapp'
                               : 'telegram'
                         }
+                        size={20}
                       />
+                      <span>{action.label === 'Позвонить' ? t('offer.callShort') : action.label}</span>
                     </a>
                   ))}
                 </div>

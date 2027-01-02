@@ -314,7 +314,7 @@ test('in Kazakh at 320 px the showcase and the editor fit; old addresses lead to
 
     if (testInfo.project.name === 'mobile') {
       await page.goto('/seller');
-      await page.getByRole('link', { name: 'Тағы' }).click();
+      await page.getByRole('link', { name: 'Профиль' }).click();
       await expect(page.getByTestId('seller-more-buyer-mode')).toBeVisible();
       await expect(page.getByTestId('seller-more-buyer-mode')).toContainText('Сатып алушы режимі');
       await expect(page.getByRole('link', { name: 'Тізіммен қосу' })).toHaveCount(0);
