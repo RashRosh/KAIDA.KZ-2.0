@@ -41,6 +41,7 @@ type NearbyDiscoveryOptions = {
   nearbyRadiusMeters?: number;
   locale?: Locale;
   commentTranslationEnabled?: boolean;
+  includeTestMode?: boolean;
 };
 
 export async function findNearbyOffers(
@@ -63,7 +64,12 @@ export async function findNearbyOffers(
   // perf-search-geo: the database reads only the area, a window that provably holds the JavaScript top
   // NEARBY_LIMIT_DEFAULT (discovery.repository); the exact rounded JavaScript distance decides here, as before, and the
   // ranked list keeps its first NEARBY_LIMIT_DEFAULT Offers (PO D-1 = A).
-  const area: NearbyArea = { buyerLocation, radiusMeters: nearbyRadiusMeters, ageingSince: ageing };
+  const area: NearbyArea = {
+    buyerLocation,
+    radiusMeters: nearbyRadiusMeters,
+    ageingSince: ageing,
+    includeTestMode: options.includeTestMode === true,
+  };
   const window = await findNearbyAreaCandidates(db, cutoff, options.locale, options.commentTranslationEnabled, area);
   let nearby = selectNearbyCandidates(window.candidates, buyerLocation, nearbyRadiusMeters);
   let roadDistances: Awaited<ReturnType<typeof roadDistancesForOffers>> = null;

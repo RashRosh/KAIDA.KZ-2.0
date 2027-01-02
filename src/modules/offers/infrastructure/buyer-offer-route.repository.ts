@@ -16,6 +16,7 @@ export async function findBuyerOfferRouteDestination(
   offerId: string,
   cutoff: Date,
   includeAddress = false,
+  includeTestMode = false,
 ): Promise<BuyerOfferRouteDestination | null> {
   const rows = await database.select({
     latitude: locations.latitude,
@@ -26,7 +27,7 @@ export async function findBuyerOfferRouteDestination(
     .innerJoin(locations, eq(locations.id, offers.locationId))
     .where(and(
       eq(offers.id, offerId),
-      buyerGeoVisibleOffersPredicate(cutoff),
+      buyerGeoVisibleOffersPredicate(cutoff, { includeTestMode }),
     ))
     .limit(1);
 

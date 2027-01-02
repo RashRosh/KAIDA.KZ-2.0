@@ -57,6 +57,7 @@ export type NearbyArea = {
   radiusMeters: number;
   ageingSince: Date;
   limit?: number;
+  includeTestMode?: boolean;
 };
 
 // `complete`: every Offer inside the area was read (the full JavaScript input, as before the slice).
@@ -92,7 +93,7 @@ function boundingBoxPredicate(box: GeoBoundingBox): SQL {
 function areaPredicate(cutoff: Date, area: NearbyArea): SQL | undefined {
   const maxMeters = area.radiusMeters + 0.5 + nearbyToleranceMeters(area.radiusMeters);
   return and(
-    buyerGeoVisibleOffersPredicate(cutoff),
+    buyerGeoVisibleOffersPredicate(cutoff, { includeTestMode: area.includeTestMode === true }),
     boundingBoxPredicate(geoBoundingBox(area.buyerLocation, area.radiusMeters)),
     sql`${haversineMetersSql(area.buyerLocation)} <= ${maxMeters}::double precision`,
   );
@@ -305,7 +306,10 @@ export async function findNearbyOffersByRoadDistance(
   if (!entries.length) return [];
   const road = sql`(case ${locations.id} ${sql.join(entries.map(([id, meters]) => sql`when ${id}::uuid then ${meters}::double precision`), sql` `)} end)`;
   const rows = await candidateQuery(db, locale)
-    .where(and(buyerGeoVisibleOffersPredicate(cutoff), inArray(locations.id, entries.map(([id]) => id))))
+    .where(and(
+      buyerGeoVisibleOffersPredicate(cutoff, { includeTestMode: area.includeTestMode === true }),
+      inArray(locations.id, entries.map(([id]) => id)),
+    ))
     .orderBy(sql`${ageingTierSql(area)} asc`, sql`${road} asc`, sql`${confirmedMilliseconds} desc`, asc(offers.id))
     .limit(area.limit ?? NEARBY_LIMIT_DEFAULT);
   return projectCandidates(db, rows, locale, commentTranslationEnabled);
@@ -318,8 +322,11 @@ export async function findVisibleDiscoveryCandidates(
   cutoff: Date,
   locale: 'ru' | 'kk' = 'ru',
   commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
+  includeTestMode = false,
 ): Promise<NearbyDiscoveryCandidate[]> {
-  const rows = await candidateQuery(db, locale).where(buyerGeoVisibleOffersPredicate(cutoff)).orderBy(asc(offers.id));
+  const rows = await candidateQuery(db, locale)
+    .where(buyerGeoVisibleOffersPredicate(cutoff, { includeTestMode }))
+    .orderBy(asc(offers.id));
   return projectCandidates(db, rows, locale, commentTranslationEnabled);
 }
 

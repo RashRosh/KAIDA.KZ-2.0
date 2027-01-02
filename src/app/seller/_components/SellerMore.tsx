@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { announceSessionChange } from '../../_components/session-change';
+import { clearTestModeClientCaches } from '../../_components/test-mode-cache';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SupportTelegram } from '@/modules/legal/support-telegram';
@@ -72,15 +73,18 @@ export function SellerMore({
 
   async function logout() {
     setLoggingOut(true);
+    clearTestModeClientCaches();
     announceSessionChange(false);
     try {
       await forgetPushOnThisDevice();
       const response = await fetch('/api/auth/logout', { method: 'POST' });
       if (response.ok) {
+        clearTestModeClientCaches();
         router.push('/more');
         router.refresh();
       }
     } finally {
+      clearTestModeClientCaches();
       announceSessionChange();
       setLoggingOut(false);
     }

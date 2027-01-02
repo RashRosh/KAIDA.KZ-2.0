@@ -39,7 +39,7 @@ describe('PH5 migration 0045 upgrade path (0044 -> 0045) on PostgreSQL 18', () =
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
 
       const after = (await pool.query('SELECT * FROM photos ORDER BY id')).rows;
-      expect(after).toEqual(before.map((row) => ({ ...row, released_at: null })));
+      expect(after).toEqual(before.map((row) => ({ ...row, released_at: null, test_batch_id: null })));
 
       const indexes = (await pool.query(
         "SELECT indexname, indexdef FROM pg_indexes WHERE tablename='photos' AND indexname='photos_owner_unreleased_created_idx'",

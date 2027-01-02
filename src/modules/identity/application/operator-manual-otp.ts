@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, isNull, lt } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
+import { findActiveAdminRoleByPhone } from '../../admin/infrastructure/admin-rbac.repository';
 import { parseOperatorPhones } from '../../moderation/config/operator-access.config';
 import {
   isPhoneInPilotSellerAllowlist,
@@ -107,6 +108,10 @@ export async function revealOperatorManualOtp(
   }
 
   const db = dependencies.database ?? getDatabase();
+  const activeAdminTarget = await findActiveAdminRoleByPhone(db, targetPhoneE164);
+  if (activeAdminTarget) {
+    throw new OperatorManualOtpError('OPERATOR_TARGET_FORBIDDEN', 403, 'Нельзя выдавать ручной код для номера администратора.');
+  }
   const clock = dependencies.clock ?? systemIdentityClock;
   const config = dependencies.config ?? loadIdentityConfig();
   const maxFailures = otpPolicy(config).maxFailures;

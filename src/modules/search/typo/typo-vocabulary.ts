@@ -71,7 +71,7 @@ async function loadFromDatabase(db: Database): Promise<TypoVocabulary> {
       ) n limit ${VOCABULARY_LIMITS.catalogRows}
     `);
     const titles = await tx.select({ text: offers.titleSearch }).from(offers)
-      .where(buyerVisibleOffersPredicate(cutoff))
+      .where(buyerVisibleOffersPredicate(cutoff, { includeTestMode: false }))
       .orderBy(desc(offers.lastConfirmedAt))
       .limit(VOCABULARY_LIMITS.offerRows);
     // catalog words first, then the words of visible Offers; the total is capped

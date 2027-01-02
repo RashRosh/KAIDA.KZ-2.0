@@ -48,6 +48,7 @@
     { "idx": 43, "version": "7", "when": 1796688000000, "tag": "0043_offer_seller_deletion", "breakpoints": true },
     { "idx": 44, "version": "7", "when": 1796774400000, "tag": "0044_contact_verification_protection", "breakpoints": true },
     { "idx": 45, "version": "7", "when": 1796860800000, "tag": "0045_photo_quota_release", "breakpoints": true },
-    { "idx": 46, "version": "7", "when": 1796947200000, "tag": "0046_sms_otp_guard", "breakpoints": true }
+    { "idx": 46, "version": "7", "when": 1796947200000, "tag": "0046_sms_otp_guard", "breakpoints": true },
+    { "idx": 47, "version": "7", "when": 1797033600000, "tag": "0047_admin_rbac_and_test_mode", "breakpoints": true }
   ]
 }

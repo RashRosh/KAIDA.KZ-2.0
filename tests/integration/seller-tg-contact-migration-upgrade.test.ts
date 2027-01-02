@@ -49,10 +49,11 @@ describe('seller-tg-contact migration 0042 upgrade path on PostgreSQL 18', () =>
       await migrate(rawDb, { migrationsFolder: MIGRATIONS });
 
       const after = await dump();
-      expect(after.locations).toEqual((before.locations as Array<Record<string, unknown>>).map((row) => ({ ...row, telegram_verified_at: null })));
+      expect(after.locations).toEqual((before.locations as Array<Record<string, unknown>>).map((row) => ({ ...row, telegram_verified_at: null, test_batch_id: null })));
+      expect(after.sellers).toEqual((before.sellers as Array<Record<string, unknown>>).map((row) => ({ ...row, test_batch_id: null })));
       // D-1 = A: the typed username is kept, not deleted.
       expect((after.locations as Array<{ telegram_username: string | null }>).map((row) => row.telegram_username)).toEqual(['typed_shop', null]);
-      expect({ ...after, locations: before.locations }).toEqual(before);
+      expect({ ...after, locations: before.locations, sellers: before.sellers }).toEqual(before);
 
       expect((await pool.query('SELECT count(*)::int AS n FROM seller_telegram_contacts')).rows[0].n).toBe(0);
       expect((await pool.query('SELECT count(*)::int AS n FROM telegram_contact_link_tokens')).rows[0].n).toBe(0);

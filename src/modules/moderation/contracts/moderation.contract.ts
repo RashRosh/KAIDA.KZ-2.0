@@ -46,6 +46,7 @@ export type OperatorFeedRow = {
   sellerPhone: string;
   coverPhotoId: string | null;
   removal: OperatorRemovalView | null;
+  isTestCard?: boolean;
 } & OperatorCatalogState;
 
 // operator-free-title-catalog: whether the card is linked to the catalog and whether an operator marked it as
@@ -77,6 +78,7 @@ export type OperatorCardView = {
   sellerPhone: string;
   points: { offerId: string; name: string; addressText: string; price: { amount: string; unit: string; wholesaleOnly?: boolean } | null; active: boolean }[];
   removal: OperatorRemovalView | null;
+  isTestCard?: boolean;
 } & OperatorCatalogState;
 
 export class OperatorCardNotFoundError extends Error {

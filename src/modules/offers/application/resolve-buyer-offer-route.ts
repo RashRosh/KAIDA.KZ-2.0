@@ -18,6 +18,7 @@ type BuyerOfferRouteOptions = {
   clock?: Clock;
   validityPeriodHours?: number;
   includeAddressForExternalRoute?: boolean;
+  includeTestMode?: boolean;
 };
 
 export async function resolveBuyerOfferRoute(
@@ -34,5 +35,6 @@ export async function resolveBuyerOfferRoute(
     offerId,
     cutoff,
     options.includeAddressForExternalRoute === true,
+    options.includeTestMode === true,
   );
 }

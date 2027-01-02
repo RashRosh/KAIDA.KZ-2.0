@@ -23,6 +23,7 @@ export const forYouResponseSchema = z.strictObject({
   interests: z.array(forYouInterestSchema),
   offers: z.array(searchOfferSchema),
   distanceBasis: distanceBasisSchema.optional(),
+  testMode: z.boolean().optional(),
 });
 
 export type ForYouRequest = z.infer<typeof forYouRequestSchema>;

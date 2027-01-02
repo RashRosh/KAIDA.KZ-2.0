@@ -73,17 +73,18 @@ function groupByCard(rows: OperatorOfferRow[]) {
 export async function loadOperatorFeed(
   operatorUserId: string,
   query: { tab: OperatorFeedTab; offset: number },
-  dependencies: { database?: Database } = {},
+  dependencies: { database?: Database; includeTestMode?: boolean } = {},
 ): Promise<OperatorFeedPage> {
   const database = dependencies.database ?? getDatabase();
+  const includeTestMode = dependencies.includeTestMode === true;
   const seenUntil = await findFeedMark(database, operatorUserId);
   const window = { limit: FEED_PAGE_SIZE + 1, offset: query.offset };
   const events = query.tab === 'free_title'
     ? await listFreeTitleEvents(database, window)
-    : await listFeedEvents(database, { since: query.tab === 'new' ? seenUntil : null, ...window });
+    : await listFeedEvents(database, { since: query.tab === 'new' ? seenUntil : null, ...window, includeTestMode });
   const page = events.slice(0, FEED_PAGE_SIZE);
   const cardIds = page.map((event) => event.card_id);
-  const offers = groupByCard(await listCardOffers(database, cardIds));
+  const offers = groupByCard(await listCardOffers(database, cardIds, includeTestMode));
   const leads = [...offers.values()].map((group) => group[0]!);
   const photos = await listCardPhotoIds(database, leads.map((lead) => lead.id));
   const removals = await findActiveRemovals(database, cardIds);
@@ -106,6 +107,7 @@ export async function loadOperatorFeed(
       sellerPhone: maskPhone(lead.seller_phone),
       coverPhotoId: photos.get(lead.id)?.[0] ?? null,
       removal: removalView(removals.get(event.card_id)),
+      ...(lead.test_batch_id !== null ? { isTestCard: true } : {}),
       ...catalogState(group, dismissed),
     }];
   });
@@ -113,7 +115,7 @@ export async function loadOperatorFeed(
   return {
     rows,
     hasMore: events.length > FEED_PAGE_SIZE,
-    newCount: await countFeedEvents(database, seenUntil),
+    newCount: await countFeedEvents(database, seenUntil, includeTestMode),
     freeTitleCount: await countFreeTitleCards(database),
     seenUntil: seenUntil?.toISOString() ?? null,
   };
@@ -123,9 +125,9 @@ export async function markOperatorFeedSeen(operatorUserId: string, until: Date, 
   await moveFeedMark(dependencies.database ?? getDatabase(), operatorUserId, until);
 }
 
-export async function loadOperatorCard(cardId: string, dependencies: { database?: Database } = {}): Promise<OperatorCardView> {
+export async function loadOperatorCard(cardId: string, dependencies: { database?: Database; includeTestMode?: boolean } = {}): Promise<OperatorCardView> {
   const database = dependencies.database ?? getDatabase();
-  const group = await listCardOffers(database, [cardId]);
+  const group = await listCardOffers(database, [cardId], dependencies.includeTestMode === true);
   const lead = group[0];
   if (!lead) throw new OperatorCardNotFoundError();
   const photos = await listCardPhotoIds(database, [lead.id]);
@@ -146,6 +148,7 @@ export async function loadOperatorCard(cardId: string, dependencies: { database?
       active: row.status === 'active',
     })),
     removal: removalView(removals.get(cardId)),
+    ...(lead.test_batch_id !== null ? { isTestCard: true } : {}),
     ...catalogState(group, dismissed),
   };
 }
@@ -157,18 +160,19 @@ export async function removeCard(
   operatorUserId: string,
   cardId: string,
   input: { reason: RemovalReason; comment: string | null },
-  dependencies: { database?: Database; pushSender?: PushSender | null } = {},
+  dependencies: { database?: Database; pushSender?: PushSender | null; includeTestMode?: boolean } = {},
 ): Promise<OperatorCardView> {
   const database = dependencies.database ?? getDatabase();
+  const includeTestMode = dependencies.includeTestMode === true;
   const removed = await database.transaction(async tx => {
     await lockCards(tx, [cardId]);
-    const sellerId = await findSellerOfCard(tx, cardId);
+    const sellerId = await findSellerOfCard(tx, cardId, includeTestMode);
     if (!sellerId) throw new OperatorCardNotFoundError();
     const inserted = await insertRemoval(tx, { cardId, sellerId, reason: input.reason, comment: input.comment, operatorUserId });
     return inserted ? sellerId : null;
   });
-  const card = await loadOperatorCard(cardId, { database });
-  if (removed) {
+  const card = await loadOperatorCard(cardId, { database, includeTestMode });
+  if (removed && !card.isTestCard) {
     await notifyCardRemoved({ sellerId: removed, cardId, title: card.title }, {
       send: resolveRemovalPushSender(dependencies.pushSender),
       store: removalPushStore(database),
@@ -177,12 +181,13 @@ export async function removeCard(
   return card;
 }
 
-export async function restoreCard(operatorUserId: string, cardId: string, dependencies: { database?: Database } = {}): Promise<OperatorCardView> {
+export async function restoreCard(operatorUserId: string, cardId: string, dependencies: { database?: Database; includeTestMode?: boolean } = {}): Promise<OperatorCardView> {
   const database = dependencies.database ?? getDatabase();
+  const includeTestMode = dependencies.includeTestMode === true;
   await database.transaction(async tx => {
     await lockCards(tx, [cardId]);
-    if (!await findSellerOfCard(tx, cardId)) throw new OperatorCardNotFoundError();
+    if (!await findSellerOfCard(tx, cardId, includeTestMode)) throw new OperatorCardNotFoundError();
     await restoreRemoval(tx, cardId, operatorUserId);
   });
-  return loadOperatorCard(cardId, { database });
+  return loadOperatorCard(cardId, { database, includeTestMode });
 }

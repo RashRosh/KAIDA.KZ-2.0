@@ -79,8 +79,10 @@ export async function recordBuyerActionEvent(
     config?: BuyerActionEventsConfig;
     now?: () => Date;
     validityPeriodHours?: number;
+    testModeActive?: boolean;
   } = {},
 ): Promise<RecordBuyerActionStatus> {
+  if (options.testModeActive === true) return 'skipped';
   try {
     const config = options.config ?? readBuyerActionEventsConfig();
     const db = options.database ?? getDatabase();

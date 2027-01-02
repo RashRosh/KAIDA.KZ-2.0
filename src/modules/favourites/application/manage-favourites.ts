@@ -57,6 +57,7 @@ export async function listFavourites(userId: string, deps: Dependencies = {}): P
         select o.title,o.product_id,o.status,o.last_confirmed_at,s.display_name as seller_name,l.name as point_name
         from offers o join sellers s on s.id=o.seller_id join locations l on l.id=o.location_id and l.seller_id=o.seller_id
         where o.id=${ref.offerId} and o.location_id=${ref.locationId}
+        and o.test_batch_id is null and s.test_batch_id is null and l.test_batch_id is null
         and not exists(select 1 from offer_card_removals r where r.card_id=o.card_id and r.restored_at is null and r.cleared_at is null)`);
       const current = metadata.rows[0];
       if (!current) continue;

@@ -3,6 +3,8 @@ import type { Database } from '../../../db/client';
 import { getDatabase } from '../../../db/client';
 import { InvalidPhoneError, normalizeKzPhone } from '../../identity/phone/normalize-phone';
 import { users } from '../../identity/db/users.table';
+import { isAdminRbacStrict } from '../../admin/config/admin-rbac.config';
+import { findAdminRoleByUserId } from '../../admin/infrastructure/admin-rbac.repository';
 import { parseOperatorPhones } from '../../moderation/config/operator-access.config';
 import {
   readPilotSellerAllowlistMode,
@@ -50,8 +52,13 @@ export async function isPilotSellerAllowed(
 ): Promise<boolean> {
   const env = dependencies.env ?? process.env;
   if (readPilotSellerAllowlistMode(env) === 'off') return true;
-  if (parseOperatorPhones(env.OPERATOR_PHONES).has(user.phoneE164)) return true;
   const db = dependencies.database ?? getDatabase();
+  const adminRole = await findAdminRoleByUserId(db, user.id);
+  if (adminRole) {
+    if (adminRole.revokedAt === null) return true;
+  } else if (!isAdminRbacStrict(env) && parseOperatorPhones(env.OPERATOR_PHONES).has(user.phoneE164)) {
+    return true;
+  }
   if (await isPhoneInPilotSellerAllowlist(db, user.phoneE164, env)) return true;
   const existingSeller = await findSellerByOwner(db, user.id);
   return Boolean(existingSeller);

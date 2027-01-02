@@ -39,6 +39,7 @@ type InterestFeedOptions = {
   locale?: Locale;
   commentTranslationEnabled?: boolean;
   limit?: number;
+  includeTestMode?: boolean;
 };
 
 function compareOfferId(a: string, b: string): number {
@@ -158,6 +159,7 @@ export async function getInterestFeed(
     cutoff,
     locale,
     options.commentTranslationEnabled,
+    options.includeTestMode === true,
   );
 
   let roadDistances: ReadonlyMap<string, number> | null = null;

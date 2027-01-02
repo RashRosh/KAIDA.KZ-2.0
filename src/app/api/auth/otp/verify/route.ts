@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { buildTestModeCookie } from '@/modules/admin/config/admin-rbac.config';
 import { verifyOtp } from '@/modules/identity/application/verify-otp';
 import { AuthError, verifyOtpBodySchema } from '@/modules/identity/contracts/auth.contract';
 import { loadIdentityConfig } from '@/modules/identity/config/identity.config';
@@ -24,6 +25,7 @@ export async function POST(request: Request): Promise<Response> {
     const config = loadIdentityConfig();
     const response = NextResponse.json({ user: { id: result.user.id, phone: result.user.phoneE164 } }, { status: 200, headers: noStore });
     response.cookies.set(buildSessionCookie(result.sessionToken, result.sessionExpiresAt, result.sessionTtlSeconds, config.cookieSecure));
+    response.cookies.set(buildTestModeCookie(false, config.cookieSecure));
     return response;
   } catch (error) {
     if (error instanceof AuthError) {

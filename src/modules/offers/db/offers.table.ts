@@ -3,6 +3,7 @@ import { boolean, char, check, index, integer, numeric, pgTable, text, timestamp
 import { products } from '../../catalog/db/products.table';
 import { sellers } from '../../sellers/db/sellers.table';
 import { locations } from '../../locations/db/locations.table';
+import { testSeedBatches } from '../../test-mode/db/test-seed-batches.table';
 import type { PriceUnitCode } from '../price-unit/price-unit';
 import type { PackUnit } from '../pack/pack';
 import type { WholesaleContainer } from '../wholesale/wholesale';
@@ -53,7 +54,9 @@ export const offers = pgTable('offers', {
   // seller-archive (0043): a soft-deleted Offer is switched off for good; it never returns to any Seller or buyer surface.
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   deletedReason: text('deleted_reason').$type<OfferDeletedReason>(),
+  testBatchId: text('test_batch_id').references(() => testSeedBatches.batchId, { onDelete: 'restrict' }),
 }, (table) => [
+  index('offers_test_batch_id_idx').on(table.testBatchId).where(sql`${table.testBatchId} IS NOT NULL`),
   index('offers_card_id_idx').on(table.cardId),
   index('offers_product_visible_idx').on(table.productId, table.lastConfirmedAt.desc(), table.id)
     .where(sql`${table.status} = 'active' AND ${table.isOperatorRemoved} = false AND ${table.productId} IS NOT NULL`),

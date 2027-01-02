@@ -42,3 +42,5 @@ export { telegramOtpLinks, telegramOtpLinkTokens, operatorManualOtpEvents } from
 export { authOtpSmsDispatches, authOtpSmsBudgetCounters } from '../modules/identity/db/auth-otp-sms-dispatches.table';
 export { pilotSellerAllowlist } from '../modules/sellers/db/pilot-seller-allowlist.table';
 export { sellerTelegramContacts, telegramContactLinkTokens } from '../modules/sellers/db/seller-telegram-contacts.table';
+export { adminRoles, adminRoleAuditLog } from '../modules/admin/db/admin-roles.table';
+export { testSeedBatches } from '../modules/test-mode/db/test-seed-batches.table';

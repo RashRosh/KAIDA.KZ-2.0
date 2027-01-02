@@ -101,25 +101,37 @@ export async function findPhotoAccess(database: Pick<Database, 'select'>, photoI
   const rows = await database.select({
     ownerUserId: photos.ownerUserId,
     // Explicit aliases: drizzle leaves single-table column refs unqualified, which would bind to the inner tables.
-    publicViaActiveOffer: sql<boolean>`exists (
+    // Test photos (photos.test_batch_id IS NOT NULL or attached to any test offer) are NEVER public.
+    publicViaActiveOffer: sql<boolean>`"photos"."test_batch_id" is null and exists (
       select 1 from offer_photos op inner join offers o on o.id = op.offer_id
       where op.photo_id = "photos"."id" and o.status = 'active'
+        and o.test_batch_id is null
         and not exists (
           select 1 from offer_card_removals r
           where r.card_id = o.card_id and r.restored_at is null and r.cleared_at is null
         )
     )`,
     attachedToOffer: sql<boolean>`exists (select 1 from offer_photos op2 where op2.photo_id = "photos"."id")`,
+    isTestPhoto: sql<boolean>`("photos"."test_batch_id" is not null or exists (
+      select 1 from offer_photos op3 inner join offers o3 on o3.id = op3.offer_id
+      where op3.photo_id = "photos"."id" and o3.test_batch_id is not null
+    ))`,
   }).from(photos).where(eq(photos.id, photoId)).limit(1);
   return rows[0] ?? null;
 }
 
-// perf-photos: every photo that is public right now — attached to an active Offer of a card not removed by an operator.
-// The same rule as findPhotoAccess, through the materialized offers.is_operator_removed (perf-search-geo).
+// perf-photos: every photo that is public right now — attached to an active non-test Offer of a card not removed by an operator.
+// Test photos are NEVER public and NEVER mirrored into PUBLIC_PHOTO_DIR.
 export async function listPublicPhotoIds(database: Pick<Database, 'selectDistinct'>): Promise<string[]> {
   const rows = await database.selectDistinct({ id: offerPhotos.photoId })
     .from(offerPhotos)
     .innerJoin(offers, eq(offers.id, offerPhotos.offerId))
-    .where(and(eq(offers.status, 'active'), eq(offers.isOperatorRemoved, false)));
+    .innerJoin(photos, eq(photos.id, offerPhotos.photoId))
+    .where(and(
+      eq(offers.status, 'active'),
+      eq(offers.isOperatorRemoved, false),
+      isNull(offers.testBatchId),
+      isNull(photos.testBatchId),
+    ));
   return rows.map((row) => row.id);
 }

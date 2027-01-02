@@ -28,7 +28,7 @@ export type BuyerPointStorefront = {
 // Returns null if the point does not exist or has zero currently buyer-visible offers (PO 2026-12-02).
 export async function getBuyerPointStorefront(
   locationId: string,
-  options: { database?: Database; clock?: Clock; validityPeriodHours?: number; locale?: Locale; includeRating?: boolean } = {},
+  options: { database?: Database; clock?: Clock; validityPeriodHours?: number; locale?: Locale; includeRating?: boolean; includeTestMode?: boolean } = {},
 ): Promise<BuyerPointStorefront | null> {
   const database = options.database ?? getDatabase();
   const locale = options.locale ?? 'ru';
@@ -37,7 +37,8 @@ export async function getBuyerPointStorefront(
     : validateOfferValidityPeriodHours(options.validityPeriodHours);
   const now = (options.clock ?? systemClock)();
   const cutoff = calculateOfferCutoff(now, validityPeriodHours);
-  const candidates = await findBuyerVisibleOffersByLocationId(database, locationId, cutoff, locale);
+  const includeTestMode = options.includeTestMode === true;
+  const candidates = await findBuyerVisibleOffersByLocationId(database, locationId, cutoff, locale, undefined, includeTestMode);
   if (candidates.length === 0) return null;
 
   const sorted = [...candidates].sort((a, b) => {
@@ -58,7 +59,7 @@ export async function getBuyerPointStorefront(
   const first = projected[0]!;
   const includeRating = options.includeRating ?? reportsEnabled();
   const [sellerPublicPointsCount, sellerRating] = await Promise.all([
-    countBuyerVisibleSellerPoints(database, first.seller.id, cutoff),
+    countBuyerVisibleSellerPoints(database, first.seller.id, cutoff, includeTestMode),
     includeRating ? sellerRatingOf(database, first.seller.id, now).then(toBuyerSellerRating) : Promise.resolve(undefined),
   ]);
   return {

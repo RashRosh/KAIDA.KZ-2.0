@@ -124,6 +124,26 @@ describe('PH2 least-privilege PostgreSQL runtime role (provisionAppDatabaseRole)
           await expect(appPool.query('ALTER TABLE users ADD COLUMN evil_col text')).rejects.toMatchObject({ code: '42501' });
           await expect(appPool.query('TRUNCATE TABLE search_events')).rejects.toMatchObject({ code: '42501' });
 
+          // 5b. admin_role_audit_log is strictly append-only (SELECT + INSERT allowed; UPDATE, DELETE, TRUNCATE denied with 42501).
+          const insertedAudit = await appPool.query<{ id: string }>(
+            `INSERT INTO admin_role_audit_log (action, reason)
+             VALUES ('test_mode_enable', 'app_role_append_only_probe')
+             RETURNING id`,
+          );
+          expect(insertedAudit.rowCount).toBe(1);
+          const auditId = insertedAudit.rows[0]!.id;
+          const selectedAudit = await appPool.query('SELECT id FROM admin_role_audit_log WHERE id = $1', [auditId]);
+          expect(selectedAudit.rowCount).toBe(1);
+          await expect(
+            appPool.query("UPDATE admin_role_audit_log SET reason = 'tampered' WHERE id = $1", [auditId]),
+          ).rejects.toMatchObject({ code: '42501' });
+          await expect(
+            appPool.query('DELETE FROM admin_role_audit_log WHERE id = $1', [auditId]),
+          ).rejects.toMatchObject({ code: '42501' });
+          await expect(
+            appPool.query('TRUNCATE TABLE admin_role_audit_log'),
+          ).rejects.toMatchObject({ code: '42501' });
+
           // 6. Default privileges: future tables & bigserial sequences created by migrator are immediately usable for DML, not DDL.
           await migratorPool.query('CREATE TABLE future_migration_probe (id bigserial PRIMARY KEY, label text NOT NULL)');
           const futureInsert = await appPool.query<{ id: string }>(

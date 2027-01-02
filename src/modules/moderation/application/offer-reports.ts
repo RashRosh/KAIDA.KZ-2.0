@@ -30,7 +30,9 @@ type ReportRow = {
 };
 
 export async function cardOfOffer(db: Db, offerId: string) {
-  const result = await db.execute<{ card_id: string; location_id: string; seller_id: string }>(sql`select card_id, location_id, seller_id from offers where id=${offerId} and deleted_at is null`);
+  const result = await db.execute<{ card_id: string; location_id: string; seller_id: string }>(
+    sql`select card_id, location_id, seller_id from offers where id=${offerId} and deleted_at is null and test_batch_id is null`,
+  );
   if (!result.rows[0]) throw new ReportError('NOT_FOUND', 404);
   return result.rows[0];
 }
@@ -63,7 +65,7 @@ export async function contextOf(
       coalesce((select array_agg(op.photo_id::text order by op.position) from offer_photos op where op.offer_id=o.id),array[]::text[]) as photo_ids
     from offers o join locations l on l.id=o.location_id
     left join offer_comment_translations t on t.offer_id=o.id and t.comment_version=o.seller_comment_version and t.target_locale=${locale}
-    where o.card_id=${cardId} and o.deleted_at is null order by o.id`);
+    where o.card_id=${cardId} and o.deleted_at is null and o.test_batch_id is null order by o.id`);
   const rows = result.rows;
   const chosen = rows.find(r => r.id === offerId);
   if (!chosen) throw new ReportError('NOT_FOUND', 404);

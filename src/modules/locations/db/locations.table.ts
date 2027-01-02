@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, doublePrecision, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sellers } from '../../sellers/db/sellers.table';
+import { testSeedBatches } from '../../test-mode/db/test-seed-batches.table';
 import { templateOpeningHours, type OpeningHours } from '../hours/opening-hours';
 import { markets } from './markets.table';
 
@@ -32,7 +33,9 @@ export const locations = pgTable('locations', {
   marketRow: text('market_row'),
   marketStall: text('market_stall'),
   marketLandmark: text('market_landmark'),
+  testBatchId: text('test_batch_id').references(() => testSeedBatches.batchId, { onDelete: 'restrict' }),
 }, (table) => [
+  index('locations_test_batch_id_idx').on(table.testBatchId).where(sql`${table.testBatchId} IS NOT NULL`),
   index('locations_market_id_idx').on(table.marketId).where(sql`${table.marketId} IS NOT NULL`),
   check('locations_market_custom_name_length', sql`${table.marketCustomName} IS NULL OR char_length(btrim(${table.marketCustomName})) BETWEEN 1 AND 120`),
   check('locations_market_choice_exclusive', sql`NOT (${table.marketId} IS NOT NULL AND ${table.marketCustomName} IS NOT NULL)`),

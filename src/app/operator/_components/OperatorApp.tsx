@@ -2,6 +2,17 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useI18n } from '@/i18n/I18nProvider';
+import type { AdminRole } from '@/modules/admin/contracts/admin-rbac.contract';
+import { adminText } from '@/modules/admin/i18n/admin-i18n';
+import { toggleAdminTestMode } from '../../_components/test-mode-client';
+import {
+  getTestModeAuthStatus,
+  getTestModeGeneration,
+  isTestModeAuthorized,
+  markTestModeAuthorized,
+  subscribeTestModeInvalidation,
+} from '../../_components/test-mode-guard';
 import { ReportsLink } from './ReportsLink';
 import { CatalogSection } from './OperatorCatalog';
 import styles from './operator-catalog.module.css';
@@ -98,7 +109,18 @@ type View =
   | { kind: 'card'; cardId: string }
   | { kind: 'remove'; cardId: string; title: string; coverPhotoId: string | null; pointsCount: number };
 
-export function OperatorApp({ reporting = false, initialCardId = null }: { reporting?: boolean; initialCardId?: string | null }) {
+export function OperatorApp({
+  reporting = false,
+  initialCardId = null,
+  adminRole = 'superuser',
+  initialTestModeActive = false,
+}: {
+  reporting?: boolean;
+  initialCardId?: string | null;
+  adminRole?: AdminRole;
+  initialTestModeActive?: boolean;
+}) {
+  const { locale } = useI18n();
   const [tab, setTab] = useState<OperatorFeedTab>('new');
   const [page, setPage] = useState<OperatorFeedPage | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -106,27 +128,82 @@ export function OperatorApp({ reporting = false, initialCardId = null }: { repor
   const [view, setView] = useState<View>(initialCardId ? { kind: 'card', cardId: initialCardId } : { kind: 'feed' });
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [testModeActive, setTestModeActive] = useState(initialTestModeActive);
   const [actionError, setActionError] = useState(false);
   const newest = useRef<string | null>(null);
   // A catalog decision on the card screen changes the «Вне каталога» queue and count: reload the feed on return.
   const catalogChanged = useRef(false);
+  const feedAbortRef = useRef<AbortController | null>(null);
+  const loadMoreAbortRef = useRef<AbortController | null>(null);
+  const feedGenRef = useRef(0);
+  const testModeActiveRef = useRef(initialTestModeActive);
+
+  useEffect(() => {
+    testModeActiveRef.current = testModeActive;
+  }, [testModeActive]);
+
+  useEffect(() => {
+    if (initialTestModeActive && getTestModeGeneration() === 0 && getTestModeAuthStatus() === 'unknown') {
+      markTestModeAuthorized();
+    }
+    const offGuard = subscribeTestModeInvalidation((reason) => {
+      feedGenRef.current += 1;
+      feedAbortRef.current?.abort();
+      feedAbortRef.current = null;
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = null;
+      if (testModeActiveRef.current || reason === 'revoked' || reason === 'exit' || reason === 'revalidation_failed') {
+        setPage(null);
+        setView({ kind: 'feed' });
+        setState('error');
+      }
+    });
+    return () => {
+      offGuard();
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = null;
+    };
+  }, [initialTestModeActive]);
 
   useEffect(() => {
     let cancelled = false;
+    feedAbortRef.current?.abort();
+    const controller = new AbortController();
+    feedAbortRef.current = controller;
+    const gen = ++feedGenRef.current;
+    const authGen = getTestModeGeneration();
     (async () => {
       setState('loading');
       try {
-        const response = await fetch(`/api/operator/feed?tab=${tab}&offset=0`, { cache: 'no-store' });
+        const response = await fetch(`/api/operator/feed?tab=${tab}&offset=0`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (cancelled || controller.signal.aborted || gen !== feedGenRef.current || authGen !== getTestModeGeneration()) {
+          return;
+        }
         if (!response.ok) throw new Error('feed');
         const data = await response.json() as OperatorFeedPage;
-        if (cancelled) return;
+        if (cancelled || controller.signal.aborted || gen !== feedGenRef.current || authGen !== getTestModeGeneration()) {
+          return;
+        }
+        if (data.rows.some((row) => row.isTestCard) && !isTestModeAuthorized()) {
+          setPage(null);
+          setState('error');
+          return;
+        }
         setPage(data);
         setState('ready');
       } catch {
-        if (!cancelled) setState('error');
+        if (!cancelled && !controller.signal.aborted && gen === feedGenRef.current && authGen === getTestModeGeneration()) {
+          setState('error');
+        }
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [tab, attempt]);
 
   useEffect(() => {
@@ -151,16 +228,33 @@ export function OperatorApp({ reporting = false, initialCardId = null }: { repor
 
   const loadMore = useCallback(async () => {
     if (!page) return;
+    loadMoreAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadMoreAbortRef.current = controller;
+    const gen = feedGenRef.current;
+    const authGen = getTestModeGeneration();
     setBusy('more');
     try {
-      const response = await fetch(`/api/operator/feed?tab=${tab}&offset=${page.rows.length}`, { cache: 'no-store' });
+      const response = await fetch(`/api/operator/feed?tab=${tab}&offset=${page.rows.length}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted || gen !== feedGenRef.current || authGen !== getTestModeGeneration()) return;
       if (!response.ok) throw new Error('feed');
       const data = await response.json() as OperatorFeedPage;
+      if (controller.signal.aborted || gen !== feedGenRef.current || authGen !== getTestModeGeneration()) return;
+      if (data.rows.some((row) => row.isTestCard) && !isTestModeAuthorized()) {
+        setPage(null);
+        setState('error');
+        return;
+      }
       setPage({ ...data, rows: [...page.rows, ...data.rows] });
     } catch {
-      setActionError(true);
+      if (!controller.signal.aborted && gen === feedGenRef.current && authGen === getTestModeGeneration()) {
+        setActionError(true);
+      }
     } finally {
-      setBusy(null);
+      if (gen === feedGenRef.current) setBusy(null);
     }
   }, [page, tab]);
 
@@ -171,6 +265,25 @@ export function OperatorApp({ reporting = false, initialCardId = null }: { repor
       const response = await fetch('/api/operator/feed/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ until }) });
       if (!response.ok) throw new Error('seen');
       setAttempt((value) => value + 1);
+    } catch {
+      setActionError(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleToggleTestMode() {
+    setBusy('test-mode');
+    setActionError(false);
+    try {
+      const nextEnabled = !testModeActive;
+      const result = await toggleAdminTestMode(nextEnabled);
+      if (!result.ok) {
+        setActionError(true);
+        return;
+      }
+      setTestModeActive(result.testModeActive);
+      window.location.reload();
     } catch {
       setActionError(true);
     } finally {
@@ -253,6 +366,21 @@ export function OperatorApp({ reporting = false, initialCardId = null }: { repor
               <Link className="btn btn-o w" style={{ flex: 1, minWidth: 130 }} href="/operator/pilot-access" data-testid="operator-pilot-access-link">
                 Пилот · Доступ
               </Link>
+              <Link className="btn btn-o w" style={{ flex: 1, minWidth: 130 }} href="/operator/access" data-testid="operator-access-link">
+                <KaidaIcon name="shield" size={16} />
+                <span>{adminText(locale, 'nav.access')} ({adminRole.toUpperCase()})</span>
+              </Link>
+              <button
+                type="button"
+                className={`btn ${testModeActive ? 'btn-do' : 'btn-o'} w`}
+                style={{ flex: 1, minWidth: 130 }}
+                disabled={busy === 'test-mode'}
+                onClick={() => void handleToggleTestMode()}
+                data-testid="operator-test-mode-toggle"
+              >
+                <KaidaIcon name={testModeActive ? 'eye' : 'eyeOff'} size={16} />
+                <span>{adminText(locale, testModeActive ? 'access.disableTestMode' : 'access.enableTestMode')}</span>
+              </button>
             </div>
             <div className="chips" role="group" aria-label="Какие карточки показать">
               <button type="button" className={`chip ${styles.wrap}${tab === 'new' ? ' on' : ''}`} aria-pressed={tab === 'new'} onClick={() => setTab('new')}>
@@ -374,7 +502,12 @@ function FeedRow({ row, selected, busy, onOpen, onRemove, onRestore }: {
           <div className="ts" id={`op-${row.eventId}`}>{title}</div>
           <p className="c c2 num">{priceText(row.price)} · {row.pointName}{row.morePoints > 0 ? ` + ${row.morePoints} точ.` : ''}</p>
           <p className="c">Продавец {row.sellerPhone} · {ago(row.at)} · {KIND_LABELS[row.kind]}</p>
-          {!row.inCatalog && !row.catalogDismissed && (
+          {row.isTestCard && (
+            <span className={`bd bd-warn ${styles.badge}`} data-testid={`operator-test-badge-${row.cardId}`}>
+              <KaidaIcon name="alert" size={14} /><span>ТЕСТ</span>
+            </span>
+          )}
+          {!row.inCatalog && !row.catalogDismissed && !row.isTestCard && (
             <span className={`bd bd-warn ${styles.badge}`}><KaidaIcon name="info" size={14} /><span>Вне каталога</span></span>
           )}
           {!row.inCatalog && row.catalogDismissed && <p className="c c2">Без каталога (проверено)</p>}
@@ -398,21 +531,60 @@ function OperatorCardPane({ cardId, busy, actionError, onCatalogChange, onRemove
   const [card, setCard] = useState<OperatorCardView | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
+  const cardAbortRef = useRef<AbortController | null>(null);
+  const cardGenRef = useRef(0);
+
+  useEffect(() => {
+    return subscribeTestModeInvalidation((reason) => {
+      cardGenRef.current += 1;
+      cardAbortRef.current?.abort();
+      cardAbortRef.current = null;
+      if (reason === 'revoked' || reason === 'exit' || reason === 'revalidation_failed') {
+        setCard(null);
+        setState('error');
+      }
+    });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
+    cardAbortRef.current?.abort();
+    const controller = new AbortController();
+    cardAbortRef.current = controller;
+    const gen = ++cardGenRef.current;
+    const authGen = getTestModeGeneration();
     (async () => {
       setState('loading');
       try {
-        const response = await fetch(`/api/operator/cards/${cardId}`, { cache: 'no-store' });
+        const response = await fetch(`/api/operator/cards/${cardId}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (cancelled || controller.signal.aborted || gen !== cardGenRef.current || authGen !== getTestModeGeneration()) {
+          return;
+        }
         if (!response.ok) throw new Error('card');
         const data = await response.json() as { card: OperatorCardView };
-        if (!cancelled) { setCard(data.card); setState('ready'); }
+        if (cancelled || controller.signal.aborted || gen !== cardGenRef.current || authGen !== getTestModeGeneration()) {
+          return;
+        }
+        if (data.card.isTestCard && !isTestModeAuthorized()) {
+          setCard(null);
+          setState('error');
+          return;
+        }
+        setCard(data.card);
+        setState('ready');
       } catch {
-        if (!cancelled) setState('error');
+        if (!cancelled && !controller.signal.aborted && gen === cardGenRef.current && authGen === getTestModeGeneration()) {
+          setState('error');
+        }
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [cardId, attempt]);
 
   return (
@@ -439,7 +611,9 @@ function OperatorCardPane({ cardId, busy, actionError, onCatalogChange, onRemove
             {card.removal?.comment && <p className="c">Комментарий продавцу: {card.removal.comment}</p>}
             {card.sellerComment && <p className="t c2">{card.sellerComment}</p>}
             <p className="c">Продавец {card.sellerPhone}</p>
-            <CatalogSection card={card} onCard={(next) => { setCard(next); onCatalogChange(next); }} onToast={onToast} />
+            {!card.isTestCard && (
+              <CatalogSection card={card} onCard={(next) => { setCard(next); onCatalogChange(next); }} onToast={onToast} />
+            )}
             <h3 className="ov">Точки · {card.points.length}</h3>
             {card.points.map((point) => (
               <div key={point.offerId} className="card" style={{ gap: 2 }}>

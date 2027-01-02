@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, isNotNull, ne, notExists, or, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, isNotNull, isNull, ne, notExists, or, sql } from 'drizzle-orm';
 import type { Database } from '../../../db/client';
 import { offerCommentTranslations } from '../db/offer-comment-translations.table';
 import { offers } from '../db/offers.table';
@@ -14,6 +14,7 @@ function currentCommentPredicate(comment: PublishedSellerComment) {
     eq(offers.id, comment.offerId),
     eq(offers.sellerCommentVersion, comment.commentVersion),
     eq(offers.sellerComment, comment.comment),
+    isNull(offers.testBatchId),
   );
 }
 
@@ -92,6 +93,7 @@ export async function findUntranslatedSellerComments(database: Database, limit: 
   }).from(offers)
     .where(and(
       isNotNull(offers.sellerComment),
+      isNull(offers.testBatchId),
       notExists(database.select({ value: sql`1` }).from(offerCommentTranslations).where(and(
         eq(offerCommentTranslations.offerId, offers.id),
         eq(offerCommentTranslations.commentVersion, offers.sellerCommentVersion),

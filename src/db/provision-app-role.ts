@@ -100,6 +100,19 @@ export async function provisionAppDatabaseRole(
         `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${quotedAppUser}`,
       );
 
+      // Admin security audit log is strictly append-only for the runtime application role.
+      const auditTable = await client.query<{ exists: boolean }>(
+        "SELECT to_regclass('public.admin_role_audit_log') IS NOT NULL AS exists",
+      );
+      if (auditTable.rows[0]?.exists) {
+        await client.query(
+          `REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.admin_role_audit_log FROM ${quotedAppUser}`,
+        );
+        await client.query(
+          `GRANT SELECT, INSERT ON TABLE public.admin_role_audit_log TO ${quotedAppUser}`,
+        );
+      }
+
       await client.query(`REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM ${quotedAppUser}`);
       await client.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${quotedAppUser}`);
 
@@ -176,10 +189,46 @@ export async function verifyAppDatabaseRoleLeastPrivilege(appPool: Pool): Promis
     };
   }
 
+  const auditTable = await appPool.query<{ exists: boolean }>(
+    "SELECT to_regclass('public.admin_role_audit_log') IS NOT NULL AS exists",
+  );
+  if (auditTable.rows[0]?.exists) {
+    const auditPrivs = await appPool.query<{
+      can_select: boolean;
+      can_insert: boolean;
+      can_update: boolean;
+      can_delete: boolean;
+      can_truncate: boolean;
+    }>(`
+      SELECT
+        has_table_privilege(current_user, 'public.admin_role_audit_log', 'SELECT') AS can_select,
+        has_table_privilege(current_user, 'public.admin_role_audit_log', 'INSERT') AS can_insert,
+        has_table_privilege(current_user, 'public.admin_role_audit_log', 'UPDATE') AS can_update,
+        has_table_privilege(current_user, 'public.admin_role_audit_log', 'DELETE') AS can_delete,
+        has_table_privilege(current_user, 'public.admin_role_audit_log', 'TRUNCATE') AS can_truncate
+    `);
+    const priv = auditPrivs.rows[0];
+    if (
+      !priv
+      || !priv.can_select
+      || !priv.can_insert
+      || priv.can_update
+      || priv.can_delete
+      || priv.can_truncate
+    ) {
+      return {
+        level: 'error',
+        code: 'app-db-role',
+        message:
+          'Application database role must hold strictly append-only privileges (SELECT, INSERT only; no UPDATE, DELETE, or TRUNCATE) on public.admin_role_audit_log.',
+      };
+    }
+  }
+
   return {
     level: 'info',
     code: 'app-db-role',
     message:
-      'Application database role satisfies least-privilege checks (DML-only, no DDL or superuser privileges).',
+      'Application database role satisfies least-privilege checks (DML-only, append-only admin audit log, no DDL or superuser privileges).',
   };
 }

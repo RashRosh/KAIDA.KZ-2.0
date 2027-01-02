@@ -139,6 +139,7 @@ export const searchResponseSchema = z.object({
     query: z.string(),
     productId: z.uuid().optional(),
   }).optional(),
+  testMode: z.boolean().optional(),
 });
 
 export const searchExampleSchema = z.object({

@@ -109,6 +109,8 @@ describe('perf-search-geo 0037 -> 0038 upgrade on PostgreSQL 18', () => {
         // seller-archive (0043): later additive columns, NULL on every upgraded Offer.
         deleted_at: null,
         deleted_reason: null,
+        // admin-rbac-test-mode (0047): later additive column, NULL on every upgraded Offer.
+        test_batch_id: null,
       });
       expect((await pool.query('SELECT * FROM offers ORDER BY id')).rows).toEqual(before.map((row) => ({ ...row, ...derived(row) })));
       expect((await pool.query("SELECT count(*)::int AS n FROM pg_extension WHERE extname = 'pg_trgm'")).rows[0].n).toBe(1);

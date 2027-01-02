@@ -35,8 +35,9 @@ export async function findOffersByProductOrTitleWords(
   cutoff: Date,
   locale: 'ru' | 'kk' = 'ru',
   commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
+  includeTestMode = false,
 ): Promise<SearchRankingCandidate[]> {
-  return findBuyerVisibleOffers(db, match, cutoff, locale, commentTranslationEnabled);
+  return findBuyerVisibleOffers(db, match, cutoff, locale, commentTranslationEnabled, includeTestMode);
 }
 
 
@@ -79,8 +80,9 @@ export async function findBuyerVisibleOfferById(
   cutoff: Date,
   locale: 'ru' | 'kk' = 'ru',
   commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
+  includeTestMode = false,
 ): Promise<SearchRankingCandidate | null> {
-  const rows = await findBuyerVisibleOffers(db, { offerId }, cutoff, locale, commentTranslationEnabled);
+  const rows = await findBuyerVisibleOffers(db, { offerId }, cutoff, locale, commentTranslationEnabled, includeTestMode);
   return rows[0] ?? null;
 }
 
@@ -91,11 +93,12 @@ export async function findBuyerVisibleOffersByLocationId(
   cutoff: Date,
   locale: 'ru' | 'kk' = 'ru',
   commentTranslationEnabled: boolean = isSellerCommentTranslationEnabled(),
+  includeTestMode = false,
 ): Promise<SearchRankingCandidate[]> {
-  return findBuyerVisibleOffers(db, { locationId }, cutoff, locale, commentTranslationEnabled);
+  return findBuyerVisibleOffers(db, { locationId }, cutoff, locale, commentTranslationEnabled, includeTestMode);
 }
 
-export function findBuyerVisibleSellerPoints(db: Database, sellerId: string, cutoff: Date) {
+export function findBuyerVisibleSellerPoints(db: Database, sellerId: string, cutoff: Date, includeTestMode = false) {
   return db.select({
     seller: { id: sellers.id, displayName: sellers.displayName },
     point: {
@@ -114,7 +117,7 @@ export function findBuyerVisibleSellerPoints(db: Database, sellerId: string, cut
     .where(and(
       eq(offers.sellerId, sellerId),
       eq(locations.sellerId, sellerId),
-      buyerVisibleOffersPredicate(cutoff),
+      buyerVisibleOffersPredicate(cutoff, { includeTestMode }),
     ))
     .groupBy(locations.id, sellers.id, markets.id);
 }
@@ -124,6 +127,7 @@ export async function countBuyerVisibleSellerPoints(
   db: Database,
   sellerId: string,
   cutoff: Date,
+  includeTestMode = false,
 ): Promise<number> {
   const [row] = await db.select({
     pointsCount: countDistinct(offers.locationId),
@@ -133,12 +137,12 @@ export async function countBuyerVisibleSellerPoints(
     .where(and(
       eq(offers.sellerId, sellerId),
       eq(locations.sellerId, sellerId),
-      buyerVisibleOffersPredicate(cutoff),
+      buyerVisibleOffersPredicate(cutoff, { includeTestMode }),
     ));
   return Number(row?.pointsCount ?? 0);
 }
 
-// UI-25-01/02/03: read-only live search examples backed strictly by currently buyer-visible offers (zero invented stock/counts).
+// UI-25-01/02/03: read-only live search examples backed strictly by currently buyer-visible non-test offers (zero invented stock/counts).
 export async function findLiveSearchExamples(
   db: Database,
   cutoff: Date,
@@ -154,7 +158,7 @@ export async function findLiveSearchExamples(
   }).from(offers)
     .innerJoin(sellers, eq(sellers.id, offers.sellerId))
     .innerJoin(locations, eq(locations.id, offers.locationId))
-    .where(buyerVisibleOffersPredicate(cutoff))
+    .where(buyerVisibleOffersPredicate(cutoff, { includeTestMode: false }))
     .groupBy(offers.productId, offers.title)
     .orderBy(desc(max(offers.lastConfirmedAt)), asc(offers.title))
     .limit(25);
@@ -201,6 +205,7 @@ async function findBuyerVisibleOffers(
   cutoff: Date,
   locale: 'ru' | 'kk',
   commentTranslationEnabled: boolean,
+  includeTestMode = false,
 ): Promise<SearchRankingCandidate[]> {
   const rows = await db.select({
     id: offers.id,
@@ -236,7 +241,7 @@ async function findBuyerVisibleOffers(
         : 'locationId' in filter
           ? eq(offers.locationId, filter.locationId)
           : productOrWords(filter),
-      buyerVisibleOffersPredicate(cutoff),
+      buyerVisibleOffersPredicate(cutoff, { includeTestMode }),
     ))
     .orderBy(asc(offers.id));
 

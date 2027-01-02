@@ -164,7 +164,7 @@ export function readVisitSignal(offerId: string): boolean {
 
 // UI-30-03: honest empty contact state when point has no public verified contacts.
 // `track` (buyer-action-events): only the buyer's own page reports taps; the Seller's previews never do.
-function Contacts({ offer, track = false }: { offer: DisplayOffer; track?: boolean }) {
+function Contacts({ offer, track = false, disableVisitSignal = false }: { offer: DisplayOffer; track?: boolean; disableVisitSignal?: boolean }) {
   const { t } = useI18n();
   const actions = offer.location.contacts ? buildContactActions(offer.location.contacts) : [];
   if (actions.length === 0) {
@@ -185,7 +185,7 @@ function Contacts({ offer, track = false }: { offer: DisplayOffer; track?: boole
             className={styles.lineButton}
             href={action.href}
             aria-label={contactName(action.label, t)}
-            onClick={() => { markVisitSignal(offer.id); if (track) reportBuyerAction(offer.id, 'offer', contactChannel(action.label)); }}
+            onClick={() => { if (!disableVisitSignal) markVisitSignal(offer.id); if (track) reportBuyerAction(offer.id, 'offer', contactChannel(action.label)); }}
             {...(action.label !== 'Позвонить' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           >
             <SearchIcon name={action.label === 'Позвонить' ? 'phone' : action.label === 'WhatsApp' ? 'whatsapp' : 'telegram'} size={20} />
@@ -198,11 +198,11 @@ function Contacts({ offer, track = false }: { offer: DisplayOffer; track?: boole
 }
 
 // stage 5A: the route action is honest — shown only when the route capability is available.
-export function OfferRoute({ offer, className, track = false }: { offer: DisplayOffer; className?: string; track?: boolean }) {
+export function OfferRoute({ offer, className, track = false, disableVisitSignal = false }: { offer: DisplayOffer; className?: string; track?: boolean; disableVisitSignal?: boolean }) {
   const { t } = useI18n();
   if (!offer.routeAvailable) return null;
   return (
-    <a className={`${styles.primary} ${className ?? ''}`} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" onClick={() => { markVisitSignal(offer.id); if (track) reportBuyerAction(offer.id, 'offer'); }} aria-label={t('offer.routeTo', { place: offer.location.name })}>
+    <a className={`${styles.primary} ${className ?? ''}`} href={`/api/offers/${offer.id}/route`} target="_blank" rel="noopener noreferrer" onClick={() => { if (!disableVisitSignal) markVisitSignal(offer.id); if (track) reportBuyerAction(offer.id, 'offer'); }} aria-label={t('offer.routeTo', { place: offer.location.name })}>
       <SearchIcon name="route" />{t('offer.buildRoute')}
     </a>
   );
@@ -210,11 +210,12 @@ export function OfferRoute({ offer, className, track = false }: { offer: Display
 
 // `scheduleLabel` (seller preview only, seller-ai-text-real-parser §20): the week sits behind an explicit disclosure under
 // the status line; the buyer page itself keeps the whole week visible (card-opening-hours §3.3).
-export function OfferDetails({ offer, inert = false, disablePointLink = false, trackActions = false, titleAction, afterTitle, footer, scheduleLabel, distance }: {
+export function OfferDetails({ offer, inert = false, disablePointLink = false, trackActions = false, disableVisitSignal = false, titleAction, afterTitle, footer, scheduleLabel, distance }: {
   offer: DisplayOffer;
   inert?: boolean;
   disablePointLink?: boolean;
   trackActions?: boolean;
+  disableVisitSignal?: boolean;
   titleAction?: ReactNode;
   afterTitle?: ReactNode;
   footer?: ReactNode;
@@ -326,10 +327,10 @@ export function OfferDetails({ offer, inert = false, disablePointLink = false, t
       <div style={{ display: 'contents', ...(inert ? { opacity: 0.55 } : {}) }} inert={inert || undefined} aria-disabled={inert || undefined} data-testid={inert ? 'offer-actions-inert' : undefined}>
         {inert ? (
           <div className={styles.section} style={{ opacity: 0.55 }}>
-            <Contacts offer={offer} />
-            <OfferRoute offer={offer} className={styles.inertRoute} />
+            <Contacts offer={offer} disableVisitSignal />
+            <OfferRoute offer={offer} className={styles.inertRoute} disableVisitSignal />
           </div>
-        ) : <Contacts offer={offer} track={trackActions} />}
+        ) : <Contacts offer={offer} track={trackActions} disableVisitSignal={disableVisitSignal} />}
       </div>
       </div>
       <div className={styles.detailMainExtra}>
