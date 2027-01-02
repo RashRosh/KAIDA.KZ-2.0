@@ -294,10 +294,10 @@ describe('P3 deployment preflight: source protection, rate limits, organic gate,
     }
   });
 
-  it('ops/deployment/docker-compose.vps.yml resets app host ports, mounts Caddyfile.vps, and enables otp-source-cleanup', () => {
+  it('ops/deployment/docker-compose.vps.yml resets app host ports, mounts Caddyfile.vps (defaulting to ./Caddyfile.vps read-only), and enables otp-source-cleanup', () => {
     const vps = readFileSync(join(process.cwd(), 'ops', 'deployment', 'docker-compose.vps.yml'), 'utf8');
     expect(vps).toContain('ports: !reset []');
-    expect(vps).toContain('./Caddyfile.vps:/etc/caddy/Caddyfile:ro');
+    expect(vps).toContain('- ${KAIDA_CADDYFILE_PATH:-./Caddyfile.vps}:/etc/caddy/Caddyfile:ro');
     expect(vps).toContain('otp-source-cleanup:');
     expect(vps).toContain('public_photos:/srv/public-photos:ro');
   });
